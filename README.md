@@ -161,3 +161,16 @@ Do not add real credentials or local environment files to version control. Keep 
 ## Current implementation status
 
 The README describes the **target architecture and migration requirements**. The repository still contains legacy DLMSF frontend/backend/Supabase code at the start of this migration. Treat individual features as complete only after their replacement is implemented and verified.
+
+
+## Implementation progress
+
+The initial browser-persistence foundation is now present on `dev`:
+
+- `frontend/lib/db/indexed-db.ts` defines the versioned IndexedDB schema and workspace-scoped stores.
+- `frontend/lib/db/workspaces.ts` provides workspace create, list, update, and archive operations.
+- `frontend/lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, creation, activation, and closure. Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction.
+- Creating a new active fiscal year is blocked while another fiscal year is active in the same workspace.
+- These repositories are not yet connected to the legacy screens; Express and Supabase remain in place until screen migration is complete.
+
+The next implementation slice is fiscal-year settings and member-tier assignments, followed by tested contribution, loan, repayment, and audit domain services.
