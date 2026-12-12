@@ -14,8 +14,8 @@ const geistMono = Geist({
 
 export const metadata: Metadata = {
   title: {
-    default: "DLM Singking Fund Management System",
-    template: "%s | DLM Singking Fund Management System",
+    default: "Sinking Fund Monitoring",
+    template: "%s | Sinking Fund Monitoring",
   },
   description:
     "A management system that tracks member sinking funds and loans to ensure continuous financial growth and sustainability.",
