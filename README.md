@@ -1,16 +1,16 @@
 # Sinking Fund Monitoring — Web Application
 
-The frontend is being migrated from the legacy DLMSF web client to the Sinking Fund Monitoring product.
+The application is being migrated from the legacy DLMSF web client to the Sinking Fund Monitoring product.
 
-The **repository root [README](../README.md)** is the source of truth for product scope, architecture, data ownership, workspace/fiscal-year rules, backup strategy, migration phases, and development workflow. Keep this file focused on frontend-specific implementation notes.
+The **repository root [README](../README.md)** is the source of truth for product scope, architecture, data ownership, workspace/fiscal-year rules, backup strategy, migration phases, and development workflow. Keep this file focused on application implementation notes.
 
-This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands now target the Next.js frontend. Some legacy authentication integration remains under migration.
+This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands run directly from the repository root. Some legacy authentication integration remains under migration.
 
 The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy Supabase sign-in and shell profile lookup remain temporarily; the authentication migration and retirement of legacy API/backend dependencies are not complete.
 
 The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. Legacy Supabase authentication and unrelated legacy API dependencies remain until their replacement is completed and verified.
 
-## Target frontend architecture
+## Application architecture
 
 - Next.js, React, and TypeScript.
 - Google Sign-In for one administrator/custodian.
@@ -117,7 +117,7 @@ CSV exports are reporting outputs, not full backups. Provide separate, clearly n
 
 ## Migration approach
 
-The repository is now frontend-only. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
+The repository is now root-level web application. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
 
 Continue incrementally:
 
@@ -133,11 +133,10 @@ Keep the existing web UI where practical and migrate the data layer underneath i
 
 ## Development
 
-The repository is frontend-only. Run all development commands from the repository root; root scripts forward to the frontend package:
+The repository is root-level web application. Run all development commands from the repository root; root scripts forward to the root package:
 
 ```sh
 npm ci
-npm ci --prefix frontend
 npm run dev
 npm run typecheck
 npm run lint
@@ -159,7 +158,7 @@ The legacy app may still require its existing backend and environment configurat
 
 ## Current implementation status
 
-The README describes the target architecture and migration requirements. The Express backend has been removed. Remaining legacy frontend authentication integration is still being migrated. Treat individual features as complete only after their replacement is implemented and verified.
+The README describes the target architecture and migration requirements. The Express backend has been removed. Remaining legacy application authentication integration is still being migrated. Treat individual features as complete only after their replacement is implemented and verified.
 
 ## Persistence modules
 
@@ -167,13 +166,13 @@ The README describes the target architecture and migration requirements. The Exp
 - `lib/db/workspaces.ts` — workspace create, list, update, and archive operations.
 - `lib/db/fiscal-years.ts` — workspace-scoped fiscal-year operations and default tier initialization.
 
-- `frontend/lib/db/indexed-db.ts` defines the versioned IndexedDB schema and workspace-scoped stores.
-- `frontend/lib/db/workspaces.ts` provides workspace create, list, update, and archive operations.
-- `frontend/lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, active-year lookup, creation (active or draft), metadata/settings updates, tier configuration, member assignments, activation, and closure.
+- `lib/db/indexed-db.ts` defines the versioned IndexedDB schema and workspace-scoped stores.
+- `lib/db/workspaces.ts` provides workspace create, list, update, and archive operations.
+- `lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, active-year lookup, creation (active or draft), metadata/settings updates, tier configuration, member assignments, activation, and closure.
 - Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction. Custom tier and head/retention settings can be supplied at creation.
 - Activation checks for another active year, chooses the first enabled tier for unassigned existing members, and creates those assignments in the same transaction as activation. Head caps and total-head limits are checked before assignments are written.
 - Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
-- The first administrator screens are connected to these repositories. Remaining legacy frontend authentication integration is tracked separately.
+- The first administrator screens are connected to these repositories. Remaining legacy application authentication integration is tracked separately.
 
 ### Fiscal-year repository API
 
@@ -217,4 +216,4 @@ Phase 3 domain services are integrated into the first administrator UI in Phase 
 - Frontend scripts: `typecheck` (TypeScript), `lint` (ESLint), `test` (Playwright), and `check` (all three). CI installs Chromium, runs `npm run check`, then runs the production build.
 - Supabase authentication/profile and remaining legacy backend files are retained; this phase does not claim their migration is complete.
 
-Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy frontend authentication integration is retained until its replacement is separately completed.
+Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy application authentication integration is retained until its replacement is separately completed.
