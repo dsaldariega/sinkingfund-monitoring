@@ -176,3 +176,31 @@ The initial browser-persistence foundation is now present on `dev`:
 - These repositories are not yet connected to the legacy screens; Express and Supabase remain in place until screen migration is complete.
 
 Next: implement and test contribution, loan, repayment, and audit domain services before wiring repositories into the UI.
+
+### Phase 3 — financial domain services
+
+The first financial-domain services are now implemented in TypeScript over IndexedDB:
+
+- `frontend/lib/db/contributions.ts` provides Sunday-week summaries, partial/full contribution recording, and bulk generation of each assigned member's remaining weekly due.
+- Weekly contribution rate is workspace-configurable through `workspaceSettings.settings.weeklyContributionPerHeadMinor`; the legacy default remains PHP 50 per allocated head (5,000 minor units).
+- Contribution and audit records are written in the same IndexedDB transaction.
+- `frontend/lib/db/loans.ts` provides loan quotes, tier-based eligibility checks, loan creation, fund-availability checks, and repayments.
+- Legacy loan defaults are preserved: minimum PHP 500, PHP 500 increments, supported terms of 1, 2, 3, 4, 5, 6, 9, 12, 18, and 24 months, and flat simple interest at 5% per month. The rate can be overridden through `workspaceSettings.settings.loanMonthlyInterestRatePercent`.
+- Loan and repayment records, plus their audit events, are written atomically. Loan eligibility checks the member's fiscal-year tier and prevents a second outstanding loan.
+
+All financial operations are workspace- and fiscal-year-scoped and use integer minor currency units. This phase adds domain services only; screens, CSV exports, and full end-to-end verification remain later work.
+
+**Verification note:** these changes were authored through the GitHub repository interface. No local TypeScript build, lint run, or browser/IndexedDB tests have been executed in this environment. Review and run the frontend checks before treating the services as verified.
+
+#### Phase 3 continuation — policy settings, tier loan limits, and audit history
+
+- `frontend/lib/db/workspace-settings.ts` provides validated, workspace-specific weekly contribution and monthly loan-interest settings, preserving the other workspace settings when updated.
+- `frontend/lib/db/audit.ts` provides newest-first, workspace-scoped audit history with fiscal-year, action, entity, date, and pagination filters.
+- Contribution writes re-check the current weekly paid amount inside the same serialized IndexedDB read/write transaction as the insert. Bulk generation also checks all active members are assigned and only generates each remaining balance.
+- Weekly contribution dates must fall within the selected fiscal year.
+- Loan eligibility now applies the fiscal-year tier's contribution basis: member contributions for Bronze/Silver by default, and total fiscal-year contributions for Gold by default. Explicit `loanLimitMode` values `member_contribution` and `total_contribution` override those defaults.
+- Loan creation rechecks outstanding-loan, tier-limit, and available-fund constraints inside one read/write transaction. Repayments re-read the loan and current repayment total inside their write transaction to prevent concurrent overpayment.
+- Available funds are calculated from fiscal-year contributions plus repayments received, less the principal of loans that remain unsettled. Active loan principal is reserved until the loan is paid, rejected, or cancelled.
+
+This completes the Phase 3 domain-service scope. It does not yet include screens or automated test results; the services still require local typecheck, lint, and browser-level verification.
+- Additional read APIs include paginated contribution history, the fiscal-year loan portfolio, and per-loan repayment history.

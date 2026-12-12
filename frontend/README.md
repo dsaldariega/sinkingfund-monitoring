@@ -61,3 +61,27 @@ The legacy app may still require its existing backend and environment configurat
 - `activateFiscalYear`, `closeFiscalYear`
 
 All operations require a workspace ID. Use `createFiscalYear(..., { activate: false })` to configure a draft before activation; otherwise creation retains the legacy immediate-activation behavior. Tier configuration changes are allowed only while the fiscal year is in draft; fiscal-year assignments are stored with both workspace and fiscal-year identifiers.
+
+## Financial domain services (Phase 3)
+
+The IndexedDB financial service layer currently includes:
+
+- `lib/db/contributions.ts`: weekly summaries, partial/full contribution recording, and bulk generation of remaining weekly dues.
+- `lib/db/loans.ts`: loan quotes, fiscal-year tier eligibility, available-fund checks, loan creation, and repayment recording.
+- Default weekly contribution rate: PHP 50 per allocated head per Sunday collection week. Override with `workspaceSettings.settings.weeklyContributionPerHeadMinor`.
+- Default loan policy: minimum PHP 500, increments of PHP 500, terms of 1/2/3/4/5/6/9/12/18/24 months, and flat simple interest of 5% per month. Override with `workspaceSettings.settings.loanMonthlyInterestRatePercent`.
+- Financial amounts are stored as integer minor currency units. Contribution, loan, repayment, and audit records are scoped to a workspace and fiscal year.
+
+These are domain services, not completed UI workflows. Run lint, typecheck/build, and browser-level IndexedDB tests before relying on them.
+
+### Phase 3 additions
+
+- `lib/db/workspace-settings.ts`: read/update workspace-specific weekly contribution and loan interest settings.
+- `lib/db/audit.ts`: paginated audit history with workspace, fiscal year, action, entity, and date filters.
+- Contribution and loan writes re-check critical balances inside serialized IndexedDB read/write transactions to reduce cross-tab overpayment and overspending races.
+- Weekly contribution collection weeks are restricted to the selected fiscal year. Bulk generation requires every active member to have an FY assignment.
+- Loan limits use the assigned tier's contribution basis: Bronze/Silver default to the member's paid FY contributions; Gold defaults to all paid FY contributions. Tier `loanLimitMode` can explicitly select `member_contribution` or `total_contribution`.
+- Available fund balance includes contributions and repayments received, less principal reserved by unsettled loans.
+
+The Phase 3 domain services are implemented, but UI integration and local automated verification remain separate follow-up work.
+- Additional read APIs: paginated contribution history, fiscal-year loan portfolio, and per-loan repayment history.
