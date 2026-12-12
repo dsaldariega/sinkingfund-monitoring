@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   frontend:
-    name: Frontend build
+    name: Frontend checks and build
     runs-on: ubuntu-latest
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -22,36 +22,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend dependencies
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - name: Install root dependencies
         run: npm ci
-        working-directory: frontend
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
         working-directory: frontend
-      - name: Run frontend checks
+      - name: Run checks
         run: npm run check
-        working-directory: frontend
       - name: Build Next.js application
         run: npm run build
-        working-directory: frontend
-
-  backend:
-    name: Backend build and tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install backend dependencies
-        run: npm ci
-        working-directory: backend
-      - name: Compile Node API
-        run: npm run build
-        working-directory: backend
-      - name: Run backend tests
-        run: npm test -- --passWithNoTests
-        working-directory: backend

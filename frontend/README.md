@@ -6,7 +6,7 @@ The **repository root [README](../README.md)** is the source of truth for produc
 
 ## Current status
 
-The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy Supabase sign-in and shell profile lookup remain temporarily; the authentication migration and retirement of legacy API/backend dependencies are not complete.
+The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The Express backend has been removed. The legacy Supabase sign-in and shell profile lookup remain temporarily while administrator authentication is migrated.
 
 The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. Legacy Supabase authentication and unrelated legacy API dependencies remain until their replacement is completed and verified.
 
@@ -35,7 +35,7 @@ npm --prefix frontend run check
 npm --prefix frontend run build
 ```
 
-The legacy app may still require its existing backend and environment configuration until all active pages have been migrated. Refer to the root README before changing environment variables or removing legacy services.
+The app runs as a standalone Next.js frontend. Remaining Supabase authentication configuration is still required until the administrator sign-in migration is complete.
 
 ## Implementation rules
 
@@ -45,7 +45,7 @@ The legacy app may still require its existing backend and environment configurat
 4. Keep persistence and domain rules out of React components.
 5. Validate backup data and relationships before restore.
 6. Never describe browser-only Google Sign-In as server-enforced authorization or IndexedDB as encrypted by default.
-7. Do not remove the legacy API/Supabase integration until every dependent screen has been migrated and verified.
+7. The legacy Express backend has been removed. Remove remaining Supabase authentication/API dependencies only after their replacement is implemented and verified.
 8. Do not wholesale merge `main` into `dev`; port required fiscal-year behavior selectively and test it.
 
 
@@ -96,6 +96,21 @@ Phase 3 domain services are integrated into the first administrator UI in Phase 
 - `lib/db/members.ts` adds workspace-scoped member listing, creation, status changes, and audit entries.
 - Financial entry is disabled for non-active fiscal years. Amounts are converted to integer minor currency units before calling repositories.
 - Frontend scripts: `typecheck` (TypeScript), `lint` (ESLint), `test` (Playwright), and `check` (all three). CI installs Chromium, runs `npm run check`, then runs the production build.
-- Supabase authentication/profile and remaining legacy backend files are retained; this phase does not claim their migration is complete.
+- The Express backend has been removed. Supabase authentication/profile integration remains temporarily; this phase does not claim that migration is complete.
 
 **Verification:** changes were authored through the GitHub repository interface. A local install, typecheck, lint, Playwright run, and production build have not been executed in this environment. Run `npm ci`, `npm run check`, and `npm run build` in `frontend` before release.
+
+
+## Root npm scripts
+
+Run commands from the repository root. The root package scripts forward to `frontend`:
+
+- `npm run dev` — start Next.js development server.
+- `npm run build` — build the production frontend.
+- `npm run start` — start the production frontend.
+- `npm run typecheck` — run TypeScript checks.
+- `npm run lint` — run ESLint.
+- `npm run test` — run Playwright tests.
+- `npm run check` — run typecheck, lint, and tests.
+
+Install root and frontend dependencies with `npm ci` and `npm ci --prefix frontend` respectively.

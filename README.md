@@ -4,7 +4,7 @@ A web-based application for an administrator/custodian to manage sinking-fund wo
 
 > **Product principle:** The administrator owns the data; the application provides the tools to manage it.
 
-This repository currently contains an earlier DLMSF implementation. The target architecture described below is the agreed direction for the ongoing migration. Existing screens and business rules will be migrated in phases; documentation of the target architecture does not mean every feature is already implemented.
+This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands now target the Next.js frontend. Some legacy authentication integration remains under migration.
 
 ## Product scope
 
@@ -121,9 +121,9 @@ CSV exports are reporting outputs, not full backups. Provide separate, clearly n
 
 ## Migration approach
 
-The current repository is an earlier monorepo with a Next.js frontend, Express backend, and Supabase integration. The current frontend depends on API requests, so removing the backend or Supabase before replacing those dependencies would break the application.
+The repository is now frontend-only. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
 
-Migrate incrementally:
+Continue incrementally:
 
 1. **Document and baseline:** keep this README aligned with approved product decisions; inspect existing types, API contracts, calculations, and workflows.
 2. **Domain and persistence foundation:** define workspace-scoped TypeScript domain models, IndexedDB schema/versioning, repositories, and tests.
@@ -131,21 +131,24 @@ Migrate incrementally:
 4. **Authentication and workspace shell:** add administrator Google Sign-In and workspace selection/management without implying server-enforced security.
 5. **Feature migration:** migrate dashboard, members, contributions, loans, repayments, reports, and audit screens from API calls to repositories.
 6. **Backup and exports:** implement validated workspace backup/restore and monthly CSV exports.
-7. **Retirement of legacy services:** remove Express/Supabase dependencies only after no active web feature relies on them and the replacement has been verified.
+7. **Retirement of legacy integrations:** remove remaining Supabase/API dependencies after the replacement authentication and application flows have been verified.
 
-Keep the existing web UI where practical and migrate the data layer underneath it. Do not wholesale merge the diverged `main` branch into `dev`; selectively port and test relevant fiscal-year business rules. Preserve historical source code until the replacement is verified.
+Keep the existing web UI where practical and migrate the data layer underneath it. Do not wholesale merge the diverged `main` branch into `dev`; selectively port and test relevant fiscal-year business rules.
 
 ## Development
 
-The repository is currently being migrated. Check the relevant package scripts and environment examples before running commands; the legacy frontend/backend setup may still require its existing services until the migration is complete.
-
-Typical current frontend commands (run from the repository root):
+The repository is frontend-only. Run all development commands from the repository root; root scripts forward to the frontend package:
 
 ```sh
-npm --prefix frontend install
-npm --prefix frontend run dev
-npm --prefix frontend run lint
-npm --prefix frontend run build
+npm ci
+npm ci --prefix frontend
+npm run dev
+npm run typecheck
+npm run lint
+npm run test
+npm run check
+npm run build
+npm run start
 ```
 
 Do not add real credentials or local environment files to version control. Keep OAuth configuration limited to the required public client configuration; never expose a client secret in browser code.
@@ -160,7 +163,7 @@ Do not add real credentials or local environment files to version control. Keep 
 
 ## Current implementation status
 
-The README describes the **target architecture and migration requirements**. The repository still contains legacy DLMSF frontend/backend/Supabase code at the start of this migration. Treat individual features as complete only after their replacement is implemented and verified.
+The README describes the target architecture and migration requirements. The Express backend has been removed. Remaining legacy frontend authentication integration is still being migrated. Treat individual features as complete only after their replacement is implemented and verified.
 
 
 ## Implementation progress
@@ -173,7 +176,7 @@ The initial browser-persistence foundation is now present on `dev`:
 - Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction. Custom tier and head/retention settings can be supplied at creation.
 - Activation checks for another active year, chooses the first enabled tier for unassigned existing members, and creates those assignments in the same transaction as activation. Head caps and total-head limits are checked before assignments are written.
 - Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
-- These repositories are not yet connected to the legacy screens; Express and Supabase remain in place until screen migration is complete.
+- The first administrator screens are connected to these repositories. Remaining legacy frontend authentication integration is tracked separately.
 
 Phase 3 completed the contribution, loan, repayment, settings, and audit domain services. Phase 4 now connects the first administrator workflows to IndexedDB; local checks and the remaining authentication/backup/reporting migration are still outstanding.
 
@@ -210,4 +213,4 @@ This completes the Phase 3 domain-service scope. It does not yet include screens
 
 The first IndexedDB-backed administrator UI is connected on `dev`: workspace selection/create/archive, fiscal-year draft creation/activation/closure, member registration/status, weekly contribution recording and bulk due generation, loan creation and repayments, workspace financial settings, and recent audit history. Dashboard, Members, Payments, Loans, and Audit routes share the workspace-scoped console. Member create/update operations write audit events. Financial amounts are converted to integer minor units before repository calls.
 
-Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. Supabase authentication and remaining legacy API/backend files are retained until their migration is separately completed.
+Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy frontend authentication integration is retained until its replacement is separately completed.
