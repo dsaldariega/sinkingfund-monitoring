@@ -47,6 +47,12 @@ export interface FiscalYearRecord extends WorkspaceOwnedRecord {
   startsOn: string;
   endsOn: string;
   status: "draft" | "active" | "closed";
+  maxTotalHeads?: number | null;
+  maxHeadsPerMember?: number | null;
+  headRestrictionsEnabled?: boolean;
+  retentionMonths?: number;
+  activatedAt?: string;
+  closedAt?: string;
 }
 
 export interface MemberRecord extends WorkspaceOwnedRecord {

@@ -169,8 +169,10 @@ The initial browser-persistence foundation is now present on `dev`:
 
 - `frontend/lib/db/indexed-db.ts` defines the versioned IndexedDB schema and workspace-scoped stores.
 - `frontend/lib/db/workspaces.ts` provides workspace create, list, update, and archive operations.
-- `frontend/lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, creation, activation, and closure. Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction.
-- Creating a new active fiscal year is blocked while another fiscal year is active in the same workspace.
+- `frontend/lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, active-year lookup, creation (active or draft), metadata/settings updates, tier configuration, member assignments, activation, and closure.
+- Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction. Custom tier and head/retention settings can be supplied at creation.
+- Activation checks for another active year, chooses the first enabled tier for unassigned existing members, and creates those assignments in the same transaction as activation. Head caps and total-head limits are checked before assignments are written.
+- Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
 - These repositories are not yet connected to the legacy screens; Express and Supabase remain in place until screen migration is complete.
 
-The next implementation slice is fiscal-year settings and member-tier assignments, followed by tested contribution, loan, repayment, and audit domain services.
+Next: implement and test contribution, loan, repayment, and audit domain services before wiring repositories into the UI.

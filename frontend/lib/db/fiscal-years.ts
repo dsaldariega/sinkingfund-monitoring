@@ -10,6 +10,10 @@ export interface CreateFiscalYearInput {
   name: string;
   startsOn: string;
   endsOn: string;
+  /** Set false to create a draft and configure tiers before activation. Defaults to true for legacy workflow parity. */
+  activate?: boolean;
+  settings?: FiscalYearSettings;
+  tiers?: Partial<Record<TierSettingRecord["tier"], TierConfiguration>>;
 }
 
 const DEFAULT_TIERS: Array<{
@@ -123,6 +127,32 @@ export async function createFiscalYear(
   if (startsOn > endsOn) {
     throw new Error("Start date must be before or equal to end date.");
   }
+  const settings = input.settings ?? {};
+  const maxTotalHeads = validateOptionalLimit(settings.maxTotalHeads, "Maximum total heads");
+  const maxHeadsPerMember = validateOptionalLimit(settings.maxHeadsPerMember, "Maximum heads per member");
+  const retentionMonths = settings.retentionMonths ?? 3;
+  if (!Number.isSafeInteger(retentionMonths) || retentionMonths < 3 || retentionMonths > 60) {
+    throw new Error("Retention months must be a whole number between 3 and 60.");
+  }
+  const activateImmediately = input.activate !== false;
+  const configuredTiers = DEFAULT_TIERS.map((defaultTier) => {
+    const changes = input.tiers?.[defaultTier.tier] ?? {};
+    if (changes.maxHeadsPerMember !== undefined) {
+      validateOptionalLimit(changes.maxHeadsPerMember, "Tier maximum heads");
+    }
+    if (changes.loanLimitMode !== undefined &&
+        !["member_contribution", "total_contribution"].includes(changes.loanLimitMode)) {
+      throw new Error("Invalid loan limit mode for " + defaultTier.tier + ".");
+    }
+    return {
+      tier: defaultTier.tier,
+      settings: {
+        ...defaultTier.settings,
+        ...changes,
+        displayName: changes.displayName?.trim() || defaultTier.settings.displayName,
+      },
+    };
+  });
 
   const database = await openDatabase();
   const transaction = database.transaction(
@@ -167,13 +197,18 @@ export async function createFiscalYear(
           name,
           startsOn,
           endsOn,
-          status: "active",
+          status: activateImmediately ? "active" : "draft",
+          ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
+          ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
+          headRestrictionsEnabled: settings.headRestrictionsEnabled ?? true,
+          retentionMonths,
+          ...(activateImmediately ? { activatedAt: now } : {}),
           createdAt: now,
           updatedAt: now,
         };
 
         fiscalYearStore.add(created);
-        for (const tier of DEFAULT_TIERS) {
+        for (const tier of configuredTiers) {
           const setting: TierSettingRecord = {
             id: makeId(),
             workspaceId,
@@ -207,50 +242,16 @@ export async function activateFiscalYear(
   workspaceId: string,
   fiscalYearId: string,
 ): Promise<FiscalYearRecord> {
-  if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
-
+  await assignExistingMembersOnActivation(workspaceId, fiscalYearId);
   const database = await openDatabase();
-  const transaction = database.transaction("fiscalYears", "readwrite");
-  const store = transaction.objectStore("fiscalYears");
-  const request = store.index("by-workspace").getAll(workspaceId);
-
-  return new Promise((resolve, reject) => {
-    let activated: FiscalYearRecord | undefined;
-    let failure: Error | undefined;
-
-    request.onsuccess = () => {
-      const years = request.result as FiscalYearRecord[];
-      const target = years.find((year) => year.id === fiscalYearId);
-      if (!target) {
-        failure = new Error("Fiscal year was not found in the selected workspace.");
-        transaction.abort();
-        return;
-      }
-
-      const otherActive = years.find(
-        (year) => year.status === "active" && year.id !== fiscalYearId,
-      );
-      if (otherActive) {
-        failure = new Error("Another fiscal year is already active. Close it before activating this fiscal year.");
-        transaction.abort();
-        return;
-      }
-
-      activated = { ...target, status: "active", updatedAt: timestamp() };
-      store.put(activated);
-    };
-
-    request.onerror = () => {
-      failure = request.error ?? new Error("Unable to read fiscal years.");
-      transaction.abort();
-    };
-    transaction.oncomplete = () => {
-      if (activated) resolve(activated);
-      else reject(new Error("The fiscal year could not be activated."));
-    };
-    transaction.onerror = () => reject(failure ?? transactionError(transaction));
-    transaction.onabort = () => reject(failure ?? transactionError(transaction));
-  });
+  const transaction = database.transaction("fiscalYears", "readonly");
+  const request = transaction.objectStore("fiscalYears").get(fiscalYearId);
+  const result = await requestPromise(request);
+  const fiscalYear = result as FiscalYearRecord | undefined;
+  if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
+    throw new Error("Fiscal year was not found in the selected workspace.");
+  }
+  return fiscalYear;
 }
 
 /** Closes a fiscal year without deleting its financial history. */
@@ -270,15 +271,211 @@ export async function closeFiscalYear(
     let failure: Error | undefined;
 
     request.onsuccess = () => {
-      const existing = request.result as FiscalYearRecord | undefined;
-      if (!existing || existing.workspaceId !== workspaceId) {
-        failure = new Error("Fiscal year was not found in the selected workspace.");
+      try {
+  
+          failure = new Error("Fiscal year was not found in the selected workspace.");
+          transaction.abort();
+          return;
+        }
+  
+        const now = timestamp();
+        closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
+        store.put(closed);
+      };
+  
+      request.onerror = () => {
+        failure = request.error ?? new Error("Unable to read the fiscal year.");
         transaction.abort();
-        return;
-      }
+      };
+      transaction.oncomplete = () => {
+        if (closed) resolve(closed);
+        else reject(new Error("The fiscal year could not be closed."));
+      };
+      transaction.onerror = () => reject(failure ?? transactionError(transaction));
+      transaction.onabort = () => reject(failure ?? transactionError(transaction));
+    });
+  }
+  
+  
+  export interface FiscalYearSettings {
+    maxTotalHeads?: number | null;
+    maxHeadsPerMember?: number | null;
+    headRestrictionsEnabled?: boolean;
+    retentionMonths?: number;
+  }
+  
+  export interface UpdateFiscalYearInput {
+    name?: string;
+    startsOn?: string;
+    endsOn?: string;
+    settings?: FiscalYearSettings;
+  }
+  
+  export interface TierConfiguration {
+    displayName?: string;
+    enabled?: boolean;
+    maxHeadsPerMember?: number | null;
+    loanEligible?: boolean;
+    loanLimitMode?: "member_contribution" | "total_contribution";
+  }
+  
+  export interface MemberFiscalYearAssignment {
+    id: string;
+    workspaceId: string;
+    fiscalYearId: string;
+    memberId: string;
+    tier: TierSettingRecord["tier"];
+    allocatedHeads: number;
+    createdAt: string;
+    updatedAt: string;
+  }
+  
+  export interface FiscalYearConfiguration {
+    fiscalYear: FiscalYearRecord;
+    tiers: TierSettingRecord[];
+    assignments: Array<MemberFiscalYearAssignment & { memberName: string; currentHeads: number }>;
+  }
+  
+  const TIER_ORDER: TierSettingRecord["tier"][] = ["bronze", "silver", "gold"];
+  
+  function validateOptionalLimit(value: number | null | undefined, label: string): number | null | undefined {
+    if (value === undefined || value === null) return value;
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(label + " must be a whole number of zero or greater.");
+    }
+    return value;
+  }
+  
+  function validateTier(tier: string): asserts tier is TierSettingRecord["tier"] {
+    if (!TIER_ORDER.includes(tier as TierSettingRecord["tier"])) {
+      throw new Error("Choose Bronze, Silver, or Gold.");
+    }
+  }
+  
+  function requestPromise<T>(request: IDBRequest<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("The database request failed."));
+    });
+  }
+  
+  /** Reads fiscal-year metadata, tier settings, and member assignments for one workspace. */
+  export async function getFiscalYearConfiguration(
+    workspaceId: string,
+    fiscalYearId: string,
+  ): Promise<FiscalYearConfiguration> {
+    if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
+  
+    const database = await openDatabase();
+    const transaction = database.transaction(
+      ["fiscalYears", "tierSettings", "memberFiscalYears", "members"],
+      "readonly",
+    );
+    const fiscalYearRequest = transaction.objectStore("fiscalYears").get(fiscalYearId);
+    const tiersRequest = transaction.objectStore("tierSettings").index("by-fiscal-year").getAll(fiscalYearId);
+    const assignmentsRequest = transaction.objectStore("memberFiscalYears").index("by-fiscal-year").getAll(fiscalYearId);
+    const membersRequest = transaction.objectStore("members").index("by-workspace").getAll(workspaceId);
+  
+    const [fiscalYear, tiers, assignments, members] = await Promise.all([
+      requestPromise(fiscalYearRequest),
+      requestPromise(tiersRequest),
+      requestPromise(assignmentsRequest),
+      requestPromise(membersRequest),
+    ]);
+  
+    const year = fiscalYear as FiscalYearRecord | undefined;
+    if (!year || year.workspaceId !== workspaceId) {
+      throw new Error("Fiscal year was not found in the selected workspace.");
+    }
+  
+    const memberMap = new Map(
+      (members as Array<{ id: string; name: string; heads: number }>).map((member) => [member.id, member]),
+    );
+  
+    return {
+      fiscalYear: year,
+      tiers: (tiers as TierSettingRecord[])
+        .filter((tier) => tier.workspaceId === workspaceId)
+        .sort(
+        (left, right) => TIER_ORDER.indexOf(left.tier) - TIER_ORDER.indexOf(right.tier),
+      ),
+      assignments: (assignments as MemberFiscalYearAssignment[])
+        .filter((assignment) => assignment.workspaceId === workspaceId)
+        .map((assignment) => {
+          const member = memberMap.get(assignment.memberId);
+          return {
+            ...assignment,
+            memberName: member?.name ?? "Unknown member",
+            currentHeads: member?.heads ?? 0,
+          };
+        }),
+    };
+  }
+  
+  /** Updates fiscal-year dates and head/retention limits without changing its identity. */
+  export async function updateFiscalYear(
+  workspaceId: string,
+  fiscalYearId: string,
+  input: UpdateFiscalYearInput,
+): Promise<FiscalYearRecord> {
+  if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
 
-      closed = { ...existing, status: "closed", updatedAt: timestamp() };
-      store.put(closed);
+  const database = await openDatabase();
+  const transaction = database.transaction("fiscalYears", "readwrite");
+  const store = transaction.objectStore("fiscalYears");
+  const request = store.get(fiscalYearId);
+
+  return new Promise((resolve, reject) => {
+    let updated: FiscalYearRecord | undefined;
+    let failure: Error | undefined;
+
+    request.onsuccess = () => {
+      try {
+        const existing = request.result as FiscalYearRecord | undefined;
+        if (!existing || existing.workspaceId !== workspaceId) {
+          throw new Error("Fiscal year was not found in the selected workspace.");
+        }
+
+        const name = input.name === undefined ? existing.name : normalizeName(input.name);
+        const startsOn = input.startsOn === undefined
+          ? existing.startsOn
+          : normalizeDate(input.startsOn, "Start date");
+        const endsOn = input.endsOn === undefined
+          ? existing.endsOn
+          : normalizeDate(input.endsOn, "End date");
+        if (startsOn > endsOn) {
+          throw new Error("Start date must be before or equal to end date.");
+        }
+
+        const settings = input.settings ?? {};
+        const maxTotalHeads = validateOptionalLimit(settings.maxTotalHeads, "Maximum total heads");
+        const maxHeadsPerMember = validateOptionalLimit(settings.maxHeadsPerMember, "Maximum heads per member");
+        const retentionMonths = settings.retentionMonths;
+        if (retentionMonths !== undefined &&
+            (!Number.isSafeInteger(retentionMonths) || retentionMonths < 3 || retentionMonths > 60)) {
+          throw new Error("Retention months must be a whole number between 3 and 60.");
+        }
+
+        updated = {
+          ...existing,
+          name,
+          startsOn,
+          endsOn,
+          ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
+          ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
+          ...(settings.headRestrictionsEnabled !== undefined
+            ? { headRestrictionsEnabled: settings.headRestrictionsEnabled }
+            : {}),
+          ...(retentionMonths !== undefined ? { retentionMonths } : {}),
+          updatedAt: timestamp(),
+        };
+        store.put(updated);
+      } catch (error) {
+        failure = error instanceof Error
+          ? error
+          : new Error("The fiscal year could not be updated.");
+        transaction.abort();
+      }
     };
 
     request.onerror = () => {
@@ -286,9 +483,371 @@ export async function closeFiscalYear(
       transaction.abort();
     };
     transaction.oncomplete = () => {
-      if (closed) resolve(closed);
-      else reject(new Error("The fiscal year could not be closed."));
+      if (updated) resolve(updated);
+      else reject(new Error("The fiscal year was not updated."));
     };
+    transaction.onerror = () => reject(failure ?? transactionError(transaction));
+    transaction.onabort = () => reject(failure ?? transactionError(transaction));
+  });
+}
+
+/** Changes one tier while a fiscal year is still a draft. */
+export async function updateTierSetting(
+  workspaceId: string,
+  fiscalYearId: string,
+  tierCode: TierSettingRecord["tier"],
+  changes: TierConfiguration,
+): Promise<TierSettingRecord> {
+  if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
+  validateTier(tierCode);
+  if (!Object.keys(changes).length) throw new Error("No tier changes were provided.");
+
+  if (changes.maxHeadsPerMember !== undefined) {
+    validateOptionalLimit(changes.maxHeadsPerMember, "Tier maximum heads");
+  }
+  if (changes.loanLimitMode !== undefined &&
+      !["member_contribution", "total_contribution"].includes(changes.loanLimitMode)) {
+    throw new Error("Invalid loan limit mode.");
+  }
+  if (changes.displayName !== undefined && !changes.displayName.trim()) {
+    throw new Error("Tier display name is required.");
+  }
+
+  const database = await openDatabase();
+  const transaction = database.transaction(["fiscalYears", "tierSettings"], "readwrite");
+  const fiscalYearStore = transaction.objectStore("fiscalYears");
+  const tierStore = transaction.objectStore("tierSettings");
+  const fiscalYearRequest = fiscalYearStore.get(fiscalYearId);
+  const tierRequest = tierStore.index("by-fiscal-year").getAll(fiscalYearId);
+
+  return new Promise((resolve, reject) => {
+    let updated: TierSettingRecord | undefined;
+    let failure: Error | undefined;
+    let fiscalYear: FiscalYearRecord | undefined;
+    let tiers: TierSettingRecord[] | undefined;
+
+    const maybeUpdate = () => {
+      if (!fiscalYear || !tiers) return;
+      if (fiscalYear.workspaceId !== workspaceId) {
+        failure = new Error("Fiscal year was not found in the selected workspace.");
+        transaction.abort();
+        return;
+      }
+      if (fiscalYear.status !== "draft") {
+        failure = new Error("Tier settings are locked after the fiscal year is activated.");
+        transaction.abort();
+        return;
+      }
+
+      const current = tiers.find((item) => item.tier === tierCode && item.workspaceId === workspaceId);
+      if (!current) {
+        failure = new Error("Tier setting was not found for this fiscal year.");
+        transaction.abort();
+        return;
+      }
+
+      updated = {
+        ...current,
+        settings: {
+          ...current.settings,
+          ...changes,
+          ...(changes.displayName !== undefined ? { displayName: changes.displayName.trim() } : {}),
+        },
+        updatedAt: timestamp(),
+      };
+      tierStore.put(updated);
+    };
+
+    fiscalYearRequest.onsuccess = () => {
+      fiscalYear = fiscalYearRequest.result as FiscalYearRecord | undefined;
+      if (!fiscalYear) {
+        failure = new Error("Fiscal year was not found.");
+        transaction.abort();
+        return;
+      }
+      maybeUpdate();
+    };
+    tierRequest.onsuccess = () => {
+      tiers = tierRequest.result as TierSettingRecord[];
+      maybeUpdate();
+    };
+    fiscalYearRequest.onerror = () => {
+      failure = fiscalYearRequest.error ?? new Error("Unable to read the fiscal year.");
+      transaction.abort();
+    };
+    tierRequest.onerror = () => {
+      failure = tierRequest.error ?? new Error("Unable to read tier settings.");
+      transaction.abort();
+    };
+    transaction.oncomplete = () => updated ? resolve(updated) : reject(new Error("The tier setting was not updated."));
+    transaction.onerror = () => reject(failure ?? transactionError(transaction));
+    transaction.onabort = () => reject(failure ?? transactionError(transaction));
+  });
+}
+
+/** Assigns or updates a member's tier and allocated heads for a fiscal year. */
+export async function assignMemberToFiscalYear(
+  workspaceId: string,
+  fiscalYearId: string,
+  memberId: string,
+  tierCode: TierSettingRecord["tier"],
+  allocatedHeads: number,
+): Promise<MemberFiscalYearAssignment> {
+  if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
+  validateTier(tierCode);
+  if (!Number.isSafeInteger(allocatedHeads) || allocatedHeads < 0) {
+    throw new Error("Allocated heads must be a whole number of zero or greater.");
+  }
+
+  const database = await openDatabase();
+  const transaction = database.transaction(
+    ["fiscalYears", "tierSettings", "memberFiscalYears", "members"],
+    "readwrite",
+  );
+  const fiscalYearStore = transaction.objectStore("fiscalYears");
+  const tierStore = transaction.objectStore("tierSettings");
+  const assignmentStore = transaction.objectStore("memberFiscalYears");
+  const memberStore = transaction.objectStore("members");
+
+  const fiscalYearRequest = fiscalYearStore.get(fiscalYearId);
+  const tierRequest = tierStore.index("by-fiscal-year").getAll(fiscalYearId);
+  const assignmentsRequest = assignmentStore.index("by-fiscal-year").getAll(fiscalYearId);
+  const memberRequest = memberStore.get(memberId);
+
+  return new Promise((resolve, reject) => {
+    let completed = 0;
+    let fiscalYear: FiscalYearRecord | undefined;
+    let tiers: TierSettingRecord[] | undefined;
+    let assignments: MemberFiscalYearAssignment[] | undefined;
+    let member: { id: string; workspaceId: string; name: string; heads: number } | undefined;
+    let saved: MemberFiscalYearAssignment | undefined;
+    let failure: Error | undefined;
+
+    const fail = (error: Error) => {
+      failure = error;
+      transaction.abort();
+    };
+
+    const validateAndSave = () => {
+      completed += 1;
+      if (completed !== 4) return;
+
+      if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
+        fail(new Error("Fiscal year was not found in the selected workspace."));
+        return;
+      }
+      if (!member || member.workspaceId !== workspaceId) {
+        fail(new Error("Member was not found in the selected workspace."));
+        return;
+      }
+
+      const tier = tiers?.find((item) => item.tier === tierCode && item.workspaceId === workspaceId);
+      if (!tier) {
+        fail(new Error("Tier setting was not found for this fiscal year."));
+        return;
+      }
+      if (tier.settings.enabled === false) {
+        fail(new Error("The selected tier is disabled for this fiscal year."));
+        return;
+      }
+
+      const current = assignments?.find((item) => item.memberId === memberId && item.workspaceId === workspaceId);
+      const tierMax = tier.settings.maxHeadsPerMember;
+      const fiscalYearMax = (fiscalYear as FiscalYearRecord & { maxHeadsPerMember?: number | null }).maxHeadsPerMember;
+      const restrictionsEnabled = (fiscalYear as FiscalYearRecord & { headRestrictionsEnabled?: boolean }).headRestrictionsEnabled !== false;
+
+      if (restrictionsEnabled && typeof fiscalYearMax === "number" && allocatedHeads > fiscalYearMax) {
+        fail(new Error("Allocated heads exceed the fiscal-year maximum per member of " + fiscalYearMax + "."));
+        return;
+      }
+      if (typeof tierMax === "number" && allocatedHeads > tierMax) {
+        fail(new Error("Allocated heads exceed the " + String(tier.settings.displayName ?? tierCode) + " tier maximum of " + tierMax + "."));
+        return;
+      }
+
+      const totalLimit = (fiscalYear as FiscalYearRecord & { maxTotalHeads?: number | null }).maxTotalHeads;
+      if (restrictionsEnabled && typeof totalLimit === "number") {
+        const otherHeads = (assignments ?? [])
+          .filter((item) => item.memberId !== memberId && item.workspaceId === workspaceId)
+          .reduce((sum, item) => sum + item.allocatedHeads, 0);
+        if (otherHeads + allocatedHeads > totalLimit) {
+          fail(new Error("Total allocated heads would exceed the fiscal-year limit of " + totalLimit + "."));
+          return;
+        }
+      }
+
+      const now = timestamp();
+      saved = {
+        id: current?.id ?? fiscalYearId + ":" + memberId,
+        workspaceId,
+        fiscalYearId,
+        memberId,
+        tier: tierCode,
+        allocatedHeads,
+        createdAt: current?.createdAt ?? now,
+        updatedAt: now,
+      };
+      assignmentStore.put(saved);
+    };
+
+    fiscalYearRequest.onsuccess = () => {
+      fiscalYear = fiscalYearRequest.result as FiscalYearRecord | undefined;
+      validateAndSave();
+    };
+    tierRequest.onsuccess = () => {
+      tiers = tierRequest.result as TierSettingRecord[];
+      validateAndSave();
+    };
+    assignmentsRequest.onsuccess = () => {
+      assignments = assignmentsRequest.result as MemberFiscalYearAssignment[];
+      validateAndSave();
+    };
+    memberRequest.onsuccess = () => {
+      member = memberRequest.result as typeof member;
+      validateAndSave();
+    };
+
+    for (const request of [fiscalYearRequest, tierRequest, assignmentsRequest, memberRequest]) {
+      request.onerror = () => fail(request.error ?? new Error("Unable to read fiscal-year assignment data."));
+    }
+
+    transaction.oncomplete = () => saved ? resolve(saved) : reject(new Error("The member assignment was not saved."));
+    transaction.onerror = () => reject(failure ?? transactionError(transaction));
+    transaction.onabort = () => reject(failure ?? transactionError(transaction));
+  });
+}
+
+/** Assigns existing workspace members to the first enabled tier when activating a year. */
+export async function assignExistingMembersOnActivation(
+  workspaceId: string,
+  fiscalYearId: string,
+): Promise<MemberFiscalYearAssignment[]> {
+  if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
+
+  const database = await openDatabase();
+  const transaction = database.transaction(
+    ["fiscalYears", "tierSettings", "memberFiscalYears", "members"],
+    "readwrite",
+  );
+  const fiscalYearStore = transaction.objectStore("fiscalYears");
+  const tierStore = transaction.objectStore("tierSettings");
+  const assignmentStore = transaction.objectStore("memberFiscalYears");
+  const memberStore = transaction.objectStore("members");
+
+  const fiscalYearRequest = fiscalYearStore.get(fiscalYearId);
+  const tierRequest = tierStore.index("by-fiscal-year").getAll(fiscalYearId);
+  const assignmentsRequest = assignmentStore.index("by-fiscal-year").getAll(fiscalYearId);
+  const membersRequest = memberStore.index("by-workspace").getAll(workspaceId);
+  const workspaceYearsRequest = fiscalYearStore.index("by-workspace").getAll(workspaceId);
+
+  return new Promise((resolve, reject) => {
+    let complete = 0;
+    let fiscalYear: FiscalYearRecord | undefined;
+    let tiers: TierSettingRecord[] | undefined;
+    let assignments: MemberFiscalYearAssignment[] | undefined;
+    let members: Array<{ id: string; workspaceId: string; heads: number }> | undefined;
+    let workspaceYears: FiscalYearRecord[] | undefined;
+    let created: MemberFiscalYearAssignment[] = [];
+    let failure: Error | undefined;
+
+    const fail = (error: Error) => {
+      failure = error;
+      transaction.abort();
+    };
+
+    const apply = () => {
+      complete += 1;
+      if (complete !== 5) return;
+
+      if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
+        fail(new Error("Fiscal year was not found in the selected workspace."));
+        return;
+      }
+      const otherActive = (workspaceYears ?? []).find(
+        (year) => year.status === "active" && year.id !== fiscalYearId,
+      );
+      if (otherActive) {
+        fail(new Error("Another fiscal year is already active. Close it before activating this fiscal year."));
+        return;
+      }
+      const firstEnabledTier = TIER_ORDER.find((code) =>
+        tiers?.some((tier) => tier.workspaceId === workspaceId && tier.tier === code && tier.settings.enabled !== false),
+      );
+      if (!firstEnabledTier) {
+        fail(new Error("Enable at least one membership tier before activating this fiscal year."));
+        return;
+      }
+
+      const existingIds = new Set((assignments ?? [])
+        .filter((item) => item.workspaceId === workspaceId)
+        .map((item) => item.memberId));
+      const membersToAssign = (members ?? []).filter(
+        (member) => member.workspaceId === workspaceId && !existingIds.has(member.id),
+      );
+      const firstTier = tiers?.find((tier) => tier.tier === firstEnabledTier);
+      const tierMax = firstTier?.settings.maxHeadsPerMember;
+      const fyMax = (fiscalYear as FiscalYearRecord & { maxHeadsPerMember?: number | null }).maxHeadsPerMember;
+      const restrictionsEnabled = (fiscalYear as FiscalYearRecord & { headRestrictionsEnabled?: boolean }).headRestrictionsEnabled !== false;
+      if (restrictionsEnabled && typeof fyMax === "number" && membersToAssign.some((member) => member.heads > fyMax)) {
+        fail(new Error("One or more existing members exceed the fiscal-year maximum heads per member. Review assignments before activating."));
+        return;
+      }
+      if (typeof tierMax === "number" && membersToAssign.some((member) => member.heads > tierMax)) {
+        fail(new Error("One or more existing members exceed the selected tier's maximum heads. Review assignments before activating."));
+        return;
+      }
+      const totalLimit = (fiscalYear as FiscalYearRecord & { maxTotalHeads?: number | null }).maxTotalHeads;
+      const existingTotal = (assignments ?? []).reduce((sum, item) => sum + item.allocatedHeads, 0);
+      const newTotal = membersToAssign.reduce((sum, member) => sum + member.heads, 0);
+      if (restrictionsEnabled && typeof totalLimit === "number" && existingTotal + newTotal > totalLimit) {
+        fail(new Error("Existing member allocations exceed the fiscal-year total head limit. Review assignments before activating."));
+        return;
+      }
+
+      const now = timestamp();
+      created = membersToAssign.map((member) => ({
+        id: fiscalYearId + ":" + member.id,
+        workspaceId,
+        fiscalYearId,
+        memberId: member.id,
+        tier: firstEnabledTier,
+        allocatedHeads: member.heads,
+        createdAt: now,
+        updatedAt: now,
+      }));
+
+      for (const assignment of created) assignmentStore.add(assignment);
+      if (fiscalYear.status !== "active") {
+        fiscalYearStore.put({ ...fiscalYear, status: "active", activatedAt: now, updatedAt: now });
+      }
+    };
+
+    fiscalYearRequest.onsuccess = () => {
+      fiscalYear = fiscalYearRequest.result as FiscalYearRecord | undefined;
+      apply();
+    };
+    tierRequest.onsuccess = () => {
+      tiers = tierRequest.result as TierSettingRecord[];
+      apply();
+    };
+    assignmentsRequest.onsuccess = () => {
+      assignments = assignmentsRequest.result as MemberFiscalYearAssignment[];
+      apply();
+    };
+    membersRequest.onsuccess = () => {
+      members = membersRequest.result as typeof members;
+      apply();
+    };
+    workspaceYearsRequest.onsuccess = () => {
+      workspaceYears = workspaceYearsRequest.result as FiscalYearRecord[];
+      apply();
+    };
+
+    for (const request of [fiscalYearRequest, tierRequest, assignmentsRequest, membersRequest, workspaceYearsRequest]) {
+      request.onerror = () => fail(request.error ?? new Error("Unable to load activation data."));
+    }
+
+    transaction.oncomplete = () => resolve(created);
     transaction.onerror = () => reject(failure ?? transactionError(transaction));
     transaction.onabort = () => reject(failure ?? transactionError(transaction));
   });

@@ -8,7 +8,7 @@ The **repository root [README](../README.md)** is the source of truth for produc
 
 The current frontend still contains legacy Next.js screens that depend on the Express API and Supabase authentication. The migration is incremental: existing screens remain in place while the replacement domain and browser-persistence layers are introduced and verified.
 
-The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides workspace-scoped fiscal-year listing, creation, activation, and closure. Fiscal-year creation writes the default Bronze, Silver, and Gold settings atomically. These repositories are not yet wired into the existing screens, so legacy API/Supabase dependencies must remain.
+The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. These repositories are not yet wired into the existing screens, so legacy API/Supabase dependencies must remain.
 
 ## Target frontend architecture
 
@@ -51,3 +51,13 @@ The legacy app may still require its existing backend and environment configurat
 - `lib/db/indexed-db.ts` — IndexedDB schema and low-level access helpers.
 - `lib/db/workspaces.ts` — workspace create, list, update, and archive operations.
 - `lib/db/fiscal-years.ts` — workspace-scoped fiscal-year operations and default tier initialization.
+
+
+### Fiscal-year repository API
+
+- `listFiscalYears`, `getActiveFiscalYear`, `createFiscalYear`
+- `getFiscalYearConfiguration`, `updateFiscalYear`, `updateTierSetting` (draft years only)
+- `assignMemberToFiscalYear`, `assignExistingMembersOnActivation`
+- `activateFiscalYear`, `closeFiscalYear`
+
+All operations require a workspace ID. Use `createFiscalYear(..., { activate: false })` to configure a draft before activation; otherwise creation retains the legacy immediate-activation behavior. Tier configuration changes are allowed only while the fiscal year is in draft; fiscal-year assignments are stored with both workspace and fiscal-year identifiers.
