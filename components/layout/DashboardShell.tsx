@@ -60,7 +60,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
       <aside id="dlmsf-sidebar" aria-label="Main sidebar" className={`dlmsf-sidebar fixed inset-y-0 left-0 z-50 flex w-65 flex-col transition-all duration-200 lg:w-65 ${mobileOpen ? "translate-x-0" : "-translate-x-full"} ${desktopSidebarOpen ? "lg:translate-x-0" : "lg:-translate-x-full"}`}>
         <div className="dlmsf-brand flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-4">
           <Link href="/dashboard" onClick={() => setMobileOpen(false)} title="Sinking Fund Monitoring" className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">SF</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">SF</span>
             <span className="dlmsf-brand-text truncate text-lg font-bold tracking-tight">Sinking Fund</span>
           </Link>
         </div>
@@ -70,7 +70,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             {navigation.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} data-active={active ? "true" : "false"} className={`dlmsf-nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}><Icon size={19} className="shrink-0" /><span>{item.label}</span>{active && <span className="ml-auto size-1.5 rounded-full bg-blue-600" />}</Link>;
+              return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} data-active={active ? "true" : "false"} className={`dlmsf-nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}><Icon size={19} className="shrink-0" /><span>{item.label}</span>{active && <span className="ml-auto size-1.5 rounded-full bg-emerald-600" />}</Link>;
             })}
           </nav>
         </div>
@@ -87,7 +87,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} title={darkMode ? "Switch to light mode" : "Switch to dark mode"} className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-0! border-0! p-2.5!">{darkMode ? <Sun size={20} /> : <Moon size={20} />}</button>
           </div>
         </header>
-        <main id="main-content" className="min-h-[calc(100vh-8rem)] p-4 sm:p-6 lg:p-8"><div className="mx-auto w-full max-w-400"><nav aria-label="Breadcrumb" className="dlmsf-breadcrumbs mb-4">{breadcrumbItems.map((item, index) => <span key={item.label} className="flex items-center gap-1.5">{index > 0 && <span aria-hidden="true" className="text-slate-300">/</span>}{item.href ? <Link href={item.href} className="hover:text-blue-600">{item.label}</Link> : <span className="font-medium text-slate-500">{item.label}</span>}</span>)}</nav>{children}</div></main>
+        <main id="main-content" className="min-h-[calc(100vh-8rem)] p-4 sm:p-6 lg:p-8"><div className="mx-auto w-full max-w-400"><nav aria-label="Breadcrumb" className="dlmsf-breadcrumbs mb-4">{breadcrumbItems.map((item, index) => <span key={item.label} className="flex items-center gap-1.5">{index > 0 && <span aria-hidden="true" className="text-slate-300">/</span>}{item.href ? <Link href={item.href} className="hover:text-emerald-700">{item.label}</Link> : <span className="font-medium text-slate-500">{item.label}</span>}</span>)}</nav>{children}</div></main>
         <footer className="border-t border-slate-200 bg-white px-6 py-4 text-center text-xs text-slate-500">© {new Date().getFullYear()} Sinking Fund Monitoring</footer>
       </div>
     </div>
