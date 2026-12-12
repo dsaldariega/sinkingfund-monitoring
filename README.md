@@ -1,102 +1,163 @@
-# DLMSF Monitoring App
+# Sinking Fund Monitoring
 
-This repository is a small monorepo containing two separate applications.
+A web-based application for an administrator/custodian to manage sinking-fund workspaces, members, contributions, loans, repayments, fiscal years, reports, and audit history.
 
-## Repository layout
+> **Product principle:** The administrator owns the data; the application provides the tools to manage it.
 
-```text
-.
-├── frontend/          # Next.js web application
-├── backend/           # Express + TypeScript API
-├── .github/           # CI workflows
-├── package.json       # Root scripts for running/building both apps
-└── package-lock.json  # Root orchestration dependencies
-```
+This repository currently contains an earlier DLMSF implementation. The target architecture described below is the agreed direction for the ongoing migration. Existing screens and business rules will be migrated in phases; documentation of the target architecture does not mean every feature is already implemented.
 
-Keep frontend source code inside `frontend/` and backend source code inside `backend/`. Do not add duplicate `app/`, `components/`, or `lib/` directories at the repository root.
+## Product scope
 
-## Requirements
+- **Web application only.** Mobile/Android work is out of scope until the web application is ready.
+- **One administrator/custodian** manages their own workspaces. There are no member accounts, member sign-ins, invitations, or additional administrators in the initial release.
+- **Multiple workspaces** can be created by the administrator. Each workspace is an independent group with its own members, contributions, loans, repayments, fiscal years, settings, reports, and audit history.
+- **Google Sign-In** is used for administrator access.
+- **IndexedDB** in the administrator's browser is the primary/live application database.
+- **Google Drive** is an optional administrator-owned destination for complete workspace backup and restore. It is not the live database and does not provide automatic cross-device synchronization.
+- **CSV exports** are available for periodic reporting and are separate from full backup files.
 
-- Node.js 22 or later
-- npm
+## Target architecture
 
-## Install
+| Area | Direction |
+|---|---|
+| Web framework | Next.js + React + TypeScript |
+| Primary persistence | Browser IndexedDB |
+| Authentication | Google Sign-In for the single administrator |
+| Backup and restore | User-authorized Google Drive files/folders |
+| Reporting exports | CSV, including monthly exports |
+| Financial API/database | No hosted financial database in the target architecture |
+| Mobile | Out of scope for the current web migration |
+
+### Data ownership and privacy
+
+Financial records remain in the administrator's browser profile. The application is not intended to host or access customers' financial records on a central database.
+
+IndexedDB is browser-local storage. It does not automatically synchronize between devices, and it is not encrypted by default. Anyone with sufficient access to the same browser profile or device may be able to inspect or alter local data. Google Sign-In can gate the application experience, but in a browser-only application it is not server-enforced authorization and must not be described as protection against a technically capable local user. Do not claim absolute privacy or tamper-proof security.
+
+Google Drive access is optional and user-authorized. Backups should be versioned, validated before restore, and scoped to the selected workspace. Credentials and OAuth client secrets must never be committed. A future client-side encryption/passphrase option may be evaluated separately; it is not a prerequisite for the initial IndexedDB implementation.
+
+## Workspace and fiscal-year model
+
+Every business record must belong to a workspace. Repository operations must always be scoped by the active `workspaceId`; data from one workspace must never appear in another.
+
+Each workspace has its own:
+- Members and registered head counts.
+- Contribution rules and collection settings.
+- Loans, loan repayments, and loan terms.
+- Fiscal years and fiscal-year settings.
+- Reports, exports, and audit history.
+
+Fiscal years are **workspace-scoped**, not global. Preserve the existing fiscal-year capabilities and business rules during migration, including:
+- Creating, activating, closing, and deleting fiscal years with appropriate safeguards.
+- Assigning members to a fiscal year.
+- Bronze, Silver, and Gold tiers and their related head-allocation rules.
+- Tier-based eligibility and loan limits.
+- Fiscal-year attribution for financial records and audit events.
+- Fiscal-year reporting/export and any approved retention or purge workflows.
+
+Fiscal-year deletion or purge is destructive. It must require clear confirmation, explain the effect, and encourage a current backup before proceeding. Do not port database-specific SQL/RLS implementation as application logic; express the relevant domain rules in TypeScript and enforce them in the application data layer.
+
+## Core financial workflows to preserve
+
+The existing DLMSF application contains workflows that must be retained and adapted to workspace settings:
+
+### Contributions
+
+- Weekly sinking-fund contributions are calculated per registered head.
+- The existing default is PHP 50.00 per head per week; this must become a workspace-configurable setting rather than a global hard-coded constant.
+- Collection weeks start on Sunday.
+- Administrators can record full or partial contributions.
+- Bulk weekly generation records only the remaining amount due and prevents duplicate collection for the same member and week.
+- Contribution records and related audit events must retain workspace and fiscal-year attribution.
+
+### Loans and repayments
+
+- Administrators can create and manage loans.
+- Preserve existing loan calculation behavior while moving interest, penalty, due-date, and duration rules into workspace-specific settings where appropriate.
+- Record repayments against the correct loan.
+- Loan, repayment, eligibility, and tier rules must be evaluated within the active workspace and fiscal year.
+- Do not mix balances or financial records between workspaces or currencies.
+
+### Audit history
+
+Maintain an append-only, traceable history for important actions, including member changes, contributions, loan creation/updates, repayments, fiscal-year operations, imports, exports, backup/restore events, and destructive actions. Audit entries must be associated with the relevant workspace and, where applicable, fiscal year.
+
+## Data model direction
+
+The initial IndexedDB design should include stores or equivalent repositories for:
+
+- `workspaces`
+- `fiscalYears`
+- `members`
+- `tierSettings`
+- `memberFiscalYears`
+- `contributions` / `payments`
+- `loans`
+- `loanRepayments`
+- `auditLogs`
+- `workspaceSettings`
+- `backupMetadata` (if needed for local backup history)
+
+All workspace-owned records should include a `workspaceId`. Financial records should also include a `fiscalYearId` when they belong to a fiscal year. Use stable IDs, timestamps, explicit currency values, and schema-versioned migrations. Avoid floating-point arithmetic for money; use integer minor units (for example, centavos) or a carefully defined decimal representation.
+
+The final store layout and indexes should be confirmed against the existing domain types and workflows before implementation. Do not create a second competing persistence layer.
+
+## Backup, restore, and CSV exports
+
+### Full workspace backup
+
+A full backup is a portable, versioned snapshot of the selected workspace and all records required to restore it, including its members, fiscal years, settings, financial records, and audit history. Backup and restore must:
+- Be explicitly initiated by the administrator.
+- Use normal, user-visible files/folders in the administrator's Google Drive.
+- Validate format version, workspace identity, record relationships, and data integrity before applying a restore.
+- Clearly explain whether restore replaces or merges data. The initial restore behavior should be explicit and predictable; never silently merge conflicting financial records.
+- Preserve IDs and relationships where appropriate and prevent cross-workspace imports.
+
+Manual device-based export/import should remain possible even when Google Drive is not connected.
+
+### Monthly CSV exports
+
+CSV exports are reporting outputs, not full backups. Provide separate, clearly named exports for relevant monthly information, such as contributions, loans, repayments, financial summaries, and audit activity. Include date range, workspace, fiscal year, and currency context in exported data where applicable.
+
+## Migration approach
+
+The current repository is an earlier monorepo with a Next.js frontend, Express backend, and Supabase integration. The current frontend depends on API requests, so removing the backend or Supabase before replacing those dependencies would break the application.
+
+Migrate incrementally:
+
+1. **Document and baseline:** keep this README aligned with approved product decisions; inspect existing types, API contracts, calculations, and workflows.
+2. **Domain and persistence foundation:** define workspace-scoped TypeScript domain models, IndexedDB schema/versioning, repositories, and tests.
+3. **Business rules:** port contribution, loan, repayment, fiscal-year, tier, eligibility, and audit rules into tested TypeScript services.
+4. **Authentication and workspace shell:** add administrator Google Sign-In and workspace selection/management without implying server-enforced security.
+5. **Feature migration:** migrate dashboard, members, contributions, loans, repayments, reports, and audit screens from API calls to repositories.
+6. **Backup and exports:** implement validated workspace backup/restore and monthly CSV exports.
+7. **Retirement of legacy services:** remove Express/Supabase dependencies only after no active web feature relies on them and the replacement has been verified.
+
+Keep the existing web UI where practical and migrate the data layer underneath it. Do not wholesale merge the diverged `main` branch into `dev`; selectively port and test relevant fiscal-year business rules. Preserve historical source code until the replacement is verified.
+
+## Development
+
+The repository is currently being migrated. Check the relevant package scripts and environment examples before running commands; the legacy frontend/backend setup may still require its existing services until the migration is complete.
+
+Typical current frontend commands (run from the repository root):
 
 ```sh
-npm install
 npm --prefix frontend install
-npm --prefix backend ci
+npm --prefix frontend run dev
+npm --prefix frontend run lint
+npm --prefix frontend run build
 ```
 
-## Run both applications
+Do not add real credentials or local environment files to version control. Keep OAuth configuration limited to the required public client configuration; never expose a client secret in browser code.
 
-```sh
-npm run dev
-```
+## Project workflow
 
-- Frontend: http://localhost:3000
-- Backend health endpoint: http://localhost:4000/api/health
+- Work on the existing `dev` branch for implementation unless explicitly agreed otherwise.
+- Avoid creating extra branches or merging `main` wholesale.
+- Keep changes focused and phased; prefer one coherent commit per phase.
+- Before considering the web migration complete, run the available lint, typecheck, test, and production-build checks and resolve failures.
+- Update this README whenever an approved architecture or product decision changes.
 
-You can also run either app independently:
+## Current implementation status
 
-```sh
-npm run dev:frontend
-npm run dev:backend
-```
-
-## Build
-
-```sh
-npm run build
-```
-
-## Environment variables
-
-Copy `frontend/.env.example` to `frontend/.env.local` and fill in the Supabase and API values. Run `npm --prefix frontend install` after dependency updates to refresh the frontend lockfile.
-
-Copy `backend/.env-example` to `backend/.env` and fill in the Supabase values.
-
-Never commit real environment files, credentials, or Supabase service-role keys.
-
-
-## Current DLMSF Workflows
-
-### Loan workflow
-
-- Members can submit loan requests from the member side.
-- Administrators review each request and choose **Approved** or **Rejected**.
-- Loan audit status uses **Approved/Rejected** for request-review events.
-- Standard review remarks are generated as:
-  - `Approved loan request for Member 1`
-  - `Rejected loan request for Member 1`
-- Administrators can still create a loan directly for administrative/manual cases.
-
-### Payments
-
-- Weekly sinking fund due is **PHP 50.00 per head**.
-- Administrators can record full or partial weekly contributions per member.
-- The admin Payments page is a single **Admin Payments** view. It combines weekly contribution management (individual recording, member payment status, collection-week selection, and bulk generation) with the loan repayment submissions table.\n- The collection-week control contains the bulk **Generate weekly payment for all members** action.
-- Bulk generation records each member's remaining weekly due for the selected Sunday and avoids duplicating amounts already recorded.
-- Each generated weekly payment receives the standardized audit remark:
-  `Member 12 paid weekly dues of PHP 300.`
-
-### Loan payments
-
-- Members can submit loan repayments for administrator confirmation.
-- Confirmed loan payment audit remarks use:
-  `Member 12 made a loan payment of PHP 15,000.`
-
-### Audit
-
-The Audit page combines loan audit records, member loan-request workflow events, payment audit records, and payment-submission workflow events so financial and approval actions remain traceable.
-
-See `frontend/README.md` for the detailed current system behavior, business rules, and workflow documentation.
-
-## Deployment
-
-Deploy the frontend and backend as separate Vercel projects:
-
-- Frontend project root: `frontend`
-- Backend project root: `backend`
-
-See [backend/DEPLOYMENT.md](backend/DEPLOYMENT.md) for the API deployment configuration.
+The README describes the **target architecture and migration requirements**. The repository still contains legacy DLMSF frontend/backend/Supabase code at the start of this migration. Treat individual features as complete only after their replacement is implemented and verified.
