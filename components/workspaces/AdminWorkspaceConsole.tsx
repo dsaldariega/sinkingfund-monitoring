@@ -1,6 +1,5 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import Link from "next/link";
 import {Activity,Banknote,Coins,LayoutDashboard,Users} from "lucide-react";
 import {listWorkspaces,createWorkspace,archiveWorkspace} from "@/lib/db/workspaces";
 import {listFiscalYears,createFiscalYear,activateFiscalYear,closeFiscalYear,assignMemberToFiscalYear} from "@/lib/db/fiscal-years";
@@ -33,7 +32,6 @@ export default function AdminWorkspaceConsole({section="dashboard"}:{section?:Se
  useEffect(()=>{if(workspaceId)localStorage.setItem("sfm-workspace-id",workspaceId);},[workspaceId]);
  useEffect(()=>{if(!workspaceId||!yearId)return;let cancelled=false;void Promise.all([getWeeklyContributionSummary(workspaceId,yearId,week),getLoanPortfolio(workspaceId,yearId),getAuditHistory(workspaceId,{fiscalYearId:yearId,limit:25}),getWorkspaceFinancialSettings(workspaceId)]).then(([s,l,a,p])=>{if(cancelled)return;setSummary(s);setLoans(l);setAudit(a.items);setRate(String(p.weeklyContributionPerHeadMinor/100));setInterest(String(p.loanMonthlyInterestRatePercent));}).catch(()=>{if(!cancelled)setSummary(null);});return()=>{cancelled=true;};},[workspaceId,yearId,week,members]);
  const reload=async()=>{if(workspaceId)await refresh(workspaceId,yearId);};
- const pageHref=(id:Section)=>id==="dashboard"?"/dashboard":id==="contributions"?"/payments":"/"+id;
  return <main className="mx-auto w-full max-w-none space-y-6 p-4 sm:p-6 xl:p-8">
  <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Sinking Fund Monitoring</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{tabs.find(t=>t.id===section)?.label}</h1><p className="mt-1 text-sm text-slate-500">Manage your members, weekly contributions, loans and financial records.</p></div><div className="grid gap-2 sm:grid-cols-2"><label className="text-xs font-semibold text-slate-600">Workspace<select className={field+" mt-1 min-w-52"} value={workspaceId} onChange={e=>{setWorkspaceId(e.target.value);if(e.target.value)void run(()=>refresh(e.target.value));}}><option value="">Select workspace</option>{workspaces.filter(w=>!w.isArchived).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><label className="text-xs font-semibold text-slate-600">Fiscal year<select className={field+" mt-1 min-w-40"} value={yearId} onChange={e=>setYearId(e.target.value)}><option value="">Select fiscal year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name} · {y.status}</option>)}</select></label></div></header>
  {(error||message)&&<p role={error?"alert":"status"} className={"rounded-lg border px-4 py-3 text-sm "+(error?"border-rose-200 bg-rose-50 text-rose-800":"border-emerald-200 bg-emerald-50 text-emerald-800")}>{error||message}</p>}
