@@ -117,7 +117,7 @@ CSV exports are reporting outputs, not full backups. Provide separate, clearly n
 
 ## Migration approach
 
-The repository is now root-level web application. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
+The repository is now a single root-level web application. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
 
 Continue incrementally:
 
@@ -133,7 +133,7 @@ Keep the existing web UI where practical and migrate the data layer underneath i
 
 ## Development
 
-The repository is root-level web application. Run all development commands from the repository root; root scripts forward to the root package:
+The repository is a single root-level web application. Run all development commands from the repository root. The root package exposes direct Next.js and project-check commands:
 
 ```sh
 npm ci
@@ -146,7 +146,7 @@ npm run build
 npm run start
 ```
 
-The legacy app may still require its existing backend and environment configuration until all active pages have been migrated. Refer to the root README before changing environment variables or removing legacy services.
+The Express backend has been removed. The remaining Supabase authentication integration will be migrated separately.
 
 ## Implementation rules
 
@@ -213,7 +213,7 @@ Phase 3 domain services are integrated into the first administrator UI in Phase 
 - `components/workspaces/AdminWorkspaceConsole.tsx` is the shared IndexedDB-backed administrator interface used by Dashboard, Members, Payments, Loans, and Audit.
 - `lib/db/members.ts` adds workspace-scoped member listing, creation, status changes, and audit entries.
 - Financial entry is disabled for non-active fiscal years. Amounts are converted to integer minor currency units before calling repositories.
-- Frontend scripts: `typecheck` (TypeScript), `lint` (ESLint), `test` (Playwright), and `check` (all three). CI installs Chromium, runs `npm run check`, then runs the production build.
-- Supabase authentication/profile and remaining legacy backend files are retained; this phase does not claim their migration is complete.
+- Root scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `test`, and `check`. CI installs Chromium, runs `npm run check`, then runs the production build.
+- Supabase authentication/profile integration remains temporarily; the Express backend has been removed.
 
-Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy application authentication integration is retained until its replacement is separately completed.
+Application checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy application authentication integration is retained until its replacement is separately completed.
