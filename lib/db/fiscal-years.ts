@@ -271,32 +271,36 @@ export async function closeFiscalYear(
     let failure: Error | undefined;
 
     request.onsuccess = () => {
-      try {
-  
-          failure = new Error("Fiscal year was not found in the selected workspace.");
-          transaction.abort();
-          return;
-        }
-  
-        const now = timestamp();
-        closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
-        store.put(closed);
-      };
-  
-      request.onerror = () => {
-        failure = request.error ?? new Error("Unable to read the fiscal year.");
+      const existing = request.result as FiscalYearRecord | undefined;
+      if (!existing || existing.workspaceId !== workspaceId) {
+        failure = new Error("Fiscal year was not found in the selected workspace.");
         transaction.abort();
-      };
-      transaction.oncomplete = () => {
-        if (closed) resolve(closed);
-        else reject(new Error("The fiscal year could not be closed."));
-      };
-      transaction.onerror = () => reject(failure ?? transactionError(transaction));
-      transaction.onabort = () => reject(failure ?? transactionError(transaction));
-    });
-  }
-  
-  
+        return;
+      }
+
+      if (existing.status === "closed") {
+        closed = existing;
+        return;
+      }
+
+      const now = timestamp();
+      closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
+      store.put(closed);
+    };
+
+    request.onerror = () => {
+      failure = request.error ?? new Error("Unable to read the fiscal year.");
+      transaction.abort();
+    };
+    transaction.oncomplete = () => {
+      if (closed) resolve(closed);
+      else reject(new Error("The fiscal year could not be closed."));
+    };
+    transaction.onerror = () => reject(failure ?? transactionError(transaction));
+    transaction.onabort = () => reject(failure ?? transactionError(transaction));
+  });
+}
+
   export interface FiscalYearSettings {
     maxTotalHeads?: number | null;
     maxHeadsPerMember?: number | null;
