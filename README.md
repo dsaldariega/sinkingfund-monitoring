@@ -8,7 +8,7 @@ This repository is the web-only Sinking Fund Monitoring application. The legacy 
 
 The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy sign-in, profile lookup, and API-backed notification flows have been removed. The app uses a single administrator interface backed by IndexedDB.
 
-The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. The legacy Supabase authentication and API dependencies have been removed; Google Drive backup/restore is the remaining optional integration.
+The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. The legacy Supabase authentication and API dependencies have been removed. Google Drive backup/restore is planned as an optional workspace-level integration.
 
 ## Application architecture
 
@@ -22,6 +22,9 @@ The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versione
 - No member login or hosted financial database in the target product.
 
 ## Local development
+
+Copy `.env.example` to `.env.local` when preparing Google Drive integration. Set `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` to a Google OAuth 2.0 **Web application** client ID. Enable the Google Drive API and add the local/deployed application origins to the OAuth client's Authorized JavaScript origins. The browser app must not contain a client secret. The variable is a configuration placeholder for the future Drive connection; the Connect/backup/restore flow is not implemented yet.
+
 
 Financial records remain in the administrator's browser profile. The application is not intended to host or access customers' financial records on a central database.
 
@@ -101,7 +104,7 @@ The final store layout and indexes should be confirmed against the existing doma
 
 ### Full workspace backup
 
-A full backup is a portable, versioned snapshot of the selected workspace and all records required to restore it, including its members, fiscal years, settings, financial records, and audit history. Backup and restore must:
+A full backup is a portable, versioned snapshot of the selected workspace and all records required to restore it, including its members, fiscal years, settings, financial records, and audit history. The workspace is the backup boundary: one backup contains the complete workspace hierarchy and its related records, not just one screen or one fiscal year. If a separate organization entity is introduced beneath a workspace, its records should be included in that workspace snapshot. Backup and restore must:
 
 - Be explicitly initiated by the administrator.
 - Use normal, user-visible files/folders in the administrator's Google Drive.
