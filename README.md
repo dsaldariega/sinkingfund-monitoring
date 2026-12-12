@@ -4,16 +4,16 @@ The application is being migrated from the legacy DLMSF web client to the Sinkin
 
 The **repository root [README](../README.md)** is the source of truth for product scope, architecture, data ownership, workspace/fiscal-year rules, backup strategy, migration phases, and development workflow. Keep this file focused on application implementation notes.
 
-This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands run directly from the repository root. Some legacy authentication integration remains under migration.
+This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands run directly from the repository root. Authentication is not required; the app opens directly for the administrator.
 
-The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy Supabase sign-in and shell profile lookup remain temporarily; the authentication migration and retirement of legacy API/backend dependencies are not complete.
+The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy sign-in, profile lookup, and API-backed notification flows have been removed. The app uses a single administrator interface backed by IndexedDB.
 
-The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. Legacy Supabase authentication and unrelated legacy API dependencies remain until their replacement is completed and verified.
+The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. The legacy Supabase authentication and API dependencies have been removed; Google Drive backup/restore is the remaining optional integration.
 
 ## Application architecture
 
 - Next.js, React, and TypeScript.
-- Google Sign-In for one administrator/custodian.
+- No application login. Google Drive is an optional, user-authorized backup/restore connection.
 - IndexedDB as the primary/live financial database in the administrator's browser.
 - Multiple independent workspaces, with strict `workspaceId` scoping.
 - Workspace-scoped fiscal years, including Bronze/Silver/Gold tier rules.
@@ -25,7 +25,7 @@ The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versione
 
 Financial records remain in the administrator's browser profile. The application is not intended to host or access customers' financial records on a central database.
 
-IndexedDB is browser-local storage. It does not automatically synchronize between devices, and it is not encrypted by default. Anyone with sufficient access to the same browser profile or device may be able to inspect or alter local data. Google Sign-In can gate the application experience, but in a browser-only application it is not server-enforced authorization and must not be described as protection against a technically capable local user. Do not claim absolute privacy or tamper-proof security.
+IndexedDB is browser-local storage. It does not automatically synchronize between devices, and it is not encrypted by default. Anyone with sufficient access to the same browser profile or device may be able to inspect or alter local data. There is no application authentication or server-enforced authorization. Anyone with access to this browser profile can open the app and may inspect or alter its IndexedDB data. Do not claim absolute privacy or tamper-proof security.
 
 Google Drive access is optional and user-authorized. Backups should be versioned, validated before restore, and scoped to the selected workspace. Credentials and OAuth client secrets must never be committed. A future client-side encryption/passphrase option may be evaluated separately; it is not a prerequisite for the initial IndexedDB implementation.
 
@@ -124,10 +124,10 @@ Continue incrementally:
 1. **Document and baseline:** keep this README aligned with approved product decisions; inspect existing types, API contracts, calculations, and workflows.
 2. **Domain and persistence foundation:** define workspace-scoped TypeScript domain models, IndexedDB schema/versioning, repositories, and tests.
 3. **Business rules:** port contribution, loan, repayment, fiscal-year, tier, eligibility, and audit rules into tested TypeScript services.
-4. **Authentication and workspace shell:** add administrator Google Sign-In and workspace selection/management without implying server-enforced security.
+4. **Administrator workspace shell:** provide direct access to workspace selection and management without an application login.
 5. **Feature migration:** migrate dashboard, members, contributions, loans, repayments, reports, and audit screens from API calls to repositories.
 6. **Backup and exports:** implement validated workspace backup/restore and monthly CSV exports.
-7. **Retirement of legacy integrations:** remove remaining Supabase/API dependencies after the replacement authentication and application flows have been verified.
+7. **Google Drive backup and exports:** implement optional Drive connection, validated workspace backup/restore, and monthly CSV exports.
 
 Keep the existing web UI where practical and migrate the data layer underneath it. Do not wholesale merge the diverged `main` branch into `dev`; selectively port and test relevant fiscal-year business rules.
 
@@ -146,7 +146,7 @@ npm run build
 npm run start
 ```
 
-The Express backend has been removed. The remaining Supabase authentication integration will be migrated separately.
+The Express backend has been removed. Supabase authentication and the legacy API client have been removed.
 
 ## Implementation rules
 
@@ -158,7 +158,7 @@ The Express backend has been removed. The remaining Supabase authentication inte
 
 ## Current implementation status
 
-The README describes the target architecture and migration requirements. The Express backend has been removed. Remaining legacy application authentication integration is still being migrated. Treat individual features as complete only after their replacement is implemented and verified.
+The README describes the target architecture and migration requirements. The Express backend has been removed. The application opens directly without login; optional Google Drive backup/restore is a separate integration. Treat individual features as complete only after their replacement is implemented and verified.
 
 ## Persistence modules
 
@@ -172,7 +172,7 @@ The README describes the target architecture and migration requirements. The Exp
 - Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction. Custom tier and head/retention settings can be supplied at creation.
 - Activation checks for another active year, chooses the first enabled tier for unassigned existing members, and creates those assignments in the same transaction as activation. Head caps and total-head limits are checked before assignments are written.
 - Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
-- The first administrator screens are connected to these repositories. Remaining legacy application authentication integration is tracked separately.
+- The first administrator screens are connected to these repositories. The optional Google Drive backup/restore integration is tracked separately.
 
 ### Fiscal-year repository API
 
@@ -214,6 +214,6 @@ Phase 3 domain services are integrated into the first administrator UI in Phase 
 - `lib/db/members.ts` adds workspace-scoped member listing, creation, status changes, and audit entries.
 - Financial entry is disabled for non-active fiscal years. Amounts are converted to integer minor currency units before calling repositories.
 - Root scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `test`, and `check`. CI installs Chromium, runs `npm run check`, then runs the production build.
-- Supabase authentication/profile integration remains temporarily; the Express backend has been removed.
+- Supabase authentication/profile integration and the Express backend have been removed.
 
-Application checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy application authentication integration is retained until its replacement is separately completed.
+Application checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The app opens directly without login. Optional Google Drive backup/restore is tracked separately.
