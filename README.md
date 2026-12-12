@@ -4,7 +4,7 @@ The frontend is being migrated from the legacy DLMSF web client to the Sinking F
 
 The **repository root [README](../README.md)** is the source of truth for product scope, architecture, data ownership, workspace/fiscal-year rules, backup strategy, migration phases, and development workflow. Keep this file focused on frontend-specific implementation notes.
 
-## Current status
+This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands now target the Next.js frontend. Some legacy authentication integration remains under migration.
 
 The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy Supabase sign-in and shell profile lookup remain temporarily; the authentication migration and retirement of legacy API/backend dependencies are not complete.
 
@@ -23,31 +23,143 @@ The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versione
 
 ## Local development
 
-From the repository root:
+Financial records remain in the administrator's browser profile. The application is not intended to host or access customers' financial records on a central database.
+
+IndexedDB is browser-local storage. It does not automatically synchronize between devices, and it is not encrypted by default. Anyone with sufficient access to the same browser profile or device may be able to inspect or alter local data. Google Sign-In can gate the application experience, but in a browser-only application it is not server-enforced authorization and must not be described as protection against a technically capable local user. Do not claim absolute privacy or tamper-proof security.
+
+Google Drive access is optional and user-authorized. Backups should be versioned, validated before restore, and scoped to the selected workspace. Credentials and OAuth client secrets must never be committed. A future client-side encryption/passphrase option may be evaluated separately; it is not a prerequisite for the initial IndexedDB implementation.
+
+## Workspace and fiscal-year model
+
+Every business record must belong to a workspace. Repository operations must always be scoped by the active `workspaceId`; data from one workspace must never appear in another.
+
+Each workspace has its own:
+
+- Members and registered head counts.
+- Contribution rules and collection settings.
+- Loans, loan repayments, and loan terms.
+- Fiscal years and fiscal-year settings.
+- Reports, exports, and audit history.
+
+Fiscal years are **workspace-scoped**, not global. Preserve the existing fiscal-year capabilities and business rules during migration, including:
+
+- Creating, activating, closing, and deleting fiscal years with appropriate safeguards.
+- Assigning members to a fiscal year.
+- Bronze, Silver, and Gold tiers and their related head-allocation rules.
+- Tier-based eligibility and loan limits.
+- Fiscal-year attribution for financial records and audit events.
+- Fiscal-year reporting/export and any approved retention or purge workflows.
+
+Fiscal-year deletion or purge is destructive. It must require clear confirmation, explain the effect, and encourage a current backup before proceeding. Do not port database-specific SQL/RLS implementation as application logic; express the relevant domain rules in TypeScript and enforce them in the application data layer.
+
+## Core financial workflows to preserve
+
+The existing DLMSF application contains workflows that must be retained and adapted to workspace settings:
+
+### Contributions
+
+- Weekly sinking-fund contributions are calculated per registered head.
+- The existing default is PHP 50.00 per head per week; this must become a workspace-configurable setting rather than a global hard-coded constant.
+- Collection weeks start on Sunday.
+- Administrators can record full or partial contributions.
+- Bulk weekly generation records only the remaining amount due and prevents duplicate collection for the same member and week.
+- Contribution records and related audit events must retain workspace and fiscal-year attribution.
+
+### Loans and repayments
+
+- Administrators can create and manage loans.
+- Preserve existing loan calculation behavior while moving interest, penalty, due-date, and duration rules into workspace-specific settings where appropriate.
+- Record repayments against the correct loan.
+- Loan, repayment, eligibility, and tier rules must be evaluated within the active workspace and fiscal year.
+- Do not mix balances or financial records between workspaces or currencies.
+
+### Audit history
+
+Maintain an append-only, traceable history for important actions, including member changes, contributions, loan creation/updates, repayments, fiscal-year operations, imports, exports, backup/restore events, and destructive actions. Audit entries must be associated with the relevant workspace and, where applicable, fiscal year.
+
+## Data model direction
+
+The initial IndexedDB design should include stores or equivalent repositories for:
+
+- `workspaces`
+- `fiscalYears`
+- `members`
+- `tierSettings`
+- `memberFiscalYears`
+- `contributions` / `payments`
+- `loans`
+- `loanRepayments`
+- `auditLogs`
+- `workspaceSettings`
+- `backupMetadata` (if needed for local backup history)
+
+All workspace-owned records should include a `workspaceId`. Financial records should also include a `fiscalYearId` when they belong to a fiscal year. Use stable IDs, timestamps, explicit currency values, and schema-versioned migrations. Avoid floating-point arithmetic for money; use integer minor units (for example, centavos) or a carefully defined decimal representation.
+
+The final store layout and indexes should be confirmed against the existing domain types and workflows before implementation. Do not create a second competing persistence layer.
+
+## Backup, restore, and CSV exports
+
+### Full workspace backup
+
+A full backup is a portable, versioned snapshot of the selected workspace and all records required to restore it, including its members, fiscal years, settings, financial records, and audit history. Backup and restore must:
+
+- Be explicitly initiated by the administrator.
+- Use normal, user-visible files/folders in the administrator's Google Drive.
+- Validate format version, workspace identity, record relationships, and data integrity before applying a restore.
+- Clearly explain whether restore replaces or merges data. The initial restore behavior should be explicit and predictable; never silently merge conflicting financial records.
+- Preserve IDs and relationships where appropriate and prevent cross-workspace imports.
+
+Manual device-based export/import should remain possible even when Google Drive is not connected.
+
+### Monthly CSV exports
+
+CSV exports are reporting outputs, not full backups. Provide separate, clearly named exports for relevant monthly information, such as contributions, loans, repayments, financial summaries, and audit activity. Include date range, workspace, fiscal year, and currency context in exported data where applicable.
+
+## Migration approach
+
+The repository is now frontend-only. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
+
+Continue incrementally:
+
+1. **Document and baseline:** keep this README aligned with approved product decisions; inspect existing types, API contracts, calculations, and workflows.
+2. **Domain and persistence foundation:** define workspace-scoped TypeScript domain models, IndexedDB schema/versioning, repositories, and tests.
+3. **Business rules:** port contribution, loan, repayment, fiscal-year, tier, eligibility, and audit rules into tested TypeScript services.
+4. **Authentication and workspace shell:** add administrator Google Sign-In and workspace selection/management without implying server-enforced security.
+5. **Feature migration:** migrate dashboard, members, contributions, loans, repayments, reports, and audit screens from API calls to repositories.
+6. **Backup and exports:** implement validated workspace backup/restore and monthly CSV exports.
+7. **Retirement of legacy integrations:** remove remaining Supabase/API dependencies after the replacement authentication and application flows have been verified.
+
+Keep the existing web UI where practical and migrate the data layer underneath it. Do not wholesale merge the diverged `main` branch into `dev`; selectively port and test relevant fiscal-year business rules.
+
+## Development
+
+The repository is frontend-only. Run all development commands from the repository root; root scripts forward to the frontend package:
 
 ```sh
-npm --prefix frontend install
-npm --prefix frontend run dev
-npm --prefix frontend run typecheck
-npm --prefix frontend run lint
-npm --prefix frontend run test
-npm --prefix frontend run check
-npm --prefix frontend run build
+npm ci
+npm ci --prefix frontend
+npm run dev
+npm run typecheck
+npm run lint
+npm run test
+npm run check
+npm run build
+npm run start
 ```
 
 The legacy app may still require its existing backend and environment configuration until all active pages have been migrated. Refer to the root README before changing environment variables or removing legacy services.
 
 ## Implementation rules
 
-1. Keep all financial records scoped to a workspace.
-2. Include fiscal-year attribution on records that belong to a fiscal year.
-3. Store money as integer minor units (for example, centavos), not JavaScript floating-point currency values.
-4. Keep persistence and domain rules out of React components.
-5. Validate backup data and relationships before restore.
-6. Never describe browser-only Google Sign-In as server-enforced authorization or IndexedDB as encrypted by default.
-7. Do not remove the legacy API/Supabase integration until every dependent screen has been migrated and verified.
-8. Do not wholesale merge `main` into `dev`; port required fiscal-year behavior selectively and test it.
+- Work on the existing `dev` branch for implementation unless explicitly agreed otherwise.
+- Avoid creating extra branches or merging `main` wholesale.
+- Keep changes focused and phased; prefer one coherent commit per phase.
+- Before considering the web migration complete, run the available lint, typecheck, test, and production-build checks and resolve failures.
+- Update this README whenever an approved architecture or product decision changes.
 
+## Current implementation status
+
+The README describes the target architecture and migration requirements. The Express backend has been removed. Remaining legacy frontend authentication integration is still being migrated. Treat individual features as complete only after their replacement is implemented and verified.
 
 ## Persistence modules
 
@@ -55,6 +167,13 @@ The legacy app may still require its existing backend and environment configurat
 - `lib/db/workspaces.ts` — workspace create, list, update, and archive operations.
 - `lib/db/fiscal-years.ts` — workspace-scoped fiscal-year operations and default tier initialization.
 
+- `frontend/lib/db/indexed-db.ts` defines the versioned IndexedDB schema and workspace-scoped stores.
+- `frontend/lib/db/workspaces.ts` provides workspace create, list, update, and archive operations.
+- `frontend/lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, active-year lookup, creation (active or draft), metadata/settings updates, tier configuration, member assignments, activation, and closure.
+- Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction. Custom tier and head/retention settings can be supplied at creation.
+- Activation checks for another active year, chooses the first enabled tier for unassigned existing members, and creates those assignments in the same transaction as activation. Head caps and total-head limits are checked before assignments are written.
+- Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
+- The first administrator screens are connected to these repositories. Remaining legacy frontend authentication integration is tracked separately.
 
 ### Fiscal-year repository API
 
@@ -87,8 +206,8 @@ Phase 4 connects the repositories to the administrator UI. The first UI pass sup
 - Available fund balance includes contributions and repayments received, less principal reserved by unsettled loans.
 
 Phase 3 domain services are integrated into the first administrator UI in Phase 4. Local automated verification is still pending.
-- Additional read APIs: paginated contribution history, fiscal-year loan portfolio, and per-loan repayment history.
 
+- Additional read APIs: paginated contribution history, fiscal-year loan portfolio, and per-loan repayment history.
 
 ### Phase 4 — administrator UI integration
 
@@ -98,4 +217,4 @@ Phase 3 domain services are integrated into the first administrator UI in Phase 
 - Frontend scripts: `typecheck` (TypeScript), `lint` (ESLint), `test` (Playwright), and `check` (all three). CI installs Chromium, runs `npm run check`, then runs the production build.
 - Supabase authentication/profile and remaining legacy backend files are retained; this phase does not claim their migration is complete.
 
-**Verification:** changes were authored through the GitHub repository interface. A local install, typecheck, lint, Playwright run, and production build have not been executed in this environment. Run `npm ci`, `npm run check`, and `npm run build` in `frontend` before release.
+Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The remaining legacy frontend authentication integration is retained until its replacement is separately completed.
