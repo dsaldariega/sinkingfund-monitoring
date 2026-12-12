@@ -6,9 +6,9 @@ The **repository root [README](../README.md)** is the source of truth for produc
 
 ## Current status
 
-The current frontend still contains legacy Next.js screens that depend on the Express API and Supabase authentication. The migration is incremental: existing screens remain in place while the replacement domain and browser-persistence layers are introduced and verified.
+The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy Supabase sign-in and shell profile lookup remain temporarily; the authentication migration and retirement of legacy API/backend dependencies are not complete.
 
-The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. These repositories are not yet wired into the existing screens, so legacy API/Supabase dependencies must remain.
+The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. Legacy Supabase authentication and unrelated legacy API dependencies remain until their replacement is completed and verified.
 
 ## Target frontend architecture
 
@@ -28,7 +28,10 @@ From the repository root:
 ```sh
 npm --prefix frontend install
 npm --prefix frontend run dev
+npm --prefix frontend run typecheck
 npm --prefix frontend run lint
+npm --prefix frontend run test
+npm --prefix frontend run check
 npm --prefix frontend run build
 ```
 
@@ -72,7 +75,7 @@ The IndexedDB financial service layer currently includes:
 - Default loan policy: minimum PHP 500, increments of PHP 500, terms of 1/2/3/4/5/6/9/12/18/24 months, and flat simple interest of 5% per month. Override with `workspaceSettings.settings.loanMonthlyInterestRatePercent`.
 - Financial amounts are stored as integer minor currency units. Contribution, loan, repayment, and audit records are scoped to a workspace and fiscal year.
 
-These are domain services, not completed UI workflows. Run lint, typecheck/build, and browser-level IndexedDB tests before relying on them.
+Phase 4 connects the repositories to the administrator UI. The first UI pass supports workspace selection/create/archive, fiscal-year create/activate/close, member register/status, weekly contributions and bulk due generation, loans/repayments, workspace financial settings, and recent audit history.
 
 ### Phase 3 additions
 
@@ -83,5 +86,16 @@ These are domain services, not completed UI workflows. Run lint, typecheck/build
 - Loan limits use the assigned tier's contribution basis: Bronze/Silver default to the member's paid FY contributions; Gold defaults to all paid FY contributions. Tier `loanLimitMode` can explicitly select `member_contribution` or `total_contribution`.
 - Available fund balance includes contributions and repayments received, less principal reserved by unsettled loans.
 
-The Phase 3 domain services are implemented, but UI integration and local automated verification remain separate follow-up work.
+Phase 3 domain services are integrated into the first administrator UI in Phase 4. Local automated verification is still pending.
 - Additional read APIs: paginated contribution history, fiscal-year loan portfolio, and per-loan repayment history.
+
+
+### Phase 4 — administrator UI integration
+
+- `components/workspaces/AdminWorkspaceConsole.tsx` is the shared IndexedDB-backed administrator interface used by Dashboard, Members, Payments, Loans, and Audit.
+- `lib/db/members.ts` adds workspace-scoped member listing, creation, status changes, and audit entries.
+- Financial entry is disabled for non-active fiscal years. Amounts are converted to integer minor currency units before calling repositories.
+- Frontend scripts: `typecheck` (TypeScript), `lint` (ESLint), `test` (Playwright), and `check` (all three). CI installs Chromium, runs `npm run check`, then runs the production build.
+- Supabase authentication/profile and remaining legacy backend files are retained; this phase does not claim their migration is complete.
+
+**Verification:** changes were authored through the GitHub repository interface. A local install, typecheck, lint, Playwright run, and production build have not been executed in this environment. Run `npm ci`, `npm run check`, and `npm run build` in `frontend` before release.

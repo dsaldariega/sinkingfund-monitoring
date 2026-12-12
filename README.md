@@ -175,7 +175,7 @@ The initial browser-persistence foundation is now present on `dev`:
 - Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
 - These repositories are not yet connected to the legacy screens; Express and Supabase remain in place until screen migration is complete.
 
-Next: implement and test contribution, loan, repayment, and audit domain services before wiring repositories into the UI.
+Phase 3 completed the contribution, loan, repayment, settings, and audit domain services. Phase 4 now connects the first administrator workflows to IndexedDB; local checks and the remaining authentication/backup/reporting migration are still outstanding.
 
 ### Phase 3 — financial domain services
 
@@ -204,3 +204,10 @@ All financial operations are workspace- and fiscal-year-scoped and use integer m
 
 This completes the Phase 3 domain-service scope. It does not yet include screens or automated test results; the services still require local typecheck, lint, and browser-level verification.
 - Additional read APIs include paginated contribution history, the fiscal-year loan portfolio, and per-loan repayment history.
+
+
+### Phase 4 — administrator UI integration
+
+The first IndexedDB-backed administrator UI is connected on `dev`: workspace selection/create/archive, fiscal-year draft creation/activation/closure, member registration/status, weekly contribution recording and bulk due generation, loan creation and repayments, workspace financial settings, and recent audit history. Dashboard, Members, Payments, Loans, and Audit routes share the workspace-scoped console. Member create/update operations write audit events. Financial amounts are converted to integer minor units before repository calls.
+
+Frontend checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. Supabase authentication and remaining legacy API/backend files are retained until their migration is separately completed.

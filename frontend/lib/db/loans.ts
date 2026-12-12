@@ -1,3 +1,4 @@
+import { calculateLoanQuote, SUPPORTED_LOAN_TERMS, type LoanQuote } from "@/lib/db/loan-calculations";
 import {
   openDatabase,
   type FiscalYearRecord,
@@ -12,15 +13,9 @@ import {
   type AuditLogRecord,
 } from "@/lib/db/indexed-db";
 
-export const SUPPORTED_LOAN_TERMS = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24] as const;
-export interface LoanQuote {
-  principalMinor: number;
-  interestMinor: number;
-  totalDueMinor: number;
-  monthlyDueMinor: number;
-  termMonths: number;
-  monthlyInterestRatePercent: number;
-}
+export { calculateLoanQuote, SUPPORTED_LOAN_TERMS };
+export type { LoanQuote };
+
 export interface LoanEligibility {
   eligible: boolean;
   reason?: string;
@@ -143,31 +138,6 @@ export async function getLoanRepaymentHistory(
   return context.repayments
     .filter((item) => item.loanId === loanId)
     .sort((a, b) => b.paidAt.localeCompare(a.paidAt) || b.createdAt.localeCompare(a.createdAt));
-}
-
-/** Preserves the legacy flat simple-interest calculation: principal × monthly rate × term. */
-export function calculateLoanQuote(
-  principalMinor: number,
-  termMonths: number,
-  monthlyInterestRatePercent = 5,
-): LoanQuote {
-  money(principalMinor, "Loan principal");
-  if (principalMinor < 50000 || principalMinor % 50000 !== 0) {
-    throw new Error("Loan amount must be at least 500 currency units and in increments of 500.");
-  }
-  if (!SUPPORTED_LOAN_TERMS.includes(termMonths as (typeof SUPPORTED_LOAN_TERMS)[number])) {
-    throw new Error("Choose a supported repayment duration (1, 2, 3, 4, 5, 6, 9, 12, 18, or 24 months).");
-  }
-  if (!Number.isFinite(monthlyInterestRatePercent) || monthlyInterestRatePercent < 0 || monthlyInterestRatePercent > 100) {
-    throw new Error("Monthly interest rate must be between 0 and 100 percent.");
-  }
-  const interestMinor = roundMinor(principalMinor * (monthlyInterestRatePercent / 100) * termMonths);
-  const totalDueMinor = principalMinor + interestMinor;
-  return {
-    principalMinor, interestMinor, totalDueMinor,
-    monthlyDueMinor: roundMinor(totalDueMinor / termMonths),
-    termMonths, monthlyInterestRatePercent,
-  };
 }
 
 /** Evaluates fiscal-year tier eligibility, existing debt, and the available fund balance. */
