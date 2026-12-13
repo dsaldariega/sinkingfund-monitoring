@@ -228,6 +228,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       const next = groups.find(item => !item.isArchived);
       setWorkspaces(groups); setWorkspaceId(next?.id ?? ""); setYears([]); setMembers([]); setSummary(null); setLoans([]); setAudit([]);
       setDeleteDialogOpen(false); setDeleteConfirmation(""); setBackupPrepared(false); setBackupDownloaded(false);
+      navigate("dashboard");
       if (next) { localStorage.setItem("sfm-workspace-id", next.id); await refresh(next.id); }
       else { localStorage.removeItem("sfm-workspace-id"); setYearId(""); }
       setMessage("“" + deletedName + "” and its group records were permanently deleted.");
