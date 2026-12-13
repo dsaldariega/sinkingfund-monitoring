@@ -301,6 +301,21 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
         <button type="button" className={primary + " mt-6"} onClick={() => setShowGroupSetup(true)}><Plus size={16}/> New Sinking Fund Group</button>
       </section>}
 
+      {!workspace && activeSection === "settings" && <div className="space-y-6 animate-content-enter">
+        <PageHeading eyebrow="Control center" title="Settings" subtitle="Application-wide preferences are separate from the rules of each Sinking Fund Group."/>
+        <section className={card + " overflow-hidden"}>
+          <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-5 sm:px-6">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700"><Settings2 size={20}/></span>
+            <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-sky-700">Application-wide</p><h3 className="mt-1 text-lg font-bold text-slate-950">Workspace Settings</h3><p className="mt-1 text-sm text-slate-500">Preferences for this installation in the current browser.</p></div>
+          </div>
+          <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
+            <div className="rounded-xl border border-slate-100 p-4"><div className="flex items-center gap-2 text-slate-700"><Landmark size={16}/><p className="text-sm font-bold">Application preferences</p></div><p className="mt-2 text-xs leading-5 text-slate-500">General display preferences and shared application behavior belong here. Group contribution and loan policies remain separate.</p><span className="mt-3 inline-flex rounded-lg bg-slate-100 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600">Preference controls planned</span></div>
+            <div className="rounded-xl border border-slate-100 p-4"><div className="flex items-center gap-2 text-slate-700"><Download size={16}/><p className="text-sm font-bold">Browser data & global backup</p></div><p className="mt-2 text-xs leading-5 text-slate-500">Group records are stored in this browser. All-groups backup and restore are planned; create a group to access its individual backup.</p><span className="mt-3 inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">All-groups backup/restore planned</span></div>
+          </div>
+          <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6"><p className="text-xs leading-5 text-sky-950"><strong>Data ownership:</strong> Financial records stay in this browser's IndexedDB. There is no hosted financial database or application login. Anyone with access to this browser profile may be able to access its data.</p></div>
+        </section>
+        <section className={card + " p-5 sm:p-6"}><EmptyState title="No Sinking Fund Group selected" description="Create a group to access its contribution, loan, membership tier, backup, archive, and deletion settings."/></section>
+      </div>}
       {workspace && <>
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,.035)] sm:flex-row sm:items-center">
           <div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">Custodian treasury overview</p><h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2><p className="mt-1 text-xs text-slate-500">{year ? year.name + " · " + year.status : "No fiscal year selected"}{summary ? " · Collection week " + week : ""}</p></div>
