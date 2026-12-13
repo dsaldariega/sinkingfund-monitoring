@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
+import TailwindDropdown from "@/components/ui/TailwindDropdown";
+import NumberInput from "@/components/ui/NumberInput";
 import {
   createDefaultGroupConfiguration,
   validateGroupConfiguration,
@@ -10,9 +12,9 @@ import {
   type GroupTierPolicy,
 } from "@/lib/db/group-configuration";
 
-const inputClass = "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
-const buttonPrimary = "rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
-const buttonSecondary = "rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
+const buttonPrimary = "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
+const buttonSecondary = "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24];
 const steps = ["Group information", "Contribution rules", "Loan rules", "Tiers & eligibility", "Review"];
 
@@ -31,12 +33,12 @@ function parsePeso(value: string): number | null {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : null;
 }
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className="block text-sm font-medium text-slate-700">{label}{children}{hint && <span className="mt-1 block text-xs font-normal text-slate-500">{hint}</span>}</label>;
+  return <label className="block text-sm font-semibold text-slate-700">{label}{children}{hint && <span className="mt-1 block text-xs font-normal text-slate-400">{hint}</span>}</label>;
 }
 function NumberField({ label, value, onChange, min = 0, max, step = "1", hint, suffix }: {
   label: string; value: number | string; onChange: (value: string) => void; min?: number; max?: number; step?: string; hint?: string; suffix?: string;
 }) {
-  return <Field label={label} hint={hint}><div className="relative"><input className={inputClass} type="number" min={min} max={max} step={step} value={value} onChange={e => onChange(e.target.value)} />{suffix && <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">{suffix}</span>}</div></Field>;
+  return <Field label={label} hint={hint}><div className="relative"><NumberInput className={inputClass + (suffix ? " pr-12" : "")} min={min} max={max} step={step} value={value} onChange={onChange} />{suffix && <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">{suffix}</span>}</div></Field>;
 }
 function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (checked: boolean) => void; hint?: string }) {
   return <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3"><input className="mt-1 size-4 accent-emerald-700" type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /><span><span className="block text-sm font-medium text-slate-800">{label}</span>{hint && <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>}</span></label>;
@@ -44,7 +46,7 @@ function Toggle({ label, checked, onChange, hint }: { label: string; checked: bo
 function SelectField({ label, value, onChange, options, hint }: {
   label: string; value: string; onChange: (value: string) => void; options: Array<[string, string]>; hint?: string;
 }) {
-  return <Field label={label} hint={hint}><select className={inputClass} value={value} onChange={e => onChange(e.target.value)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></Field>;
+  return <Field label={label} hint={hint}><TailwindDropdown ariaLabel={label} value={value} onChange={onChange} options={options.map(([v, name]) => ({ value: v, label: name }))} className="mt-1.5 w-full"/></Field>;
 }
 function TierEditor({ tierKey, tier, onChange }: { tierKey: "bronze" | "silver" | "gold"; tier: GroupTierPolicy; onChange: (value: GroupTierPolicy) => void }) {
   return <section className="rounded-xl border border-slate-200 p-4">
