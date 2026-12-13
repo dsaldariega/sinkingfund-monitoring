@@ -28,7 +28,11 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await page.reload();
 
   const year = new Date().getFullYear() + 1;
-  await page.getByRole("button", { name: "New fiscal year" }).click();
+  const yearSelector = page.getByRole("button", { name: "Fiscal year" });
+  await expect(yearSelector).toContainText("Select fiscal year");
+  await yearSelector.click();
+  await expect(page.getByText("No fiscal years have been created for this group yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Create fiscal year" }).click();
   await page.getByRole("button", { name: "Fiscal year to create" }).click();
   await page.getByRole("option", { name: String(year) }).click();
   await page.getByRole("button", { name: "Create " + year }).click();
@@ -46,6 +50,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await expect(page.getByRole("dialog", { name: "Create fiscal year" })).toHaveCount(0);
   await reopenedConfirmation.getByRole("button", { name: "Create fiscal year" }).click();
   await expect(page.getByRole("status")).toContainText("Draft fiscal year created.");
+  await expect(yearSelector).toContainText(String(year));
 
   const yearRow = page.getByText(String(year), { exact: true }).locator("../..");
   await yearRow.getByRole("button", { name: "Activate" }).click();
