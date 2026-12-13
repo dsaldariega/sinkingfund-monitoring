@@ -106,8 +106,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     }
   };
 
-  return <section className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-    <div className="relative bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-7 text-white sm:px-9">
+  return <section className="flex max-h-[94vh] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div className="relative shrink-0 bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-6 text-white sm:px-9 sm:py-7">
       <button type="button" aria-label="Close group setup" onClick={onClose} disabled={busy} className="absolute right-4 top-4 rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><X size={18}/></button>
       <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">New sinking fund group</p>
       <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Set up your group</h2>
@@ -121,7 +121,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       </div>
     </div>
 
-    <form className="p-5 sm:p-8" onSubmit={e => { e.preventDefault(); if (step < steps.length - 1) goNext(); else void submit(); }}>
+    <form className="flex min-h-0 flex-1 flex-col overflow-hidden" onSubmit={e => { e.preventDefault(); if (step < steps.length - 1) goNext(); else void submit(); }}>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-7">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Step {step + 1} of {steps.length}</p><h3 className="mt-1 text-xl font-bold text-slate-900">{steps[step]}</h3></div>
         <p className="text-xs text-slate-500">Currency: <strong>PHP (₱)</strong></p>
@@ -208,7 +209,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       </div>}
 
       {error && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">{error}</p>}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+      </div>
+      <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
         <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); if (step === 0) onClose(); else setStep(v => Math.max(0, v - 1)); }}>{step === 0 ? "Cancel" : "Back"}</button>
         <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-400">Step {step + 1} / {steps.length}</span>{step < steps.length - 1 ? <button type="submit" className={buttonPrimary}>Continue</button> : <button type="submit" className={buttonPrimary} disabled={busy}>{busy ? "Creating group…" : "Create sinking fund group"}</button>}</div>
       </div>
