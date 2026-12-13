@@ -8,7 +8,7 @@ import {getWeeklyContributionSummary,recordWeeklyContribution,generateWeeklyCont
 import {createLoan,getLoanPortfolio,recordLoanRepayment} from "@/lib/db/loans";
 import {getAuditHistory} from "@/lib/db/audit";
 import {getWorkspaceFinancialSettings,updateWorkspaceFinancialSettings} from "@/lib/db/workspace-settings";
-import type {WorkspaceRecord,FiscalYearRecord,MemberRecord,AuditLogRecord} from "@/lib/db/indexed-db";
+import type {FiscalYearRecord,MemberRecord,AuditLogRecord} from "@/lib/db/indexed-db";
 type Section="dashboard"|"members"|"contributions"|"loans"|"audit";
 const tabs:{id:Section;label:string;icon:typeof LayoutDashboard}[]=[{id:"dashboard",label:"Overview",icon:LayoutDashboard},{id:"members",label:"Members",icon:Users},{id:"contributions",label:"Contributions",icon:Coins},{id:"loans",label:"Loans",icon:Banknote},{id:"audit",label:"Audit log",icon:Activity}];
 const today=()=>new Date().toISOString().slice(0,10);
