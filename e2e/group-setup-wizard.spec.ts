@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("creates a sinking fund group through the five-step setup wizard", async ({ page }) => {
   await page.goto("/dashboard");
 
+  await page.getByRole("button", { name: "Create your first group" }).click();
   await expect(page.getByRole("heading", { name: "Set up your group" })).toBeVisible();
   await expect(page.getByText("Currency:").locator("..")).toContainText("PHP (₱)");
   await expect(page.getByLabel("Currency code")).toHaveCount(0);

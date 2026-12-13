@@ -1,11 +1,11 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AlertCircle, AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Download, FileText, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Download, FileText, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
 import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
-import { listFiscalYears, createFiscalYear, activateFiscalYear, closeFiscalYear, assignMemberToFiscalYear } from "@/lib/db/fiscal-years";
+import { listFiscalYears, createFiscalYear as createFiscalYearInDb, activateFiscalYear, closeFiscalYear, assignMemberToFiscalYear } from "@/lib/db/fiscal-years";
 import { listMembers, createMember, updateMember } from "@/lib/db/members";
 import { getWeeklyContributionSummary, recordWeeklyContribution, generateWeeklyContributions } from "@/lib/db/contributions";
 import { createLoan, getLoanPortfolio, recordLoanRepayment } from "@/lib/db/loans";
@@ -158,7 +158,8 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
   const reload = async () => { if (workspaceId) await refresh(workspaceId, yearId); };
   const createGroup = async (name: string, description: string, configuration: GroupConfiguration) => {
-    await run(async () => {
+    setBusy(true); setError(""); setMessage("");
+    try {
       const created = await createConfiguredWorkspace({ name, description, configuration });
       const groups = await listWorkspaces();
       setWorkspaces(groups); setWorkspaceId(created.id); setShowGroupSetup(false);
@@ -166,7 +167,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       await refresh(created.id);
       navigate("dashboard");
       setMessage("Your Sinking Fund Group has been created successfully.");
-    });
+    } finally { setBusy(false); }
   };
   const downloadBackup = async () => {
     if (!workspace) return;
@@ -180,7 +181,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("A complete group backup was downloaded.");
   };
-  const createMemberRecord = async (event: React.FormEvent<HTMLFormElement>) => {
+  const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace) return;
     await run(async () => {
@@ -190,7 +191,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       setMemberName(""); setHeads("1"); setShowMemberModal(false); await reload(); setMessage("Member added to the group.");
     });
   };
-  const recordContribution = async (event: React.FormEvent<HTMLFormElement>) => {
+  const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
     await run(async () => {
@@ -200,7 +201,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       setMessage("Contribution recorded successfully.");
     });
   };
-  const createLoanRecord = async (event: React.FormEvent<HTMLFormElement>) => {
+  const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
     await run(async () => {
@@ -209,7 +210,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       await reload();
     });
   };
-  const recordRepayment = async (event: React.FormEvent<HTMLFormElement>) => {
+  const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedRepaymentLoan) return;
     await run(async () => {
@@ -233,7 +234,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
     });
   };
 
-  const createFiscalYear = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace) return;
     await run(async () => {
@@ -243,7 +244,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   };
   const createFiscalYearRecord = async () => {
     if (!workspace) throw new Error("Select a group first.");
-    const created = await createFiscalYear(workspace.id, { name: fyName.trim(), startsOn: fyStart, endsOn: fyEnd, activate: false });
+    const created = await createFiscalYearInDb(workspace.id, { name: fyName.trim(), startsOn: fyStart, endsOn: fyEnd, activate: false });
     return created;
   };
 
@@ -368,7 +369,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
     {repaymentLoanId && selectedRepaymentLoan && workspace && <Modal title="Record loan repayment" subtitle={selectedRepaymentLoan.memberName + " · " + selectedRepaymentLoan.loan.id} onClose={() => setRepaymentLoanId("")}><form className="space-y-4 p-5" onSubmit={recordRepayment}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Remaining balance</p><p className="mt-1 text-xl font-bold text-slate-900">{money(selectedRepaymentLoan.remainingMinor, workspace.currency)}</p></div><label className="block text-sm font-semibold text-slate-700">Repayment amount (₱)<input className={field} type="number" min=".01" step=".01" required autoFocus value={repayAmount} onChange={event => setRepayAmount(event.target.value)} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<input className={field} type="date" value={paidAt} onChange={event => setPaidAt(event.target.value)}/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setRepaymentLoanId("")}>Cancel</button><button type="submit" className={primary} disabled={busy}>Save repayment</button></div></form></Modal>}
 
-    {showFiscalYearModal && workspace && <Modal title="Create fiscal year" subtitle={"Add a fiscal year to " + workspace.name} onClose={() => setShowFiscalYearModal(false)}><form className="space-y-4 p-5" onSubmit={createFiscalYear}><label className="block text-sm font-semibold text-slate-700">Fiscal year name<input className={field} required value={fyName} onChange={event => setFyName(event.target.value)}/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Start date<input className={field} type="date" required value={fyStart} onChange={event => setFyStart(event.target.value)}/></label><label className="block text-sm font-semibold text-slate-700">End date<input className={field} type="date" required value={fyEnd} onChange={event => setFyEnd(event.target.value)}/></label></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowFiscalYearModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Create draft fiscal year</button></div></form></Modal>}
+    {showFiscalYearModal && workspace && <Modal title="Create fiscal year" subtitle={"Add a fiscal year to " + workspace.name} onClose={() => setShowFiscalYearModal(false)}><form className="space-y-4 p-5" onSubmit={submitFiscalYear}><label className="block text-sm font-semibold text-slate-700">Fiscal year name<input className={field} required value={fyName} onChange={event => setFyName(event.target.value)}/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Start date<input className={field} type="date" required value={fyStart} onChange={event => setFyStart(event.target.value)}/></label><label className="block text-sm font-semibold text-slate-700">End date<input className={field} type="date" required value={fyEnd} onChange={event => setFyEnd(event.target.value)}/></label></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowFiscalYearModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Create draft fiscal year</button></div></form></Modal>}
 
     {deleteDialogOpen && workspace && <Modal title={'Delete “' + workspace.name + '”?'} subtitle="This permanently removes the group and all of its records from this browser." onClose={() => !busy && setDeleteDialogOpen(false)}><div className="space-y-4 p-5"><div className="rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="text-sm font-bold text-amber-950">Download a backup before deleting</p><p className="mt-1 text-xs leading-5 text-amber-900">The JSON backup contains this group's members, fiscal years, contributions, loans, repayments, settings, and audit history.</p></div>{!backupPrepared ? <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" className={secondary} onClick={() => setDeleteDialogOpen(false)}>Cancel</button><button type="button" className={secondary} disabled={busy} onClick={() => void run(async () => {await downloadBackup(); setBackupDownloaded(true); setBackupPrepared(true);})}><Download size={15}/> Download backup & continue</button><button type="button" className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800" onClick={() => {setBackupDownloaded(false); setBackupPrepared(true);}}>Continue without backup</button></div> : <><label className="block text-sm font-semibold text-slate-700">Type the exact group name to confirm<input className={field} autoFocus value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} placeholder="Enter group name exactly"/></label><p className="text-xs text-slate-500">{backupDownloaded ? "Backup downloaded. " : "You chose to continue without a backup. "}This action cannot be undone.</p><div className="flex justify-end gap-2"><button type="button" className={secondary} onClick={() => {setDeleteDialogOpen(false); setDeleteConfirmation("");}}>Cancel</button><button type="button" className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-40" disabled={busy || deleteConfirmation !== workspace.name} onClick={() => void deleteGroup()}><Trash2 size={15}/> Permanently delete</button></div></>}</div></Modal>}
   </div>;
