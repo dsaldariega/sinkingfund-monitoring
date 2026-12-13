@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {Activity,Banknote,Coins,LayoutDashboard,Users} from "lucide-react";
+import Link from "next/link";
+import {Activity,Banknote,Coins,HandCoins,Landmark,LayoutDashboard,ShieldCheck,Users,Wallet} from "lucide-react";
 import {listWorkspaces,createConfiguredWorkspace,archiveWorkspace} from "@/lib/db/workspaces";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type {GroupConfiguration} from "@/lib/db/group-configuration";
@@ -12,7 +13,7 @@ import {getAuditHistory} from "@/lib/db/audit";
 import {getWorkspaceFinancialSettings,updateWorkspaceFinancialSettings} from "@/lib/db/workspace-settings";
 import type {WorkspaceRecord,FiscalYearRecord,MemberRecord,AuditLogRecord} from "@/lib/db/indexed-db";
 type Section="dashboard"|"members"|"contributions"|"loans"|"audit";
-const tabs:{id:Section;label:string;icon:typeof LayoutDashboard}[]=[{id:"dashboard",label:"Overview",icon:LayoutDashboard},{id:"members",label:"Members",icon:Users},{id:"contributions",label:"Contributions",icon:Coins},{id:"loans",label:"Loans",icon:Banknote},{id:"audit",label:"Audit log",icon:Activity}];
+const tabs:{id:Section;label:string;href:string;icon:typeof Landmark}[]=[{id:"dashboard",label:"Overview & Treasury",href:"/dashboard",icon:Landmark},{id:"contributions",label:"Contributions Ledger",href:"/payments",icon:Wallet},{id:"loans",label:"Loans & Repayments",href:"/loans",icon:HandCoins},{id:"members",label:"Members & Tiers",href:"/members",icon:Users},{id:"audit",label:"Group Rules & Audit Trail",href:"/audit",icon:ShieldCheck}];
 const today=()=>new Date().toISOString().slice(0,10);
 const sunday=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.toISOString().slice(0,10);};
 const money=(n:number,c="PHP")=>new Intl.NumberFormat("en-PH",{style:"currency",currency:c}).format(n/100);
@@ -50,8 +51,30 @@ export default function AdminWorkspaceConsole({section="dashboard"}:{section?:Se
  },[workspaceId,refresh,run]);
  useEffect(()=>{if(!workspaceId||!yearId)return;let cancelled=false;void Promise.all([getWeeklyContributionSummary(workspaceId,yearId,week),getLoanPortfolio(workspaceId,yearId),getAuditHistory(workspaceId,{fiscalYearId:yearId,limit:25}),getWorkspaceFinancialSettings(workspaceId)]).then(([s,l,a,p])=>{if(cancelled)return;setSummary(s);setLoans(l);setAudit(a.items);setRate(String(p.weeklyContributionPerHeadMinor/100));setInterest(String(p.loanMonthlyInterestRatePercent));}).catch(()=>{if(!cancelled)setSummary(null);});return()=>{cancelled=true;};},[workspaceId,yearId,week,members]);
  const reload=async()=>{if(workspaceId)await refresh(workspaceId,yearId);};
- return <main className="mx-auto w-full max-w-none space-y-6 p-4 sm:p-6 xl:p-8">
- <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Sinking Fund Monitoring</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{tabs.find(t=>t.id===section)?.label}</h1><p className="mt-1 text-sm text-slate-500">Manage your members, weekly contributions, loans and financial records.</p></div><div className="flex flex-wrap items-end gap-2">{workspaces.some(w=>!w.isArchived)&&<div className="min-w-48"><label className="text-xs font-semibold text-slate-600">Sinking Fund Group<select aria-label="Sinking Fund Group" className={field+" mt-1 min-w-48"} value={workspaceId} onChange={e=>setWorkspaceId(e.target.value)}>{workspaces.filter(w=>!w.isArchived).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label></div>}{workspace&&!showGroupSetup&&<div className="min-w-40"><label className="text-xs font-semibold text-slate-600">Fiscal year<select className={field+" mt-1 min-w-40"} value={yearId} onChange={e=>setYearId(e.target.value)}><option value="">Select fiscal year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name} · {y.status}</option>)}</select></label></div>}{workspace&&<button type="button" className={secondary} onClick={()=>{setError("");setMessage("");setShowGroupSetup(value=>!value);}}>{showGroupSetup?"Cancel":"New group"}</button>}{workspace&&!showGroupSetup&&<div className="pb-2 text-right text-xs font-medium text-slate-500">{workspace.currency} (₱)</div>}</div></header>
+ return <div className="min-h-screen bg-slate-50 text-slate-900">
+ <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-sm">
+  <div className="mx-auto max-w-[1600px] px-4 sm:px-6 xl:px-8">
+   <div className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex min-w-0 items-center gap-3">
+     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm"><Landmark size={20}/></span>
+     <div className="min-w-0">
+      <h1 className="truncate text-lg font-bold tracking-tight text-slate-950">Sinking Fund Monitoring</h1>
+      <p className="text-xs text-slate-500">Custodian Treasury Console · Philippine Peso (₱ PHP)</p>
+     </div>
+    </div>
+    <div className="flex flex-wrap items-end gap-2">
+     {workspaces.some(w=>!w.isArchived)&&<label className="min-w-48 text-xs font-semibold text-slate-600">Sinking Fund Group<select aria-label="Sinking Fund Group" className={field+" mt-1 min-w-48"} value={workspaceId} onChange={e=>setWorkspaceId(e.target.value)}>{workspaces.filter(w=>!w.isArchived).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
+     {workspace&&!showGroupSetup&&<label className="min-w-36 text-xs font-semibold text-slate-600">Fiscal year<select aria-label="Fiscal year" className={field+" mt-1 min-w-36"} value={yearId} onChange={e=>setYearId(e.target.value)}><option value="">Select fiscal year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name} · {y.status}</option>)}</select></label>}
+     {workspace&&<button type="button" className={primary+" whitespace-nowrap"} onClick={()=>{setError("");setMessage("");setShowGroupSetup(value=>!value);}}>{showGroupSetup?"Cancel setup":"＋ New Sinking Fund Group"}</button>}
+     {workspace&&year&&!showGroupSetup&&<span className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="size-2 rounded-full bg-emerald-500"/>{year.name} · {year.status}</span>}
+    </div>
+   </div>
+   {workspace&&!showGroupSetup&&<nav aria-label="Main navigation" className="-mb-px flex items-center gap-1 overflow-x-auto">
+    {tabs.map(t=>{const Icon=t.icon;const active=section===t.id;return <Link key={t.id} href={t.href} aria-current={active?"page":undefined} className={"inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors sm:px-4 "+(active?"border-emerald-700 text-emerald-800":"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}><Icon size={16} className={active?"text-emerald-700":"text-slate-400"}/>{t.label}</Link>;})}
+   </nav>}
+  </div>
+ </header>
+ <main className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 xl:px-8">
  {(error||message)&&<p role={error?"alert":"status"} className={"rounded-lg border px-4 py-3 text-sm "+(error?"border-rose-200 bg-rose-50 text-rose-800":"border-emerald-200 bg-emerald-50 text-emerald-800")}>{error||message}</p>}
  
  {(!workspace||showGroupSetup)&&<GroupSetupWizard busy={busy} onCreate={async(name,description,configuration:GroupConfiguration)=>{await run(async()=>{const w=await createConfiguredWorkspace({name,description,configuration});setWorkspaces(current=>[w,...current]);setWorkspaceId(w.id);setShowGroupSetup(false);localStorage.setItem("sfm-workspace-id",w.id);window.dispatchEvent(new Event("sfm-workspaces-updated"));window.dispatchEvent(new Event("sfm-workspace-change"));await refresh(w.id);setMessage("Sinking Fund Group created successfully.");});}}/>}
@@ -64,6 +87,6 @@ export default function AdminWorkspaceConsole({section="dashboard"}:{section?:Se
  {workspace&&!showGroupSetup&&section==="audit"&&<section className="rounded-xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Recent audit history</h2><div className="mt-4 divide-y">{audit.map(a=><div key={a.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">{a.action}</strong><time className="text-xs text-slate-500">{new Date(a.occurredAt).toLocaleString()}</time></div><p className="text-xs text-slate-500">{a.entityType} · {a.entityId??"—"}</p><pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-slate-600">{JSON.stringify(a.details,null,2)}</pre></div>)}</div>{!audit.length&&<p className="py-8 text-center text-sm text-slate-500">No audit events yet.</p>}</section>}
  {workspace&&!showGroupSetup&&!year&&<p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Create a fiscal year from Overview before recording financial activity.</p>}
  {busy&&<p role="status" className="text-xs text-slate-500">Saving…</p>}
- </main>;
+ </main></div>;
 }
 function Stat({label,value}:{label:string;value:string}){return <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-semibold uppercase text-slate-500">{label}</p><p className="mt-2 text-xl font-bold text-slate-900">{value}</p></div>}
