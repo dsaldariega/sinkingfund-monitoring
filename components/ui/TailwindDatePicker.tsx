@@ -77,7 +77,7 @@ export default function TailwindDatePicker({ value, onChange, className, require
       </div>
       <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
         <button type="button" onClick={() => { onChange(""); setOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100">Clear</button>
-        <button type="button" onClick={() => chooseDate(new Date().getDate())} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50">Today</button>
+        <button type="button" onClick={() => { const now = new Date(); setVisibleMonth(new Date(now.getFullYear(), now.getMonth(), 1)); onChange(toIso(now)); setOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50">Today</button>
       </div>
     </div>}
   </div>;
