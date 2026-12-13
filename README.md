@@ -54,11 +54,12 @@ This area owns the group's:
 - Group lifecycle actions, including archive and permanent deletion.
 
 Current implementation:
+- Select a group from the header, then open **Settings** to manage that group's settings and data.
 - The Group Settings section is shown only when a group is selected and identifies that group.
 - The currently editable financial defaults are **weekly contribution per head** and **monthly loan interest rate**. Saving them updates only the selected group's settings.
 - Group creation captures the broader group configuration through the five-step setup wizard, including capacity/head rules, contribution rules, loan rules, and tier/eligibility policies.
-- The complete post-creation editor for all wizard policies is not yet implemented. Do not imply that every captured policy can already be edited from Group Settings.
-- Archive and permanent deletion are group-level actions. Permanent deletion offers a downloadable full-group JSON backup or an explicit continue-without-backup choice, then requires the exact group name.
+- A complete post-creation editor for the group name, capacity/head limits, contribution schedule, loan calculation/repayment policies, and tier eligibility is **not yet implemented**. These broader policies can be reviewed in the current settings summary but should not be described as fully editable after creation.
+- Group Settings includes group-level archive and permanent-delete actions. Permanent deletion offers a downloadable full-group JSON backup or an explicit continue-without-backup choice, then requires the exact group name.
 
 ### Scope and data-isolation rules
 
@@ -247,8 +248,12 @@ Use versioned schema migrations and stable IDs. Do not create a second competing
 
 ### Fiscal years and tiers
 
-- Fiscal years are group-scoped; only one fiscal year may be active per group.
-- Preserve draft configuration, activation, closure, and member assignment safeguards.
+- Fiscal years are group-scoped calendar years (January 1–December 31); the year is the displayed fiscal-year name.
+- The fiscal-year selector shows a non-selectable **Select fiscal year** placeholder and a create action when the selected group has no fiscal years.
+- When fiscal years exist, the initial selection prefers the active year; if none is active, it prefers the latest available year. A newly created year is selected immediately after creation.
+- Only one fiscal year may be active per group. Preserve draft configuration, activation, closure, and member assignment safeguards.
+- Draft and closed fiscal years may be permanently deleted; an active fiscal year must be closed before it can be deleted. Fiscal-year deletion removes its year-specific financial/assignment records while preserving the audit trail.
+- Fiscal-year create/close/delete actions use confirmation dialogs rather than browser-native alerts, with a success notification after the action completes.
 - Bronze/Silver/Gold settings are initialized for each fiscal year and may be configured before activation.
 - Tier editing is restricted after activation under the current implementation. Any future policy-change workflow must preserve historical assignments and snapshots.
 - Validate per-member head limits and total allocated heads against the group's configured pool.
@@ -259,18 +264,31 @@ Maintain an append-only, traceable history for member changes, group/rule change
 
 ## Current implementation status
 
-The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive/permanent deletion, workspace-scoped IndexedDB repositories, fiscal-year operations, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, separate Workspace Settings and Group Settings sections, and recent audit history. The administrator console now follows the supplied treasury dashboard reference: sticky compact header, group switcher, fiscal-year selector, compact horizontal tabs, treasury overview cards, progress indicators, responsive ledger tables, status pills, and centered modal workflows for group setup, member registration, contribution recording, loan creation, repayments, and fiscal-year creation. Tab changes are handled within one persistent client-side console with browser back/forward support and no route-level component remount. Workspace Settings is application-wide and currently documents its planned scope; Group Settings contains the selected group's financial defaults and group lifecycle actions. Permanent group deletion offers a complete JSON backup download, an explicit continue-without-backup choice, and exact group-name confirmation before removing all group-owned records in one IndexedDB transaction.
+The current application is a root-level Next.js web app with direct administrator access and an IndexedDB-backed administrator console. It supports creating, switching between, archiving, and permanently deleting multiple independent Sinking Fund Groups. The interface follows the supplied treasury dashboard reference, with a sticky header, custom Tailwind group and fiscal-year dropdowns, compact horizontal navigation, treasury overview cards, responsive ledger tables, status pills, and centered modal workflows.
 
-The guided group setup now opens in a centered modal with backdrop blur, entrance motion, close/cancel actions, and a five-step interactive wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. The wizard saves the group, its versioned configuration, and an initial audit event atomically in IndexedDB. It supports creating additional groups and switching between active groups in the administrator console. PHP is fixed and no currency selector is shown. The configuration model validates capacities, schedules, loan settings, and tier rules before creation.
+Implemented administrator workflows include:
 
-Important implementation boundary: the wizard now captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. The next phase must wire the saved contribution frequency, head/member limits, loan calculation method, repayment options, and tier/eligibility policies into the financial repositories before presenting all of those settings as enforced live rules. Existing financial records and loan terms must remain unchanged during that integration. JSON backup download is available for group deletion; JSON restore/import, Google Drive backup/restore, and monthly CSV exports are not yet complete.
+- **Group setup:** a five-step modal wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. Group creation saves the group, its validated configuration, and an initial audit event atomically in IndexedDB.
+- **Group settings and lifecycle:** selected-group financial defaults, group backup download, archive, and permanent deletion. The full post-creation editor for every setup-wizard policy is not yet available.
+- **Fiscal years:** calendar-year creation (January 1–December 31), draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
+- **Members:** member registration, status management, and fiscal-year tier/head assignments.
+- **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution.
+- **Loans and repayments:** loan quote/eligibility checks, available-fund checks, loan creation, repayment recording, and repayment history.
+- **Audit:** group-scoped audit history for supported administrative and financial actions.
+- **Confirmation and feedback:** supported fiscal-year and group lifecycle actions use in-app confirmation dialogs instead of browser-native alerts; completed actions show an in-app success notification.
+
+Workspace Settings and Group Settings remain separate. Workspace Settings currently explains the application-wide scope; functional global preferences, browser-storage management, and all-groups backup/restore are not implemented. Group Settings currently edits only the selected group's weekly contribution-per-head and monthly loan-interest defaults; the complete editor for all wizard policies is not implemented.
+
+Important implementation boundary: the setup wizard captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. Saved contribution frequency, advanced head/member limits, alternate loan calculation methods, repayment options, and all tier/eligibility policies have not yet been fully wired into the live financial workflows. Do not treat every wizard setting as an enforced runtime rule until that integration is complete. Existing financial records and loan terms must remain unchanged during that future integration.
+
+A full-group JSON backup download is available in the permanent-deletion flow. It includes the selected group and its workspace-owned records, including financial activity, policy settings, and audit history. A general restore/import flow, Google Drive backup/restore, all-groups backup/restore, and monthly CSV exports are not yet implemented. Google Drive is currently a planned optional backup destination; the environment variable in `.env.example` is a configuration placeholder, not proof that Drive backup/restore is available.
 
 ## Development
 
 Run all commands from the repository root:
 
 ```sh
-npm ci
+npm install
 npm run dev
 npm run typecheck
 npm run lint
@@ -280,8 +298,11 @@ npm run build
 npm run start
 ```
 
+- `npm run dev` starts the local development server.
 - `npm run check` runs typecheck, lint, and Playwright tests.
-- CI is intended to run checks before the production build.
+- `npm run build` creates the production build; `npm run start` serves that build.
+- Use `npm install` to install and reconcile dependencies with the current package manifest and lockfile before relying on `npm ci` in a clean environment.
+- The repository currently contains a GitHub Actions workflow that runs checks and a production build on pushes and pull requests targeting `dev` and `main`. It does not deploy the application.
 - The Express backend, Supabase authentication, and legacy API client have been removed.
 
 ## Development workflow
@@ -290,7 +311,7 @@ npm run start
 - Leave `main` untouched unless explicitly asked.
 - Do not create extra branches.
 - Keep changes focused and phased; prefer one coherent commit per phase.
-- Before calling a phase complete, run typecheck, lint, tests, and production build, and report any checks that could not be run.
+- Before merging `dev` into `main`, run `npm run check` and `npm run build` from the repository root. Report any checks that could not be run; do not describe unexecuted checks as passing.
 - Update this README whenever an approved product, architecture, or business-rule decision changes.
 
 ## Key repository modules
