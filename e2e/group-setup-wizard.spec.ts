@@ -29,6 +29,11 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(page.getByText("₱75.00 per head")).toBeVisible();
   await page.getByRole("button", { name: "Create sinking fund group" }).click();
 
+  const confirmation = page.getByRole("dialog", { name: "Create this Sinking Fund Group?" });
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation).toContainText("Community Test Group");
+  await confirmation.getByRole("button", { name: "Create group" }).click();
+
   await expect(page.getByRole("status")).toContainText("Your Sinking Fund Group has been created successfully.");
   await expect(page.getByLabel("Sinking Fund Group")).toHaveValue(/.+/);
 });
