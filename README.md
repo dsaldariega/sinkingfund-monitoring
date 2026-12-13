@@ -15,6 +15,49 @@ A web-based sinking fund administration application for Philippine groups. The a
 - Monthly CSV reports are separate from complete workspace backups.
 - The existing `dev` branch is the active development branch. Do not work on `main` or create extra branches unless explicitly agreed.
 
+## Settings structure and ownership
+
+The application must expose two clearly separate settings areas. They must not share a form, save action, or persistence scope.
+
+### 1. Workspace Settings (application-wide)
+
+Workspace Settings apply to the administrator's overall Sinking Fund Monitoring environment in this browser profile. They are not tied to whichever Sinking Fund Group is currently selected, and changing them must not alter any group's financial rules or historical records.
+
+This area is reserved for application-wide concerns, such as:
+
+- Application preferences and interface behavior.
+- Browser-local data management and storage information.
+- Global backup/restore tools that operate across groups, when implemented.
+- General administrator-side defaults that are intentionally shared by all groups.
+
+Do not place group contribution amounts, loan rates, tier rules, member/head limits, fiscal-year policies, or group deletion controls here. Do not invent global defaults that silently override a group's own configuration.
+
+### 2. Group Settings (selected Sinking Fund Group)
+
+Group Settings apply only to the currently selected Sinking Fund Group. Every group has its own independent values and saving changes in one group must not affect another group.
+
+This area owns:
+
+- Group identity and descriptive information (group name and description).
+- Member capacity, total available heads, and head-allocation rules.
+- Contribution amount, frequency, collection schedule, partial-payment rules, and effective date.
+- Loan interest, calculation method, loan limits/increments, repayment terms/frequency, early repayment, late penalties, and outstanding-loan rules.
+- Membership eligibility requirements and Bronze/Silver/Gold tier policies.
+- Group/fiscal-year-specific financial settings and policy history.
+- Group lifecycle actions, including archive and permanent deletion with the required backup offer and exact-name confirmation.
+
+Group configuration must remain isolated by its stable internal `workspaceId`. Policy changes apply prospectively and must not rewrite historical contributions, loan snapshots, repayment schedules, or prior fiscal-year assignments.
+
+### Settings separation rules
+
+- The navigation and page headings must clearly distinguish **Workspace Settings** from **Group Settings**.
+- Workspace Settings remain available independently of the selected group. Group Settings require a selected group and must identify which group is being edited.
+- Each settings area must have its own save behavior and validation.
+- Do not store application-wide preferences in a group-owned `workspaceSettings` record.
+- Keep group financial settings and policies scoped to the selected group's `workspaceId`; a future global settings store should not use a fake group ID.
+- The current `workspaceSettings` IndexedDB store is group-scoped despite its legacy name. It currently stores per-group financial defaults and the saved `groupConfiguration`. Do not reinterpret it as the new application-wide Workspace Settings store without a versioned migration.
+- Until the separate application-wide settings store and controls are implemented, describe Workspace Settings as planned rather than presenting inactive controls as functional.
+
 ## Group creation and configuration guide
 
 The group creation process is being expanded into a guided setup. The interface should call a workspace a **Sinking Fund Group**; internal repository/model naming may continue to use `workspace` until a deliberate migration is implemented.
@@ -162,7 +205,7 @@ Manual full-group JSON backup download is now available from the permanent-delet
 - `loans`
 - `loanRepayments`
 - `auditLogs`
-- `workspaceSettings`
+- `workspaceSettings` (currently group-scoped financial settings; do not confuse with future application-wide Workspace Settings)
 - `backupMetadata` (if local backup history is needed)
 
 Use versioned schema migrations and stable IDs. Do not create a second competing persistence layer.
@@ -242,7 +285,7 @@ npm run start
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
 - `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
-- `lib/db/workspace-settings.ts` — group-specific financial settings.
+- `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the future application-wide Workspace Settings store.
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
 - `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
 - `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.
