@@ -5,7 +5,7 @@ import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWork
 import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
-import { listFiscalYears, createFiscalYear as createFiscalYearInDb, activateFiscalYear, closeFiscalYear, assignMemberToFiscalYear } from "@/lib/db/fiscal-years";
+import { listFiscalYears, createFiscalYear as createFiscalYearInDb, activateFiscalYear, closeFiscalYear, assignMemberToFiscalYear, getFiscalYearConfiguration } from "@/lib/db/fiscal-years";
 import { listMembers, createMember, updateMember } from "@/lib/db/members";
 import { getWeeklyContributionSummary, recordWeeklyContribution, generateWeeklyContributions } from "@/lib/db/contributions";
 import { createLoan, getLoanPortfolio, recordLoanRepayment } from "@/lib/db/loans";
@@ -40,7 +40,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const [yearId, setYearId] = useState("");
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [summary, setSummary] = useState<{ totalDueMinor: number; totalPaidMinor: number; totalRemainingMinor: number; members: Array<{ memberId: string; memberName: string; dueMinor: number; paidMinor: number; remainingMinor: number }> } | null>(null);
-  const [loans, setLoans] = useState<LoanRow[]>([]);
+  const [loans, setLoans] = useState<LoanRow[]>([]);\n  const [tierOverview, setTierOverview] = useState<Array<{tier:string;displayName:string;enabled:boolean;loanEligible:boolean;maxHeadsPerMember:number|null;memberCount:number}>>([]);
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -140,7 +140,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   }, [workspaceId, refresh, run]);
 
   useEffect(() => {
-    if (!workspaceId || !yearId) { setSummary(null); setLoans([]); setAudit([]); return; }
+    if (!workspaceId || !yearId) { setSummary(null); setLoans([]); setAudit([]); setTierOverview([]); return; }
     let cancelled = false;
     void Promise.all([
       getWeeklyContributionSummary(workspaceId, yearId, week),
@@ -336,7 +336,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
           <PageHeading eyebrow="Member administration" title="Members & Tiers" subtitle="Manage the group roster, member status, and allocated heads." actions={<button type="button" className={primary} onClick={() => setShowMemberModal(true)}><Plus size={15}/> Register member</button>}/>
           <div className="grid gap-4 sm:grid-cols-3"><MetricCard label="Registered members" value={String(members.length)} icon={<Users size={18}/>} tone="blue"/><MetricCard label="Active members" value={String(activeMembers.length)} icon={<CheckCircle2 size={18}/>} tone="emerald"/><MetricCard label="Allocated heads" value={String(members.reduce((sum, item) => sum + item.heads, 0))} note="Across all registered members" icon={<Landmark size={18}/>} tone="violet"/></div>
           <section className={card + " overflow-hidden"}><div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-slate-900">Member register</h3><p className="mt-1 text-xs text-slate-500">Members are scoped to {workspace.name}.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Member</th><th className="px-5 py-3">Allocated heads</th><th className="px-5 py-3">Status</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{members.map(item => <tr key={item.id} className="transition hover:bg-slate-50/80"><td className="px-5 py-3.5"><p className="font-semibold text-slate-800">{item.name}</p><p className="mt-0.5 text-xs text-slate-400">{item.id}</p></td><td className="px-5 py-3.5 font-semibold tabular-nums">{item.heads}</td><td className="px-5 py-3.5"><StatusPill value={item.status}/></td><td className="px-5 py-3.5 text-right"><button type="button" className={secondary} disabled={busy} onClick={() => void run(async () => {await updateMember(workspace.id, item.id, {status: item.status === "active" ? "inactive" : "active"}); await reload(); setMessage("Member status updated.");})}>{item.status === "active" ? "Deactivate" : "Reactivate"}</button></td></tr>)}</tbody></table></div>{!members.length && <EmptyState title="No members registered" description="Register your first member to begin building the group roster."/>}</section>
-          <div className="grid gap-4 md:grid-cols-3">{(["bronze","silver","gold"] as const).map((tier,index) => <div key={tier} className={card + " p-5"}><div className="flex items-center justify-between"><p className="text-sm font-bold capitalize text-slate-900">{tier} tier</p><span className={"size-2.5 rounded-full " + (index===0?"bg-amber-700":index===1?"bg-slate-400":"bg-amber-400")}/></div><p className="mt-2 text-2xl font-bold text-slate-950">{members.filter(member => (member as MemberRecord & {tier?:string}).tier === tier).length}</p><p className="mt-1 text-xs text-slate-500">Members currently labeled in this tier, where available</p></div>)}</div>
+          <div className="grid gap-4 md:grid-cols-3">{tierOverview.map((tier,index) => <div key={tier.tier} className={card + " p-5"}><div className="flex items-center justify-between"><p className="text-sm font-bold text-slate-900">{tier.displayName} tier</p><span className={"size-2.5 rounded-full " + (index===0?"bg-amber-700":index===1?"bg-slate-400":"bg-amber-400")}/></div><p className="mt-2 text-2xl font-bold text-slate-950">{tier.memberCount}</p><p className="mt-1 text-xs text-slate-500">{tier.enabled ? "Enabled" : "Disabled"} · {tier.loanEligible ? "Loan eligible" : "Not loan eligible"}</p><p className="mt-1 text-xs text-slate-400">{tier.maxHeadsPerMember === null ? "No separate head cap" : "Up to " + tier.maxHeadsPerMember + " heads per member"}</p></div>)}</div>
         </div>}
 
         {activeSection === "loans" && <div className="space-y-5 animate-content-enter">
