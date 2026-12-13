@@ -29,6 +29,8 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
 
   const year = new Date().getFullYear() + 1;
   await page.getByRole("button", { name: "New fiscal year" }).click();
+  await page.getByRole("button", { name: "Fiscal year to create" }).click();
+  await page.getByRole("option", { name: String(year) }).click();
   await page.getByRole("button", { name: "Create " + year }).click();
 
   const createDialog = page.getByRole("dialog", { name: "Create fiscal year " + year + "?" });
