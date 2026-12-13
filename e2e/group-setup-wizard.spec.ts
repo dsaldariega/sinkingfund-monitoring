@@ -19,7 +19,13 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Loan rules" })).toBeVisible();
-  await page.getByLabel("Interest calculation method").selectOption("declining_balance");
+  await page.getByRole("button", { name: "Interest calculation method" }).click();
+  await page.getByRole("option", { name: "Declining balance" }).click();
+
+  const latePenalty = page.getByLabel("Late-payment penalty");
+  await latePenalty.focus();
+  await latePenalty.press("7");
+  await expect(latePenalty).toHaveValue("7");
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Tiers & eligibility" })).toBeVisible();
