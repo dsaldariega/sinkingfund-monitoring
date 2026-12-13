@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, LoaderCircle, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import {
   createDefaultGroupConfiguration,
