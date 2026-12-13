@@ -172,12 +172,19 @@ export function validateGroupConfiguration(input: GroupConfiguration): GroupConf
        information.minimumHeadsPerMember > information.maximumHeadsPerMember)) {
     throw new Error("Head allocation values must fit within the configured maximum.");
   }
+  if (information.minimumHeadsPerMember * information.maxMembers > information.totalAvailableHeads) {
+    throw new Error("The total available heads cannot cover the configured minimum for every member slot.");
+  }
+  if (!["fixed", "flexible", "minimum"].includes(information.headAllocationPolicy)) {
+    throw new Error("Choose a supported head allocation policy.");
+  }
   if (information.defaultHeadsPerMember > information.totalAvailableHeads) {
     throw new Error("Default heads per member cannot exceed the group's total available heads.");
   }
   if (information.headAllocationPolicy === "fixed" &&
-      information.maximumHeadsPerMember !== null &&
-      information.maximumHeadsPerMember !== information.defaultHeadsPerMember) {
+      (information.minimumHeadsPerMember !== information.defaultHeadsPerMember ||
+       (information.maximumHeadsPerMember !== null &&
+        information.maximumHeadsPerMember !== information.defaultHeadsPerMember))) {
     throw new Error("Fixed head allocation requires the maximum to equal the default allocation.");
   }
 
@@ -186,9 +193,13 @@ export function validateGroupConfiguration(input: GroupConfiguration): GroupConf
   if (!["weekly", "biweekly", "monthly"].includes(contributions.frequency)) {
     throw new Error("Choose a supported contribution frequency.");
   }
+  const maximumCollectionDay = contributions.frequency === "monthly" ? 31 : 6;
+  const minimumCollectionDay = contributions.frequency === "monthly" ? 1 : 0;
   if (!Number.isInteger(contributions.collectionDay) ||
-      contributions.collectionDay < 0 || contributions.collectionDay > 31) {
-    throw new Error("Collection day must be between 0 and 31 (0 means Sunday for weekly collection).");
+      contributions.collectionDay < minimumCollectionDay || contributions.collectionDay > maximumCollectionDay) {
+    throw new Error(contributions.frequency === "monthly"
+      ? "Monthly collection day must be between 1 and 31."
+      : "Weekly or biweekly collection day must be between 0 and 6 (0 means Sunday).");
   }
   validDate(contributions.effectiveFrom, "Contribution effective date");
 
@@ -224,18 +235,25 @@ export function validateGroupConfiguration(input: GroupConfiguration): GroupConf
   nonNegativeInteger(eligibility.minimumPaidPeriods, "Minimum paid periods");
   positiveInteger(eligibility.maximumOutstandingLoansPerMember, "Maximum outstanding loans per member");
 
+  let enabledTierCount = 0;
   for (const tierName of ["bronze", "silver", "gold"] as const) {
     const tier = input.tiers[tierName];
     if (!tier.displayName.trim() || tier.displayName.length > 30) {
       throw new Error(tierName + " tier needs a display name of 1 to 30 characters.");
     }
+    if (tier.enabled) enabledTierCount += 1;
     validOptionalLimit(tier.maxHeadsPerMember, tierName + " maximum heads per member");
+    if (tier.maxHeadsPerMember !== null && information.maximumHeadsPerMember !== null &&
+        tier.maxHeadsPerMember > information.maximumHeadsPerMember) {
+      throw new Error(tierName + " maximum heads cannot exceed the group-wide maximum.");
+    }
     validOptionalLimit(tier.maximumLoanMinor, tierName + " maximum loan amount");
     if (!["member_contribution", "total_contribution"].includes(tier.loanLimitMode)) {
       throw new Error("Choose a supported loan-limit basis for " + tierName + ".");
     }
   }
 
+  if (enabledTierCount === 0) throw new Error("At least one membership tier must be enabled.");
   return structuredClone(input);
 }
 

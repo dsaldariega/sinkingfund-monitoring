@@ -201,7 +201,9 @@ Maintain an append-only, traceable history for member changes, group/rule change
 
 The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, workspace financial settings, and recent audit history.
 
-The guided group setup described above is the approved product direction. Phase 1 of its implementation adds a versioned group-configuration model, defaults, validation, and atomic persistence of the group plus its initial rules. The interactive setup wizard and full tier-policy editor remain pending. Google Drive backup/restore and monthly CSV exports are also not yet complete. Local automated verification has not yet been confirmed for the repository changes authored through the GitHub interface.
+The guided group setup now has a five-step interactive wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. The wizard saves the group, its versioned configuration, and an initial audit event atomically in IndexedDB. It supports creating additional groups and switching between active groups in the administrator console. PHP is fixed and no currency selector is shown. The configuration model validates capacities, schedules, loan settings, and tier rules before creation.
+
+Important implementation boundary: the wizard now captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. The next phase must wire the saved contribution frequency, head/member limits, loan calculation method, repayment options, and tier/eligibility policies into the financial repositories before presenting all of those settings as enforced live rules. Existing financial records and loan terms must remain unchanged during that integration. Google Drive backup/restore and monthly CSV exports are not yet complete.
 
 ## Development
 
@@ -234,10 +236,12 @@ npm run start
 ## Key repository modules
 
 - `lib/db/indexed-db.ts` — versioned IndexedDB schema and low-level access.
-- `lib/db/workspaces.ts` — workspace/group create, list, update, and archive operations; `createConfiguredWorkspace` saves the group and its validated initial policies atomically.\n- `lib/db/group-configuration.ts` — versioned group setup types, PHP defaults, Bronze/Silver/Gold defaults, and validation.
+- `lib/db/workspaces.ts` — workspace/group create, list, update, and archive operations; `createConfiguredWorkspace` saves the group and its validated initial policies atomically.
+- `lib/db/group-configuration.ts` — versioned group setup types, PHP defaults, Bronze/Silver/Gold defaults, and validation.
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
 - `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
 - `lib/db/workspace-settings.ts` — group-specific financial settings.
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
-- `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console.
+- `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
+- `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.

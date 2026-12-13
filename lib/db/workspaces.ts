@@ -4,6 +4,7 @@ import {
   putRecord,
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
+  type AuditLogRecord,
 } from "@/lib/db/indexed-db";
 import {
   createDefaultGroupConfiguration,
@@ -73,14 +74,26 @@ export async function createConfiguredWorkspace(
   };
 
   const db = await openDatabase();
-  const tx = db.transaction(["workspaces", "workspaceSettings"], "readwrite");
+  const tx = db.transaction(["workspaces", "workspaceSettings", "auditLogs"], "readwrite");
   const completed = new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error("Unable to create the sinking fund group."));
     tx.onabort = () => reject(tx.error ?? new Error("Group creation was cancelled."));
   });
+  const audit: AuditLogRecord = {
+    id: crypto.randomUUID(),
+    workspaceId,
+    action: "workspace.created",
+    entityType: "workspace",
+    entityId: workspaceId,
+    details: { name, configuration },
+    occurredAt: timestamp,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
   tx.objectStore("workspaces").add(workspace);
   tx.objectStore("workspaceSettings").add(settings);
+  tx.objectStore("auditLogs").add(audit);
   await completed;
   return workspace;
 }
