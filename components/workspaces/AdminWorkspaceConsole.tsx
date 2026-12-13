@@ -27,6 +27,7 @@ const tabs: { id: Section; label: string; icon: typeof Landmark; path: string }[
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => { const date = new Date(); date.setDate(date.getDate() - date.getDay()); return date.toISOString().slice(0, 10); };
+const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) => items.find(item => item.id === preferredId) ?? items.find(item => item.status === "active") ?? [...items].sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
 const firstSundayInRange = (startsOn: string, endsOn: string) => {
   const start = new Date(startsOn + "T12:00:00");
   start.setDate(start.getDate() + ((7 - start.getDay()) % 7));
@@ -116,7 +117,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const refresh = useCallback(async (id: string, preferred?: string) => {
     const [fiscalYears, groupMembers] = await Promise.all([listFiscalYears(id), listMembers(id)]);
     setYears(fiscalYears); setMembers(groupMembers);
-    setYearId((fiscalYears.find(item => item.id === preferred) ?? fiscalYears.find(item => item.status === "active") ?? fiscalYears[0])?.id ?? "");
+    setYearId(preferredFiscalYear(fiscalYears, preferred)?.id ?? "");
   }, []);
 
   useEffect(() => { setActiveSection(section); }, [section]);
@@ -152,7 +153,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
         setWorkspaceId(selected.id);
         const [fiscalYears, groupMembers] = await Promise.all([listFiscalYears(selected.id), listMembers(selected.id)]);
         setYears(fiscalYears); setMembers(groupMembers);
-        setYearId((fiscalYears.find(item => item.status === "active") ?? fiscalYears[0])?.id ?? "");
+        setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
       }
     });
   }, [run]);
@@ -344,7 +345,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {workspaces.some(item => !item.isArchived) && <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm"><TailwindDropdown ariaLabel="Sinking Fund Group" value={workspaceId} onChange={setWorkspaceId} options={workspaces.filter(item => !item.isArchived).map(item => ({value:item.id,label:item.name}))} className="max-w-[230px]"/><span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block"/><button type="button" onClick={() => { setError(""); setMessage(""); setShowGroupSetup(true); }} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"><Plus size={14}/> New Group</button></div>}
-            {workspace && <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm"><span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">Fiscal year</span><TailwindDropdown ariaLabel="Fiscal year" value={yearId} onChange={setYearId} options={[{value:"",label:"Select year"},...years.map(item => ({value:item.id,label:item.name + " · " + item.status}))]} className="min-w-[132px]" compact/></div>}
+            {workspace && <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm"><span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">Fiscal year</span><TailwindDropdown ariaLabel="Fiscal year" value={yearId} onChange={setYearId} options={years.map(item => ({value:item.id,label:item.name + " · " + item.status}))} onCreate={() => {setError("");setMessage("");setShowFiscalYearModal(true);}} placeholder="Select fiscal year" className="min-w-[164px]" compact/></div>}
             {workspace && <button type="button" onClick={() => void run(downloadBackup)} className={secondary + " hidden sm:inline-flex"} disabled={busy}><Download size={15}/> Group backup</button>}
             {!workspaces.some(item => !item.isArchived) && <button type="button" onClick={() => setShowGroupSetup(true)} className={primary}><Plus size={16}/> Create your first group</button>}
           </div>
@@ -384,7 +385,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       {workspace && <>
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,.035)] sm:flex-row sm:items-center">
           <div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">Custodian treasury overview</p><h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2><p className="mt-1 text-xs text-slate-500">{year ? year.name + " · " + year.status : "No fiscal year selected"}{summary ? " · Collection week " + week : ""}</p></div>
-          <div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={() => setShowFiscalYearModal(true)}><CalendarDays size={15}/> New fiscal year</button><button type="button" className={primary} onClick={() => setShowMemberModal(true)}><Plus size={15}/> Add member</button></div>
+          <div className="flex flex-wrap gap-2"><button type="button" className={primary} onClick={() => setShowMemberModal(true)}><Plus size={15}/> Add member</button></div>
         </section>
         {activeSection === "dashboard" && <div className="space-y-5 animate-content-enter">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -535,10 +536,10 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
 
 type TailwindDropdownOption = { value: string; label: string };
-function TailwindDropdown({ ariaLabel, value, onChange, options, className = "", compact = false }: { ariaLabel: string; value: string; onChange: (value: string) => void; options: TailwindDropdownOption[]; className?: string; compact?: boolean }) {
+function TailwindDropdown({ ariaLabel, value, onChange, options, className = "", compact = false, placeholder = "Select an option", onCreate }: { ariaLabel: string; value: string; onChange: (value: string) => void; options: TailwindDropdownOption[]; className?: string; compact?: boolean; placeholder?: string; onCreate?: () => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const selected = options.find(option => option.value === value) ?? options[0];
+  const selected = options.find(option => option.value === value);
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => { if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false); };
@@ -549,13 +550,14 @@ function TailwindDropdown({ ariaLabel, value, onChange, options, className = "",
   }, [open]);
   return <div ref={rootRef} className={"relative min-w-0 " + className}>
     <button type="button" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className={"flex w-full items-center justify-between gap-3 rounded-lg bg-slate-50 text-left font-semibold text-slate-800 outline-none transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500/30 " + (compact ? "min-w-[132px] px-3 py-2 text-xs" : "max-w-[230px] px-3 py-2 text-sm")}>
-      <span className="truncate">{selected?.label ?? "Select an option"}</span><ChevronDown size={compact ? 14 : 15} className={"shrink-0 text-slate-400 transition-transform " + (open ? "rotate-180" : "")}/>
+      <span className="truncate">{selected?.label ?? placeholder}</span><ChevronDown size={compact ? 14 : 15} className={"shrink-0 text-slate-400 transition-transform " + (open ? "rotate-180" : "")}/>
     </button>
     {open && <div role="listbox" aria-label={ariaLabel} className="animate-content-enter absolute right-0 z-[60] mt-2 max-h-72 min-w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.16)] ring-1 ring-slate-900/5">
       {options.map(option => <button key={option.value || "__empty"} type="button" role="option" aria-selected={option.value === value} onClick={() => {onChange(option.value); setOpen(false);}} className={"flex w-full items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-left text-sm transition " + (option.value === value ? "bg-emerald-50 font-semibold text-emerald-800" : "font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950")}>
         <span className="whitespace-nowrap">{option.label}</span>{option.value === value && <Check size={15} className="shrink-0 text-emerald-600"/>}
       </button>)}
-      {!options.length && <p className="px-3 py-2 text-xs text-slate-400">No options available</p>}
+      {!options.length && <div className="px-3 py-3 text-xs text-slate-500">No fiscal years have been created for this group yet.</div>}
+      {onCreate && <div className="mt-1 border-t border-slate-100 p-1.5"><button type="button" onClick={() => {setOpen(false);onCreate();}} className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"><Plus size={14}/> Create fiscal year</button></div>}
     </div>}
   </div>;
 }
