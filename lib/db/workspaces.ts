@@ -5,6 +5,7 @@ import {
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
   type AuditLogRecord,
+  STORE_NAMES,
 } from "@/lib/db/indexed-db";
 import {
   createDefaultGroupConfiguration,
@@ -141,4 +142,44 @@ export async function archiveWorkspace(id: string): Promise<WorkspaceRecord> {
   };
   await putRecord("workspaces", archived);
   return archived;
+}
+
+
+/**
+ * Permanently deletes a group and every record owned by it in one IndexedDB
+ * transaction. Callers must obtain explicit confirmation and offer a backup first.
+ */
+export async function deleteWorkspacePermanently(id: string): Promise<void> {
+  if (!id.trim()) throw new Error("Select a sinking fund group first.");
+  const database = await openDatabase();
+  const storeNames = [...STORE_NAMES];
+  const transaction = database.transaction(storeNames, "readwrite");
+  const completion = new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Unable to delete the sinking fund group."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Group deletion was cancelled."));
+  });
+
+  const workspaceRequest = transaction.objectStore("workspaces").get(id);
+  workspaceRequest.onsuccess = () => {
+    if (!workspaceRequest.result) {
+      transaction.abort();
+      return;
+    }
+    transaction.objectStore("workspaces").delete(id);
+  };
+
+  for (const storeName of storeNames) {
+    if (storeName === "workspaces") continue;
+    const store = transaction.objectStore(storeName);
+    const cursorRequest = store.index("by-workspace").openCursor(IDBKeyRange.only(id));
+    cursorRequest.onsuccess = () => {
+      const cursor = cursorRequest.result;
+      if (!cursor) return;
+      cursor.delete();
+      cursor.continue();
+    };
+  }
+
+  await completion;
 }
