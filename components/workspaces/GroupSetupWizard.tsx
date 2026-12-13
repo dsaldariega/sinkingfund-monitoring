@@ -75,23 +75,15 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <Field label={label} hint={hint}>
-      <div className="relative">
-        <NumberInput
-          className={inputClass + (suffix ? " pr-12" : "")}
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={onChange}
-        />
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">
-            {suffix}
-          </span>
-        )}
-      </div>
-    </Field>
+    <label className="block text-sm font-semibold text-slate-700">
+      {label}
+      {children}
+      {hint && (
+        <span className="mt-1 block text-xs font-normal text-slate-400">
+          {hint}
+        </span>
+      )}
+    </label>
   );
 }
 
@@ -116,13 +108,21 @@ function NumberField({
 }) {
   return (
     <Field label={label} hint={hint}>
-      <TailwindDropdown
-        ariaLabel={label}
-        value={value}
-        onChange={onChange}
-        options={options.map(([v, name]) => ({ value: v, label: name }))}
-        className="mt-1.5 w-full"
-      />
+      <div className="relative">
+        <NumberInput
+          className={inputClass + (suffix ? " pr-12" : "")}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={onChange}
+        />
+        {suffix && (
+          <span className="pointer-events-none absolute right-3 top-4 text-xs text-slate-400">
+            {suffix}
+          </span>
+        )}
+      </div>
     </Field>
   );
 }
@@ -173,17 +173,13 @@ function SelectField({
 }) {
   return (
     <Field label={label} hint={hint}>
-      <select
-        className={inputClass}
+      <TailwindDropdown
+        ariaLabel={label}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map(([v, optionLabel]) => (
-          <option key={v} value={v}>
-            {optionLabel}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={options.map(([v, name]) => ({ value: v, label: name }))}
+        className="mt-1.5 w-full"
+      />
     </Field>
   );
 }
@@ -572,9 +568,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       });
                     }}
                     options={[
-                      ["flexible", "Flexible — admin assigns per member"],
-                      ["fixed", "Fixed — same number for each member"],
-                      ["minimum", "Minimum — at least the configured minimum"],
+                      ["flexible", "Flexible - admin assigns per member"],
+                      ["fixed", "Fixed - same number for each member"],
+                      ["minimum", "Minimum - at least the configured minimum"],
                     ]}
                   />
                 </div>
