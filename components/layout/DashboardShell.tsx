@@ -5,8 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, Banknote, LayoutDashboard, Menu, Moon, Sun, Users, CreditCard } from "lucide-react";
 import type { DashboardShellProps } from "@/lib/types";
-import { listWorkspaces } from "@/lib/db/workspaces";
-import type { WorkspaceRecord } from "@/lib/db/indexed-db";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -20,39 +18,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
-  const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
-  const [workspaceId, setWorkspaceId] = useState("");
   const pathname = usePathname();
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadWorkspaces = async () => {
-      try {
-        const items = (await listWorkspaces()).filter((workspace) => !workspace.isArchived);
-        if (cancelled) return;
-        setWorkspaces(items);
-        const saved = window.localStorage.getItem("sfm-workspace-id");
-        const selected = items.find((workspace) => workspace.id === saved) ?? items[0];
-        setWorkspaceId(selected?.id ?? "");
-        if (selected && selected.id !== saved) {
-          window.localStorage.setItem("sfm-workspace-id", selected.id);
-          window.dispatchEvent(new Event("sfm-workspace-change"));
-        }
-      } catch {
-        if (!cancelled) setWorkspaces([]);
-      }
-    };
-    void loadWorkspaces();
-    const refreshWorkspaces = () => void loadWorkspaces();
-    const syncWorkspace = () => setWorkspaceId(window.localStorage.getItem("sfm-workspace-id") ?? "");
-    window.addEventListener("sfm-workspaces-updated", refreshWorkspaces);
-    window.addEventListener("sfm-workspace-change", syncWorkspace);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("sfm-workspaces-updated", refreshWorkspaces);
-      window.removeEventListener("sfm-workspace-change", syncWorkspace);
-    };
-  }, []);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("dlmsf-theme");
@@ -98,30 +64,8 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             <span className="dlmsf-brand-text truncate text-lg font-bold tracking-tight">Sinking Fund</span>
           </Link>
         </div>
-        <div className="shrink-0 border-b border-slate-200 p-3">
-          <label htmlFor="sidebar-workspace" className="dlmsf-muted mb-2 block px-1 text-[11px] font-bold uppercase tracking-wider">Current workspace</label>
-          <select
-            id="sidebar-workspace"
-            value={workspaceId}
-            onChange={(event) => {
-              const nextId = event.target.value;
-              setWorkspaceId(nextId);
-              window.localStorage.setItem("sfm-workspace-id", nextId);
-              window.dispatchEvent(new Event("sfm-workspace-change"));
-            }}
-            disabled={!workspaces.length}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {workspaces.length ? workspaces.map((workspace) => (
-              <option key={workspace.id} value={workspace.id}>{workspace.name} · {workspace.currency}</option>
-            )) : <option value="">Create a workspace first</option>}
-          </select>
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="mt-2 inline-flex items-center gap-1 px-1 text-xs font-medium text-emerald-700 hover:text-emerald-800">
-            Manage workspaces
-          </Link>
-        </div>
         <div className="flex-1 overflow-y-auto px-3 py-5">
-          <p className="dlmsf-muted mb-3 px-3 text-xs font-semibold uppercase tracking-wider">Navigation</p>
+          <p className="dlmsf-muted mb-3 px-3 text-xs font-semibold uppercase tracking-wider">Workspace</p>
           <nav aria-label="Main navigation" className="space-y-1">
             {navigation.map((item) => {
               const Icon = item.icon;
