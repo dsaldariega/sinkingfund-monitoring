@@ -301,7 +301,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
         <button type="button" className={primary + " mt-6"} onClick={() => setShowGroupSetup(true)}><Plus size={16}/> New Sinking Fund Group</button>
       </section>}
 
-      {workspace && <>{
+      {workspace && <>
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,.035)] sm:flex-row sm:items-center">
           <div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">Custodian treasury overview</p><h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2><p className="mt-1 text-xs text-slate-500">{year ? year.name + " · " + year.status : "No fiscal year selected"}{summary ? " · Collection week " + week : ""}</p></div>
           <div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={() => setShowFiscalYearModal(true)}><CalendarDays size={15}/> New fiscal year</button><button type="button" className={primary} onClick={() => setShowMemberModal(true)}><Plus size={15}/> Add member</button></div>
