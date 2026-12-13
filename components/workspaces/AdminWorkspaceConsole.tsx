@@ -16,6 +16,7 @@ import type { WorkspaceRecord, FiscalYearRecord, MemberRecord, AuditLogRecord } 
 
 type Section = "dashboard" | "members" | "contributions" | "loans" | "audit" | "settings";
 type LoanRow = { loan: { id: string; status: string; principalMinor: number }; memberName: string; remainingMinor: number };
+type PendingAction = { title: string; description: string; confirmLabel: string; destructive?: boolean; execute: () => Promise<void> };
 const tabs: { id: Section; label: string; icon: typeof Landmark; path: string }[] = [
   { id: "dashboard", label: "Overview & Treasury", icon: Landmark, path: "/dashboard" },
   { id: "contributions", label: "Contributions Ledger", icon: Wallet, path: "/payments" },
@@ -56,6 +57,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [showGroupSetup, setShowGroupSetup] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -96,6 +98,14 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
     catch (cause) { setError(cause instanceof Error ? cause.message : "The operation could not be completed."); }
     finally { setBusy(false); }
   }, []);
+
+  const requestConfirmation = (action: PendingAction) => setPendingAction(action);
+  const executePendingAction = async () => {
+    if (!pendingAction || busy) return;
+    const action = pendingAction;
+    setPendingAction(null);
+    await run(action.execute);
+  };
 
   const refresh = useCallback(async (id: string, preferred?: string) => {
     const [fiscalYears, groupMembers] = await Promise.all([listFiscalYears(id), listMembers(id)]);
@@ -183,16 +193,20 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
   const reload = async () => { if (workspaceId) await refresh(workspaceId, yearId); };
   const createGroup = async (name: string, description: string, configuration: GroupConfiguration) => {
-    setBusy(true); setError(""); setMessage("");
-    try {
-      const created = await createConfiguredWorkspace({ name, description, configuration });
-      const groups = await listWorkspaces();
-      setWorkspaces(groups); setWorkspaceId(created.id); setShowGroupSetup(false);
-      localStorage.setItem("sfm-workspace-id", created.id);
-      await refresh(created.id);
-      navigate("dashboard");
-      setMessage("Your Sinking Fund Group has been created successfully.");
-    } finally { setBusy(false); }
+    requestConfirmation({
+      title: "Create this Sinking Fund Group?",
+      description: "Create “" + name + "” with the contribution, loan, capacity, and membership rules shown in the setup review?",
+      confirmLabel: "Create group",
+      execute: async () => {
+        const created = await createConfiguredWorkspace({ name, description, configuration });
+        const groups = await listWorkspaces();
+        setWorkspaces(groups); setWorkspaceId(created.id); setShowGroupSetup(false);
+        localStorage.setItem("sfm-workspace-id", created.id);
+        await refresh(created.id);
+        navigate("dashboard");
+        setMessage("Your Sinking Fund Group has been created successfully.");
+      },
+    });
   };
   const downloadBackup = async () => {
     if (!workspace) return;
@@ -209,38 +223,58 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace) return;
-    await run(async () => {
-      const created = await createMember(workspace.id, { name: memberName, heads: Number(heads) });
-      try { if (year && year.status !== "closed") await assignMemberToFiscalYear(workspace.id, year.id, created.id, memberTier, created.heads); }
-      catch (cause) { await reload(); throw new Error("Member saved, but the fiscal-year tier/head assignment failed: " + (cause instanceof Error ? cause.message : "review the group rules.")); }
-      setMemberName(""); setHeads("1"); setShowMemberModal(false); await reload(); setMessage("Member added to the group.");
+    requestConfirmation({
+      title: "Register this member?",
+      description: "Add " + memberName.trim() + " with " + heads + " allocated head(s) to " + workspace.name + "?",
+      confirmLabel: "Register member",
+      execute: async () => {
+        const created = await createMember(workspace.id, { name: memberName, heads: Number(heads) });
+        try { if (year && year.status !== "closed") await assignMemberToFiscalYear(workspace.id, year.id, created.id, memberTier, created.heads); }
+        catch (cause) { await reload(); throw new Error("Member saved, but the fiscal-year tier/head assignment failed: " + (cause instanceof Error ? cause.message : "review the group rules.")); }
+        setMemberName(""); setHeads("1"); setShowMemberModal(false); await reload(); setMessage("Member added to the group.");
+      },
     });
   };
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !year) return;
-    await run(async () => {
-      await recordWeeklyContribution(workspace.id, year.id, { memberId, weekStart: week, amountMinor: Math.round(Number(amount) * 100), paidAt });
-      setAmount(""); setShowContributionModal(false);
-      setSummary(await getWeeklyContributionSummary(workspace.id, year.id, week));
-      setMessage("Contribution recorded successfully.");
+    if (!workspace || !year || !selectedContributionMember) return;
+    requestConfirmation({
+      title: "Record this contribution?",
+      description: "Record ₱" + Number(amount).toFixed(2) + " from " + selectedContributionMember.name + " for the week of " + week + "?",
+      confirmLabel: "Record contribution",
+      execute: async () => {
+        await recordWeeklyContribution(workspace.id, year.id, { memberId, weekStart: week, amountMinor: Math.round(Number(amount) * 100), paidAt });
+        setAmount(""); setShowContributionModal(false);
+        setSummary(await getWeeklyContributionSummary(workspace.id, year.id, week));
+        setMessage("Contribution recorded successfully.");
+      },
     });
   };
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
-    await run(async () => {
-      const created = await createLoan(workspace.id, year.id, loanMember, Math.round(Number(loanAmount) * 100), Number(term));
-      setShowLoanModal(false); setMessage("Loan created. Total payable: " + money(created.totalDueMinor, workspace.currency));
-      await reload();
+    requestConfirmation({
+      title: "Create this loan?",
+      description: "Issue a loan of ₱" + Number(loanAmount).toFixed(2) + " for " + (activeMembers.find(item => item.id === loanMember)?.name ?? "the selected member") + " with a " + term + "-month term?",
+      confirmLabel: "Create loan",
+      execute: async () => {
+        const created = await createLoan(workspace.id, year.id, loanMember, Math.round(Number(loanAmount) * 100), Number(term));
+        setShowLoanModal(false); setMessage("Loan created. Total payable: " + money(created.totalDueMinor, workspace.currency));
+        await reload();
+      },
     });
   };
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedRepaymentLoan) return;
-    await run(async () => {
-      await recordLoanRepayment(workspace.id, year.id, selectedRepaymentLoan.loan.id, Math.round(Number(repayAmount) * 100), paidAt);
-      setRepayAmount(""); setRepaymentLoanId(""); await reload(); setMessage("Loan repayment recorded.");
+    requestConfirmation({
+      title: "Record this loan repayment?",
+      description: "Record a repayment of ₱" + Number(repayAmount).toFixed(2) + " from " + selectedRepaymentLoan.memberName + "?",
+      confirmLabel: "Record repayment",
+      execute: async () => {
+        await recordLoanRepayment(workspace.id, year.id, selectedRepaymentLoan.loan.id, Math.round(Number(repayAmount) * 100), paidAt);
+        setRepayAmount(""); setRepaymentLoanId(""); await reload(); setMessage("Loan repayment recorded.");
+      },
     });
   };
 
@@ -263,9 +297,14 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace) return;
-    await run(async () => {
-      const created = await createFiscalYearRecord();
-      await refresh(workspace.id, created.id); setShowFiscalYearModal(false); setMessage("Draft fiscal year created.");
+    requestConfirmation({
+      title: "Create fiscal year " + fiscalYearToCreate + "?",
+      description: "Create a draft fiscal year covering January 1 to December 31, " + fiscalYearToCreate + " for " + workspace.name + "?",
+      confirmLabel: "Create fiscal year",
+      execute: async () => {
+        const created = await createFiscalYearRecord();
+        await refresh(workspace.id, created.id); setShowFiscalYearModal(false); setMessage("Draft fiscal year created.");
+      },
     });
   };
   const createFiscalYearRecord = async () => {
@@ -364,12 +403,12 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
           </div>
           <section className={card + " overflow-hidden"}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Fiscal year management</h3><p className="mt-1 text-xs text-slate-500">Create, activate, or close this group's fiscal years.</p></div><button type="button" className={secondary} onClick={() => setShowFiscalYearModal(true)}><Plus size={15}/> Create fiscal year</button></div>
-            <div className="divide-y divide-slate-100">{years.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="text-sm font-semibold text-slate-900">{item.name}</p><p className="mt-1 text-xs text-slate-500">{item.startsOn} – {item.endsOn}</p></div><div className="flex items-center gap-2"><StatusPill value={item.status}/>{item.status === "draft" ? <><button type="button" className={secondary} disabled={busy} onClick={() => void run(async () => {await activateFiscalYear(workspace.id, item.id); await refresh(workspace.id, item.id); setMessage("Fiscal year activated.");})}>Activate</button><button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50" disabled={busy} onClick={() => {if (window.confirm("Permanently delete FY " + item.name + "? This also deletes all contributions, loans, repayments, tier settings, and member assignments recorded under this fiscal year. This cannot be undone.")) void run(async () => {await deleteFiscalYear(workspace.id, item.id); await refresh(workspace.id); setMessage("Fiscal year deleted.");});}}><Trash2 size={14}/> Delete</button></> : item.status === "active" ? <button type="button" className={secondary} disabled={busy} onClick={() => {if (window.confirm("Close this fiscal year? New contributions and loans will be blocked, and its financial history will be retained.")) void run(async () => {await closeFiscalYear(workspace.id, item.id); await reload(); setMessage("Fiscal year closed.");});}}>Close year</button> : <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50" disabled={busy} onClick={() => {if (window.confirm("Permanently delete closed FY " + item.name + "? This also deletes all contributions, loans, repayments, tier settings, and member assignments recorded under this fiscal year. This cannot be undone.")) void run(async () => {await deleteFiscalYear(workspace.id, item.id); await refresh(workspace.id); setMessage("Closed fiscal year deleted.");});}}><Trash2 size={14}/> Delete</button>}</div></div>)}{!years.length && <EmptyState title="No fiscal years yet" description="Create the first fiscal year to begin recording contributions and loans."/>}</div>
+            <div className="divide-y divide-slate-100">{years.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="text-sm font-semibold text-slate-900">{item.name}</p><p className="mt-1 text-xs text-slate-500">{item.startsOn} – {item.endsOn}</p></div><div className="flex items-center gap-2"><StatusPill value={item.status}/>{item.status === "draft" ? <><button type="button" className={secondary} disabled={busy} onClick={() => requestConfirmation({title: "Activate FY " + item.name + "?", description: "Make " + item.name + " the active fiscal year for " + workspace.name + "? Contributions and loans can then be recorded under it.", confirmLabel: "Activate year", execute: async () => {await activateFiscalYear(workspace.id, item.id); await refresh(workspace.id, item.id); setMessage("Fiscal year activated.");}})}>Activate</button><button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50" disabled={busy} onClick={() => requestConfirmation({title: "Delete draft FY " + item.name + "?", description: "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.", confirmLabel: "Delete fiscal year", destructive: true, execute: async () => {await deleteFiscalYear(workspace.id, item.id); await refresh(workspace.id); setMessage("Draft fiscal year deleted.");}})}><Trash2 size={14}/> Delete</button></> : item.status === "active" ? <button type="button" className={secondary} disabled={busy} onClick={() => requestConfirmation({title: "Close FY " + item.name + "?", description: "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.", confirmLabel: "Close fiscal year", execute: async () => {await closeFiscalYear(workspace.id, item.id); await reload(); setMessage("Fiscal year closed.");}})}>Close year</button> : <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50" disabled={busy} onClick={() => requestConfirmation({title: "Delete closed FY " + item.name + "?", description: "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.", confirmLabel: "Delete fiscal year", destructive: true, execute: async () => {await deleteFiscalYear(workspace.id, item.id); await refresh(workspace.id); setMessage("Closed fiscal year deleted.");}})}><Trash2 size={14}/> Delete</button>}</div></div>)}{!years.length && <EmptyState title="No fiscal years yet" description="Create the first fiscal year to begin recording contributions and loans."/>}</div>
           </section>
         </div>}
 
         {activeSection === "contributions" && <div className="space-y-5 animate-content-enter">
-          <PageHeading eyebrow="Collection management" title="Contributions Ledger" subtitle="Track weekly dues, partial payments, and remaining balances for the selected group." actions={<><button type="button" className={secondary} disabled={busy || year?.status !== "active"} onClick={() => void run(async () => {const result = await generateWeeklyContributions(workspace.id, yearId, week, paidAt); setSummary(await getWeeklyContributionSummary(workspace.id, yearId, week)); setMessage(result.membersUpdated + " member balances generated.");})}>Generate remaining dues</button><button type="button" className={primary} disabled={!activeMembers.length || year?.status !== "active"} onClick={() => {setMemberId(activeMembers[0]?.id ?? ""); setAmount(""); setShowContributionModal(true);}}><Plus size={15}/> Record contribution</button></>}/>
+          <PageHeading eyebrow="Collection management" title="Contributions Ledger" subtitle="Track weekly dues, partial payments, and remaining balances for the selected group." actions={<><button type="button" className={secondary} disabled={busy || year?.status !== "active"} onClick={() => requestConfirmation({title: "Generate remaining dues?", description: "Generate the outstanding weekly contribution balances for all eligible members for the week of " + week + "? Existing payments will be preserved.", confirmLabel: "Generate dues", execute: async () => {const result = await generateWeeklyContributions(workspace.id, yearId, week, paidAt); setSummary(await getWeeklyContributionSummary(workspace.id, yearId, week)); setMessage(result.membersUpdated + " member balances generated.");}})}>Generate remaining dues</button><button type="button" className={primary} disabled={!activeMembers.length || year?.status !== "active"} onClick={() => {setMemberId(activeMembers[0]?.id ?? ""); setAmount(""); setShowContributionModal(true);}}><Plus size={15}/> Record contribution</button></>}/>
           <div className="grid gap-4 sm:grid-cols-3"><MetricCard label="Total due" value={summary ? money(summary.totalDueMinor, workspace.currency) : "—"} icon={<FileText size={18}/>} tone="blue"/><MetricCard label="Collected" value={summary ? money(summary.totalPaidMinor, workspace.currency) : "—"} icon={<ArrowUpRight size={18}/>} tone="emerald"/><MetricCard label="Remaining" value={summary ? money(summary.totalRemainingMinor, workspace.currency) : "—"} icon={<ArrowDownRight size={18}/>} tone="amber"/></div>
           <section className={card + " overflow-hidden"}>
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Collection period</h3><p className="mt-1 text-xs text-slate-500">Choose the Sunday collection week and payment date.</p></div><div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2"><label className="text-xs font-semibold text-slate-600">Collection week<TailwindDatePicker value={week} onChange={setWeek} className={field} min={year?.startsOn} max={year?.endsOn} sundayOnly/></label><label className="text-xs font-semibold text-slate-600">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field}/></label></div></div>
@@ -381,7 +420,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
         {activeSection === "members" && <div className="space-y-5 animate-content-enter">
           <PageHeading eyebrow="Member administration" title="Members & Tiers" subtitle="Manage the group roster, member status, and allocated heads." actions={<button type="button" className={primary} onClick={() => setShowMemberModal(true)}><Plus size={15}/> Register member</button>}/>
           <div className="grid gap-4 sm:grid-cols-3"><MetricCard label="Registered members" value={String(members.length)} icon={<Users size={18}/>} tone="blue"/><MetricCard label="Active members" value={String(activeMembers.length)} icon={<CheckCircle2 size={18}/>} tone="emerald"/><MetricCard label="Allocated heads" value={String(members.reduce((sum, item) => sum + item.heads, 0))} note="Across all registered members" icon={<Landmark size={18}/>} tone="violet"/></div>
-          <section className={card + " overflow-hidden"}><div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-slate-900">Member register</h3><p className="mt-1 text-xs text-slate-500">Members are scoped to {workspace.name}.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Member</th><th className="px-5 py-3">Allocated heads</th><th className="px-5 py-3">Status</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{members.map(item => <tr key={item.id} className="transition hover:bg-slate-50/80"><td className="px-5 py-3.5"><p className="font-semibold text-slate-800">{item.name}</p><p className="mt-0.5 text-xs text-slate-400">{item.id}</p></td><td className="px-5 py-3.5 font-semibold tabular-nums">{item.heads}</td><td className="px-5 py-3.5"><StatusPill value={item.status}/></td><td className="px-5 py-3.5 text-right"><button type="button" className={secondary} disabled={busy} onClick={() => void run(async () => {await updateMember(workspace.id, item.id, {status: item.status === "active" ? "inactive" : "active"}); await reload(); setMessage("Member status updated.");})}>{item.status === "active" ? "Deactivate" : "Reactivate"}</button></td></tr>)}</tbody></table></div>{!members.length && <EmptyState title="No members registered" description="Register your first member to begin building the group roster."/>}</section>
+          <section className={card + " overflow-hidden"}><div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-slate-900">Member register</h3><p className="mt-1 text-xs text-slate-500">Members are scoped to {workspace.name}.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Member</th><th className="px-5 py-3">Allocated heads</th><th className="px-5 py-3">Status</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{members.map(item => <tr key={item.id} className="transition hover:bg-slate-50/80"><td className="px-5 py-3.5"><p className="font-semibold text-slate-800">{item.name}</p><p className="mt-0.5 text-xs text-slate-400">{item.id}</p></td><td className="px-5 py-3.5 font-semibold tabular-nums">{item.heads}</td><td className="px-5 py-3.5"><StatusPill value={item.status}/></td><td className="px-5 py-3.5 text-right"><button type="button" className={secondary} disabled={busy} onClick={() => requestConfirmation({title: (item.status === "active" ? "Deactivate " : "Reactivate ") + item.name + "?", description: item.status === "active" ? "This member will no longer be included in active contribution and loan workflows." : "Restore this member to active group workflows.", confirmLabel: item.status === "active" ? "Deactivate member" : "Reactivate member", execute: async () => {await updateMember(workspace.id, item.id, {status: item.status === "active" ? "inactive" : "active"}); await reload(); setMessage("Member status updated.");}})}>{item.status === "active" ? "Deactivate" : "Reactivate"}</button></td></tr>)}</tbody></table></div>{!members.length && <EmptyState title="No members registered" description="Register your first member to begin building the group roster."/>}</section>
           <div className="grid gap-4 md:grid-cols-3">{tierOverview.map((tier,index) => <div key={tier.tier} className={card + " p-5"}><div className="flex items-center justify-between"><p className="text-sm font-bold text-slate-900">{tier.displayName} tier</p><span className={"size-2.5 rounded-full " + (index===0?"bg-amber-700":index===1?"bg-slate-400":"bg-amber-400")}/></div><p className="mt-2 text-2xl font-bold text-slate-950">{tier.memberCount}</p><p className="mt-1 text-xs text-slate-500">{tier.enabled ? "Enabled" : "Disabled"} · {tier.loanEligible ? "Loan eligible" : "Not loan eligible"}</p><p className="mt-1 text-xs text-slate-400">{tier.maxHeadsPerMember === null ? "No separate head cap" : "Up to " + tier.maxHeadsPerMember + " heads per member"}</p></div>)}</div>
         </div>}
 
@@ -441,7 +480,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
             <div className="p-5 sm:p-6">
               <div className="mb-4"><h4 className="text-sm font-bold text-slate-900">Financial defaults</h4><p className="mt-1 text-xs leading-5 text-slate-500">These values are saved only to {workspace.name}. They do not change other groups or rewrite historical transactions.</p></div>
-              <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {event.preventDefault(); void run(async () => {await updateWorkspaceFinancialSettings(workspace.id, {weeklyContributionPerHeadMinor: Math.round(Number(rate) * 100), loanMonthlyInterestRatePercent: Number(interest)}); setMessage("Group settings saved for " + workspace.name + ".");});}}>
+              <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {event.preventDefault(); requestConfirmation({title: "Save group financial settings?", description: "Update the weekly contribution default to ₱" + Number(rate).toFixed(2) + " per head and the monthly loan interest to " + Number(interest) + "% for " + workspace.name + "? These changes do not rewrite historical records.", confirmLabel: "Save settings", execute: async () => {await updateWorkspaceFinancialSettings(workspace.id, {weeklyContributionPerHeadMinor: Math.round(Number(rate) * 100), loanMonthlyInterestRatePercent: Number(interest)}); setMessage("Group settings saved for " + workspace.name + ".");}});}}>
                 <label className="text-sm font-semibold text-slate-700">Weekly contribution per head (₱)<input className={field} type="number" min=".01" step=".01" value={rate} onChange={event => setRate(event.target.value)}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Current weekly workflow default.</span></label>
                 <label className="text-sm font-semibold text-slate-700">Monthly loan interest (%)<input className={field} type="number" min="0" max="100" step=".1" value={interest} onChange={event => setInterest(event.target.value)}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Used as the group's current default.</span></label>
                 <div className="sm:col-span-2"><button type="submit" className={primary} disabled={busy}>Save group settings</button></div>
@@ -460,7 +499,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
             <div className="border-t border-slate-100 bg-slate-50/70 p-5 sm:p-6">
               <div className="mb-4"><h4 className="text-sm font-bold text-slate-900">Group data management</h4><p className="mt-1 text-xs text-slate-500">Export, archive, or permanently remove only this group.</p></div>
               <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Download size={16}/></span><div><p className="text-sm font-bold text-slate-800">Download complete group backup</p><p className="mt-1 text-xs text-slate-500">Includes members, fiscal years, contributions, loans, repayments, settings, and audit history.</p></div></div><button type="button" className={secondary} onClick={() => void run(downloadBackup)}><Download size={15}/> Download JSON</button></div>
-              <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700"><Trash2 size={16}/></span><div><p className="text-sm font-bold text-slate-800">Danger zone</p><p className="mt-1 text-xs text-slate-500">Permanent deletion requires a backup decision and exact group-name confirmation.</p></div></div><div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={() => {if (window.confirm("Archive this group? Its data will remain in this browser.")) void run(async () => {await archiveWorkspace(workspace.id); const groups = await listWorkspaces(); const next = groups.find(item => !item.isArchived); setWorkspaces(groups); setWorkspaceId(next?.id ?? ""); setYears([]); setMembers([]); setSummary(null); setLoans([]); setAudit([]); navigate("dashboard"); if (next) await refresh(next.id); else localStorage.removeItem("sfm-workspace-id");});}}>Archive group</button><button type="button" className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50" onClick={() => {setDeleteConfirmation(""); setBackupPrepared(false); setBackupDownloaded(false); setDeleteDialogOpen(true);}}><Trash2 size={15}/> Delete group</button></div></div>
+              <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700"><Trash2 size={16}/></span><div><p className="text-sm font-bold text-slate-800">Danger zone</p><p className="mt-1 text-xs text-slate-500">Permanent deletion requires a backup decision and exact group-name confirmation.</p></div></div><div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={() => requestConfirmation({title: "Archive " + workspace.name + "?", description: "Archive this group? Its data will remain stored in this browser, but it will no longer appear as an active group.", confirmLabel: "Archive group", execute: async () => {await archiveWorkspace(workspace.id); const groups = await listWorkspaces(); const next = groups.find(item => !item.isArchived); setWorkspaces(groups); setWorkspaceId(next?.id ?? ""); setYears([]); setMembers([]); setSummary(null); setLoans([]); setAudit([]); navigate("dashboard"); if (next) await refresh(next.id); else localStorage.removeItem("sfm-workspace-id"); setMessage("Group archived successfully.");}})}>Archive group</button><button type="button" className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50" onClick={() => {setDeleteConfirmation(""); setBackupPrepared(false); setBackupDownloaded(false); setDeleteDialogOpen(true);}}><Trash2 size={15}/> Delete group</button></div></div>
             </div>
           </section> : <section className={card + " p-6"}><EmptyState title="No Sinking Fund Group selected" description="Workspace Settings are available without a group. Create or select a group to view its Group Settings."/></section>}
         </div>}
@@ -468,7 +507,8 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
       {workspace && !year && activeSection !== "settings" && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Create or activate a fiscal year before recording contributions and loans.</div>}
     </main>
 
-    {(error || message) && <div data-toast="true" role={error ? "alert" : "status"} className={"animate-toast-pop fixed bottom-5 right-5 z-[95] flex w-[min(92vw,26rem)] items-start gap-3 rounded-xl border px-4 py-3.5 text-sm font-medium shadow-xl " + (error ? "border-rose-800 bg-rose-950 text-rose-50" : "border-emerald-800 bg-emerald-950 text-emerald-50")}><span className="mt-0.5 shrink-0">{error ? <AlertCircle size={18} className="text-rose-300"/> : <CheckCircle2 size={18} className="text-emerald-300"/>}</span><p className="flex-1 leading-5">{error || message}</p><button type="button" aria-label="Dismiss notification" onClick={() => {setError("");setMessage("");}} className="shrink-0 text-white/60 transition hover:text-white"><X size={16}/></button></div>}
+    {(error || message) && <div data-toast="true" role={error ? "alert" : "status"} className={"animate-toast-pop fixed bottom-5 right-5 z-[110] flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " + (error ? "border-rose-200 bg-white text-rose-950" : "border-emerald-200 bg-white text-emerald-950")}><span className={"mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg " + (error ? "bg-rose-50" : "bg-emerald-50")}>{error ? <AlertCircle size={18} className="text-rose-600"/> : <CheckCircle2 size={18} className="text-emerald-600"/>}</span><p className="flex-1 self-center leading-5">{error || message}</p><button type="button" aria-label="Dismiss notification" onClick={() => {setError("");setMessage("");}} className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={16}/></button></div>}
+    {pendingAction && <Modal title={pendingAction.title} subtitle="Please review this action before continuing." onClose={() => !busy && setPendingAction(null)}><div className="space-y-5 p-5"><div className={"rounded-xl border p-4 " + (pendingAction.destructive ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50")}><p className={"text-sm leading-6 " + (pendingAction.destructive ? "text-rose-900" : "text-slate-700")}>{pendingAction.description}</p></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button><button type="button" className={pendingAction.destructive ? "inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50" : primary} disabled={busy} onClick={() => void executePendingAction()}>{busy && <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"/>}{pendingAction.confirmLabel}</button></div></div></Modal>}
     {showGroupSetup && <div className="animate-modal-backdrop fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6" onMouseDown={event => {if (event.target === event.currentTarget && !busy) setShowGroupSetup(false);}}><div role="dialog" aria-modal="true" aria-label="Create Sinking Fund Group" className="animate-modal-panel flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"><GroupSetupWizard busy={busy} onClose={() => setShowGroupSetup(false)} onCreate={createGroup}/></div></div>}
 
     {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<input className={field} type="number" min="1" max="10000" required value={heads} onChange={event => setHeads(event.target.value)}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<select className={field} value={memberTier} onChange={event => setMemberTier(event.target.value as "bronze" | "silver" | "gold")}><option value="bronze">Bronze</option><option value="silver">Silver</option><option value="gold">Gold</option></select></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
