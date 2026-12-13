@@ -302,9 +302,10 @@ export async function closeFiscalYear(
 }
 
   
-/** Safely deletes an unused draft fiscal year while preserving a workspace audit entry. */
-export async function deleteDraftFiscalYear(workspaceId: string, fiscalYearId: string): Promise<void> {
+/** Permanently deletes a non-active fiscal year and all records owned by that year. */
+export async function deleteFiscalYear(workspaceId: string, fiscalYearId: string): Promise<void> {
   if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
+
   const database = await openDatabase();
   const transaction = database.transaction(
     ["fiscalYears", "tierSettings", "memberFiscalYears", "contributions", "loans", "loanRepayments", "auditLogs"],
@@ -317,6 +318,7 @@ export async function deleteDraftFiscalYear(workspaceId: string, fiscalYearId: s
   const loanStore = transaction.objectStore("loans");
   const repaymentStore = transaction.objectStore("loanRepayments");
   const auditStore = transaction.objectStore("auditLogs");
+
   return new Promise((resolve, reject) => {
     let failure: Error | undefined;
     let deleted = false;
@@ -325,6 +327,7 @@ export async function deleteDraftFiscalYear(workspaceId: string, fiscalYearId: s
       failure = error;
       try { transaction.abort(); } catch { /* transaction may already be inactive */ }
     };
+
     const request = fiscalYearStore.get(fiscalYearId);
     request.onsuccess = () => {
       const fiscalYear = request.result as FiscalYearRecord | undefined;
@@ -332,43 +335,71 @@ export async function deleteDraftFiscalYear(workspaceId: string, fiscalYearId: s
         fail(new Error("Fiscal year was not found in the selected workspace."));
         return;
       }
-      if (fiscalYear.status !== "draft") {
-        fail(new Error("Only draft fiscal years can be permanently deleted. Close an active fiscal year instead."));
+      if (fiscalYear.status === "active") {
+        fail(new Error("An active fiscal year cannot be deleted. Close it first."));
         return;
       }
-      const checks = [
+
+      const queries = [
+        tierStore.index("by-fiscal-year").getAll(fiscalYearId),
+        assignmentStore.index("by-fiscal-year").getAll(fiscalYearId),
         contributionStore.index("by-fiscal-year").getAll(fiscalYearId),
         loanStore.index("by-fiscal-year").getAll(fiscalYearId),
         repaymentStore.index("by-fiscal-year").getAll(fiscalYearId),
-        tierStore.index("by-fiscal-year").getAll(fiscalYearId),
-        assignmentStore.index("by-fiscal-year").getAll(fiscalYearId),
       ];
-      const results: unknown[][] = new Array(checks.length);
-      let completedChecks = 0;
-      checks.forEach((check, index) => {
-        check.onsuccess = () => {
-          results[index] = check.result as unknown[];
-          completedChecks += 1;
-          if (completedChecks !== checks.length) return;
-          if (results[0].length + results[1].length + results[2].length > 0) {
-            fail(new Error("This draft fiscal year already has financial records. It cannot be deleted; close it to preserve its history."));
-            return;
+      const results: Array<Array<{ id: string; workspaceId: string }>> = new Array(queries.length);
+      let completed = 0;
+
+      queries.forEach((query, index) => {
+        query.onsuccess = () => {
+          results[index] = query.result as Array<{ id: string; workspaceId: string }>;
+          completed += 1;
+          if (completed !== queries.length) return;
+
+          // Keep the delete scoped to the selected group even if the local DB contains stale/malformed rows.
+          for (const [store, records] of [
+            [tierStore, results[0]],
+            [assignmentStore, results[1]],
+            [contributionStore, results[2]],
+            [loanStore, results[3]],
+            [repaymentStore, results[4]],
+          ] as const) {
+            for (const record of records) {
+              if (record.workspaceId === workspaceId) store.delete(record.id);
+            }
           }
-          for (const item of results[3] as TierSettingRecord[]) tierStore.delete(item.id);
-          for (const item of results[4] as MemberFiscalYearAssignment[]) assignmentStore.delete(item.id);
+
           fiscalYearStore.delete(fiscalYearId);
           const now = timestamp();
           auditStore.add({
-            id: makeId(), workspaceId, action: "fiscal_year.deleted", entityType: "fiscal_year",
+            id: makeId(),
+            workspaceId,
+            action: "fiscal_year.deleted",
+            entityType: "fiscal_year",
             entityId: fiscalYearId,
-            details: { name: fiscalYear.name, startsOn: fiscalYear.startsOn, endsOn: fiscalYear.endsOn },
-            occurredAt: now, createdAt: now, updatedAt: now,
+            details: {
+              name: fiscalYear.name,
+              startsOn: fiscalYear.startsOn,
+              endsOn: fiscalYear.endsOn,
+              status: fiscalYear.status,
+              deletedRecords: {
+                tierSettings: results[0].length,
+                memberAssignments: results[1].length,
+                contributions: results[2].length,
+                loans: results[3].length,
+                repayments: results[4].length,
+              },
+            },
+            occurredAt: now,
+            createdAt: now,
+            updatedAt: now,
           });
           deleted = true;
         };
-        check.onerror = () => fail(check.error ?? new Error("Unable to check fiscal-year records."));
+        query.onerror = () => fail(query.error ?? new Error("Unable to load fiscal-year records for deletion."));
       });
     };
+
     request.onerror = () => fail(request.error ?? new Error("Unable to read the fiscal year."));
     transaction.oncomplete = () => deleted ? resolve() : reject(failure ?? new Error("The fiscal year was not deleted."));
     transaction.onerror = () => reject(failure ?? transactionError(transaction));
