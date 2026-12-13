@@ -1,111 +1,330 @@
-# DLMSF Monitoring App
+# Sinking Fund Monitoring
 
-This repository is a monorepo containing the DLMSF web application, mobile application, and shared API.
+A web-based sinking fund administration application for Philippine groups. The administrator manages multiple independent sinking fund groups from one browser profile.
 
-## Repository layout
+> **Product principle:** The administrator owns the data; the application provides the tools to manage it.
 
-```text
-.
-├── frontend/          # Next.js web application
-├── mobile/            # Expo + React Native mobile application
-├── backend/           # Express + TypeScript API
-├── supabase/          # Database migrations and SQL functions
-├── .github/           # CI workflows
-└── package.json       # Root development/build scripts
-```
+## Current product direction
 
-Keep application-specific source code inside its respective folder. Do not add duplicate `app/`, `components/`, or `lib/` directories at the repository root.
+- Philippine Peso (PHP / ₱) is the only supported currency. Currency is fixed throughout the application; group setup must not include a currency selector.
+- No application login, member accounts, hosted financial database, Express backend, or Supabase.
+- IndexedDB in the administrator's browser is the primary financial database.
+- Google Drive is optional, administrator-authorized backup/restore only. It is not authentication, the live database, or automatic synchronization.
+- Each group (currently represented internally as a workspace) is independent.
+- One administrator/custodian manages the workspaces. No member logins, invitations, or additional admin accounts.
+- Monthly CSV reports are separate from complete workspace backups.
+- The existing `dev` branch is the active development branch. Do not work on `main` or create extra branches unless explicitly agreed.
 
-## Requirements
+## Settings structure and ownership
 
-- Node.js 22 or later
-- npm
+Settings are split into two separate scopes. This separation is a product requirement, not just a visual grouping. Each scope has its own purpose, persistence boundary, validation, and save behavior.
 
-## Install
+| Area                   | Scope                                                           | Depends on selected group? | Owns                                                       |
+| ---------------------- | --------------------------------------------------------------- | -------------------------: | ---------------------------------------------------------- |
+| **Workspace Settings** | The overall Sinking Fund Monitoring application in this browser |                         No | Application preferences and browser-level data management  |
+| **Group Settings**     | One selected Sinking Fund Group                                 |                        Yes | That group's financial rules, configuration, and lifecycle |
+
+### 1. Workspace Settings — application-wide
+
+Workspace Settings belong to the administrator's application environment. They remain available even when no group exists or when the administrator switches between groups.
+
+This area is intended for application-level concerns such as:
+
+- General application preferences and interface behavior.
+- Browser storage information and application data management.
+- Future all-groups backup/restore and backup-related preferences.
+- Other explicitly shared administrator preferences that should behave consistently across every group.
+
+**Workspace Settings must not contain** contribution amounts, loan interest, loan limits, member/head limits, tier eligibility, fiscal-year rules, or group archive/delete actions. Those are group-owned policies.
+
+Current implementation: the Settings screen displays the Workspace Settings section and explains its scope. Functional global preference controls, storage management, and all-groups backup/restore are not implemented yet. Do not present placeholders or inactive controls as working features.
+
+### 2. Group Settings — selected group only
+
+Group Settings belong to exactly one selected Sinking Fund Group. The page must identify the selected group by name, and the administrator must be able to understand which group's values are being edited.
+
+This area owns the group's:
+
+- Identity and descriptive information.
+- Maximum member capacity, total available heads, default/minimum/maximum heads per member, and head-allocation policy.
+- Contribution amount per head, frequency, collection schedule, partial-payment rules, multiple-head rules, and effective date.
+- Loan interest rate and calculation method, minimum/maximum amounts, increments, repayment terms/frequency, early repayment, late penalties, and outstanding-loan policy.
+- Bronze, Silver, and Gold tier configuration, loan eligibility, head limits, and loan-limit basis.
+- Fiscal-year-specific settings, member tier assignments, and policy history.
+- Group lifecycle actions, including archive and permanent deletion.
+
+Current implementation:
+
+- Select a group from the header, then open **Settings** to manage that group's settings and data.
+- The Group Settings section is shown only when a group is selected and identifies that group.
+- The currently editable financial defaults are **weekly contribution per head** and **monthly loan interest rate**. Saving them updates only the selected group's settings.
+- Group creation captures the broader group configuration through the five-step setup wizard, including capacity/head rules, contribution rules, loan rules, and tier/eligibility policies.
+- A complete post-creation editor for the group name, capacity/head limits, contribution schedule, loan calculation/repayment policies, and tier eligibility is **not yet implemented**. These broader policies can be reviewed in the current settings summary but should not be described as fully editable after creation.
+- Group Settings includes group-level archive and permanent-delete actions. Permanent deletion offers a downloadable full-group JSON backup or an explicit continue-without-backup choice, then requires the exact group name.
+
+### Scope and data-isolation rules
+
+- Workspace Settings and Group Settings must remain separate in navigation, headings, state, validation, save actions, and persistence.
+- Workspace Settings are available independently of group selection. Group Settings require a selected group.
+- Switching the selected group must load that group's own settings; it must never carry another group's unsaved or saved financial values across.
+- Every group-owned setting must be scoped by its stable internal `workspaceId`. Do not use a fake group ID for application-wide preferences.
+- The existing IndexedDB `workspaceSettings` store is **group-scoped**, despite its legacy name. It currently holds per-group financial defaults and saved group configuration. It is not the application-wide Workspace Settings store.
+- If application-wide preferences need persistence, introduce a separate application-level store (with a versioned IndexedDB migration where required). Do not repurpose the existing group-scoped store.
+- Group policy changes apply prospectively. Historical contributions, loan calculation snapshots, repayment schedules, and prior fiscal-year assignments must retain the values that applied when they were created.
+- Record important group policy changes in that group's audit history.
+
+## Group creation and configuration guide
+
+The group creation process is being expanded into a guided setup. The interface should call a workspace a **Sinking Fund Group**; internal repository/model naming may continue to use `workspace` until a deliberate migration is implemented.
+
+### 1. Group information
+
+The administrator should define:
+
+- **Sinking Fund Group Name** — required, unique enough for the administrator to identify the group.
+- **Total Members** — maximum member capacity for the group.
+- **Total Available Heads** — the group's overall head pool/capacity.
+- **Default Heads per Member** — initial allocation for a newly registered member.
+- **Head allocation policy** — support individual allocations while enforcing the group's total head pool and any configured per-member minimum/maximum. A group's configured defaults must not silently override an existing member's saved allocation.
+- Currency is always PHP (₱). Do not show a currency field, dropdown, or multi-currency option.
+
+Keep member capacity and head capacity distinct: one member may hold more than one head, and total allocated heads must not exceed the group's available head pool.
+
+### 2. Contribution rules
+
+Each group defines its own contribution policy. Configuration should include:
+
+- Contribution amount per head (legacy default: **₱50.00**).
+- Collection frequency (weekly, biweekly, or monthly).
+- Collection day / collection schedule.
+- Whether partial contributions are allowed.
+- Whether members may hold multiple heads.
+- Effective/start date for the policy.
+
+Preserve the existing Sunday-start collection-week behavior as the default for weekly groups. A change to contribution settings applies to future collections only; previously recorded contributions retain their original amounts and dates. Prevent duplicate collections for the same member and collection period.
+
+### 3. Loan rules and calculation
+
+Loan settings belong to the group and should be configurable, including:
+
+- Interest rate.
+- Interest calculation method: flat/simple interest or declining balance.
+- Minimum loan amount, maximum loan amount, and permitted increments.
+- Available repayment terms and repayment frequency.
+- Early repayment policy.
+- Optional late-payment penalty and how it is calculated.
+- Whether more than one outstanding loan per member is allowed.
+- Whether approval is required before release.
+
+The current implementation defaults are a **5% monthly flat/simple interest rate**, **₱500 minimum**, **₱500 increments**, and terms of 1, 2, 3, 4, 5, 6, 9, 12, 18, or 24 months. Treat these as migration-compatible defaults, not universal rules for every group.
+
+Every loan must retain a snapshot of the interest rate, calculation method, term, fees/penalties, and relevant eligibility policy used when it was created. Later group policy changes must never silently recalculate an existing loan or its repayment schedule.
+
+### 4. Bronze, Silver, and Gold membership tiers
+
+Every group should have its own Bronze, Silver, and Gold tier configuration. Tiers are actual policy settings, not decorative member labels.
+
+Each tier should support configuration for:
+
+- Enabled/disabled status.
+- Display name (Bronze, Silver, Gold by default).
+- Whether members in the tier are eligible to apply for loans.
+- Maximum heads per member (optional).
+- Loan-limit basis:
+  - **Member contributions:** calculate the limit from that member's own paid contributions in the selected fiscal year.
+  - **Group contributions:** calculate the limit from total paid contributions in the selected fiscal year.
+- Any tier-specific loan cap or multiplier, if introduced and explicitly configured.
+
+**Compatibility defaults to preserve:**
+
+| Tier   | Loan eligibility | Default loan-limit basis                    |
+| ------ | ---------------- | ------------------------------------------- |
+| Bronze | Eligible         | Member's own paid fiscal-year contributions |
+| Silver | Eligible         | Member's own paid fiscal-year contributions |
+| Gold   | Eligible         | Total paid fiscal-year contributions        |
+
+These are the current repository defaults. Do not invent different Bronze/Silver/Gold monetary caps or multipliers. If the group needs tier-specific caps, expose them as explicit settings and validate them before activation.
+
+Tier settings are configured for the group/fiscal year. A member's assigned tier and allocated heads must be stored as a fiscal-year assignment so historical reports and eligibility remain explainable. Changing a tier policy must not rewrite historical contributions, loans, or past assignments.
+
+### 5. Loan eligibility and member policies
+
+Allow each group to define additional eligibility conditions, such as:
+
+- Minimum membership duration.
+- Minimum number of contribution periods paid.
+- Whether current contributions must be up to date.
+- Loan-limit basis: member contributions, group contributions, or a supported combination.
+- Maximum outstanding loans per member.
+- Whether approval is required.
+
+Eligibility must be checked again at loan creation, inside the same IndexedDB read/write transaction used to reserve funds. Display the reason when a member is not eligible.
+
+### 6. Review and create
+
+Recommended flow:
+
+1. Enter group information.
+2. Configure contribution rules.
+3. Configure loan calculation and repayment rules.
+4. Configure Bronze, Silver, and Gold.
+5. Review a summary of all rules.
+6. Create the group.
+7. Create/activate its fiscal year and register or assign members.
+
+The setup should validate member capacity, total head pool, default heads, tier limits, and loan settings before saving. Group creation and its initial rules should be saved atomically where practical.
+
+## Financial and historical data rules
+
+- PHP only; use the peso symbol consistently. Do not mix currencies.
+- Store money using integer minor units (centavos), not floating-point arithmetic.
+- Contributions, loans, repayments, fiscal years, settings, and audit records must be scoped to the selected group/workspace.
+- A policy update applies prospectively. Preserve historical contribution amounts and existing loan terms.
+- Record important configuration changes in the audit history, including who/what changed, when, and the affected group/policy.
+- Preserve financial records when a fiscal year is closed. Permanent group deletion requires a warning, an optional downloadable full-group JSON backup, and exact-name confirmation. The admin may explicitly continue without a backup.
+- Do not silently merge conflicting financial records during restore.
+
+## UI implementation and design reference
+
+The uploaded `sinking_fund_monitoring_dashboard.tsx` is the primary visual and interaction reference. Follow its emerald-and-slate treasury-console design, sticky header, group selector, compact horizontal navigation, card hierarchy, responsive tables, status badges, and centered modal patterns. Do not copy its seeded demo financial data or its simulated Google Drive connection; use actual IndexedDB records and only implemented actions. Use Tailwind CSS utilities and lightweight CSS transitions. MUI is not used.
+
+## Architecture and data ownership
+
+- Next.js, React, TypeScript.
+- IndexedDB is the primary/live database in the administrator's browser.
+- No central financial database. Do not add Supabase or an Express backend.
+- No application authentication. Anyone with access to the browser profile may be able to open the app and inspect or alter IndexedDB. IndexedDB is not encrypted by default; do not claim absolute privacy or tamper-proof security.
+- Google Drive backup/restore is optional and user-authorized. Backups should be normal, visible files/folders in the administrator's Drive. Never commit OAuth secrets.
+- Manual device-based export/import should remain possible even without Google Drive.
+- Keep all group-owned records linked to a stable `workspaceId` until/if a deliberate schema migration renames the concept.
+
+### Workspace/group data boundary
+
+Every group is an independent data boundary. It has its own:
+
+- Members and head allocations.
+- Contribution rules and contribution records.
+- Bronze/Silver/Gold tier settings and member assignments.
+- Fiscal years.
+- Loans, loan repayments, and loan calculation snapshots.
+- Reports, exports, settings, and audit history.
+
+One full backup represents one complete group/workspace and all records needed to restore it, including members, fiscal years, tier settings/assignments, contributions, loans, repayments, group settings, policy snapshots, and audit history. If a separate Organization entity is introduced beneath a group later, include it in that group's backup.
+
+Manual full-group JSON backup download is now available from the permanent-deletion confirmation flow. It includes the selected group and its workspace-owned records, including financial activity, policy settings, and audit history. A restore/import flow is not implemented yet. Google Drive remains planned as optional workspace-level backup/restore. `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is a configuration placeholder; use a Google OAuth 2.0 Web application client, enable the Drive API, and configure authorized JavaScript origins. Never put a client secret in the browser.
+
+### Suggested IndexedDB stores
+
+- `workspaces` (group records)
+- `fiscalYears`
+- `members`
+- `tierSettings`
+- `memberFiscalYears`
+- `contributions` / `payments`
+- `loans`
+- `loanRepayments`
+- `auditLogs`
+- `workspaceSettings` (currently group-scoped financial settings; do not confuse with future application-wide Workspace Settings)
+- `backupMetadata` (if local backup history is needed)
+
+Use versioned schema migrations and stable IDs. Do not create a second competing persistence layer.
+
+## Existing business rules to preserve
+
+### Contributions
+
+- Legacy default is ₱50.00 per head per week, now configurable per group.
+- Weekly collection weeks start on Sunday by default.
+- Support full and partial contributions when enabled.
+- Bulk weekly due generation records only the remaining amount due and prevents duplicates for the same member/week.
+- Preserve group and fiscal-year attribution on contributions and audit events.
+
+### Loans and repayments
+
+- Preserve the existing quote/repayment behavior unless a group explicitly configures another calculation method.
+- Current supported term defaults: 1/2/3/4/5/6/9/12/18/24 months.
+- Re-check tier eligibility, member limits, and available group funds when creating a loan.
+- Repayments must be attached to the correct loan and must not exceed its remaining balance.
+- Available funds must account for contributions received, repayments received, and principal reserved by unsettled loans.
+
+### Fiscal years and tiers
+
+- Fiscal years are group-scoped calendar years (January 1–December 31); the year is the displayed fiscal-year name.
+- The fiscal-year selector shows a non-selectable **Select fiscal year** placeholder and a create action when the selected group has no fiscal years.
+- When fiscal years exist, the initial selection prefers the active year; if none is active, it prefers the latest available year. A newly created year is selected immediately after creation.
+- Only one fiscal year may be active per group. Preserve draft configuration, activation, closure, and member assignment safeguards.
+- Draft and closed fiscal years may be permanently deleted; an active fiscal year must be closed before it can be deleted. Fiscal-year deletion removes its year-specific financial/assignment records while preserving the audit trail.
+- Fiscal-year create/close/delete actions use confirmation dialogs rather than browser-native alerts, with a success notification after the action completes.
+- Bronze/Silver/Gold settings are initialized for each fiscal year and may be configured before activation.
+- Tier editing is restricted after activation under the current implementation. Any future policy-change workflow must preserve historical assignments and snapshots.
+- Validate per-member head limits and total allocated heads against the group's configured pool.
+
+### Audit history
+
+Maintain an append-only, traceable history for member changes, group/rule changes, contributions, loans, repayments, fiscal-year operations, imports, exports, backup/restore, and destructive actions. Include group and fiscal-year attribution where applicable.
+
+## Current implementation status
+
+The current application is a root-level Next.js web app with direct administrator access and an IndexedDB-backed administrator console. It supports creating, switching between, archiving, and permanently deleting multiple independent Sinking Fund Groups. The interface follows the supplied treasury dashboard reference, with a sticky header, custom Tailwind group and fiscal-year dropdowns, compact horizontal navigation, treasury overview cards, responsive ledger tables, status pills, and centered modal workflows.
+
+Implemented administrator workflows include:
+
+- **Group setup:** a five-step modal wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. Group creation saves the group, its validated configuration, and an initial audit event atomically in IndexedDB.
+- **Group settings and lifecycle:** selected-group financial defaults, group backup download, archive, and permanent deletion. The full post-creation editor for every setup-wizard policy is not yet available.
+- **Fiscal years:** calendar-year creation (January 1–December 31), draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
+- **Members:** member registration, status management, and fiscal-year tier/head assignments.
+- **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution.
+- **Loans and repayments:** loan quote/eligibility checks, available-fund checks, loan creation, repayment recording, and repayment history.
+- **Audit:** group-scoped audit history for supported administrative and financial actions.
+- **Confirmation and feedback:** supported fiscal-year and group lifecycle actions use in-app confirmation dialogs instead of browser-native alerts; completed actions show an in-app success notification.
+
+Workspace Settings and Group Settings remain separate. Workspace Settings currently explains the application-wide scope; functional global preferences, browser-storage management, and all-groups backup/restore are not implemented. Group Settings currently edits only the selected group's weekly contribution-per-head and monthly loan-interest defaults; the complete editor for all wizard policies is not implemented.
+
+Important implementation boundary: the setup wizard captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. Saved contribution frequency, advanced head/member limits, alternate loan calculation methods, repayment options, and all tier/eligibility policies have not yet been fully wired into the live financial workflows. Do not treat every wizard setting as an enforced runtime rule until that integration is complete. Existing financial records and loan terms must remain unchanged during that future integration.
+
+A full-group JSON backup download is available in the permanent-deletion flow. It includes the selected group and its workspace-owned records, including financial activity, policy settings, and audit history. A general restore/import flow, Google Drive backup/restore, all-groups backup/restore, and monthly CSV exports are not yet implemented. Google Drive is currently a planned optional backup destination; the environment variable in `.env.example` is a configuration placeholder, not proof that Drive backup/restore is available.
+
+## Development
+
+Run all commands from the repository root:
 
 ```sh
 npm install
-npm --prefix frontend install
-npm --prefix backend ci
-npm --prefix mobile install
-```
-
-## Run applications
-
-Run the web frontend and API together:
-
-```sh
 npm run dev
-```
-
-- Frontend: http://localhost:3000
-- Backend health endpoint: http://localhost:4000/api/health
-
-Run an individual application:
-
-```sh
-npm run dev:frontend
-npm run dev:backend
-npm run dev:mobile
-```
-
-The mobile application uses Expo. To launch it on Android or iOS, use the Expo CLI prompts or run `npm --prefix mobile run android` / `npm --prefix mobile run ios`.
-
-## Build
-
-```sh
+npm run typecheck
+npm run lint
+npm run test
+npm run check
 npm run build
+npm run start
 ```
 
-The root build currently builds the existing web frontend and backend. Mobile builds are managed separately through Expo and EAS; see [mobile/README.md](mobile/README.md).
+- `npm run dev` starts the local development server.
+- `npm run check` runs typecheck, lint, and Playwright tests.
+- `npm run build` creates the production build; `npm run start` serves that build.
+- Use `npm install` to install and reconcile dependencies with the current package manifest and lockfile before relying on `npm ci` in a clean environment.
+- The repository currently contains a GitHub Actions workflow that runs checks and a production build on pushes and pull requests targeting `dev` and `main`. It does not deploy the application.
+- The Express backend, Supabase authentication, and legacy API client have been removed.
 
-## Environment variables
+## Development workflow
 
-Copy `frontend/.env.example` to `frontend/.env.local` and fill in the Supabase and API values. Run `npm --prefix frontend install` after dependency updates to refresh the frontend lockfile.
+- Work on the existing `dev` branch.
+- Leave `main` untouched unless explicitly asked.
+- Do not create extra branches.
+- Keep changes focused and phased; prefer one coherent commit per phase.
+- Before merging `dev` into `main`, run `npm run check` and `npm run build` from the repository root. Report any checks that could not be run; do not describe unexecuted checks as passing.
+- Update this README whenever an approved product, architecture, or business-rule decision changes.
 
-Copy `backend/.env-example` to `backend/.env` and fill in the Supabase values.
+## Key repository modules
 
-Never commit real environment files, credentials, or Supabase service-role keys.
-
-## Current DLMSF Workflows
-
-### Loan workflow
-
-- Members can submit loan requests from the member side.
-- Administrators review each request and choose **Approved** or **Rejected**.
-- Loan audit status uses **Approved/Rejected** for request-review events.
-- Standard review remarks are generated as:
-  - `Approved loan request for Member 1`
-  - `Rejected loan request for Member 1`
-- Administrators can still create a loan directly for administrative/manual cases.
-
-### Payments
-
-- Weekly sinking fund due is **PHP 50.00 per head**.
-- Administrators can record full or partial weekly contributions per member.
-- The admin Payments page is a single **Admin Payments** view. It combines weekly contribution management (individual recording, member payment status, collection-week selection, and bulk generation) with the loan repayment submissions table.
-- The collection-week control contains the bulk **Generate weekly payment for all members** action.
-- Bulk generation records each member's remaining weekly due for the selected Sunday and avoids duplicating amounts already recorded.
-- Each generated weekly payment receives the standardized audit remark:
-  `Member 12 paid weekly dues of PHP 300.`
-
-### Loan payments
-
-- Members can submit loan repayments for administrator confirmation.
-- Confirmed loan payment audit remarks use:
-  `Member 12 made a loan payment of PHP 15,000.`
-
-### Audit
-
-The Audit page combines loan audit records, member loan-request workflow events, payment audit records, and payment-submission workflow events so financial and approval actions remain traceable.
-
-See `frontend/README.md` for the detailed current system behavior, business rules, and workflow documentation.
-
-## Deployment
-
-Deploy the frontend and backend as separate Vercel projects:
-
-- Frontend project root: `frontend`
-- Backend project root: `backend`
-
-The mobile application is built and distributed separately using Expo Application Services (EAS). See [backend/DEPLOYMENT.md](backend/DEPLOYMENT.md) and [mobile/README.md](mobile/README.md) for deployment guidance.
+- `lib/db/indexed-db.ts` — versioned IndexedDB schema and low-level access.
+- `lib/db/workspaces.ts` — workspace/group create, list, update, archive, and atomic permanent deletion operations; `createConfiguredWorkspace` saves the group and its validated initial policies atomically.
+- `lib/db/workspace-backup.ts` — exports one complete group and its workspace-owned records as a versioned JSON backup.
+- `lib/db/group-configuration.ts` — versioned group setup types, PHP defaults, Bronze/Silver/Gold defaults, and validation.
+- `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
+- `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
+- `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
+- `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the application-wide Workspace Settings area.
+- `lib/db/audit.ts` — paginated, group-scoped audit history.
+- `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
+- `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.
