@@ -40,7 +40,8 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const [yearId, setYearId] = useState("");
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [summary, setSummary] = useState<{ totalDueMinor: number; totalPaidMinor: number; totalRemainingMinor: number; members: Array<{ memberId: string; memberName: string; dueMinor: number; paidMinor: number; remainingMinor: number }> } | null>(null);
-  const [loans, setLoans] = useState<LoanRow[]>([]);\n  const [tierOverview, setTierOverview] = useState<Array<{tier:string;displayName:string;enabled:boolean;loanEligible:boolean;maxHeadsPerMember:number|null;memberCount:number}>>([]);
+  const [loans, setLoans] = useState<LoanRow[]>([]);
+  const [tierOverview, setTierOverview] = useState<Array<{tier:string;displayName:string;enabled:boolean;loanEligible:boolean;maxHeadsPerMember:number|null;memberCount:number}>>([]);
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
