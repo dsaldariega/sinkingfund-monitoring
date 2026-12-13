@@ -94,7 +94,7 @@ export default function DataTable<T>({
               </td>
             </tr>
           ) : (
-            {paginatedData.map((row, index) => (
+            paginatedData.map((row, index) => (
                 <tr
                   key={getRowKey(row)}
                   className="animate-content-enter hover:bg-slate-50"
