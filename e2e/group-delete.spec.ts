@@ -31,7 +31,7 @@ test("backs up a group and requires its exact name before permanently deleting i
   await page.getByRole("button", { name: "Delete group" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete “E2E Test Group”?" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/cannot be undone/i)).toBeVisible();
+  await expect(dialog.getByText(/permanently removes the group/i)).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Download backup & continue" }).click();
@@ -39,7 +39,7 @@ test("backs up a group and requires its exact name before permanently deleting i
   expect(download.suggestedFilename()).toContain("e2e-test-group-backup-");
   expect(download.suggestedFilename()).toMatch(/\.json$/);
 
-  const confirmButton = dialog.getByRole("button", { name: "Permanently delete group" });
+  const confirmButton = dialog.getByRole("button", { name: "Permanently delete" });
   await expect(confirmButton).toBeDisabled();
   await dialog.getByPlaceholder("Enter group name exactly").fill("E2E Test Group");
   await expect(confirmButton).toBeEnabled();

@@ -107,7 +107,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   };
 
   return <section className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-    <div className="relative bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-7 text-white sm:px-9">\n      <button type="button" aria-label="Close group setup" onClick={onClose} disabled={busy} className="absolute right-4 top-4 rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><X size={18}/></button>
+    <div className="relative bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-7 text-white sm:px-9">
+      <button type="button" aria-label="Close group setup" onClick={onClose} disabled={busy} className="absolute right-4 top-4 rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><X size={18}/></button>
       <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">New sinking fund group</p>
       <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Set up your group</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50/90">Define the rules that this group will follow. You can review everything before creating the group.</p>
