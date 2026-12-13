@@ -123,7 +123,7 @@ The setup should validate member capacity, total head pool, default heads, tier 
 - Contributions, loans, repayments, fiscal years, settings, and audit records must be scoped to the selected group/workspace.
 - A policy update applies prospectively. Preserve historical contribution amounts and existing loan terms.
 - Record important configuration changes in the audit history, including who/what changed, when, and the affected group/policy.
-- Preserve financial records when a fiscal year is closed. Destructive deletion/purge requires clear confirmation and a current backup.
+- Preserve financial records when a fiscal year is closed. Permanent group deletion requires a warning, an optional downloadable full-group JSON backup, and exact-name confirmation. The admin may explicitly continue without a backup.
 - Do not silently merge conflicting financial records during restore.
 
 ## Architecture and data ownership
@@ -149,7 +149,7 @@ Every group is an independent data boundary. It has its own:
 
 One full backup represents one complete group/workspace and all records needed to restore it, including members, fiscal years, tier settings/assignments, contributions, loans, repayments, group settings, policy snapshots, and audit history. If a separate Organization entity is introduced beneath a group later, include it in that group's backup.
 
-Google Drive is planned as optional workspace-level backup/restore. The Connect/backup/restore flow is not yet implemented. `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is a configuration placeholder; use a Google OAuth 2.0 Web application client, enable the Drive API, and configure authorized JavaScript origins. Never put a client secret in the browser.
+Manual full-group JSON backup download is now available from the permanent-deletion confirmation flow. It includes the selected group and its workspace-owned records, including financial activity, policy settings, and audit history. A restore/import flow is not implemented yet. Google Drive remains planned as optional workspace-level backup/restore. `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is a configuration placeholder; use a Google OAuth 2.0 Web application client, enable the Drive API, and configure authorized JavaScript origins. Never put a client secret in the browser.
 
 ### Suggested IndexedDB stores
 
@@ -199,11 +199,11 @@ Maintain an append-only, traceable history for member changes, group/rule change
 
 ## Current implementation status
 
-The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, workspace financial settings, and recent audit history.
+The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive/permanent deletion, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, workspace financial settings, and recent audit history. Permanent group deletion offers a complete JSON backup download, an explicit continue-without-backup choice, and exact group-name confirmation before removing all group-owned records in one IndexedDB transaction.
 
 The guided group setup now has a five-step interactive wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. The wizard saves the group, its versioned configuration, and an initial audit event atomically in IndexedDB. It supports creating additional groups and switching between active groups in the administrator console. PHP is fixed and no currency selector is shown. The configuration model validates capacities, schedules, loan settings, and tier rules before creation.
 
-Important implementation boundary: the wizard now captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. The next phase must wire the saved contribution frequency, head/member limits, loan calculation method, repayment options, and tier/eligibility policies into the financial repositories before presenting all of those settings as enforced live rules. Existing financial records and loan terms must remain unchanged during that integration. Google Drive backup/restore and monthly CSV exports are not yet complete.
+Important implementation boundary: the wizard now captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. The next phase must wire the saved contribution frequency, head/member limits, loan calculation method, repayment options, and tier/eligibility policies into the financial repositories before presenting all of those settings as enforced live rules. Existing financial records and loan terms must remain unchanged during that integration. JSON backup download is available for group deletion; JSON restore/import, Google Drive backup/restore, and monthly CSV exports are not yet complete.
 
 ## Development
 
@@ -236,7 +236,8 @@ npm run start
 ## Key repository modules
 
 - `lib/db/indexed-db.ts` — versioned IndexedDB schema and low-level access.
-- `lib/db/workspaces.ts` — workspace/group create, list, update, and archive operations; `createConfiguredWorkspace` saves the group and its validated initial policies atomically.
+- `lib/db/workspaces.ts` — workspace/group create, list, update, archive, and atomic permanent deletion operations; `createConfiguredWorkspace` saves the group and its validated initial policies atomically.
+- `lib/db/workspace-backup.ts` — exports one complete group and its workspace-owned records as a versioned JSON backup.
 - `lib/db/group-configuration.ts` — versioned group setup types, PHP defaults, Bronze/Silver/Gold defaults, and validation.
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
