@@ -210,7 +210,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
       {error && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">{error}</p>}
       </div>
-      <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
         <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); if (step === 0) onClose(); else setStep(v => Math.max(0, v - 1)); }}>{step === 0 ? "Cancel" : "Back"}</button>
         <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-400">Step {step + 1} / {steps.length}</span>{step < steps.length - 1 ? <button type="submit" className={buttonPrimary}>Continue</button> : <button type="submit" className={buttonPrimary} disabled={busy}>{busy ? "Creating group…" : "Create sinking fund group"}</button>}</div>
       </div>
