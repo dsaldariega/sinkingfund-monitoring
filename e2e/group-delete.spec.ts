@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("backs up a group and requires its exact name before permanently deleting it", async ({ page }) => {
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Set up your group" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your first Sinking Fund Group" })).toBeVisible();
   await page.evaluate(async () => {
     const request = indexedDB.open("sinking-fund-monitoring", 2);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -27,6 +27,7 @@ test("backs up a group and requires its exact name before permanently deleting i
   });
   await page.reload();
 
+  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Delete group" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete “E2E Test Group”?" });
   await expect(dialog).toBeVisible();
@@ -44,7 +45,7 @@ test("backs up a group and requires its exact name before permanently deleting i
   await expect(confirmButton).toBeEnabled();
   await confirmButton.click();
 
-  await expect(page.getByRole("heading", { name: "Set up your group" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your first Sinking Fund Group" })).toBeVisible();
   const remainingRecords = await page.evaluate(async () => {
     const request = indexedDB.open("sinking-fund-monitoring", 2);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
