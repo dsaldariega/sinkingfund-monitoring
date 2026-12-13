@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, LoaderCircle, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import {
   createDefaultGroupConfiguration,
@@ -68,14 +68,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() => createDefaultGroupConfiguration());
   const [error, setError] = useState("");
   const [description, setDescription] = useState("");
-  const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(null), 2800);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -104,11 +97,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
         if (!loan.repaymentTermsMonths.length) throw new Error("Select at least one repayment term.");
       }
       setStep(current => Math.min(current + 1, steps.length - 1));
-      setToast({ kind: "success", text: step === steps.length - 2 ? "Review your group settings before creating." : `${steps[step]} completed.` });
     } catch (e) {
       const message = e instanceof Error ? e.message : "Please review this step.";
       setError(message);
-      setToast({ kind: "error", text: message });
     }
   };
 
@@ -120,7 +111,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unable to create the group.";
       setError(message);
-      setToast({ kind: "error", text: message });
     }
   };
 
@@ -231,11 +221,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       </div>
       </div>
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
-        <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); setToast({ kind: "success", text: `Back to ${steps[step - 1]}.` }); setStep(v => Math.max(0, v - 1)); }}><ArrowLeft size={16}/>{step === 0 ? "Cancel" : "Back"}</button>
+        <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); setStep(v => Math.max(0, v - 1)); }}><ArrowLeft size={16}/>{step === 0 ? "Cancel" : "Back"}</button>
         <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-400">Step {step + 1} / {steps.length}</span>{step < steps.length - 1 ? <button type="submit" className={buttonPrimary} disabled={busy}>Continue<ArrowRight size={16}/></button> : <button type="submit" className={buttonPrimary} disabled={busy}>{busy ? <><LoaderCircle size={16} className="animate-spin"/>Creating group…</> : <><CheckCircle2 size={16}/>Create sinking fund group</>}</button>}</div>
       </div>
     </form>
-    {toast && <div role={toast.kind === "error" ? "alert" : "status"} aria-live="polite" className={"animate-toast-pop absolute bottom-20 right-5 z-30 flex max-w-[min(90%,420px)] items-start gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-xl " + (toast.kind === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-900")}><CheckCircle2 size={17} className="mt-0.5 shrink-0"/><span>{toast.text}</span><button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="ml-2 text-current/60 hover:text-current"><X size={15}/></button></div>}
   </section>;
 }
 

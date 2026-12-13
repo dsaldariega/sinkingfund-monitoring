@@ -10,12 +10,15 @@ const parseIso = (value: string) => {
   return new Date(year, month - 1, day, 12);
 };
 
-export default function TailwindDatePicker({ value, onChange, className, required = false, disabled = false }: {
+export default function TailwindDatePicker({ value, onChange, className, required = false, disabled = false, min, max, sundayOnly = false }: {
   value: string;
   onChange: (value: string) => void;
   className: string;
   required?: boolean;
   disabled?: boolean;
+  min?: string;
+  max?: string;
+  sundayOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => value ? parseIso(value) : new Date());
@@ -46,7 +49,9 @@ export default function TailwindDatePicker({ value, onChange, className, require
 
   const moveMonth = (amount: number) => setVisibleMonth(current => new Date(current.getFullYear(), current.getMonth() + amount, 1));
   const chooseDate = (day: number) => {
-    onChange(toIso(new Date(year, month, day, 12)));
+    const chosen = toIso(new Date(year, month, day, 12));
+    if ((min && chosen < min) || (max && chosen > max) || (sundayOnly && new Date(year, month, day, 12).getDay() !== 0)) return;
+    onChange(chosen);
     setOpen(false);
   };
 
@@ -72,12 +77,13 @@ export default function TailwindDatePicker({ value, onChange, className, require
           const dateValue = toIso(new Date(year, month, day, 12));
           const selected = value === dateValue;
           const today = toIso(new Date()) === dateValue;
-          return <button key={dateValue} type="button" onClick={() => chooseDate(day)} aria-pressed={selected} className={"h-9 rounded-lg text-xs font-medium transition " + (selected ? "bg-emerald-600 text-white shadow-sm" : today ? "border border-emerald-300 bg-emerald-50 text-emerald-800" : "text-slate-700 hover:bg-slate-100")}>{day}</button>;
+          const unavailable = Boolean((min && dateValue < min) || (max && dateValue > max) || (sundayOnly && new Date(year, month, day, 12).getDay() !== 0));
+          return <button key={dateValue} type="button" disabled={unavailable} onClick={() => chooseDate(day)} aria-pressed={selected} className={"h-9 rounded-lg text-xs font-medium transition disabled:cursor-not-allowed disabled:text-slate-200 " + (selected ? "bg-emerald-600 text-white shadow-sm" : today ? "border border-emerald-300 bg-emerald-50 text-emerald-800" : unavailable ? "" : "text-slate-700 hover:bg-slate-100")}>{day}</button>;
         })}
       </div>
       <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
         <button type="button" onClick={() => { onChange(""); setOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100">Clear</button>
-        <button type="button" onClick={() => { const now = new Date(); setVisibleMonth(new Date(now.getFullYear(), now.getMonth(), 1)); onChange(toIso(now)); setOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50">Today</button>
+        <button type="button" disabled={Boolean((min && (sundayOnly ? toIso(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - new Date().getDay(), 12)) : toIso(new Date())) < min) || (max && (sundayOnly ? toIso(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - new Date().getDay(), 12)) : toIso(new Date())) > max))} onClick={() => { const now = new Date(); if (sundayOnly) now.setDate(now.getDate() - now.getDay()); const chosen = toIso(now); setVisibleMonth(new Date(now.getFullYear(), now.getMonth(), 1)); onChange(chosen); setOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-30">{sundayOnly ? "This week" : "Today"}</button>
       </div>
     </div>}
   </div>;

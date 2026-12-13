@@ -26,6 +26,15 @@ const tabs: { id: Section; label: string; icon: typeof Landmark; path: string }[
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => { const date = new Date(); date.setDate(date.getDate() - date.getDay()); return date.toISOString().slice(0, 10); };
+const firstSundayInRange = (startsOn: string, endsOn: string) => {
+  const start = new Date(startsOn + "T12:00:00");
+  start.setDate(start.getDate() + ((7 - start.getDay()) % 7));
+  const first = start.toISOString().slice(0, 10);
+  if (first <= endsOn) return first;
+  const end = new Date(endsOn + "T12:00:00");
+  end.setDate(end.getDate() - end.getDay());
+  return end.toISOString().slice(0, 10);
+};
 const money = (minor: number, currency = "PHP") => new Intl.NumberFormat("en-PH", { style: "currency", currency, minimumFractionDigits: 2 }).format(minor / 100);
 const field = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
 const primary = "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
@@ -149,6 +158,11 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
     window.addEventListener("sfm-workspace-change", handleWorkspaceChange);
     return () => window.removeEventListener("sfm-workspace-change", handleWorkspaceChange);
   }, [workspaceId, refresh, run]);
+
+  useEffect(() => {
+    if (!year) return;
+    if (week < year.startsOn || week > year.endsOn) setWeek(firstSundayInRange(year.startsOn, year.endsOn));
+  }, [yearId, years]);
 
   useEffect(() => {
     if (!workspaceId || !yearId) { setSummary(null); setLoans([]); setAudit([]); setTierOverview([]); return; }
@@ -358,7 +372,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
           <PageHeading eyebrow="Collection management" title="Contributions Ledger" subtitle="Track weekly dues, partial payments, and remaining balances for the selected group." actions={<><button type="button" className={secondary} disabled={busy || year?.status !== "active"} onClick={() => void run(async () => {const result = await generateWeeklyContributions(workspace.id, yearId, week, paidAt); setSummary(await getWeeklyContributionSummary(workspace.id, yearId, week)); setMessage(result.membersUpdated + " member balances generated.");})}>Generate remaining dues</button><button type="button" className={primary} disabled={!activeMembers.length || year?.status !== "active"} onClick={() => {setMemberId(activeMembers[0]?.id ?? ""); setAmount(""); setShowContributionModal(true);}}><Plus size={15}/> Record contribution</button></>}/>
           <div className="grid gap-4 sm:grid-cols-3"><MetricCard label="Total due" value={summary ? money(summary.totalDueMinor, workspace.currency) : "—"} icon={<FileText size={18}/>} tone="blue"/><MetricCard label="Collected" value={summary ? money(summary.totalPaidMinor, workspace.currency) : "—"} icon={<ArrowUpRight size={18}/>} tone="emerald"/><MetricCard label="Remaining" value={summary ? money(summary.totalRemainingMinor, workspace.currency) : "—"} icon={<ArrowDownRight size={18}/>} tone="amber"/></div>
           <section className={card + " overflow-hidden"}>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Collection period</h3><p className="mt-1 text-xs text-slate-500">Choose the Sunday collection week and payment date.</p></div><div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2"><label className="text-xs font-semibold text-slate-600">Collection week<TailwindDatePicker value={week} onChange={setWeek} className={field}/></label><label className="text-xs font-semibold text-slate-600">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field}/></label></div></div>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Collection period</h3><p className="mt-1 text-xs text-slate-500">Choose the Sunday collection week and payment date.</p></div><div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2"><label className="text-xs font-semibold text-slate-600">Collection week<TailwindDatePicker value={week} onChange={setWeek} className={field} min={year?.startsOn} max={year?.endsOn} sundayOnly/></label><label className="text-xs font-semibold text-slate-600">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field}/></label></div></div>
             <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Member</th><th className="px-5 py-3 font-semibold">Amount due</th><th className="px-5 py-3 font-semibold">Paid</th><th className="px-5 py-3 font-semibold">Remaining</th><th className="px-5 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{summary?.members.map(item => <tr key={item.memberId} className="transition hover:bg-slate-50/80"><td className="px-5 py-3.5 font-semibold text-slate-800">{item.memberName}</td><td className="px-5 py-3.5 tabular-nums">{money(item.dueMinor, workspace.currency)}</td><td className="px-5 py-3.5 font-medium tabular-nums text-emerald-700">{money(item.paidMinor, workspace.currency)}</td><td className="px-5 py-3.5 font-medium tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-5 py-3.5"><StatusPill value={item.remainingMinor === 0 ? "paid" : item.paidMinor > 0 ? "partial" : "unpaid"}/></td><td className="px-5 py-3.5 text-right"><button type="button" className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50" disabled={item.remainingMinor === 0 || year?.status !== "active"} onClick={() => {setMemberId(item.memberId); setAmount((item.remainingMinor / 100).toFixed(2)); setShowContributionModal(true);}}>Record payment</button></td></tr>)}</tbody></table></div>
             {!summary?.members.length && <EmptyState title="No collection records for this period" description="Select an active fiscal year and generate dues or record a member payment."/>}
           </section>
