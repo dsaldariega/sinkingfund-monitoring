@@ -16,7 +16,7 @@ import type { WorkspaceRecord, FiscalYearRecord, MemberRecord, AuditLogRecord } 
 
 type Section = "dashboard" | "members" | "contributions" | "loans" | "audit" | "settings";
 type LoanRow = { loan: { id: string; status: string; principalMinor: number }; memberName: string; remainingMinor: number };
-type PendingAction = { title: string; description: string; confirmLabel: string; destructive?: boolean; execute: () => Promise<void> };
+type PendingAction = { title: string; description: string; confirmLabel: string; destructive?: boolean; execute: () => Promise<void>; onCancel?: () => void };
 const tabs: { id: Section; label: string; icon: typeof Landmark; path: string }[] = [
   { id: "dashboard", label: "Overview & Treasury", icon: Landmark, path: "/dashboard" },
   { id: "contributions", label: "Contributions Ledger", icon: Wallet, path: "/payments" },
@@ -94,16 +94,22 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
   const run = useCallback(async (operation: () => Promise<void>) => {
     setBusy(true); setError(""); setMessage("");
-    try { await operation(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "The operation could not be completed."); }
+    try { await operation(); return true; }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "The operation could not be completed."); return false; }
     finally { setBusy(false); }
   }, []);
 
   const requestConfirmation = (action: PendingAction) => setPendingAction(action);
+  const cancelPendingAction = () => {
+    if (busy || !pendingAction) return;
+    pendingAction.onCancel?.();
+    setPendingAction(null);
+  };
   const executePendingAction = async () => {
     if (!pendingAction || busy) return;
     const action = pendingAction;
-    await run(action.execute);
+    const succeeded = await run(action.execute);
+    if (!succeeded) action.onCancel?.();
     setPendingAction(null);
   };
 
@@ -297,10 +303,12 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace) return;
+    setShowFiscalYearModal(false);
     requestConfirmation({
       title: "Create fiscal year " + fiscalYearToCreate + "?",
       description: "Create a draft fiscal year covering January 1 to December 31, " + fiscalYearToCreate + " for " + workspace.name + "?",
       confirmLabel: "Create fiscal year",
+      onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
         const created = await createFiscalYearRecord();
         await refresh(workspace.id, created.id); setShowFiscalYearModal(false); setMessage("Draft fiscal year created.");
@@ -508,7 +516,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
     </main>
 
     {(error || message) && <div data-toast="true" role={error ? "alert" : "status"} className={"animate-toast-pop fixed bottom-5 right-5 z-[110] flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " + (error ? "border-rose-200 bg-white text-rose-950" : "border-emerald-200 bg-white text-emerald-950")}><span className={"mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg " + (error ? "bg-rose-50" : "bg-emerald-50")}>{error ? <AlertCircle size={18} className="text-rose-600"/> : <CheckCircle2 size={18} className="text-emerald-600"/>}</span><p className="flex-1 self-center leading-5">{error || message}</p><button type="button" aria-label="Dismiss notification" onClick={() => {setError("");setMessage("");}} className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={16}/></button></div>}
-    {pendingAction && <Modal title={pendingAction.title} subtitle="Please review this action before continuing." onClose={() => !busy && setPendingAction(null)}><div className="space-y-5 p-5"><div className={"rounded-xl border p-4 " + (pendingAction.destructive ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50")}><p className={"text-sm leading-6 " + (pendingAction.destructive ? "text-rose-900" : "text-slate-700")}>{pendingAction.description}</p></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button><button type="button" className={pendingAction.destructive ? "inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50" : primary} disabled={busy} onClick={() => void executePendingAction()}>{busy && <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"/>}{pendingAction.confirmLabel}</button></div></div></Modal>}
+    {pendingAction && <Modal title={pendingAction.title} subtitle="Please review this action before continuing." onClose={cancelPendingAction}><div className="space-y-5 p-5"><div className={"rounded-xl border p-4 " + (pendingAction.destructive ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50")}><p className={"text-sm leading-6 " + (pendingAction.destructive ? "text-rose-900" : "text-slate-700")}>{pendingAction.description}</p></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} disabled={busy} onClick={cancelPendingAction}>Cancel</button><button type="button" className={pendingAction.destructive ? "inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50" : primary} disabled={busy} onClick={() => void executePendingAction()}>{busy && <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"/>}{pendingAction.confirmLabel}</button></div></div></Modal>}
     {showGroupSetup && <div className="animate-modal-backdrop fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6" onMouseDown={event => {if (event.target === event.currentTarget && !busy) setShowGroupSetup(false);}}><div role="dialog" aria-modal="true" aria-label="Create Sinking Fund Group" className="animate-modal-panel flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"><GroupSetupWizard busy={busy} onClose={() => setShowGroupSetup(false)} onCreate={createGroup}/></div></div>}
 
     {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<input className={field} type="number" min="1" max="10000" required value={heads} onChange={event => setHeads(event.target.value)}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<select className={field} value={memberTier} onChange={event => setMemberTier(event.target.value as "bronze" | "silver" | "gold")}><option value="bronze">Bronze</option><option value="silver">Silver</option><option value="gold">Gold</option></select></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
