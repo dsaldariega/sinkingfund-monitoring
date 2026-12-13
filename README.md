@@ -17,46 +17,59 @@ A web-based sinking fund administration application for Philippine groups. The a
 
 ## Settings structure and ownership
 
-The application must expose two clearly separate settings areas. They must not share a form, save action, or persistence scope.
+Settings are split into two separate scopes. This separation is a product requirement, not just a visual grouping. Each scope has its own purpose, persistence boundary, validation, and save behavior.
 
-### 1. Workspace Settings (application-wide)
+| Area | Scope | Depends on selected group? | Owns |
+|---|---|---:|---|
+| **Workspace Settings** | The overall Sinking Fund Monitoring application in this browser | No | Application preferences and browser-level data management |
+| **Group Settings** | One selected Sinking Fund Group | Yes | That group's financial rules, configuration, and lifecycle |
 
-Workspace Settings apply to the administrator's overall Sinking Fund Monitoring environment in this browser profile. They are not tied to whichever Sinking Fund Group is currently selected, and changing them must not alter any group's financial rules or historical records.
+### 1. Workspace Settings — application-wide
 
-This area is reserved for application-wide concerns, such as:
+Workspace Settings belong to the administrator's application environment. They remain available even when no group exists or when the administrator switches between groups.
 
-- Application preferences and interface behavior.
-- Browser-local data management and storage information.
-- Global backup/restore tools that operate across groups, when implemented.
-- General administrator-side defaults that are intentionally shared by all groups.
+This area is intended for application-level concerns such as:
 
-Do not place group contribution amounts, loan rates, tier rules, member/head limits, fiscal-year policies, or group deletion controls here. Do not invent global defaults that silently override a group's own configuration.
+- General application preferences and interface behavior.
+- Browser storage information and application data management.
+- Future all-groups backup/restore and backup-related preferences.
+- Other explicitly shared administrator preferences that should behave consistently across every group.
 
-### 2. Group Settings (selected Sinking Fund Group)
+**Workspace Settings must not contain** contribution amounts, loan interest, loan limits, member/head limits, tier eligibility, fiscal-year rules, or group archive/delete actions. Those are group-owned policies.
 
-Group Settings apply only to the currently selected Sinking Fund Group. Every group has its own independent values and saving changes in one group must not affect another group.
+Current implementation: the Settings screen displays the Workspace Settings section and explains its scope. Functional global preference controls, storage management, and all-groups backup/restore are not implemented yet. Do not present placeholders or inactive controls as working features.
 
-This area owns:
+### 2. Group Settings — selected group only
 
-- Group identity and descriptive information (group name and description).
-- Member capacity, total available heads, and head-allocation rules.
-- Contribution amount, frequency, collection schedule, partial-payment rules, and effective date.
-- Loan interest, calculation method, loan limits/increments, repayment terms/frequency, early repayment, late penalties, and outstanding-loan rules.
-- Membership eligibility requirements and Bronze/Silver/Gold tier policies.
-- Group/fiscal-year-specific financial settings and policy history.
-- Group lifecycle actions, including archive and permanent deletion with the required backup offer and exact-name confirmation.
+Group Settings belong to exactly one selected Sinking Fund Group. The page must identify the selected group by name, and the administrator must be able to understand which group's values are being edited.
 
-Group configuration must remain isolated by its stable internal `workspaceId`. Policy changes apply prospectively and must not rewrite historical contributions, loan snapshots, repayment schedules, or prior fiscal-year assignments.
+This area owns the group's:
 
-### Settings separation rules
+- Identity and descriptive information.
+- Maximum member capacity, total available heads, default/minimum/maximum heads per member, and head-allocation policy.
+- Contribution amount per head, frequency, collection schedule, partial-payment rules, multiple-head rules, and effective date.
+- Loan interest rate and calculation method, minimum/maximum amounts, increments, repayment terms/frequency, early repayment, late penalties, and outstanding-loan policy.
+- Bronze, Silver, and Gold tier configuration, loan eligibility, head limits, and loan-limit basis.
+- Fiscal-year-specific settings, member tier assignments, and policy history.
+- Group lifecycle actions, including archive and permanent deletion.
 
-- The navigation and page headings must clearly distinguish **Workspace Settings** from **Group Settings**.
-- Workspace Settings remain available independently of the selected group. Group Settings require a selected group and must identify which group is being edited.
-- Each settings area must have its own save behavior and validation.
-- Do not store application-wide preferences in a group-owned `workspaceSettings` record.
-- Keep group financial settings and policies scoped to the selected group's `workspaceId`; a future global settings store should not use a fake group ID.
-- The current `workspaceSettings` IndexedDB store is group-scoped despite its legacy name. It currently stores per-group financial defaults and the saved `groupConfiguration`. Do not reinterpret it as the new application-wide Workspace Settings store without a versioned migration.
-- Workspace Settings now has a clearly separate application-wide section in the administrator console. It currently explains the intended scope and does not expose inactive controls; actual global preferences, storage management, and all-groups backup/restore remain planned. Group Settings is a separate section for the selected group's existing financial defaults and group lifecycle actions. The full group policy editor is not yet implemented after initial group creation.
+Current implementation:
+- The Group Settings section is shown only when a group is selected and identifies that group.
+- The currently editable financial defaults are **weekly contribution per head** and **monthly loan interest rate**. Saving them updates only the selected group's settings.
+- Group creation captures the broader group configuration through the five-step setup wizard, including capacity/head rules, contribution rules, loan rules, and tier/eligibility policies.
+- The complete post-creation editor for all wizard policies is not yet implemented. Do not imply that every captured policy can already be edited from Group Settings.
+- Archive and permanent deletion are group-level actions. Permanent deletion offers a downloadable full-group JSON backup or an explicit continue-without-backup choice, then requires the exact group name.
+
+### Scope and data-isolation rules
+
+- Workspace Settings and Group Settings must remain separate in navigation, headings, state, validation, save actions, and persistence.
+- Workspace Settings are available independently of group selection. Group Settings require a selected group.
+- Switching the selected group must load that group's own settings; it must never carry another group's unsaved or saved financial values across.
+- Every group-owned setting must be scoped by its stable internal `workspaceId`. Do not use a fake group ID for application-wide preferences.
+- The existing IndexedDB `workspaceSettings` store is **group-scoped**, despite its legacy name. It currently holds per-group financial defaults and saved group configuration. It is not the application-wide Workspace Settings store.
+- If application-wide preferences need persistence, introduce a separate application-level store (with a versioned IndexedDB migration where required). Do not repurpose the existing group-scoped store.
+- Group policy changes apply prospectively. Historical contributions, loan calculation snapshots, repayment schedules, and prior fiscal-year assignments must retain the values that applied when they were created.
+- Record important group policy changes in that group's audit history.
 
 ## Group creation and configuration guide
 
