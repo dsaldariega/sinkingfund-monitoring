@@ -1,90 +1,159 @@
-# Sinking Fund Monitoring — Web Application
+# Sinking Fund Monitoring
 
-The application is being migrated from the legacy DLMSF web client to the Sinking Fund Monitoring product.
+A web-based sinking fund administration application for Philippine groups. The administrator manages multiple independent sinking fund groups from one browser profile.
 
-The **repository root [README](../README.md)** is the source of truth for product scope, architecture, data ownership, workspace/fiscal-year rules, backup strategy, migration phases, and development workflow. Keep this file focused on application implementation notes.
+> **Product principle:** The administrator owns the data; the application provides the tools to manage it.
 
-This repository is the web-only Sinking Fund Monitoring application. The legacy Node/Express backend has been removed; active development and runtime commands run directly from the repository root. Authentication is not required; the app opens directly for the administrator.
+## Current product direction
 
-The administrator Dashboard, Members, Payments, Loans, and Audit routes now use the workspace-scoped IndexedDB console. The legacy sign-in, profile lookup, and API-backed notification flows have been removed. The app uses a single administrator interface backed by IndexedDB.
+- Philippine Peso (PHP / ₱) is the only supported currency. Currency is fixed throughout the application; group setup must not include a currency selector.
+- No application login, member accounts, hosted financial database, Express backend, or Supabase.
+- IndexedDB in the administrator's browser is the primary financial database.
+- Google Drive is optional, administrator-authorized backup/restore only. It is not authentication, the live database, or automatic synchronization.
+- Each group (currently represented internally as a workspace) is independent.
+- One administrator/custodian manages the workspaces. No member logins, invitations, or additional admin accounts.
+- Monthly CSV reports are separate from complete workspace backups.
+- The existing `dev` branch is the active development branch. Do not work on `main` or create extra branches unless explicitly agreed.
 
-The persistence foundation is in `lib/db/`: `indexed-db.ts` defines the versioned database and workspace-scoped stores, `workspaces.ts` provides workspace operations, and `fiscal-years.ts` provides fiscal-year settings, Bronze/Silver/Gold tier configuration, member assignments, activation, and closure. Activation assigns existing unassigned members to the first enabled tier and validates head caps and the fiscal-year head pool in the same transaction. The administrator routes now call the workspace-scoped repositories. The legacy Supabase authentication and API dependencies have been removed. Google Drive backup/restore is planned as an optional workspace-level integration.
+## Group creation and configuration guide
 
-## Application architecture
+The group creation process is being expanded into a guided setup. The interface should call a workspace a **Sinking Fund Group**; internal repository/model naming may continue to use `workspace` until a deliberate migration is implemented.
 
-- Next.js, React, and TypeScript.
-- No application login. Google Drive is an optional, user-authorized backup/restore connection.
-- IndexedDB as the primary/live financial database in the administrator's browser.
-- Multiple independent workspaces, with strict `workspaceId` scoping.
-- Workspace-scoped fiscal years, including Bronze/Silver/Gold tier rules.
-- User-authorized Google Drive backup and restore; Drive is not the live database or automatic synchronization.
-- Monthly CSV reporting exports, separate from complete workspace backups.
-- No member login or hosted financial database in the target product.
+### 1. Group information
 
-## Local development
+The administrator should define:
 
-Copy `.env.example` to `.env.local` when preparing Google Drive integration. Set `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` to a Google OAuth 2.0 **Web application** client ID. Enable the Google Drive API and add the local/deployed application origins to the OAuth client's Authorized JavaScript origins. The browser app must not contain a client secret. The variable is a configuration placeholder for the future Drive connection; the Connect/backup/restore flow is not implemented yet.
+- **Sinking Fund Group Name** — required, unique enough for the administrator to identify the group.
+- **Total Members** — maximum member capacity for the group.
+- **Total Available Heads** — the group's overall head pool/capacity.
+- **Default Heads per Member** — initial allocation for a newly registered member.
+- **Head allocation policy** — support individual allocations while enforcing the group's total head pool and any configured per-member minimum/maximum. A group's configured defaults must not silently override an existing member's saved allocation.
+- Currency is always PHP (₱). Do not show a currency field, dropdown, or multi-currency option.
 
+Keep member capacity and head capacity distinct: one member may hold more than one head, and total allocated heads must not exceed the group's available head pool.
 
-Financial records remain in the administrator's browser profile. The application is not intended to host or access customers' financial records on a central database.
+### 2. Contribution rules
 
-IndexedDB is browser-local storage. It does not automatically synchronize between devices, and it is not encrypted by default. Anyone with sufficient access to the same browser profile or device may be able to inspect or alter local data. There is no application authentication or server-enforced authorization. Anyone with access to this browser profile can open the app and may inspect or alter its IndexedDB data. Do not claim absolute privacy or tamper-proof security.
+Each group defines its own contribution policy. Configuration should include:
 
-Google Drive access is optional and user-authorized. Backups should be versioned, validated before restore, and scoped to the selected workspace. Credentials and OAuth client secrets must never be committed. A future client-side encryption/passphrase option may be evaluated separately; it is not a prerequisite for the initial IndexedDB implementation.
+- Contribution amount per head (legacy default: **₱50.00**).
+- Collection frequency (weekly, biweekly, or monthly).
+- Collection day / collection schedule.
+- Whether partial contributions are allowed.
+- Whether members may hold multiple heads.
+- Effective/start date for the policy.
 
-## Workspace and fiscal-year model
+Preserve the existing Sunday-start collection-week behavior as the default for weekly groups. A change to contribution settings applies to future collections only; previously recorded contributions retain their original amounts and dates. Prevent duplicate collections for the same member and collection period.
 
-Every business record must belong to a workspace. Repository operations must always be scoped by the active `workspaceId`; data from one workspace must never appear in another.
+### 3. Loan rules and calculation
 
-Each workspace has its own:
+Loan settings belong to the group and should be configurable, including:
 
-- Members and registered head counts.
-- Contribution rules and collection settings.
-- Loans, loan repayments, and loan terms.
-- Fiscal years and fiscal-year settings.
-- Reports, exports, and audit history.
+- Interest rate.
+- Interest calculation method: flat/simple interest or declining balance.
+- Minimum loan amount, maximum loan amount, and permitted increments.
+- Available repayment terms and repayment frequency.
+- Early repayment policy.
+- Optional late-payment penalty and how it is calculated.
+- Whether more than one outstanding loan per member is allowed.
+- Whether approval is required before release.
 
-Fiscal years are **workspace-scoped**, not global. Preserve the existing fiscal-year capabilities and business rules during migration, including:
+The current implementation defaults are a **5% monthly flat/simple interest rate**, **₱500 minimum**, **₱500 increments**, and terms of 1, 2, 3, 4, 5, 6, 9, 12, 18, or 24 months. Treat these as migration-compatible defaults, not universal rules for every group.
 
-- Creating, activating, closing, and deleting fiscal years with appropriate safeguards.
-- Assigning members to a fiscal year.
-- Bronze, Silver, and Gold tiers and their related head-allocation rules.
-- Tier-based eligibility and loan limits.
-- Fiscal-year attribution for financial records and audit events.
-- Fiscal-year reporting/export and any approved retention or purge workflows.
+Every loan must retain a snapshot of the interest rate, calculation method, term, fees/penalties, and relevant eligibility policy used when it was created. Later group policy changes must never silently recalculate an existing loan or its repayment schedule.
 
-Fiscal-year deletion or purge is destructive. It must require clear confirmation, explain the effect, and encourage a current backup before proceeding. Do not port database-specific SQL/RLS implementation as application logic; express the relevant domain rules in TypeScript and enforce them in the application data layer.
+### 4. Bronze, Silver, and Gold membership tiers
 
-## Core financial workflows to preserve
+Every group should have its own Bronze, Silver, and Gold tier configuration. Tiers are actual policy settings, not decorative member labels.
 
-The existing DLMSF application contains workflows that must be retained and adapted to workspace settings:
+Each tier should support configuration for:
 
-### Contributions
+- Enabled/disabled status.
+- Display name (Bronze, Silver, Gold by default).
+- Whether members in the tier are eligible to apply for loans.
+- Maximum heads per member (optional).
+- Loan-limit basis:
+  - **Member contributions:** calculate the limit from that member's own paid contributions in the selected fiscal year.
+  - **Group contributions:** calculate the limit from total paid contributions in the selected fiscal year.
+- Any tier-specific loan cap or multiplier, if introduced and explicitly configured.
 
-- Weekly sinking-fund contributions are calculated per registered head.
-- The existing default is PHP 50.00 per head per week; this must become a workspace-configurable setting rather than a global hard-coded constant.
-- Collection weeks start on Sunday.
-- Administrators can record full or partial contributions.
-- Bulk weekly generation records only the remaining amount due and prevents duplicate collection for the same member and week.
-- Contribution records and related audit events must retain workspace and fiscal-year attribution.
+**Compatibility defaults to preserve:**
 
-### Loans and repayments
+| Tier | Loan eligibility | Default loan-limit basis |
+|---|---|---|
+| Bronze | Eligible | Member's own paid fiscal-year contributions |
+| Silver | Eligible | Member's own paid fiscal-year contributions |
+| Gold | Eligible | Total paid fiscal-year contributions |
 
-- Administrators can create and manage loans.
-- Preserve existing loan calculation behavior while moving interest, penalty, due-date, and duration rules into workspace-specific settings where appropriate.
-- Record repayments against the correct loan.
-- Loan, repayment, eligibility, and tier rules must be evaluated within the active workspace and fiscal year.
-- Do not mix balances or financial records between workspaces or currencies.
+These are the current repository defaults. Do not invent different Bronze/Silver/Gold monetary caps or multipliers. If the group needs tier-specific caps, expose them as explicit settings and validate them before activation.
 
-### Audit history
+Tier settings are configured for the group/fiscal year. A member's assigned tier and allocated heads must be stored as a fiscal-year assignment so historical reports and eligibility remain explainable. Changing a tier policy must not rewrite historical contributions, loans, or past assignments.
 
-Maintain an append-only, traceable history for important actions, including member changes, contributions, loan creation/updates, repayments, fiscal-year operations, imports, exports, backup/restore events, and destructive actions. Audit entries must be associated with the relevant workspace and, where applicable, fiscal year.
+### 5. Loan eligibility and member policies
 
-## Data model direction
+Allow each group to define additional eligibility conditions, such as:
 
-The initial IndexedDB design should include stores or equivalent repositories for:
+- Minimum membership duration.
+- Minimum number of contribution periods paid.
+- Whether current contributions must be up to date.
+- Loan-limit basis: member contributions, group contributions, or a supported combination.
+- Maximum outstanding loans per member.
+- Whether approval is required.
 
-- `workspaces`
+Eligibility must be checked again at loan creation, inside the same IndexedDB read/write transaction used to reserve funds. Display the reason when a member is not eligible.
+
+### 6. Review and create
+
+Recommended flow:
+
+1. Enter group information.
+2. Configure contribution rules.
+3. Configure loan calculation and repayment rules.
+4. Configure Bronze, Silver, and Gold.
+5. Review a summary of all rules.
+6. Create the group.
+7. Create/activate its fiscal year and register or assign members.
+
+The setup should validate member capacity, total head pool, default heads, tier limits, and loan settings before saving. Group creation and its initial rules should be saved atomically where practical.
+
+## Financial and historical data rules
+
+- PHP only; use the peso symbol consistently. Do not mix currencies.
+- Store money using integer minor units (centavos), not floating-point arithmetic.
+- Contributions, loans, repayments, fiscal years, settings, and audit records must be scoped to the selected group/workspace.
+- A policy update applies prospectively. Preserve historical contribution amounts and existing loan terms.
+- Record important configuration changes in the audit history, including who/what changed, when, and the affected group/policy.
+- Preserve financial records when a fiscal year is closed. Destructive deletion/purge requires clear confirmation and a current backup.
+- Do not silently merge conflicting financial records during restore.
+
+## Architecture and data ownership
+
+- Next.js, React, TypeScript.
+- IndexedDB is the primary/live database in the administrator's browser.
+- No central financial database. Do not add Supabase or an Express backend.
+- No application authentication. Anyone with access to the browser profile may be able to open the app and inspect or alter IndexedDB. IndexedDB is not encrypted by default; do not claim absolute privacy or tamper-proof security.
+- Google Drive backup/restore is optional and user-authorized. Backups should be normal, visible files/folders in the administrator's Drive. Never commit OAuth secrets.
+- Manual device-based export/import should remain possible even without Google Drive.
+- Keep all group-owned records linked to a stable `workspaceId` until/if a deliberate schema migration renames the concept.
+
+### Workspace/group data boundary
+
+Every group is an independent data boundary. It has its own:
+
+- Members and head allocations.
+- Contribution rules and contribution records.
+- Bronze/Silver/Gold tier settings and member assignments.
+- Fiscal years.
+- Loans, loan repayments, and loan calculation snapshots.
+- Reports, exports, settings, and audit history.
+
+One full backup represents one complete group/workspace and all records needed to restore it, including members, fiscal years, tier settings/assignments, contributions, loans, repayments, group settings, policy snapshots, and audit history. If a separate Organization entity is introduced beneath a group later, include it in that group's backup.
+
+Google Drive is planned as optional workspace-level backup/restore. The Connect/backup/restore flow is not yet implemented. `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is a configuration placeholder; use a Google OAuth 2.0 Web application client, enable the Drive API, and configure authorized JavaScript origins. Never put a client secret in the browser.
+
+### Suggested IndexedDB stores
+
+- `workspaces` (group records)
 - `fiscalYears`
 - `members`
 - `tierSettings`
@@ -94,49 +163,49 @@ The initial IndexedDB design should include stores or equivalent repositories fo
 - `loanRepayments`
 - `auditLogs`
 - `workspaceSettings`
-- `backupMetadata` (if needed for local backup history)
+- `backupMetadata` (if local backup history is needed)
 
-All workspace-owned records should include a `workspaceId`. Financial records should also include a `fiscalYearId` when they belong to a fiscal year. Use stable IDs, timestamps, explicit currency values, and schema-versioned migrations. Avoid floating-point arithmetic for money; use integer minor units (for example, centavos) or a carefully defined decimal representation.
+Use versioned schema migrations and stable IDs. Do not create a second competing persistence layer.
 
-The final store layout and indexes should be confirmed against the existing domain types and workflows before implementation. Do not create a second competing persistence layer.
+## Existing business rules to preserve
 
-## Backup, restore, and CSV exports
+### Contributions
 
-### Full workspace backup
+- Legacy default is ₱50.00 per head per week, now configurable per group.
+- Weekly collection weeks start on Sunday by default.
+- Support full and partial contributions when enabled.
+- Bulk weekly due generation records only the remaining amount due and prevents duplicates for the same member/week.
+- Preserve group and fiscal-year attribution on contributions and audit events.
 
-A full backup is a portable, versioned snapshot of the selected workspace and all records required to restore it, including its members, fiscal years, settings, financial records, and audit history. The workspace is the backup boundary: one backup contains the complete workspace hierarchy and its related records, not just one screen or one fiscal year. If a separate organization entity is introduced beneath a workspace, its records should be included in that workspace snapshot. Backup and restore must:
+### Loans and repayments
 
-- Be explicitly initiated by the administrator.
-- Use normal, user-visible files/folders in the administrator's Google Drive.
-- Validate format version, workspace identity, record relationships, and data integrity before applying a restore.
-- Clearly explain whether restore replaces or merges data. The initial restore behavior should be explicit and predictable; never silently merge conflicting financial records.
-- Preserve IDs and relationships where appropriate and prevent cross-workspace imports.
+- Preserve the existing quote/repayment behavior unless a group explicitly configures another calculation method.
+- Current supported term defaults: 1/2/3/4/5/6/9/12/18/24 months.
+- Re-check tier eligibility, member limits, and available group funds when creating a loan.
+- Repayments must be attached to the correct loan and must not exceed its remaining balance.
+- Available funds must account for contributions received, repayments received, and principal reserved by unsettled loans.
 
-Manual device-based export/import should remain possible even when Google Drive is not connected.
+### Fiscal years and tiers
 
-### Monthly CSV exports
+- Fiscal years are group-scoped; only one fiscal year may be active per group.
+- Preserve draft configuration, activation, closure, and member assignment safeguards.
+- Bronze/Silver/Gold settings are initialized for each fiscal year and may be configured before activation.
+- Tier editing is restricted after activation under the current implementation. Any future policy-change workflow must preserve historical assignments and snapshots.
+- Validate per-member head limits and total allocated heads against the group's configured pool.
 
-CSV exports are reporting outputs, not full backups. Provide separate, clearly named exports for relevant monthly information, such as contributions, loans, repayments, financial summaries, and audit activity. Include date range, workspace, fiscal year, and currency context in exported data where applicable.
+### Audit history
 
-## Migration approach
+Maintain an append-only, traceable history for member changes, group/rule changes, contributions, loans, repayments, fiscal-year operations, imports, exports, backup/restore, and destructive actions. Include group and fiscal-year attribution where applicable.
 
-The repository is now a single root-level web application. Financial domain operations are being migrated to workspace-scoped IndexedDB repositories. Continue replacing any remaining legacy authentication or API integrations before removing their dependencies.
+## Current implementation status
 
-Continue incrementally:
+The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, workspace financial settings, and recent audit history.
 
-1. **Document and baseline:** keep this README aligned with approved product decisions; inspect existing types, API contracts, calculations, and workflows.
-2. **Domain and persistence foundation:** define workspace-scoped TypeScript domain models, IndexedDB schema/versioning, repositories, and tests.
-3. **Business rules:** port contribution, loan, repayment, fiscal-year, tier, eligibility, and audit rules into tested TypeScript services.
-4. **Administrator workspace shell:** provide direct access to workspace selection and management without an application login.
-5. **Feature migration:** migrate dashboard, members, contributions, loans, repayments, reports, and audit screens from API calls to repositories.
-6. **Backup and exports:** implement validated workspace backup/restore and monthly CSV exports.
-7. **Google Drive backup and exports:** implement optional Drive connection, validated workspace backup/restore, and monthly CSV exports.
-
-Keep the existing web UI where practical and migrate the data layer underneath it. Do not wholesale merge the diverged `main` branch into `dev`; selectively port and test relevant fiscal-year business rules.
+The guided group setup described above is the next product-design/implementation direction. Do not mark features complete until implemented and verified. In particular, the complete setup wizard, full tier-policy editor, Google Drive backup/restore, and monthly CSV exports are not yet complete. Local automated verification has not yet been confirmed for the repository changes authored through the GitHub interface.
 
 ## Development
 
-The repository is a single root-level web application. Run all development commands from the repository root. The root package exposes direct Next.js and project-check commands:
+Run all commands from the repository root:
 
 ```sh
 npm ci
@@ -149,74 +218,26 @@ npm run build
 npm run start
 ```
 
-The Express backend has been removed. Supabase authentication and the legacy API client have been removed.
+- `npm run check` runs typecheck, lint, and Playwright tests.
+- CI is intended to run checks before the production build.
+- The Express backend, Supabase authentication, and legacy API client have been removed.
 
-## Implementation rules
+## Development workflow
 
-- Work on the existing `dev` branch for implementation unless explicitly agreed otherwise.
-- Avoid creating extra branches or merging `main` wholesale.
+- Work on the existing `dev` branch.
+- Leave `main` untouched unless explicitly asked.
+- Do not create extra branches.
 - Keep changes focused and phased; prefer one coherent commit per phase.
-- Before considering the web migration complete, run the available lint, typecheck, test, and production-build checks and resolve failures.
-- Update this README whenever an approved architecture or product decision changes.
+- Before calling a phase complete, run typecheck, lint, tests, and production build, and report any checks that could not be run.
+- Update this README whenever an approved product, architecture, or business-rule decision changes.
 
-## Current implementation status
+## Key repository modules
 
-The README describes the target architecture and migration requirements. The Express backend has been removed. The application opens directly without login; optional Google Drive backup/restore is a separate integration. Treat individual features as complete only after their replacement is implemented and verified.
-
-## Persistence modules
-
-- `lib/db/indexed-db.ts` — IndexedDB schema and low-level access helpers.
-- `lib/db/workspaces.ts` — workspace create, list, update, and archive operations.
-- `lib/db/fiscal-years.ts` — workspace-scoped fiscal-year operations and default tier initialization.
-
-- `lib/db/indexed-db.ts` defines the versioned IndexedDB schema and workspace-scoped stores.
-- `lib/db/workspaces.ts` provides workspace create, list, update, and archive operations.
-- `lib/db/fiscal-years.ts` provides workspace-scoped fiscal-year listing, active-year lookup, creation (active or draft), metadata/settings updates, tier configuration, member assignments, activation, and closure.
-- Fiscal-year creation writes the default Bronze, Silver, and Gold settings in the same IndexedDB transaction. Custom tier and head/retention settings can be supplied at creation.
-- Activation checks for another active year, chooses the first enabled tier for unassigned existing members, and creates those assignments in the same transaction as activation. Head caps and total-head limits are checked before assignments are written.
-- Tier editing is restricted to draft fiscal years. Create a draft with `activate: false` when tier settings need to be customized before activation. Assignments validate workspace membership, tier availability, per-member limits, and the fiscal-year head pool.
-- The first administrator screens are connected to these repositories. The optional Google Drive backup/restore integration is tracked separately.
-
-### Fiscal-year repository API
-
-- `listFiscalYears`, `getActiveFiscalYear`, `createFiscalYear`
-- `getFiscalYearConfiguration`, `updateFiscalYear`, `updateTierSetting` (draft years only)
-- `assignMemberToFiscalYear`, `assignExistingMembersOnActivation`
-- `activateFiscalYear`, `closeFiscalYear`
-
-All operations require a workspace ID. Use `createFiscalYear(..., { activate: false })` to configure a draft before activation; otherwise creation retains the legacy immediate-activation behavior. Tier configuration changes are allowed only while the fiscal year is in draft; fiscal-year assignments are stored with both workspace and fiscal-year identifiers.
-
-## Financial domain services (Phase 3)
-
-The IndexedDB financial service layer currently includes:
-
-- `lib/db/contributions.ts`: weekly summaries, partial/full contribution recording, and bulk generation of remaining weekly dues.
-- `lib/db/loans.ts`: loan quotes, fiscal-year tier eligibility, available-fund checks, loan creation, and repayment recording.
-- Default weekly contribution rate: PHP 50 per allocated head per Sunday collection week. Override with `workspaceSettings.settings.weeklyContributionPerHeadMinor`.
-- Default loan policy: minimum PHP 500, increments of PHP 500, terms of 1/2/3/4/5/6/9/12/18/24 months, and flat simple interest of 5% per month. Override with `workspaceSettings.settings.loanMonthlyInterestRatePercent`.
-- Financial amounts are stored as integer minor currency units. Contribution, loan, repayment, and audit records are scoped to a workspace and fiscal year.
-
-Phase 4 connects the repositories to the administrator UI. The first UI pass supports workspace selection/create/archive, fiscal-year create/activate/close, member register/status, weekly contributions and bulk due generation, loans/repayments, workspace financial settings, and recent audit history.
-
-### Phase 3 additions
-
-- `lib/db/workspace-settings.ts`: read/update workspace-specific weekly contribution and loan interest settings.
-- `lib/db/audit.ts`: paginated audit history with workspace, fiscal year, action, entity, and date filters.
-- Contribution and loan writes re-check critical balances inside serialized IndexedDB read/write transactions to reduce cross-tab overpayment and overspending races.
-- Weekly contribution collection weeks are restricted to the selected fiscal year. Bulk generation requires every active member to have an FY assignment.
-- Loan limits use the assigned tier's contribution basis: Bronze/Silver default to the member's paid FY contributions; Gold defaults to all paid FY contributions. Tier `loanLimitMode` can explicitly select `member_contribution` or `total_contribution`.
-- Available fund balance includes contributions and repayments received, less principal reserved by unsettled loans.
-
-Phase 3 domain services are integrated into the first administrator UI in Phase 4. Local automated verification is still pending.
-
-- Additional read APIs: paginated contribution history, fiscal-year loan portfolio, and per-loan repayment history.
-
-### Phase 4 — administrator UI integration
-
-- `components/workspaces/AdminWorkspaceConsole.tsx` is the shared IndexedDB-backed administrator interface used by Dashboard, Members, Payments, Loans, and Audit.
-- `lib/db/members.ts` adds workspace-scoped member listing, creation, status changes, and audit entries.
-- Financial entry is disabled for non-active fiscal years. Amounts are converted to integer minor currency units before calling repositories.
-- Root scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `test`, and `check`. CI installs Chromium, runs `npm run check`, then runs the production build.
-- Supabase authentication/profile integration and the Express backend have been removed.
-
-Application checks are standardized as `npm run typecheck`, `npm run lint`, `npm run test` (Playwright), and `npm run check` (all three); CI runs checks before the production build. This phase was authored through the GitHub repository interface only. No local TypeScript, lint, browser test, or production build result is available yet. The app opens directly without login. Optional Google Drive backup/restore is tracked separately.
+- `lib/db/indexed-db.ts` — versioned IndexedDB schema and low-level access.
+- `lib/db/workspaces.ts` — workspace/group create, list, update, and archive operations.
+- `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
+- `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
+- `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
+- `lib/db/workspace-settings.ts` — group-specific financial settings.
+- `lib/db/audit.ts` — paginated, group-scoped audit history.
+- `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console.
