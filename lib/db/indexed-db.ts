@@ -8,7 +8,9 @@
  */
 
 export const DATABASE_NAME = "sinking-fund-monitoring";
-export const DATABASE_VERSION = 1;
+export const DATABASE_VERSION = 2;
+
+export type CurrencyCode = "PHP";
 
 export const STORE_NAMES = [
   "workspaces",
@@ -38,7 +40,7 @@ export interface WorkspaceOwnedRecord extends BaseRecord {
 export interface WorkspaceRecord extends BaseRecord {
   name: string;
   description?: string;
-  currency: string;
+  currency: CurrencyCode;
   isArchived: boolean;
 }
 
@@ -164,7 +166,7 @@ export function openDatabase(): Promise<IDBDatabase> {
   databasePromise = new Promise((resolve, reject) => {
     const request = window.indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
 
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const database = request.result;
 
       if (!database.objectStoreNames.contains("workspaces")) {
@@ -202,6 +204,25 @@ export function openDatabase(): Promise<IDBDatabase> {
         if (name === "auditLogs") {
           store.createIndex("by-occurred-at", ["workspaceId", "occurredAt"], { unique: false });
           store.createIndex("by-fiscal-year", "fiscalYearId", { unique: false });
+        }
+      }
+
+      // Existing Philippine financial records are treated as peso-denominated.
+      // This normalizes currency metadata only; it does not convert amounts.
+      if (event.oldVersion < 2) {
+        for (const name of Array.from(database.objectStoreNames)) {
+          const store = request.transaction?.objectStore(name);
+          if (!store) continue;
+          const cursorRequest = store.openCursor();
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (!cursor) return;
+            const record = cursor.value as Record<string, unknown>;
+            if ("currency" in record && record.currency !== "PHP") {
+              cursor.update({ ...record, currency: "PHP" });
+            }
+            cursor.continue();
+          };
         }
       }
     };

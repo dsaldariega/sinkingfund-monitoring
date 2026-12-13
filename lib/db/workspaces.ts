@@ -1,27 +1,33 @@
 import {
   getAllRecords,
+  openDatabase,
   putRecord,
   type WorkspaceRecord,
+  type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
+import {
+  createDefaultGroupConfiguration,
+  validateGroupConfiguration,
+  type GroupConfiguration,
+} from "@/lib/db/group-configuration";
 
 export interface CreateWorkspaceInput {
   name: string;
-  currency: string;
+  /** @deprecated PHP is fixed for this application; non-PHP values are rejected. */
+  currency?: string;
   description?: string;
+}
+
+export interface CreateConfiguredWorkspaceInput {
+  name: string;
+  description?: string;
+  configuration?: GroupConfiguration;
 }
 
 function normalizeWorkspaceName(name: string): string {
   const normalized = name.trim();
-  if (!normalized) throw new Error("Workspace name is required.");
-  if (normalized.length > 80) throw new Error("Workspace name must be 80 characters or fewer.");
-  return normalized;
-}
-
-function normalizeCurrency(currency: string): string {
-  const normalized = currency.trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(normalized)) {
-    throw new Error("Currency must be a valid three-letter currency code, such as PHP.");
-  }
+  if (!normalized) throw new Error("Sinking Fund Group Name is required.");
+  if (normalized.length > 80) throw new Error("Sinking Fund Group Name must be 80 characters or fewer.");
   return normalized;
 }
 
@@ -35,41 +41,77 @@ export async function listWorkspaces(): Promise<WorkspaceRecord[]> {
   return workspaces.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
-/** Creates a new independent workspace with no copied financial records. */
-export async function createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceRecord> {
+/** Creates a group and its initial policies atomically in the local database. */
+export async function createConfiguredWorkspace(
+  input: CreateConfiguredWorkspaceInput,
+): Promise<WorkspaceRecord> {
+  const name = normalizeWorkspaceName(input.name);
+  const configuration = validateGroupConfiguration(
+    input.configuration ?? createDefaultGroupConfiguration(),
+  );
   const timestamp = nowIso();
+  const workspaceId = crypto.randomUUID();
   const workspace: WorkspaceRecord = {
-    id: crypto.randomUUID(),
-    name: normalizeWorkspaceName(input.name),
-    currency: normalizeCurrency(input.currency),
+    id: workspaceId,
+    name,
+    currency: "PHP",
     description: input.description?.trim() || undefined,
     isArchived: false,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
+  const settings: WorkspaceSettingsRecord = {
+    id: "workspace-settings:" + workspaceId,
+    workspaceId,
+    settings: {
+      weeklyContributionPerHeadMinor: configuration.contributions.amountPerHeadMinor,
+      loanMonthlyInterestRatePercent: configuration.loans.monthlyInterestRatePercent,
+      groupConfiguration: configuration,
+    },
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
 
-  await putRecord("workspaces", workspace);
+  const db = await openDatabase();
+  const tx = db.transaction(["workspaces", "workspaceSettings"], "readwrite");
+  const completed = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Unable to create the sinking fund group."));
+    tx.onabort = () => reject(tx.error ?? new Error("Group creation was cancelled."));
+  });
+  tx.objectStore("workspaces").add(workspace);
+  tx.objectStore("workspaceSettings").add(settings);
+  await completed;
   return workspace;
+}
+
+/** Backward-compatible entry point; currency is fixed to PHP. */
+export async function createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceRecord> {
+  if (input.currency && input.currency.trim().toUpperCase() !== "PHP") {
+    throw new Error("Sinking Fund Monitoring supports Philippine Peso (PHP) only.");
+  }
+  return createConfiguredWorkspace(input);
 }
 
 /** Updates workspace metadata without changing its identity or financial records. */
 export async function updateWorkspace(
   id: string,
-  changes: Pick<CreateWorkspaceInput, "name" | "currency" | "description">,
+  changes: Pick<CreateWorkspaceInput, "name" | "description"> & { currency?: string },
 ): Promise<WorkspaceRecord> {
   const workspaces = await getAllRecords<WorkspaceRecord>("workspaces");
   const existing = workspaces.find((workspace) => workspace.id === id);
-
   if (!existing) throw new Error("Workspace was not found.");
+  if (changes.currency && changes.currency.trim().toUpperCase() !== "PHP") {
+    throw new Error("Sinking Fund Monitoring supports Philippine Peso (PHP) only.");
+  }
 
   const updated: WorkspaceRecord = {
     ...existing,
     name: normalizeWorkspaceName(changes.name),
-    currency: normalizeCurrency(changes.currency),
+    currency: "PHP",
     description: changes.description?.trim() || undefined,
     updatedAt: nowIso(),
   };
-
   await putRecord("workspaces", updated);
   return updated;
 }
@@ -78,15 +120,12 @@ export async function updateWorkspace(
 export async function archiveWorkspace(id: string): Promise<WorkspaceRecord> {
   const workspaces = await getAllRecords<WorkspaceRecord>("workspaces");
   const existing = workspaces.find((workspace) => workspace.id === id);
-
   if (!existing) throw new Error("Workspace was not found.");
-
   const archived: WorkspaceRecord = {
     ...existing,
     isArchived: true,
     updatedAt: nowIso(),
   };
-
   await putRecord("workspaces", archived);
   return archived;
 }

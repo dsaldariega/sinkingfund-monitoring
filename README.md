@@ -201,7 +201,7 @@ Maintain an append-only, traceable history for member changes, group/rule change
 
 The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, workspace financial settings, and recent audit history.
 
-The guided group setup described above is the next product-design/implementation direction. Do not mark features complete until implemented and verified. In particular, the complete setup wizard, full tier-policy editor, Google Drive backup/restore, and monthly CSV exports are not yet complete. Local automated verification has not yet been confirmed for the repository changes authored through the GitHub interface.
+The guided group setup described above is the approved product direction. Phase 1 of its implementation adds a versioned group-configuration model, defaults, validation, and atomic persistence of the group plus its initial rules. The interactive setup wizard and full tier-policy editor remain pending. Google Drive backup/restore and monthly CSV exports are also not yet complete. Local automated verification has not yet been confirmed for the repository changes authored through the GitHub interface.
 
 ## Development
 
@@ -234,7 +234,7 @@ npm run start
 ## Key repository modules
 
 - `lib/db/indexed-db.ts` — versioned IndexedDB schema and low-level access.
-- `lib/db/workspaces.ts` — workspace/group create, list, update, and archive operations.
+- `lib/db/workspaces.ts` — workspace/group create, list, update, and archive operations; `createConfiguredWorkspace` saves the group and its validated initial policies atomically.\n- `lib/db/group-configuration.ts` — versioned group setup types, PHP defaults, Bronze/Silver/Gold defaults, and validation.
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
 - `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
