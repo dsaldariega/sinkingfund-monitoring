@@ -29,7 +29,8 @@ export async function exportWorkspaceBackup(workspaceId: string): Promise<Worksp
     );
     return [name, records.filter((record) => record.workspaceId === workspaceId)] as const;
   });
-  const [workspace, ...entries] = await Promise.all([workspacePromise, ...recordPromises]);
+  const workspace = await workspacePromise;
+  const entries = await Promise.all(recordPromises);
   if (!workspace) throw new Error("The selected sinking fund group could not be found.");
   return {
     format: "sinking-fund-monitoring-workspace",
