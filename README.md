@@ -56,7 +56,7 @@ Group configuration must remain isolated by its stable internal `workspaceId`. P
 - Do not store application-wide preferences in a group-owned `workspaceSettings` record.
 - Keep group financial settings and policies scoped to the selected group's `workspaceId`; a future global settings store should not use a fake group ID.
 - The current `workspaceSettings` IndexedDB store is group-scoped despite its legacy name. It currently stores per-group financial defaults and the saved `groupConfiguration`. Do not reinterpret it as the new application-wide Workspace Settings store without a versioned migration.
-- Until the separate application-wide settings store and controls are implemented, describe Workspace Settings as planned rather than presenting inactive controls as functional.
+- Workspace Settings now has a clearly separate application-wide section in the administrator console. It currently explains the intended scope and does not expose inactive controls; actual global preferences, storage management, and all-groups backup/restore remain planned. Group Settings is a separate section for the selected group's existing financial defaults and group lifecycle actions. The full group policy editor is not yet implemented after initial group creation.
 
 ## Group creation and configuration guide
 
@@ -242,7 +242,7 @@ Maintain an append-only, traceable history for member changes, group/rule change
 
 ## Current implementation status
 
-The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive/permanent deletion, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, workspace financial settings, and recent audit history. Permanent group deletion offers a complete JSON backup download, an explicit continue-without-backup choice, and exact group-name confirmation before removing all group-owned records in one IndexedDB transaction.
+The current application has a root-level Next.js web app, direct administrator access, workspace selection/create/archive/permanent deletion, workspace-scoped IndexedDB repositories, fiscal-year operations, default Bronze/Silver/Gold settings, member registration/status, weekly contribution entry and bulk due generation, loans/repayments, separate Workspace Settings and Group Settings sections, and recent audit history. Workspace Settings is application-wide and currently documents its planned scope; Group Settings contains the selected group's financial defaults and group lifecycle actions. Permanent group deletion offers a complete JSON backup download, an explicit continue-without-backup choice, and exact group-name confirmation before removing all group-owned records in one IndexedDB transaction.
 
 The guided group setup now has a five-step interactive wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. The wizard saves the group, its versioned configuration, and an initial audit event atomically in IndexedDB. It supports creating additional groups and switching between active groups in the administrator console. PHP is fixed and no currency selector is shown. The configuration model validates capacities, schedules, loan settings, and tier rules before creation.
 
@@ -285,7 +285,7 @@ npm run start
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
 - `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
-- `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the future application-wide Workspace Settings store.
+- `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the application-wide Workspace Settings area.
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
 - `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
 - `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.
