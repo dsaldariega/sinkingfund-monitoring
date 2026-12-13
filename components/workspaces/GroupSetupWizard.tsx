@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, X } from "lucide-react";
 import {
   createDefaultGroupConfiguration,
   validateGroupConfiguration,
@@ -67,6 +67,18 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() => createDefaultGroupConfiguration());
   const [error, setError] = useState("");
   const [description, setDescription] = useState("");
+  const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
+
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [step]);
 
   const update = <K extends keyof GroupConfiguration>(key: K, value: GroupConfiguration[K]) => {
     setConfiguration(current => ({ ...current, [key]: value }));
@@ -91,8 +103,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
         if (!loan.repaymentTermsMonths.length) throw new Error("Select at least one repayment term.");
       }
       setStep(current => Math.min(current + 1, steps.length - 1));
+      setToast({ kind: "success", text: step === steps.length - 2 ? "Review your group settings before creating." : `${steps[step]} completed.` });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Please review this step.");
+      const message = e instanceof Error ? e.message : "Please review this step.";
+      setError(message);
+      setToast({ kind: "error", text: message });
     }
   };
 
@@ -102,11 +117,13 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       const validated = validateGroupConfiguration(configuration);
       await onCreate(name.trim(), description.trim(), validated);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to create the group.");
+      const message = e instanceof Error ? e.message : "Unable to create the group.";
+      setError(message);
+      setToast({ kind: "error", text: message });
     }
   };
 
-  return <section className="flex max-h-[94vh] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+  return <section className="relative flex h-[min(860px,94dvh)] max-h-[94dvh] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
     <div className="relative shrink-0 bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-6 text-white sm:px-9 sm:py-7">
       <button type="button" aria-label="Close group setup" onClick={onClose} disabled={busy} className="absolute right-4 top-4 rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><X size={18}/></button>
       <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">New sinking fund group</p>
@@ -121,8 +138,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       </div>
     </div>
 
-    <form className="flex min-h-0 flex-1 flex-col overflow-hidden" onSubmit={e => { e.preventDefault(); if (step < steps.length - 1) goNext(); else void submit(); }}>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-7">
+    <form className="flex min-h-0 flex-1 flex-col overflow-hidden" aria-busy={busy} onSubmit={e => { e.preventDefault(); if (step < steps.length - 1) goNext(); else void submit(); }}>
+      <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-7">
+      <div key={step} className="animate-content-enter">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Step {step + 1} of {steps.length}</p><h3 className="mt-1 text-xl font-bold text-slate-900">{steps[step]}</h3></div>
         <p className="text-xs text-slate-500">Currency: <strong>PHP (₱)</strong></p>
@@ -210,11 +228,13 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
       {error && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">{error}</p>}
       </div>
+      </div>
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
-        <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); if (step === 0) onClose(); else setStep(v => Math.max(0, v - 1)); }}>{step === 0 ? "Cancel" : "Back"}</button>
-        <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-400">Step {step + 1} / {steps.length}</span>{step < steps.length - 1 ? <button type="submit" className={buttonPrimary}>Continue</button> : <button type="submit" className={buttonPrimary} disabled={busy}>{busy ? "Creating group…" : "Create sinking fund group"}</button>}</div>
+        <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); setToast({ kind: "success", text: `Back to ${steps[step - 1]}.` }); setStep(v => Math.max(0, v - 1)); }}><ArrowLeft size={16}/>{step === 0 ? "Cancel" : "Back"}</button>
+        <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-400">Step {step + 1} / {steps.length}</span>{step < steps.length - 1 ? <button type="submit" className={buttonPrimary} disabled={busy}>Continue<ArrowRight size={16}/></button> : <button type="submit" className={buttonPrimary} disabled={busy}>{busy ? <><LoaderCircle size={16} className="animate-spin"/>Creating group…</> : <><CheckCircle2 size={16}/>Create sinking fund group</>}</button>}</div>
       </div>
     </form>
+    {toast && <div role={toast.kind === "error" ? "alert" : "status"} aria-live="polite" className={"animate-toast-pop absolute bottom-20 right-5 z-30 flex max-w-[min(90%,420px)] items-start gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-xl " + (toast.kind === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-900")}><CheckCircle2 size={17} className="mt-0.5 shrink-0"/><span>{toast.text}</span><button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="ml-2 text-current/60 hover:text-current"><X size={15}/></button></div>}
   </section>;
 }
 
