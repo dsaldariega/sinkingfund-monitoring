@@ -171,7 +171,9 @@ The setup should validate member capacity, total head pool, default heads, tier 
 
 ## UI implementation and design reference
 
-The uploaded `sinking_fund_monitoring_dashboard.tsx` is the primary visual and interaction reference. Follow its emerald-and-slate treasury-console design, sticky header, group selector, compact horizontal navigation, card hierarchy, responsive tables, status badges, and centered modal patterns. Do not copy its seeded demo financial data or its simulated Google Drive connection; use actual IndexedDB records and only implemented actions. Use Tailwind CSS utilities and lightweight CSS transitions. MUI is not used.\n\n## Architecture and data ownership
+The uploaded `sinking_fund_monitoring_dashboard.tsx` is the primary visual and interaction reference. Follow its emerald-and-slate treasury-console design, sticky header, group selector, compact horizontal navigation, card hierarchy, responsive tables, status badges, and centered modal patterns. Do not copy its seeded demo financial data or its simulated Google Drive connection; use actual IndexedDB records and only implemented actions. Use Tailwind CSS utilities and lightweight CSS transitions. MUI is not used.
+
+## Architecture and data ownership
 
 - Next.js, React, TypeScript.
 - IndexedDB is the primary/live database in the administrator's browser.
