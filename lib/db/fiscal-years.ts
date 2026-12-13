@@ -301,7 +301,82 @@ export async function closeFiscalYear(
   });
 }
 
-  export interface FiscalYearSettings {
+  
+/** Safely deletes an unused draft fiscal year while preserving a workspace audit entry. */
+export async function deleteDraftFiscalYear(workspaceId: string, fiscalYearId: string): Promise<void> {
+  if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
+  const database = await openDatabase();
+  const transaction = database.transaction(
+    ["fiscalYears", "tierSettings", "memberFiscalYears", "contributions", "loans", "loanRepayments", "auditLogs"],
+    "readwrite",
+  );
+  const fiscalYearStore = transaction.objectStore("fiscalYears");
+  const tierStore = transaction.objectStore("tierSettings");
+  const assignmentStore = transaction.objectStore("memberFiscalYears");
+  const contributionStore = transaction.objectStore("contributions");
+  const loanStore = transaction.objectStore("loans");
+  const repaymentStore = transaction.objectStore("loanRepayments");
+  const auditStore = transaction.objectStore("auditLogs");
+  return new Promise((resolve, reject) => {
+    let failure: Error | undefined;
+    let deleted = false;
+    const fail = (error: Error) => {
+      if (failure) return;
+      failure = error;
+      try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+    };
+    const request = fiscalYearStore.get(fiscalYearId);
+    request.onsuccess = () => {
+      const fiscalYear = request.result as FiscalYearRecord | undefined;
+      if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
+        fail(new Error("Fiscal year was not found in the selected workspace."));
+        return;
+      }
+      if (fiscalYear.status !== "draft") {
+        fail(new Error("Only draft fiscal years can be permanently deleted. Close an active fiscal year instead."));
+        return;
+      }
+      const checks = [
+        contributionStore.index("by-fiscal-year").getAll(fiscalYearId),
+        loanStore.index("by-fiscal-year").getAll(fiscalYearId),
+        repaymentStore.index("by-fiscal-year").getAll(fiscalYearId),
+        tierStore.index("by-fiscal-year").getAll(fiscalYearId),
+        assignmentStore.index("by-fiscal-year").getAll(fiscalYearId),
+      ];
+      const results: unknown[][] = new Array(checks.length);
+      let completedChecks = 0;
+      checks.forEach((check, index) => {
+        check.onsuccess = () => {
+          results[index] = check.result as unknown[];
+          completedChecks += 1;
+          if (completedChecks !== checks.length) return;
+          if (results[0].length + results[1].length + results[2].length > 0) {
+            fail(new Error("This draft fiscal year already has financial records. It cannot be deleted; close it to preserve its history."));
+            return;
+          }
+          for (const item of results[3] as TierSettingRecord[]) tierStore.delete(item.id);
+          for (const item of results[4] as MemberFiscalYearAssignment[]) assignmentStore.delete(item.id);
+          fiscalYearStore.delete(fiscalYearId);
+          const now = timestamp();
+          auditStore.add({
+            id: makeId(), workspaceId, action: "fiscal_year.deleted", entityType: "fiscal_year",
+            entityId: fiscalYearId,
+            details: { name: fiscalYear.name, startsOn: fiscalYear.startsOn, endsOn: fiscalYear.endsOn },
+            occurredAt: now, createdAt: now, updatedAt: now,
+          });
+          deleted = true;
+        };
+        check.onerror = () => fail(check.error ?? new Error("Unable to check fiscal-year records."));
+      });
+    };
+    request.onerror = () => fail(request.error ?? new Error("Unable to read the fiscal year."));
+    transaction.oncomplete = () => deleted ? resolve() : reject(failure ?? new Error("The fiscal year was not deleted."));
+    transaction.onerror = () => reject(failure ?? transactionError(transaction));
+    transaction.onabort = () => reject(failure ?? transactionError(transaction));
+  });
+}
+
+export interface FiscalYearSettings {
     maxTotalHeads?: number | null;
     maxHeadsPerMember?: number | null;
     headRestrictionsEnabled?: boolean;
