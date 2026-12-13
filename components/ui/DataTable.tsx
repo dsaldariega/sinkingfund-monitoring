@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { DataTableColumn, DataTableProps } from "@/lib/types";
-export type { DataTableColumn } from "@/lib/types";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
+import type { DataTableColumn, DataTableProps } from "@/lib/types";
+
+export type { DataTableColumn } from "@/lib/types";
 
 export default function DataTable<T>({
   data,
@@ -20,16 +21,41 @@ export default function DataTable<T>({
   getRowKey,
   pageSize = 10,
 }: DataTableProps<T>) {
+  const effectivePageSize = Math.max(1, pageSize);
   const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
-  const safePage = Math.min(page, totalPages);
+
+  const totalPages = Math.max(1, Math.ceil(data.length / effectivePageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+
+  useEffect(() => {
+    if (page !== safePage) {
+      setPage(safePage);
+    }
+  }, [page, safePage]);
+
   const paginatedData = useMemo(
-    () => data.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [data, pageSize, safePage],
+    () =>
+      data.slice(
+        (safePage - 1) * effectivePageSize,
+        safePage * effectivePageSize,
+      ),
+    [data, effectivePageSize, safePage],
   );
-  const showPagination = !loading && data.length > pageSize;
-  const firstItem = data.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const lastItem = Math.min(safePage * pageSize, data.length);
+
+  const showPagination = !loading && data.length > effectivePageSize;
+  const firstItem =
+    data.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
+  const lastItem = Math.min(safePage * effectivePageSize, data.length);
+
+  const visiblePageNumbers = useMemo(() => {
+    const start = Math.max(0, safePage - 3);
+    const end = Math.min(totalPages, safePage + 2);
+    return Array.from({ length: totalPages }, (_, index) => index + 1).slice(
+      start,
+      end,
+    );
+  }, [safePage, totalPages]);
+
   return (
     <div className="dlmsf-table-responsive">
       <table
@@ -95,23 +121,24 @@ export default function DataTable<T>({
             </tr>
           ) : (
             paginatedData.map((row, index) => (
-                <tr
-                  key={getRowKey(row)}
-                  className="animate-content-enter hover:bg-slate-50"
-                >
-                  {columns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={`${tdClassName} ${column.cellClassName ?? ""}`}
-                    >
-                      <div>{column.render(row, index)}</div>
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              <tr
+                key={getRowKey(row)}
+                className="animate-content-enter hover:bg-slate-50"
+              >
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    className={`${tdClassName} ${column.cellClassName ?? ""}`}
+                  >
+                    <div>{column.render(row, index)}</div>
+                  </td>
+                ))}
+              </tr>
+            ))
           )}
         </tbody>
       </table>
+
       {showPagination && (
         <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500" aria-live="polite">
@@ -136,26 +163,23 @@ export default function DataTable<T>({
             >
               <ChevronLeft size={16} />
             </button>
-            {Array.from({ length: totalPages }, (_, index) => index + 1)
-              .slice(
-                Math.max(0, safePage - 3),
-                Math.min(totalPages, safePage + 2),
-              )
-              .map((pageNumber) => (
-                <button
-                  key={pageNumber}
-                  type="button"
-                  onClick={() => setPage(pageNumber)}
-                  aria-current={safePage === pageNumber ? "page" : undefined}
-                  className={
-                    safePage === pageNumber
-                      ? "dlmsf-btn dlmsf-btn-primary dlmsf-btn-sm min-h-0! min-w-8! px-2!"
-                      : "dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-0! min-w-8! px-2!"
-                  }
-                >
-                  {pageNumber}
-                </button>
-              ))}
+
+            {visiblePageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                onClick={() => setPage(pageNumber)}
+                aria-current={safePage === pageNumber ? "page" : undefined}
+                className={
+                  safePage === pageNumber
+                    ? "dlmsf-btn dlmsf-btn-primary dlmsf-btn-sm min-h-0! min-w-8! px-2!"
+                    : "dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-0! min-w-8! px-2!"
+                }
+              >
+                {pageNumber}
+              </button>
+            ))}
+
             <button
               type="button"
               onClick={() =>
