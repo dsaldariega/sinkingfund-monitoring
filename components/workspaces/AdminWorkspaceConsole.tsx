@@ -103,8 +103,8 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   const executePendingAction = async () => {
     if (!pendingAction || busy) return;
     const action = pendingAction;
-    setPendingAction(null);
     await run(action.execute);
+    setPendingAction(null);
   };
 
   const refresh = useCallback(async (id: string, preferred?: string) => {
