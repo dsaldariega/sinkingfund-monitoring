@@ -1,7 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {Activity,Banknote,Coins,HandCoins,Landmark,LayoutDashboard,ShieldCheck,Users,Wallet} from "lucide-react";
+import {HandCoins,Landmark,ShieldCheck,Users,Wallet} from "lucide-react";
 import {listWorkspaces,createConfiguredWorkspace,archiveWorkspace} from "@/lib/db/workspaces";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type {GroupConfiguration} from "@/lib/db/group-configuration";
