@@ -162,13 +162,13 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
   useEffect(() => {
     if (!year) return;
     if (week < year.startsOn || week > year.endsOn) setWeek(firstSundayInRange(year.startsOn, year.endsOn));
-  }, [yearId, years]);
+  }, [yearId, years, week]);
 
   useEffect(() => {
     if (!workspaceId || !yearId) { setSummary(null); setLoans([]); setAudit([]); setTierOverview([]); return; }
     let cancelled = false;
     void Promise.all([
-      getWeeklyContributionSummary(workspaceId, yearId, week),
+      getWeeklyContributionSummary(workspaceId, yearId, year && (week < year.startsOn || week > year.endsOn) ? firstSundayInRange(year.startsOn, year.endsOn) : week),
       getLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
       getWorkspaceFinancialSettings(workspaceId),
