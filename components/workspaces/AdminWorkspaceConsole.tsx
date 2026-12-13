@@ -291,7 +291,7 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
     </header>
 
     <main className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 xl:px-8">
-      {(error || message) && }
+      {/* Notifications are rendered once as a fixed toast below the main content. */}
 
       {!workspace && activeSection !== "settings" && <section className={card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"}>
         <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><Landmark size={30}/></div>
