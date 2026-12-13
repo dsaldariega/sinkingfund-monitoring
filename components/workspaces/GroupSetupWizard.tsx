@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
 import {
   createDefaultGroupConfiguration,
   validateGroupConfiguration,
@@ -16,6 +17,7 @@ const steps = ["Group information", "Contribution rules", "Loan rules", "Tiers &
 
 type Props = {
   busy: boolean;
+  onClose: () => void;
   onCreate: (name: string, description: string, configuration: GroupConfiguration) => Promise<void>;
 };
 
@@ -59,7 +61,7 @@ function TierEditor({ tierKey, tier, onChange }: { tierKey: "bronze" | "silver" 
   </section>;
 }
 
-export default function GroupSetupWizard({ busy, onCreate }: Props) {
+export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() => createDefaultGroupConfiguration());
@@ -104,8 +106,8 @@ export default function GroupSetupWizard({ busy, onCreate }: Props) {
     }
   };
 
-  return <section className="mx-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div className="bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-7 text-white sm:px-9">
+  return <section className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div className="relative bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-7 text-white sm:px-9">\n      <button type="button" aria-label="Close group setup" onClick={onClose} disabled={busy} className="absolute right-4 top-4 rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"><X size={18}/></button>
       <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">New sinking fund group</p>
       <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Set up your group</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50/90">Define the rules that this group will follow. You can review everything before creating the group.</p>
@@ -206,7 +208,7 @@ export default function GroupSetupWizard({ busy, onCreate }: Props) {
 
       {error && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">{error}</p>}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-        <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); setStep(v => Math.max(0, v - 1)); }}>Back</button>
+        <button type="button" className={buttonSecondary} disabled={step === 0 || busy} onClick={() => { setError(""); if (step === 0) onClose(); else setStep(v => Math.max(0, v - 1)); }}>{step === 0 ? "Cancel" : "Back"}</button>
         <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-400">Step {step + 1} / {steps.length}</span>{step < steps.length - 1 ? <button type="submit" className={buttonPrimary}>Continue</button> : <button type="submit" className={buttonPrimary} disabled={busy}>{busy ? "Creating group…" : "Create sinking fund group"}</button>}</div>
       </div>
     </form>
