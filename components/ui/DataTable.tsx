@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import type { DataTableColumn, DataTableProps } from "@/lib/types";
 export type { DataTableColumn } from "@/lib/types";
-import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 
 export default function DataTable<T>({
@@ -44,14 +43,7 @@ export default function DataTable<T>({
                 key={column.key}
                 className={`${thClassName} ${column.headerClassName ?? ""}`}
               >
-                <motion.div
-                  layout
-                  transition={{
-                    layout: { duration: 0.3, ease: "easeInOut" },
-                  }}
-                >
-                  {column.header}
-                </motion.div>
+                <div>{column.header}</div>
               </th>
             ))}
           </tr>
@@ -102,42 +94,21 @@ export default function DataTable<T>({
               </td>
             </tr>
           ) : (
-            <AnimatePresence mode="sync">
-              {paginatedData.map((row, index) => (
-                <motion.tr
+            {paginatedData.map((row, index) => (
+                <tr
                   key={getRowKey(row)}
-                  layout
-                  initial={{ opacity: 0, y: -16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{
-                    duration: 0.3,
-                    ease: "easeOut",
-                    layout: { duration: 0.3, ease: "easeInOut" },
-                  }}
-                  className="hover:bg-slate-50"
+                  className="animate-content-enter hover:bg-slate-50"
                 >
                   {columns.map((column) => (
                     <td
                       key={column.key}
                       className={`${tdClassName} ${column.cellClassName ?? ""}`}
                     >
-                      <motion.div
-                        layout
-                        transition={{
-                          layout: {
-                            duration: 0.3,
-                            ease: "easeInOut",
-                          },
-                        }}
-                      >
-                        {column.render(row, index)}
-                      </motion.div>
+                      <div>{column.render(row, index)}</div>
                     </td>
                   ))}
-                </motion.tr>
+                </tr>
               ))}
-            </AnimatePresence>
           )}
         </tbody>
       </table>
