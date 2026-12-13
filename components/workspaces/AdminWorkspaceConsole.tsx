@@ -97,6 +97,11 @@ export default function AdminWorkspaceConsole({ section = "dashboard" }: { secti
 
   useEffect(() => { setActiveSection(section); }, [section]);
   useEffect(() => {
+    if (!message && !error) return;
+    const timeout = window.setTimeout(() => { setMessage(""); setError(""); }, 4500);
+    return () => window.clearTimeout(timeout);
+  }, [message, error]);
+  useEffect(() => {
     if (!showGroupSetup) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) setShowGroupSetup(false); };
     window.addEventListener("keydown", closeOnEscape);
