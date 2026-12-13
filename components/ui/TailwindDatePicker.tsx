@@ -51,7 +51,7 @@ export default function TailwindDatePicker({ value, onChange, className, require
   };
 
   return <div ref={rootRef} className="relative">
-    <button type="button" disabled={disabled} aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+    <button type="button" disabled={disabled} aria-label="Open calendar" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
       if (!open && value) setVisibleMonth(parseIso(value));
       setOpen(current => !current);
     }} className={className + " flex cursor-pointer items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"}>

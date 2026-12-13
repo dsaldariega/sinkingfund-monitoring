@@ -13,6 +13,9 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
 
   await expect(page.getByRole("heading", { name: "Contribution rules" })).toBeVisible();
   await page.getByLabel("Contribution per head").fill("75");
+  await page.getByRole("button", { name: "Open calendar" }).click();
+  await expect(page.getByRole("dialog", { name: "Choose a date" })).toBeVisible();
+  await page.getByRole("button", { name: "15", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Loan rules" })).toBeVisible();
