@@ -62,6 +62,26 @@ html {
     background: transparent;
   }
 }
+/* Give every route wrapper a continuous viewport-height flex chain. */
+html {
+  min-height: 100%;
+}
+
+body.sfm-document-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sfm-route-shell {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 /* Keep the short-page footer at the viewport bottom on mobile and desktop. */
 .sfm-app-shell {
   display: flex;
