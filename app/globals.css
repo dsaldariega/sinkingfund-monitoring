@@ -28,7 +28,7 @@ body {
  * one page is tall enough to show a vertical scrollbar and another is not.
  */
 html {
-  scrollbar-gutter: stable both-edges;
+  scrollbar-gutter: stable;
 }
 body {
   background: var(--background);
