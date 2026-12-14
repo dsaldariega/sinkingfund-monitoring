@@ -7,7 +7,7 @@ import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
 import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
 import { exportWorkspaceBackup, restoreWorkspaceBackup, validateWorkspaceBackup } from "@/lib/db/workspace-backup";
-import { connectGoogleDrive, prepareGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
+import { connectGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
@@ -206,7 +206,6 @@ export default function AdminWorkspaceConsole({
   const [driveAccessToken, setDriveAccessToken] = useState("");
   const [driveEmail, setDriveEmail] = useState("");
   const [driveConnecting, setDriveConnecting] = useState(false);
-  const [driveReady, setDriveReady] = useState(false);
   const [driveBackups, setDriveBackups] = useState<GoogleDriveBackupFile[]>([]);
   const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
@@ -249,15 +248,6 @@ export default function AdminWorkspaceConsole({
   });
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
-
-  useEffect(() => {
-    // Google Drive is optional. A blocked script or offline browser must not
-    // surface as an application-wide error during normal startup. The user
-    // receives a specific error if they choose to connect Drive later.
-    void prepareGoogleDrive()
-      .catch(() => undefined)
-      .finally(() => setDriveReady(true));
-  }, []);
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
 
@@ -2514,9 +2504,9 @@ export default function AdminWorkspaceConsole({
                                 </button>
                               </>
                             ) : (
-                              <button type="button" className={secondary} disabled={busy || driveConnecting || !driveReady} onClick={() => void connectDrive()}>
+                              <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
                                 {driveConnecting ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
-                                {driveReady ? "Connect Google Drive" : "Preparing Google Drive…"}
+                                Connect Google Drive
                               </button>
                             )}
                           </div>
