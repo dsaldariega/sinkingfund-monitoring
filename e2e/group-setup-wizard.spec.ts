@@ -92,7 +92,8 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   );
   await expect(addMemberButton).toBeDisabled();
 
-  const yearLabel = String(new Date().getFullYear());
+  const currentYear = new Date().getFullYear();
+  const yearLabel = currentYear + "-" + (currentYear + 1);
   const draftYearRow = page.getByText(yearLabel, { exact: true }).locator("../..");
   await draftYearRow.getByRole("button", { name: "Activate" }).click();
   const activationConfirmation = page.getByRole("dialog", {
