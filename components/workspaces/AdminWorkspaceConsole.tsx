@@ -97,8 +97,18 @@ const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   items.find((item) => item.id === preferredId) ??
   items.find((item) => item.status === "active") ??
   [...items].sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
-const fiscalYearLabel = (fiscalYear: FiscalYearRecord) =>
-  "FY " + fiscalYear.startsOn.slice(2, 4);
+const fiscalYearLabel = (fiscalYear: FiscalYearRecord) => {
+  const storedName = fiscalYear.name.trim();
+  const namedYear = storedName.match(/^(?:FY\s*)?(\d{2}|\d{4})$/i)?.[1];
+  if (namedYear) return "FY " + namedYear.slice(-2);
+  return "FY " + fiscalYear.startsOn.slice(2, 4);
+};
+const nextSundayAfter = (value: string) => {
+  const date = new Date(value + "T00:00:00.000Z");
+  if (!value || Number.isNaN(date.getTime())) return value;
+  date.setUTCDate(date.getUTCDate() + (7 - date.getUTCDay()));
+  return date.toISOString().slice(0, 10);
+};
 const money = (minor: number, currency = "PHP") =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
@@ -201,6 +211,7 @@ export default function AdminWorkspaceConsole({
   const [loanAmount, setLoanAmount] = useState("500");
   const [term, setTerm] = useState("1");
   const [repayAmount, setRepayAmount] = useState("");
+  const [fiscalYearYear, setFiscalYearYear] = useState(() => String(new Date().getFullYear()));
   const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState(sunday());
   const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState(() => {
     const [year, month, day] = sunday().split("-").map(Number);
@@ -214,7 +225,7 @@ export default function AdminWorkspaceConsole({
     const end = new Date(Date.UTC(year, month - 1, day));
     end.setUTCFullYear(end.getUTCFullYear() + 1);
     end.setUTCDate(end.getUTCDate() - 1);
-    return end.toISOString().slice(0, 10);
+    return nextSundayAfter(end.toISOString().slice(0, 10));
   });
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
@@ -788,7 +799,7 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace) return;
     setShowFiscalYearModal(false);
-    const fiscalYearName = "FY " + fiscalYearStartsOn.slice(2, 4);
+    const fiscalYearName = "FY " + fiscalYearYear.slice(-2);
     requestConfirmation({
       title: "Create fiscal year " + fiscalYearName + "?",
       description:
@@ -826,7 +837,7 @@ export default function AdminWorkspaceConsole({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(distributionOn) || Number.isNaN(new Date(distributionOn + "T00:00:00").getTime())) {
       throw new Error("Choose a valid sinking fund distribution date.");
     }
-    const fiscalYearName = "FY " + startsOn.slice(2, 4);
+    const fiscalYearName = "FY " + fiscalYearYear.slice(-2);
     if (years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn))
       throw new Error("A fiscal year with these dates already exists in this group.");
     if (years.some((item) => fiscalYearLabel(item) === fiscalYearName))
@@ -2573,6 +2584,23 @@ export default function AdminWorkspaceConsole({
           onClose={() => setShowFiscalYearModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={submitFiscalYear}>
+            <label className="block text-sm font-semibold text-slate-700">
+              Fiscal Year
+              <TailwindDropdown
+                ariaLabel="Fiscal year number"
+                value={fiscalYearYear}
+                onChange={setFiscalYearYear}
+                options={Array.from({ length: 41 }, (_, index) => {
+                  const year = new Date().getFullYear() - 20 + index;
+                  return { value: String(year), label: "FY " + String(year).slice(-2) };
+                })}
+                placeholder="Select fiscal year"
+                className="mt-1.5 w-full"
+              />
+              <span className="mt-1 block text-[11px] font-normal text-slate-400">
+                Choose the FY identifier independently of the date range below.
+              </span>
+            </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-slate-700">
                 From
@@ -2588,7 +2616,7 @@ export default function AdminWorkspaceConsole({
                     nextEnd.setUTCDate(nextEnd.getUTCDate() - 1);
                     const nextEndValue = nextEnd.toISOString().slice(0, 10);
                     setFiscalYearEndsOn(nextEndValue);
-                    setFiscalYearDistributionOn((current) => current === previousEnd ? nextEndValue : current);
+                    setFiscalYearDistributionOn((current) => current === nextSundayAfter(previousEnd) ? nextSundayAfter(nextEndValue) : current);
                   }}
                   className={field}
                   required
@@ -2605,7 +2633,8 @@ export default function AdminWorkspaceConsole({
                   onChange={(value) => {
                     const previousEnd = fiscalYearEndsOn;
                     setFiscalYearEndsOn(value);
-                    setFiscalYearDistributionOn((current) => current === previousEnd ? value : current);
+                    if (!value) return;
+                    setFiscalYearDistributionOn((current) => current === nextSundayAfter(previousEnd) ? nextSundayAfter(value) : current);
                   }}
                   min={fiscalYearStartsOn || undefined}
                   className={field}
@@ -2622,12 +2651,12 @@ export default function AdminWorkspaceConsole({
                 required
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                Select the single day when the group&apos;s sinking funds will be disbursed. This date may be after the fiscal year ends.
+                Defaults to the first Sunday after the FY end date. You can still choose a different distribution date.
               </span>
             </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">
-                Fiscal year: {fiscalYearStartsOn.slice(0, 4)}–{fiscalYearEndsOn.slice(0, 4)}
+                Fiscal year: FY {fiscalYearYear.slice(-2)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Choose a Sunday start date. The end date is suggested as one calendar year later, minus one day, and can still be adjusted if needed.

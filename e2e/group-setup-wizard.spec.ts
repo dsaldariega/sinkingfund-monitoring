@@ -77,15 +77,40 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     name: "Create fiscal year",
   });
   await expect(fiscalYearDialog).toBeVisible();
+  const currentYear = new Date().getFullYear();
+  const selectedFiscalYear = currentYear + 1;
+  await expect(
+    fiscalYearDialog.locator("label").filter({ hasText: /^Fiscal Year/ }),
+  ).toBeVisible();
+  await fiscalYearDialog.getByRole("button", { name: "Fiscal year number" }).click();
+  await page.getByRole("listbox", { name: "Fiscal year number" }).getByRole("option", {
+    name: "FY " + String(selectedFiscalYear).slice(-2),
+    exact: true,
+  }).click();
   await expect(fiscalYearDialog.getByText("From")).toBeVisible();
   await expect(
     fiscalYearDialog.locator("label").filter({ hasText: /^To/ }),
   ).toBeVisible();
   await expect(fiscalYearDialog).toContainText("one calendar year later, minus one day");
+  const endDateField = fiscalYearDialog.locator("label").filter({ hasText: /^To/ });
+  const distributionDateField = fiscalYearDialog.locator("label").filter({
+    hasText: "Sinking Fund Distribution Date",
+  });
+  const endDateText = await endDateField.locator('button[aria-label="Open calendar"]').innerText();
+  const expectedDistributionDate = await endDateField.evaluate((element) => {
+    const text = element.querySelector('button[aria-label="Open calendar"]')?.textContent ?? "";
+    const end = new Date(text);
+    end.setDate(end.getDate() + (7 - end.getDay()));
+    return end.toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" });
+  });
+  await expect(
+    distributionDateField.locator('button[aria-label="Open calendar"]'),
+  ).toHaveText(expectedDistributionDate);
+  expect(endDateText).not.toBe("");
   await fiscalYearDialog.getByRole("button", { name: "Create fiscal year" }).click();
 
   const fiscalYearConfirmation = page.getByRole("dialog", {
-    name: /Create fiscal year FY \d{2}\?/,
+    name: "Create fiscal year FY " + String(selectedFiscalYear).slice(-2) + "?",
   });
   await expect(fiscalYearConfirmation).toBeVisible();
   await fiscalYearConfirmation
@@ -96,8 +121,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   );
   await expect(addMemberButton).toBeDisabled();
 
-  const currentYear = new Date().getFullYear();
-  const yearLabel = "FY " + String(currentYear).slice(2);
+  const yearLabel = "FY " + String(selectedFiscalYear).slice(-2);
   const draftYearRow = page.getByText(yearLabel, { exact: true }).locator("../..");
   await draftYearRow.getByRole("button", { name: "Activate" }).click();
   const activationConfirmation = page.getByRole("dialog", {
