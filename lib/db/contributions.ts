@@ -177,14 +177,7 @@ export async function getWeeklyContributionSummary(
 ): Promise<WeeklyContributionSummary> {
   validSunday(weekStart);
   const context = await loadContext(workspaceId, fiscalYearId);
-  if (
-    weekStart < context.fiscalYear.startsOn ||
-    weekStart > context.fiscalYear.endsOn
-  ) {
-    throw new Error(
-      "Collection week must fall within the selected fiscal year.",
-    );
-  }
+  // Fiscal-year ownership is explicit; collection dates may fall outside its configured range.
   const assignedMemberIds = new Set(
     context.assignments.map((item) => item.memberId),
   );
@@ -318,14 +311,7 @@ export async function recordWeeklyContribution(
   );
   if (!assignment)
     throw new Error("Member has no allocation in this fiscal year.");
-  if (
-    input.weekStart < context.fiscalYear.startsOn ||
-    input.weekStart > context.fiscalYear.endsOn
-  ) {
-    throw new Error(
-      "Collection week must fall within the selected fiscal year.",
-    );
-  }
+  // The selected fiscalYearId owns this record regardless of its collection date.
   const due = assignment.allocatedHeads * context.perHeadMinor;
   const timestamp = now();
   const contribution: ContributionRecord = {
@@ -423,14 +409,7 @@ export async function generateWeeklyContributions(
     throw new Error(
       "Bulk contributions can only be generated in the active fiscal year.",
     );
-  if (
-    weekStart < context.fiscalYear.startsOn ||
-    weekStart > context.fiscalYear.endsOn
-  ) {
-    throw new Error(
-      "Collection week must fall within the selected fiscal year.",
-    );
-  }
+  // The selected fiscalYearId owns generated records regardless of collection date.
   const members = new Map(context.members.map((member) => [member.id, member]));
   const assignedMemberIds = new Set(
     context.assignments.map((item) => item.memberId),

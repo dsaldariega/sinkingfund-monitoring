@@ -17,6 +17,7 @@ import {
   closeFiscalYear,
   deleteFiscalYear,
   assignMemberToFiscalYear,
+  getFiscalYearConfiguration,
 } from "@/lib/db/fiscal-years";
 import { listMembers, createMember, updateMember } from "@/lib/db/members";
 import {
@@ -96,15 +97,8 @@ const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   items.find((item) => item.id === preferredId) ??
   items.find((item) => item.status === "active") ??
   [...items].sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
-const firstSundayInRange = (startsOn: string, endsOn: string) => {
-  const start = new Date(startsOn + "T12:00:00");
-  start.setDate(start.getDate() + ((7 - start.getDay()) % 7));
-  const first = start.toISOString().slice(0, 10);
-  if (first <= endsOn) return first;
-  const end = new Date(endsOn + "T12:00:00");
-  end.setDate(end.getDate() - end.getDay());
-  return end.toISOString().slice(0, 10);
-};
+const fiscalYearLabel = (fiscalYear: FiscalYearRecord) =>
+  "FY " + fiscalYear.startsOn.slice(2, 4);
 const money = (minor: number, currency = "PHP") =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
@@ -240,11 +234,8 @@ export default function AdminWorkspaceConsole({
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const year = years.find((item) => item.id === yearId);
-  const week = year && (selectedWeek < year.startsOn || selectedWeek > year.endsOn)
-    ? firstSundayInRange(year.startsOn, year.endsOn)
-    : selectedWeek;
-  const activeFiscalYear = years.find((item) => item.status === "active");
-  const hasActiveFiscalYear = Boolean(activeFiscalYear);
+  const week = selectedWeek;
+  const hasActiveFiscalYear = years.some((item) => item.status === "active");
   const financialPolicyLocked = years.some((item) => item.status !== "draft");
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
@@ -584,8 +575,8 @@ export default function AdminWorkspaceConsole({
   };
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !activeFiscalYear) {
-      setError("Create and activate a fiscal year before registering members.");
+    if (!workspace || !year || year.status !== "active") {
+      setError("Select the active fiscal year before registering members.");
       return;
     }
     requestConfirmation({
@@ -597,19 +588,59 @@ export default function AdminWorkspaceConsole({
         heads +
         " allocated head(s) to " +
         workspace.name +
-        " for fiscal year " +
-        activeFiscalYear.name +
+        " for " +
+        fiscalYearLabel(year) +
         "?",
       confirmLabel: "Register member",
       execute: async () => {
+        const requestedHeads = Number(heads);
+        if (!Number.isSafeInteger(requestedHeads) || requestedHeads < 1 || requestedHeads > 10000) {
+          throw new Error("Allocated heads must be a whole number from 1 to 10,000.");
+        }
+        const configuration = await getFiscalYearConfiguration(workspace.id, year.id);
+        const selectedTier = configuration.tiers.find((item) => item.tier === memberTier);
+        if (!selectedTier || selectedTier.settings.enabled === false) {
+          throw new Error("The selected membership tier is unavailable for this fiscal year.");
+        }
+        const fiscalYearLimits = year as FiscalYearRecord & {
+          maxHeadsPerMember?: number | null;
+          maxTotalHeads?: number | null;
+          headRestrictionsEnabled?: boolean;
+        };
+        const restrictionsEnabled = fiscalYearLimits.headRestrictionsEnabled !== false;
+        const groupInformation = configuration.groupConfiguration?.information;
+        const groupTier = configuration.groupConfiguration?.tiers[memberTier];
+        const headLimits = [
+          restrictionsEnabled ? fiscalYearLimits.maxHeadsPerMember : null,
+          selectedTier.settings.maxHeadsPerMember,
+          groupInformation?.maximumHeadsPerMember,
+          groupTier?.maxHeadsPerMember,
+        ].filter((value): value is number => typeof value === "number");
+        const effectiveMemberLimit = headLimits.length ? Math.min(...headLimits) : null;
+        if (effectiveMemberLimit !== null && requestedHeads > effectiveMemberLimit) {
+          throw new Error("Allocated heads exceed the selected " + fiscalYearLabel(year) + " / " + String(groupTier?.displayName ?? selectedTier.settings.displayName ?? memberTier) + " limit of " + effectiveMemberLimit + " per member.");
+        }
+        const totalHeadLimits = [
+          restrictionsEnabled ? fiscalYearLimits.maxTotalHeads : null,
+          groupInformation?.totalAvailableHeads,
+        ].filter((value): value is number => typeof value === "number");
+        const effectiveTotalLimit = totalHeadLimits.length ? Math.min(...totalHeadLimits) : null;
+        const alreadyAllocated = configuration.assignments.reduce((sum, item) => sum + item.allocatedHeads, 0);
+        if (effectiveTotalLimit !== null && alreadyAllocated + requestedHeads > effectiveTotalLimit) {
+          throw new Error("Total allocated heads would exceed the group / " + fiscalYearLabel(year) + " limit of " + effectiveTotalLimit + ".");
+        }
+        const activeAssignedMembers = configuration.assignments.filter((item) => item.memberStatus !== "inactive").length;
+        if (groupInformation && activeAssignedMembers + 1 > groupInformation.maxMembers) {
+          throw new Error("The group has reached its maximum of " + groupInformation.maxMembers + " members.");
+        }
         const created = await createMember(workspace.id, {
           name: memberName,
-          heads: Number(heads),
+          heads: requestedHeads,
         });
         try {
           await assignMemberToFiscalYear(
             workspace.id,
-            activeFiscalYear.id,
+            year.id,
             created.id,
             memberTier,
             created.heads,
@@ -757,7 +788,7 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace) return;
     setShowFiscalYearModal(false);
-    const fiscalYearName = fiscalYearStartsOn.slice(0, 4) === fiscalYearEndsOn.slice(0, 4) ? fiscalYearStartsOn.slice(0, 4) : fiscalYearStartsOn.slice(0, 4) + "-" + fiscalYearEndsOn.slice(0, 4);
+    const fiscalYearName = "FY " + fiscalYearStartsOn.slice(2, 4);
     requestConfirmation({
       title: "Create fiscal year " + fiscalYearName + "?",
       description:
@@ -795,9 +826,11 @@ export default function AdminWorkspaceConsole({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(distributionOn) || Number.isNaN(new Date(distributionOn + "T00:00:00").getTime())) {
       throw new Error("Choose a valid sinking fund distribution date.");
     }
-    const fiscalYearName = startsOn.slice(0, 4) === endsOn.slice(0, 4) ? startsOn.slice(0, 4) : startsOn.slice(0, 4) + "-" + endsOn.slice(0, 4);
+    const fiscalYearName = "FY " + startsOn.slice(2, 4);
     if (years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn))
       throw new Error("A fiscal year with these dates already exists in this group.");
+    if (years.some((item) => fiscalYearLabel(item) === fiscalYearName))
+      throw new Error(fiscalYearName + " already exists in this group. Choose a start date in a different calendar year.");
     const created = await createFiscalYearInDb(workspace.id, {
       name: fiscalYearName,
       startsOn,
@@ -897,7 +930,7 @@ export default function AdminWorkspaceConsole({
                     onChange={setYearId}
                     options={years.map((item) => ({
                       value: item.id,
-                      label: item.name + " · " + item.status,
+                      label: fiscalYearLabel(item) + " · " + item.status,
                     }))}
                     onCreate={() => {
                       setError("");
@@ -1067,7 +1100,7 @@ export default function AdminWorkspaceConsole({
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   {year
-                    ? year.name + " · " + year.status
+                    ? fiscalYearLabel(year) + " · " + year.status
                     : "No fiscal year selected"}
                   {summary ? " · Collection week " + week : ""}
                 </p>
@@ -1076,11 +1109,11 @@ export default function AdminWorkspaceConsole({
                 <button
                   type="button"
                   className={primary}
-                  disabled={!hasActiveFiscalYear || busy}
+                  disabled={year?.status !== "active" || busy}
                   title={
-                    hasActiveFiscalYear
-                      ? "Register a member"
-                      : "Create and activate a fiscal year first"
+                    year?.status === "active"
+                      ? "Register a member in " + fiscalYearLabel(year)
+                      : "Select the active fiscal year first"
                   }
                   onClick={() => setShowMemberModal(true)}
                 >
@@ -1306,7 +1339,7 @@ export default function AdminWorkspaceConsole({
                       >
                         <div>
                           <p className="text-sm font-semibold text-slate-900">
-                            {item.name}
+                            {fiscalYearLabel(item)}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
                             {formalDate(item.startsOn)} – {formalDate(item.endsOn)}
@@ -1325,10 +1358,10 @@ export default function AdminWorkspaceConsole({
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
-                                    title: "Activate FY " + item.name + "?",
+                                    title: "Activate " + fiscalYearLabel(item) + "?",
                                     description:
                                       "Make " +
-                                      item.name +
+                                      fiscalYearLabel(item) +
                                       " the active fiscal year for " +
                                       workspace.name +
                                       "? Contributions and loans can then be recorded under it.",
@@ -1352,7 +1385,7 @@ export default function AdminWorkspaceConsole({
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
-                                    title: "Delete draft FY " + item.name + "?",
+                                    title: "Delete draft " + fiscalYearLabel(item) + "?",
                                     description:
                                       "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
                                     confirmLabel: "Delete fiscal year",
@@ -1378,7 +1411,7 @@ export default function AdminWorkspaceConsole({
                               disabled={busy}
                               onClick={() =>
                                 requestConfirmation({
-                                  title: "Close FY " + item.name + "?",
+                                  title: "Close " + fiscalYearLabel(item) + "?",
                                   description:
                                     "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.",
                                   confirmLabel: "Close fiscal year",
@@ -1402,7 +1435,7 @@ export default function AdminWorkspaceConsole({
                               disabled={busy}
                               onClick={() =>
                                 requestConfirmation({
-                                  title: "Delete closed FY " + item.name + "?",
+                                  title: "Delete closed " + fiscalYearLabel(item) + "?",
                                   description:
                                     "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
                                   confirmLabel: "Delete fiscal year",
@@ -1545,8 +1578,6 @@ export default function AdminWorkspaceConsole({
                           value={week}
                           onChange={setSelectedWeek}
                           className={field}
-                          min={year?.startsOn}
-                          max={year?.endsOn}
                           sundayOnly
                         />
                       </label>
@@ -1649,11 +1680,11 @@ export default function AdminWorkspaceConsole({
                     <button
                       type="button"
                       className={primary}
-                      disabled={!hasActiveFiscalYear || busy}
+                      disabled={year?.status !== "active" || busy}
                       title={
-                        hasActiveFiscalYear
-                          ? "Register a member"
-                          : "Create and activate a fiscal year first"
+                        year?.status === "active"
+                          ? "Register a member in " + fiscalYearLabel(year)
+                          : "Select the active fiscal year first"
                       }
                       onClick={() => setShowMemberModal(true)}
                     >
@@ -1727,7 +1758,7 @@ export default function AdminWorkspaceConsole({
                               <button
                                 type="button"
                                 className={secondary}
-                                disabled={busy || !hasActiveFiscalYear}
+                                disabled={busy || year?.status !== "active"}
                                 onClick={() =>
                                   requestConfirmation({
                                     title:

@@ -33,8 +33,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await page.reload();
 
   const currentYear = new Date().getFullYear();
-  const year = currentYear + 1;
-  const fiscalYearName = currentYear + "-" + year;
+  const fiscalYearName = "FY " + String(currentYear).slice(2);
   const yearSelector = page.getByRole("button", { name: "Fiscal year", exact: true });
   await expect(yearSelector).toContainText("Select fiscal year");
   await yearSelector.click();
@@ -66,7 +65,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
     .locator("../..");
   await yearRow.getByRole("button", { name: "Activate" }).click();
   const activateDialog = page.getByRole("dialog", {
-    name: "Activate FY " + fiscalYearName + "?",
+    name: "Activate " + fiscalYearName + "?",
   });
   await expect(activateDialog).toBeVisible();
   await activateDialog.getByRole("button", { name: "Activate year" }).click();
@@ -76,7 +75,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
 
   await yearRow.getByRole("button", { name: "Close year" }).click();
   const closeDialog = page.getByRole("dialog", {
-    name: "Close FY " + fiscalYearName + "?",
+    name: "Close " + fiscalYearName + "?",
   });
   await expect(closeDialog).toBeVisible();
   await closeDialog.getByRole("button", { name: "Close fiscal year" }).click();
@@ -84,7 +83,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
 
   await yearRow.getByRole("button", { name: "Delete" }).click();
   const deleteDialog = page.getByRole("dialog", {
-    name: "Delete closed FY " + fiscalYearName + "?",
+    name: "Delete closed " + fiscalYearName + "?",
   });
   await expect(deleteDialog).toBeVisible();
   await expect(deleteDialog.getByText(/cannot be undone/i)).toBeVisible();

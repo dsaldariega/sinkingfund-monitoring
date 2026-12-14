@@ -4,7 +4,9 @@ import {
   type FiscalYearRecord,
   type TierSettingRecord,
   type WorkspaceRecord,
+  type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
+import type { GroupConfiguration } from "@/lib/db/group-configuration";
 
 export interface CreateFiscalYearInput {
   name: string;
@@ -448,7 +450,8 @@ export interface FiscalYearSettings {
   export interface FiscalYearConfiguration {
     fiscalYear: FiscalYearRecord;
     tiers: TierSettingRecord[];
-    assignments: Array<MemberFiscalYearAssignment & { memberName: string; currentHeads: number }>;
+    groupConfiguration?: GroupConfiguration;
+    assignments: Array<MemberFiscalYearAssignment & { memberName: string; currentHeads: number; memberStatus?: "active" | "inactive" }>;
   }
   
   const TIER_ORDER: TierSettingRecord["tier"][] = ["bronze", "silver", "gold"];
@@ -483,19 +486,21 @@ export interface FiscalYearSettings {
   
     const database = await openDatabase();
     const transaction = database.transaction(
-      ["fiscalYears", "tierSettings", "memberFiscalYears", "members"],
+      ["fiscalYears", "tierSettings", "memberFiscalYears", "members", "workspaceSettings"],
       "readonly",
     );
     const fiscalYearRequest = transaction.objectStore("fiscalYears").get(fiscalYearId);
     const tiersRequest = transaction.objectStore("tierSettings").index("by-fiscal-year").getAll(fiscalYearId);
     const assignmentsRequest = transaction.objectStore("memberFiscalYears").index("by-fiscal-year").getAll(fiscalYearId);
     const membersRequest = transaction.objectStore("members").index("by-workspace").getAll(workspaceId);
+    const settingsRequest = transaction.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId);
   
-    const [fiscalYear, tiers, assignments, members] = await Promise.all([
+    const [fiscalYear, tiers, assignments, members, settings] = await Promise.all([
       requestPromise(fiscalYearRequest),
       requestPromise(tiersRequest),
       requestPromise(assignmentsRequest),
       requestPromise(membersRequest),
+      requestPromise(settingsRequest),
     ]);
   
     const year = fiscalYear as FiscalYearRecord | undefined;
@@ -504,11 +509,13 @@ export interface FiscalYearSettings {
     }
   
     const memberMap = new Map(
-      (members as Array<{ id: string; name: string; heads: number }>).map((member) => [member.id, member]),
+      (members as Array<{ id: string; name: string; heads: number; status?: "active" | "inactive" }>).map((member) => [member.id, member]),
     );
   
     return {
       fiscalYear: year,
+      groupConfiguration: (settings as WorkspaceSettingsRecord[])
+        .find((item) => item.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined,
       tiers: (tiers as TierSettingRecord[])
         .filter((tier) => tier.workspaceId === workspaceId)
         .sort(
@@ -522,6 +529,7 @@ export interface FiscalYearSettings {
             ...assignment,
             memberName: member?.name ?? "Unknown member",
             currentHeads: member?.heads ?? 0,
+            memberStatus: member?.status,
           };
         }),
     };
@@ -716,25 +724,29 @@ export async function assignMemberToFiscalYear(
 
   const database = await openDatabase();
   const transaction = database.transaction(
-    ["fiscalYears", "tierSettings", "memberFiscalYears", "members"],
+    ["fiscalYears", "tierSettings", "memberFiscalYears", "members", "workspaceSettings"],
     "readwrite",
   );
   const fiscalYearStore = transaction.objectStore("fiscalYears");
   const tierStore = transaction.objectStore("tierSettings");
   const assignmentStore = transaction.objectStore("memberFiscalYears");
   const memberStore = transaction.objectStore("members");
+  const workspaceSettingsRequest = transaction.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId);
 
   const fiscalYearRequest = fiscalYearStore.get(fiscalYearId);
   const tierRequest = tierStore.index("by-fiscal-year").getAll(fiscalYearId);
   const assignmentsRequest = assignmentStore.index("by-fiscal-year").getAll(fiscalYearId);
   const memberRequest = memberStore.get(memberId);
+  const membersRequest = memberStore.index("by-workspace").getAll(workspaceId);
 
   return new Promise((resolve, reject) => {
     let completed = 0;
     let fiscalYear: FiscalYearRecord | undefined;
     let tiers: TierSettingRecord[] | undefined;
     let assignments: MemberFiscalYearAssignment[] | undefined;
-    let member: { id: string; workspaceId: string; name: string; heads: number } | undefined;
+    let member: { id: string; workspaceId: string; name: string; heads: number; status?: string } | undefined;
+    let members: Array<{ id: string; workspaceId: string; heads: number; status?: string }> | undefined;
+    let workspaceSettings: WorkspaceSettingsRecord[] | undefined;
     let saved: MemberFiscalYearAssignment | undefined;
     let failure: Error | undefined;
 
@@ -745,7 +757,7 @@ export async function assignMemberToFiscalYear(
 
     const validateAndSave = () => {
       completed += 1;
-      if (completed !== 4) return;
+      if (completed !== 6) return;
 
       if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
         fail(new Error("Fiscal year was not found in the selected workspace."));
@@ -779,18 +791,38 @@ export async function assignMemberToFiscalYear(
         fail(new Error("Allocated heads exceed the fiscal-year maximum per member of " + fiscalYearMax + "."));
         return;
       }
-      if (typeof tierMax === "number" && allocatedHeads > tierMax) {
-        fail(new Error("Allocated heads exceed the " + String(tier.settings.displayName ?? tierCode) + " tier maximum of " + tierMax + "."));
+      const groupConfiguration = workspaceSettings?.find((item) => item.workspaceId === workspaceId)
+        ?.settings.groupConfiguration as GroupConfiguration | undefined;
+      const groupInformation = groupConfiguration?.information;
+      const groupTier = groupConfiguration?.tiers[tierCode];
+      if (groupInformation && (members ?? []).filter((item) => item.status === "active").length > groupInformation.maxMembers) {
+        fail(new Error("The group has reached its maximum of " + groupInformation.maxMembers + " active members."));
+        return;
+      }
+      const memberLimits = [
+        restrictionsEnabled ? fiscalYearMax : null,
+        tierMax,
+        groupInformation?.maximumHeadsPerMember,
+        groupTier?.maxHeadsPerMember,
+      ].filter((value): value is number => typeof value === "number");
+      const effectiveMemberLimit = memberLimits.length ? Math.min(...memberLimits) : null;
+      if (effectiveMemberLimit !== null && allocatedHeads > effectiveMemberLimit) {
+        fail(new Error("Allocated heads exceed the configured maximum of " + effectiveMemberLimit + " for this member and tier."));
         return;
       }
 
-      const totalLimit = (fiscalYear as FiscalYearRecord & { maxTotalHeads?: number | null }).maxTotalHeads;
-      if (restrictionsEnabled && typeof totalLimit === "number") {
+      const fiscalYearTotalLimit = restrictionsEnabled
+        ? (fiscalYear as FiscalYearRecord & { maxTotalHeads?: number | null }).maxTotalHeads
+        : null;
+      const totalLimits = [fiscalYearTotalLimit, groupInformation?.totalAvailableHeads]
+        .filter((value): value is number => typeof value === "number");
+      const effectiveTotalLimit = totalLimits.length ? Math.min(...totalLimits) : null;
+      if (effectiveTotalLimit !== null) {
         const otherHeads = (assignments ?? [])
           .filter((item) => item.memberId !== memberId && item.workspaceId === workspaceId)
           .reduce((sum, item) => sum + item.allocatedHeads, 0);
-        if (otherHeads + allocatedHeads > totalLimit) {
-          fail(new Error("Total allocated heads would exceed the fiscal-year limit of " + totalLimit + "."));
+        if (otherHeads + allocatedHeads > effectiveTotalLimit) {
+          fail(new Error("Total allocated heads would exceed the configured group / fiscal-year limit of " + effectiveTotalLimit + "."));
           return;
         }
       }
@@ -825,8 +857,16 @@ export async function assignMemberToFiscalYear(
       member = memberRequest.result as typeof member;
       validateAndSave();
     };
+    membersRequest.onsuccess = () => {
+      members = membersRequest.result as typeof members;
+      validateAndSave();
+    };
+    workspaceSettingsRequest.onsuccess = () => {
+      workspaceSettings = workspaceSettingsRequest.result as WorkspaceSettingsRecord[];
+      validateAndSave();
+    };
 
-    for (const request of [fiscalYearRequest, tierRequest, assignmentsRequest, memberRequest]) {
+    for (const request of [fiscalYearRequest, tierRequest, assignmentsRequest, memberRequest, membersRequest, workspaceSettingsRequest]) {
       request.onerror = () => fail(request.error ?? new Error("Unable to read fiscal-year assignment data."));
     }
 
@@ -845,19 +885,21 @@ export async function assignExistingMembersOnActivation(
 
   const database = await openDatabase();
   const transaction = database.transaction(
-    ["fiscalYears", "tierSettings", "memberFiscalYears", "members"],
+    ["fiscalYears", "tierSettings", "memberFiscalYears", "members", "workspaceSettings"],
     "readwrite",
   );
   const fiscalYearStore = transaction.objectStore("fiscalYears");
   const tierStore = transaction.objectStore("tierSettings");
   const assignmentStore = transaction.objectStore("memberFiscalYears");
   const memberStore = transaction.objectStore("members");
+  const workspaceSettingsStore = transaction.objectStore("workspaceSettings");
 
   const fiscalYearRequest = fiscalYearStore.get(fiscalYearId);
   const tierRequest = tierStore.index("by-fiscal-year").getAll(fiscalYearId);
   const assignmentsRequest = assignmentStore.index("by-fiscal-year").getAll(fiscalYearId);
   const membersRequest = memberStore.index("by-workspace").getAll(workspaceId);
   const workspaceYearsRequest = fiscalYearStore.index("by-workspace").getAll(workspaceId);
+  const workspaceSettingsRequest = workspaceSettingsStore.index("by-workspace").getAll(workspaceId);
 
   return new Promise((resolve, reject) => {
     let complete = 0;
@@ -866,6 +908,7 @@ export async function assignExistingMembersOnActivation(
     let assignments: MemberFiscalYearAssignment[] | undefined;
     let members: Array<{ id: string; workspaceId: string; heads: number }> | undefined;
     let workspaceYears: FiscalYearRecord[] | undefined;
+    let workspaceSettings: WorkspaceSettingsRecord[] | undefined;
     let created: MemberFiscalYearAssignment[] = [];
     let failure: Error | undefined;
 
@@ -876,7 +919,7 @@ export async function assignExistingMembersOnActivation(
 
     const apply = () => {
       complete += 1;
-      if (complete !== 5) return;
+      if (complete !== 6) return;
 
       if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
         fail(new Error("Fiscal year was not found in the selected workspace."));
@@ -904,22 +947,39 @@ export async function assignExistingMembersOnActivation(
         (member) => member.workspaceId === workspaceId && !existingIds.has(member.id),
       );
       const firstTier = tiers?.find((tier) => tier.tier === firstEnabledTier);
+      const groupConfiguration = workspaceSettings?.find((item) => item.workspaceId === workspaceId)
+        ?.settings.groupConfiguration as GroupConfiguration | undefined;
+      const groupInformation = groupConfiguration?.information;
+      const groupTier = groupConfiguration?.tiers[firstEnabledTier];
       const tierMax = firstTier?.settings.maxHeadsPerMember;
       const fyMax = (fiscalYear as FiscalYearRecord & { maxHeadsPerMember?: number | null }).maxHeadsPerMember;
       const restrictionsEnabled = (fiscalYear as FiscalYearRecord & { headRestrictionsEnabled?: boolean }).headRestrictionsEnabled !== false;
-      if (restrictionsEnabled && typeof fyMax === "number" && membersToAssign.some((member) => member.heads > fyMax)) {
-        fail(new Error("One or more existing members exceed the fiscal-year maximum heads per member. Review assignments before activating."));
+      const memberLimits = [
+        restrictionsEnabled ? fyMax : null,
+        tierMax,
+        groupInformation?.maximumHeadsPerMember,
+        groupTier?.maxHeadsPerMember,
+      ].filter((value): value is number => typeof value === "number");
+      const effectiveMemberLimit = memberLimits.length ? Math.min(...memberLimits) : null;
+      if (effectiveMemberLimit !== null && membersToAssign.some((member) => member.heads > effectiveMemberLimit)) {
+        fail(new Error("One or more existing members exceed the configured maximum of " + effectiveMemberLimit + " heads per member. Review assignments before activating."));
         return;
       }
-      if (typeof tierMax === "number" && membersToAssign.some((member) => member.heads > tierMax)) {
-        fail(new Error("One or more existing members exceed the selected tier's maximum heads. Review assignments before activating."));
+      const activeMemberCount = (members ?? []).filter((member) => member.workspaceId === workspaceId && (member as { status?: string }).status === "active").length;
+      if (groupInformation && activeMemberCount > groupInformation.maxMembers) {
+        fail(new Error("The group exceeds its configured maximum of " + groupInformation.maxMembers + " active members. Review the roster before activating."));
         return;
       }
-      const totalLimit = (fiscalYear as FiscalYearRecord & { maxTotalHeads?: number | null }).maxTotalHeads;
+      const totalLimit = restrictionsEnabled
+        ? (fiscalYear as FiscalYearRecord & { maxTotalHeads?: number | null }).maxTotalHeads
+        : null;
+      const totalLimits = [totalLimit, groupInformation?.totalAvailableHeads]
+        .filter((value): value is number => typeof value === "number");
+      const effectiveTotalLimit = totalLimits.length ? Math.min(...totalLimits) : null;
       const existingTotal = (assignments ?? []).reduce((sum, item) => sum + item.allocatedHeads, 0);
       const newTotal = membersToAssign.reduce((sum, member) => sum + member.heads, 0);
-      if (restrictionsEnabled && typeof totalLimit === "number" && existingTotal + newTotal > totalLimit) {
-        fail(new Error("Existing member allocations exceed the fiscal-year total head limit. Review assignments before activating."));
+      if (effectiveTotalLimit !== null && existingTotal + newTotal > effectiveTotalLimit) {
+        fail(new Error("Existing member allocations exceed the configured group / fiscal-year total head limit of " + effectiveTotalLimit + ". Review assignments before activating."));
         return;
       }
 
@@ -961,8 +1021,12 @@ export async function assignExistingMembersOnActivation(
       workspaceYears = workspaceYearsRequest.result as FiscalYearRecord[];
       apply();
     };
+    workspaceSettingsRequest.onsuccess = () => {
+      workspaceSettings = workspaceSettingsRequest.result as WorkspaceSettingsRecord[];
+      apply();
+    };
 
-    for (const request of [fiscalYearRequest, tierRequest, assignmentsRequest, membersRequest, workspaceYearsRequest]) {
+    for (const request of [fiscalYearRequest, tierRequest, assignmentsRequest, membersRequest, workspaceYearsRequest, workspaceSettingsRequest]) {
       request.onerror = () => fail(request.error ?? new Error("Unable to load activation data."));
     }
 

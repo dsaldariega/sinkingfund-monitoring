@@ -61,23 +61,23 @@ test("deletes draft and closed fiscal years with their records, but never offers
   });
 
   await page.reload();
-  const draftRow = page.getByText("2024", { exact: true }).locator("../..");
+  const draftRow = page.getByText("FY 24", { exact: true }).locator("../..");
   await expect(draftRow.getByRole("button", { name: "Delete" })).toBeVisible();
   await draftRow.getByRole("button", { name: "Delete" }).click();
-  const draftConfirmation = page.getByRole("dialog", { name: "Delete draft FY 2024?" });
+  const draftConfirmation = page.getByRole("dialog", { name: "Delete draft FY 24?" });
   await expect(draftConfirmation).toBeVisible();
   await draftConfirmation.getByRole("button", { name: "Delete fiscal year" }).click();
-  await expect(page.getByText("2024", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("FY 24", { exact: true })).toHaveCount(0);
 
-  const closedRow = page.getByText("2025", { exact: true }).locator("../..");
+  const closedRow = page.getByText("FY 25", { exact: true }).locator("../..");
   await expect(closedRow.getByRole("button", { name: "Delete" })).toBeVisible();
   await closedRow.getByRole("button", { name: "Delete" }).click();
-  const closedConfirmation = page.getByRole("dialog", { name: "Delete closed FY 2025?" });
+  const closedConfirmation = page.getByRole("dialog", { name: "Delete closed FY 25?" });
   await expect(closedConfirmation).toBeVisible();
   await closedConfirmation.getByRole("button", { name: "Delete fiscal year" }).click();
-  await expect(page.getByText("2025", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("FY 25", { exact: true })).toHaveCount(0);
 
-  const activeRow = page.getByText("2026", { exact: true }).locator("../..");
+  const activeRow = page.getByText("FY 26", { exact: true }).locator("../..");
   await expect(activeRow.getByRole("button", { name: "Close year" })).toBeVisible();
   await expect(activeRow.getByRole("button", { name: "Delete" })).toHaveCount(0);
 
