@@ -39,26 +39,13 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   const yearMenu = page.getByRole("listbox", { name: "Fiscal year" });
   await expect(yearMenu.getByText("No options available.")).toBeVisible();
   await yearMenu.getByRole("button", { name: "Create fiscal year" }).click();
-  await page.getByRole("button", { name: "Fiscal year to create" }).click();
-  await page.getByRole("option", { name: String(year) }).click();
-  await page.getByRole("button", { name: "Create " + year }).click();
-
   const createDialog = page.getByRole("dialog", {
-    name: "Create fiscal year " + year + "?",
+    name: "Create fiscal year",
   });
   await expect(createDialog).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "Create fiscal year" }),
-  ).toHaveCount(0);
-  await expect(
-    createDialog.getByText(new RegExp("January 1 to December 31, " + year)),
-  ).toBeVisible();
-
-  await createDialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Create fiscal year" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Create " + year }).click();
+  await expect(createDialog.getByText("Sinking Fund Distribution Date")).toBeVisible();
+  await expect(createDialog.getByText(/Choose a Sunday start date/)).toBeVisible();
+  await createDialog.getByRole("button", { name: "Create fiscal year" }).click();
   const reopenedConfirmation = page.getByRole("dialog", {
     name: "Create fiscal year " + year + "?",
   });
