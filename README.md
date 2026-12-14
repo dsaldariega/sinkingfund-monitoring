@@ -194,6 +194,7 @@ Rules enforced by the application and its IndexedDB operations:
 - Contributions, bulk contribution generation, new loans, and loan repayments require the selected fiscal year to be active.
 - A draft or closed fiscal year is not available for new member or financial activity. Select the active year before continuing.
 - If no fiscal year is active, the application keeps group settings, backups, and fiscal-year management available and guides the administrator to create or activate a year.
+- Group financial defaults (weekly contribution per head and monthly loan interest) can only be changed while every fiscal year is still a draft. Once any fiscal year is activated, these rules become read-only for that group; closing or deleting a fiscal year does not unlock them. Future rate changes should use a separately approved, fiscal-year-specific policy rather than editing the group's established defaults.
 - Existing records remain available for viewing. Closing a fiscal year preserves its history; it does not make that year available for new activity.
 
 Fiscal years created through the application are saved as drafts and must be activated deliberately. Close the current active year before creating another fiscal year. Only one fiscal year can be active for a group at a time.
@@ -298,7 +299,7 @@ The current application is a root-level Next.js web app with direct administrato
 Implemented administrator workflows include:
 
 - **Group setup:** a five-step modal wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. Group creation saves the group, its validated configuration, and an initial audit event atomically in IndexedDB.
-- **Group settings and lifecycle:** selected-group financial defaults, group backup download, archive, and permanent deletion. The full post-creation editor for every setup-wizard policy is not yet available.
+- **Group settings and lifecycle:** selected-group financial rules shown as read-only after a fiscal year is activated, group backup and restore, archive, and permanent deletion. Before the first activation, the group's financial defaults are configured during group setup; a separate post-creation editor is not exposed.
 - **Fiscal years:** custom date-range creation with a one-year-minus-one-day suggested end date, draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
 - **Members:** member registration, status management, and fiscal-year tier/head assignments. These actions require an active fiscal year; new members are assigned to that active year.
 - **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution. Recording payments or generating dues requires the selected fiscal year to be active.
@@ -306,7 +307,7 @@ Implemented administrator workflows include:
 - **Audit:** group-scoped audit history for supported administrative and financial actions.
 - **Confirmation and feedback:** supported fiscal-year and group lifecycle actions use in-app confirmation dialogs instead of browser-native alerts; completed actions show an in-app success notification.
 
-App Settings and Group Settings remain separate. App Settings currently explains the application-wide scope; functional global preferences, browser-storage management, and all-groups backup/restore are not implemented. Group Settings currently edits only the selected group's weekly contribution-per-head and monthly loan-interest defaults; the complete editor for all wizard policies is not implemented.
+App Settings and Group Settings remain separate. App Settings currently explains the application-wide scope; functional global preferences, browser-storage management, and all-groups backup/restore are not implemented. Group Settings displays the selected group's weekly contribution-per-head and monthly loan-interest defaults. The database update operation rejects changes once any fiscal year has moved beyond draft, even if the year is later closed or deleted. These defaults are not edited after activation; future policy changes should be versioned by fiscal year. The complete editor for all wizard policies is not implemented.
 
 Important implementation boundary: the setup wizard captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. Saved contribution frequency, advanced head/member limits, alternate loan calculation methods, repayment options, and all tier/eligibility policies have not yet been fully wired into the live financial workflows. Do not treat every wizard setting as an enforced runtime rule until that integration is complete. Existing financial records and loan terms must remain unchanged during that future integration.
 
