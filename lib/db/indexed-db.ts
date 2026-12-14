@@ -48,6 +48,8 @@ export interface FiscalYearRecord extends WorkspaceOwnedRecord {
   name: string;
   startsOn: string;
   endsOn: string;
+  /** Planned single-day disbursement for this fiscal year. Optional for legacy records. */
+  distributionOn?: string;
   status: "draft" | "active" | "closed";
   maxTotalHeads?: number | null;
   maxHeadsPerMember?: number | null;
