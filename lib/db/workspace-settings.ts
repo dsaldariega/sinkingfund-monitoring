@@ -95,12 +95,19 @@ export async function updateWorkspaceFinancialSettings(
 ): Promise<WorkspaceFinancialSettings> {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const db = await openDatabase();
-  const tx = db.transaction(["workspaces", "workspaceSettings"], "readwrite");
+  const tx = db.transaction(
+    ["workspaces", "workspaceSettings", "fiscalYears"],
+    "readwrite",
+  );
   const done = transactionComplete(tx);
   const workspaces = tx.objectStore("workspaces");
   const settingsStore = tx.objectStore("workspaceSettings");
+  const fiscalYearsStore = tx.objectStore("fiscalYears");
   const workspaceRequest = workspaces.get(workspaceId);
   const settingsRequest = settingsStore
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const fiscalYearsRequest = fiscalYearsStore
     .index("by-workspace")
     .getAll(workspaceId);
   let ready = 0;
@@ -108,11 +115,18 @@ export async function updateWorkspaceFinancialSettings(
   let merged: WorkspaceFinancialSettings | undefined;
   const apply = () => {
     ready += 1;
-    if (ready !== 2) return;
+    if (ready !== 3) return;
     const workspace = workspaceRequest.result as WorkspaceRecord | undefined;
     const existingRecords = settingsRequest.result as WorkspaceSettingsRecord[];
+    const fiscalYears = fiscalYearsRequest.result as Array<{ status: string }>;
     if (!workspace || workspace.isArchived) {
       failureMessage = "Workspace was not found or is archived.";
+      tx.abort();
+      return;
+    }
+    if (fiscalYears.some((item) => item.status !== "draft")) {
+      failureMessage =
+        "Group financial rules are locked once a fiscal year has been activated. Create a separately approved fiscal-year policy to change rates in the future.";
       tx.abort();
       return;
     }
@@ -141,12 +155,17 @@ export async function updateWorkspaceFinancialSettings(
   };
   workspaceRequest.onsuccess = apply;
   settingsRequest.onsuccess = apply;
+  fiscalYearsRequest.onsuccess = apply;
   workspaceRequest.onerror = () => {
     failureMessage = "Unable to read the workspace.";
     tx.abort();
   };
   settingsRequest.onerror = () => {
     failureMessage = "Unable to read workspace settings.";
+    tx.abort();
+  };
+  fiscalYearsRequest.onerror = () => {
+    failureMessage = "Unable to read fiscal-year policy history.";
     tx.abort();
   };
   try {
