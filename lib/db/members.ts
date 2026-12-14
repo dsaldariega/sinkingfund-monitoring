@@ -4,6 +4,9 @@ import {
   type WorkspaceRecord,
   type AuditLogRecord,
 } from "@/lib/db/indexed-db";
+function normalizeMemberName(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
 const now = () => new Date().toISOString(),
   id = () => crypto.randomUUID();
 export async function listMembers(
@@ -71,9 +74,11 @@ export async function createMember(
     .getAll([workspaceId, "active"]);
   let workspaceLoaded = false;
   let activeYearsLoaded = false;
+  let membersLoaded = false;
   let selectedWorkspace: WorkspaceRecord | undefined;
+  const existingMembersRequest = tx.objectStore("members").index("by-workspace").getAll(workspaceId);
   const saveWhenReady = () => {
-    if (!workspaceLoaded || !activeYearsLoaded) return;
+    if (!workspaceLoaded || !activeYearsLoaded || !membersLoaded) return;
     if (!selectedWorkspace || selectedWorkspace.isArchived) {
       failure = new Error("Group was not found or is archived.");
       tx.abort();
@@ -83,6 +88,14 @@ export async function createMember(
       failure = new Error(
         "Create and activate a fiscal year before registering members.",
       );
+      tx.abort();
+      return;
+    }
+    const duplicate = (existingMembersRequest.result as MemberRecord[]).some(
+      (item) => normalizeMemberName(item.name) === normalizeMemberName(name),
+    );
+    if (duplicate) {
+      failure = new Error("A member with this name already exists in the group.");
       tx.abort();
       return;
     }
@@ -106,6 +119,10 @@ export async function createMember(
   };
   activeYearRequest.onsuccess = () => {
     activeYearsLoaded = true;
+    saveWhenReady();
+  };
+  existingMembersRequest.onsuccess = () => {
+    membersLoaded = true;
     saveWhenReady();
   };
   await done;
@@ -132,6 +149,7 @@ export async function updateMember(
       reject(failure ?? tx.error ?? new Error("Member update was cancelled."));
   });
   const req = tx.objectStore("members").get(memberId);
+  const existingMembersRequest = tx.objectStore("members").index("by-workspace").getAll(workspaceId);
   const activeYearRequest = tx
     .objectStore("fiscalYears")
     .index("by-workspace-status")
@@ -139,8 +157,9 @@ export async function updateMember(
   let saved: MemberRecord | undefined;
   let memberLoaded = false;
   let activeYearsLoaded = false;
+  let membersLoaded = false;
   const validateAndUpdate = () => {
-    if (!memberLoaded || !activeYearsLoaded) return;
+    if (!memberLoaded || !activeYearsLoaded || !membersLoaded) return;
     if (!(activeYearRequest.result as unknown[]).length) {
       failure = new Error(
         "Activate a fiscal year before changing member details or status.",
@@ -155,6 +174,14 @@ export async function updateMember(
     }
     const name = changes.name === undefined ? old.name : changes.name.trim(),
       heads = changes.heads ?? old.heads;
+    const duplicate = (existingMembersRequest.result as MemberRecord[]).some(
+      (item) => item.id !== memberId && normalizeMemberName(item.name) === normalizeMemberName(name),
+    );
+    if (duplicate) {
+      failure = new Error("A member with this name already exists in the group.");
+      tx.abort();
+      return;
+    }
     if (
       !name ||
       name.length > 100 ||
@@ -198,7 +225,84 @@ export async function updateMember(
     activeYearsLoaded = true;
     validateAndUpdate();
   };
+  existingMembersRequest.onsuccess = () => {
+    membersLoaded = true;
+    validateAndUpdate();
+  };
   await done;
   if (!saved) throw new Error("Member was not updated.");
   return saved;
+}
+
+
+/**
+ * Permanently removes an inactive member only when no financial records depend on
+ * the member. Historical audit entries are intentionally retained.
+ */
+export async function deleteInactiveMember(
+  workspaceId: string,
+  memberId: string,
+): Promise<void> {
+  if (!workspaceId.trim()) throw new Error("Select a workspace first.");
+  const db = await openDatabase();
+  const tx = db.transaction(
+    ["members", "memberFiscalYears", "contributions", "loans", "auditLogs"],
+    "readwrite",
+  );
+  let failure: Error | undefined;
+  const done = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(failure ?? tx.error ?? new Error("Unable to delete member."));
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error("Member deletion was cancelled."));
+  });
+  const memberRequest = tx.objectStore("members").get(memberId);
+  const contributionsRequest = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const loansRequest = tx.objectStore("loans").index("by-workspace").getAll(workspaceId);
+  const assignmentsRequest = tx.objectStore("memberFiscalYears").index("by-workspace").getAll(workspaceId);
+  let ready = 0;
+  const apply = () => {
+    ready += 1;
+    if (ready !== 4) return;
+    const member = memberRequest.result as MemberRecord | undefined;
+    if (!member || member.workspaceId !== workspaceId) {
+      failure = new Error("Member was not found in this group.");
+      tx.abort();
+      return;
+    }
+    if (member.status !== "inactive") {
+      failure = new Error("Deactivate the member before permanently deleting them.");
+      tx.abort();
+      return;
+    }
+    const hasContributions = (contributionsRequest.result as Array<{memberId: string}>)
+      .some((item) => item.memberId === memberId);
+    const hasLoans = (loansRequest.result as Array<{memberId: string}>)
+      .some((item) => item.memberId === memberId);
+    if (hasContributions || hasLoans) {
+      failure = new Error("This member has financial history. Keep the member inactive to preserve the contribution and loan audit trail.");
+      tx.abort();
+      return;
+    }
+    tx.objectStore("members").delete(memberId);
+    for (const assignment of assignmentsRequest.result as Array<{id: string; memberId: string}>) {
+      if (assignment.memberId === memberId) tx.objectStore("memberFiscalYears").delete(assignment.id);
+    }
+    const timestamp = now();
+    tx.objectStore("auditLogs").add({
+      id: id(),
+      workspaceId,
+      action: "member.deleted",
+      entityType: "member",
+      entityId: memberId,
+      details: { name: member.name, status: member.status },
+      occurredAt: timestamp,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    } satisfies AuditLogRecord);
+  };
+  memberRequest.onsuccess = apply;
+  contributionsRequest.onsuccess = apply;
+  loansRequest.onsuccess = apply;
+  assignmentsRequest.onsuccess = apply;
+  await done;
 }
