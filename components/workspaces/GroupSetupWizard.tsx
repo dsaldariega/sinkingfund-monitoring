@@ -68,7 +68,6 @@ function NumberField({
   step = "1",
   hint,
   suffix,
-  formatDecimals,
 }: {
   label: string;
   value: number | string;
@@ -78,7 +77,6 @@ function NumberField({
   step?: string;
   hint?: string;
   suffix?: string;
-  formatDecimals?: number;
 }) {
   return <Field label={label} hint={hint}><div className="relative"><NumberInput className={inputClass + (suffix ? " pr-12" : "")} min={min} max={max} step={step} value={value} onChange={onChange} />{suffix && <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">{suffix}</span>}</div></Field>;
 }
@@ -557,7 +555,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
-                    formatDecimals={2}
                     onChange={(v) =>
                       update("contributions", {
                         ...contribution,
