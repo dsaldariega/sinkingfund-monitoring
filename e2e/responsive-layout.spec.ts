@@ -66,8 +66,11 @@ for (const viewport of viewports) {
       const main = page.locator("main");
       await expect(main).toBeVisible();
       const bounds = await main.boundingBox();
+      const availableCenter = await page.evaluate(
+        () => document.documentElement.clientWidth / 2,
+      );
       expect(bounds).not.toBeNull();
-      expect(Math.abs((bounds!.x + bounds!.width / 2) - viewport.width / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs((bounds!.x + bounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
       expect(bounds!.width).toBeLessThanOrEqual(1440);
 
       const headerContent = page.locator("header > div").first();
@@ -76,8 +79,8 @@ for (const viewport of viewports) {
       const footerBounds = await footerContent.boundingBox();
       expect(headerBounds).not.toBeNull();
       expect(footerBounds).not.toBeNull();
-      expect(Math.abs((headerBounds!.x + headerBounds!.width / 2) - viewport.width / 2)).toBeLessThanOrEqual(1);
-      expect(Math.abs((footerBounds!.x + footerBounds!.width / 2) - viewport.width / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs((headerBounds!.x + headerBounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
+      expect(Math.abs((footerBounds!.x + footerBounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
     });
 
     test("keeps the setup wizard usable without horizontal page overflow", async ({ page }) => {

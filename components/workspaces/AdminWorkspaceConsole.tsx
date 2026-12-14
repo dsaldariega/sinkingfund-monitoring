@@ -99,7 +99,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => {
   const date = new Date();
   date.setDate(date.getDate() - date.getDay());
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
 };
 const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   items.find((item) => item.id === preferredId) ??
