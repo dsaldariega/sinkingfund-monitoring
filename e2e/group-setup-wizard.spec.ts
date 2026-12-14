@@ -70,7 +70,10 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     name: "Create fiscal year",
   });
   await expect(fiscalYearDialog).toBeVisible();
-  await fiscalYearDialog.getByRole("button", { name: /Create \d{4}/ }).click();
+  await expect(fiscalYearDialog.getByText("From")).toBeVisible();
+  await expect(fiscalYearDialog.getByText("To")).toBeVisible();
+  await expect(fiscalYearDialog).toContainText("one calendar year after");
+  await fiscalYearDialog.getByRole("button", { name: "Create fiscal year" }).click();
 
   const fiscalYearConfirmation = page.getByRole("dialog", {
     name: /Create fiscal year \d{4}\?/,
