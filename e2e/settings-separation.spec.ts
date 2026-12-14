@@ -49,7 +49,8 @@ test("separates application-wide workspace settings from selected group settings
   await expect(
     page.getByRole("heading", { name: "Settings Scope Test Group", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Save group settings" }),
-  ).toBeVisible();
+  await expect(page.getByText("Preference controls planned", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Financial rules", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Group data management", exact: true })).toBeVisible();
+  await expect(page.getByText(/full editor for contribution frequency/i)).toBeVisible();
 });
