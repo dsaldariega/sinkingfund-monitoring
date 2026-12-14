@@ -31,6 +31,9 @@ test("separates application-wide workspace settings from selected group settings
     database.close();
   });
 
+  await page.evaluate(() => {
+    localStorage.setItem("sfm-workspace-id", "settings-scope-e2e");
+  });
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await expect(
