@@ -838,7 +838,7 @@ export default function AdminWorkspaceConsole({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/90 text-slate-900 antialiased">
+    <div className="flex min-h-screen flex-col bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
         <div className="mx-auto max-w-360 px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
@@ -942,7 +942,7 @@ export default function AdminWorkspaceConsole({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-360 space-y-6 px-4 py-6 sm:px-6 xl:px-8">
+      <main className="mx-auto w-full max-w-360 flex-1 space-y-6 px-4 py-6 sm:px-6 xl:px-8">
         {/* Notifications are rendered once as a fixed toast below the main content. */}
 
         {!initialLoadComplete && activeSection !== "settings" && (
