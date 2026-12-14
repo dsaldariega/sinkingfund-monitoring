@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -35,6 +36,8 @@ export default function TailwindDatePicker({
     value ? parseIso(value) : new Date(),
   );
   const rootRef = useRef<HTMLDivElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [calendarPosition, setCalendarPosition] = useState<{ top: number; left: number } | null>(null);
   const selectedDate = value ? parseIso(value) : null;
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
@@ -54,8 +57,9 @@ export default function TailwindDatePicker({
   useEffect(() => {
     if (!open) return;
     const handlePointer = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node))
-        setOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || calendarRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -65,6 +69,32 @@ export default function TailwindDatePicker({
     return () => {
       document.removeEventListener("mousedown", handlePointer);
       window.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      setCalendarPosition(null);
+      return;
+    }
+    const updatePosition = () => {
+      const trigger = rootRef.current?.getBoundingClientRect();
+      if (!trigger) return;
+      const height = calendarRef.current?.offsetHeight ?? 340;
+      const width = Math.min(320, window.innerWidth - 32);
+      const below = window.innerHeight - trigger.bottom;
+      const top = below >= height + 12 || trigger.top < height + 12
+        ? trigger.bottom + 8
+        : trigger.top - height - 8;
+      const left = Math.max(16, Math.min(trigger.left, window.innerWidth - width - 16));
+      setCalendarPosition({ top, left });
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
     };
   }, [open]);
 
@@ -123,11 +153,18 @@ export default function TailwindDatePicker({
           className="pointer-events-none absolute h-px w-px opacity-0"
         />
       )}
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div
+          ref={calendarRef}
           role="dialog"
           aria-label="Choose a date"
-          className="absolute left-0 top-[calc(100%+8px)] z-80 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/15 animate-content-enter"
+          style={{
+            position: "fixed",
+            top: calendarPosition?.top ?? 0,
+            left: calendarPosition?.left ?? 0,
+            visibility: calendarPosition ? "visible" : "hidden",
+          }}
+          className="z-[9999] w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 animate-content-enter"
         >
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -244,7 +281,7 @@ export default function TailwindDatePicker({
             </button>
           </div>
         </div>
-      )}
+      , document.body)}
     </div>
   );
 }
