@@ -1050,11 +1050,11 @@ export default function AdminWorkspaceConsole({
                             : "";
                     return navButton(tab, responsiveClass);
                   })}
-                {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => navButton(tab, " hidden xl:inline-flex"))}
-                <a href="/demo-space" className="hidden xl:inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
+                {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => navButton(tab, " hidden 2xl:inline-flex"))}
+                <a href="/demo-space" className="hidden 2xl:inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
                   Demo Space
                 </a>
-                <details className="group relative ml-auto shrink-0 xl:hidden">
+                <details className="group relative ml-auto shrink-0 22xl:hidden">
                   <summary
                     className={
                       "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
@@ -1092,9 +1092,9 @@ export default function AdminWorkspaceConsole({
                     {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => {
                       const Icon = tab.icon;
                       const active = activeSection === tab.id;
-                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-xl:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
+                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-2xl:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
                     })}
-                    <a href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 xl:hidden">
+                    <a href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 2xl:hidden">
                       <FlaskConical size={16} className="text-slate-400" />Demo Space
                     </a>
                   </div>
