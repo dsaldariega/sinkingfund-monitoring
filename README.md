@@ -4,6 +4,15 @@ A web-based sinking fund administration application for Philippine groups. The a
 
 > **Product principle:** The administrator owns the data; the application provides the tools to manage it.
 
+## Public legal information
+
+The application provides two public pages that can be opened without entering the administrator system:
+
+- **Privacy Policy:** `/privacy-policy`
+- **Terms of Service:** `/terms-of-service`
+
+Both pages are linked from the bottom of the administrator system and include a **Back to system** link to return to the dashboard. The pages use plain language and list `dsaldariega@gmail.com` as the contact address. These are the application's current public-facing policy drafts; review them for legal and operational accuracy before treating them as final legal documents.
+
 ## Current product direction
 
 - Philippine Peso (PHP / ₱) is the only supported currency. Currency is fixed throughout the application; group setup must not include a currency selector.
