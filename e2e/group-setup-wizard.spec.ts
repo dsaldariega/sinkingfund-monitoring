@@ -29,9 +29,9 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Loan rules" })).toBeVisible();
-  await page.getByRole("button", { name: "Interest calculation method" }).click();
+  await page.getByRole("button", { name: "How interest is calculated" }).click();
   const calculationMenu = page.getByRole("listbox", {
-    name: "Interest calculation method",
+    name: "How interest is calculated",
   });
   await expect(calculationMenu).toHaveCSS("position", "fixed");
   expect(
