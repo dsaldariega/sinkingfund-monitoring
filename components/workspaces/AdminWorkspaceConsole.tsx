@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
@@ -17,7 +17,6 @@ import {
   closeFiscalYear,
   deleteFiscalYear,
   assignMemberToFiscalYear,
-  getFiscalYearConfiguration,
 } from "@/lib/db/fiscal-years";
 import { listMembers, createMember, updateMember } from "@/lib/db/members";
 import {
@@ -199,7 +198,7 @@ export default function AdminWorkspaceConsole({
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
     "bronze",
   );
-  const [week, setWeek] = useState(sunday());
+  const [selectedWeek, setSelectedWeek] = useState(sunday());
   const [paidAt, setPaidAt] = useState(today());
   const [memberId, setMemberId] = useState("");
   const [amount, setAmount] = useState("");
@@ -240,6 +239,9 @@ export default function AdminWorkspaceConsole({
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const year = years.find((item) => item.id === yearId);
+  const week = year && (selectedWeek < year.startsOn || selectedWeek > year.endsOn)
+    ? firstSundayInRange(year.startsOn, year.endsOn)
+    : selectedWeek;
   const activeFiscalYear = years.find((item) => item.status === "active");
   const hasActiveFiscalYear = Boolean(activeFiscalYear);
   const financialPolicyLocked = years.some((item) => item.status !== "draft");
@@ -311,9 +313,6 @@ export default function AdminWorkspaceConsole({
   }, []);
 
   useEffect(() => {
-    setActiveSection(section);
-  }, [section]);
-  useEffect(() => {
     if (!message && !error) return;
     const timeout = window.setTimeout(() => {
       setMessage("");
@@ -343,25 +342,42 @@ export default function AdminWorkspaceConsole({
   };
 
   useEffect(() => {
-    void run(async () => {
-      const groups = await listWorkspaces();
-      setWorkspaces(groups);
-      const saved = localStorage.getItem("sfm-workspace-id");
-      const selected =
-        groups.find((item) => item.id === saved && !item.isArchived) ??
-        groups.find((item) => !item.isArchived);
-      if (selected) {
+    let cancelled = false;
+    const loadInitialWorkspace = async () => {
+      try {
+        const groups = await listWorkspaces();
+        if (cancelled) return;
+        setWorkspaces(groups);
+        const saved = localStorage.getItem("sfm-workspace-id");
+        const selected =
+          groups.find((item) => item.id === saved && !item.isArchived) ??
+          groups.find((item) => !item.isArchived);
+        if (!selected) return;
+
         setWorkspaceId(selected.id);
         const [fiscalYears, groupMembers] = await Promise.all([
           listFiscalYears(selected.id),
           listMembers(selected.id),
         ]);
+        if (cancelled) return;
         setYears(fiscalYears);
         setMembers(groupMembers);
         setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
+      } catch (cause) {
+        if (!cancelled) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to load saved groups.",
+          );
+        }
       }
-    });
-  }, [run]);
+    };
+    void loadInitialWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!workspaceId) return;
@@ -388,19 +404,7 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, refresh, run]);
 
   useEffect(() => {
-    if (!year) return;
-    if (week < year.startsOn || week > year.endsOn)
-      setWeek(firstSundayInRange(year.startsOn, year.endsOn));
-  }, [yearId, years, week]);
-
-  useEffect(() => {
-    if (!workspaceId || !yearId) {
-      setSummary(null);
-      setLoans([]);
-      setAudit([]);
-      setTierOverview([]);
-      return;
-    }
+    if (!workspaceId || !yearId) return;
     let cancelled = false;
     void Promise.all([
       getWeeklyContributionSummary(
@@ -956,8 +960,8 @@ export default function AdminWorkspaceConsole({
               Create your first Sinking Fund Group
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-              Set the group's capacity, contribution rules, loan policies, and
-              membership tiers. Your group's financial records will remain in
+              Set the group&apos;s capacity, contribution rules, loan policies, and
+              membership tiers. Your group&apos;s financial records will remain in
               this browser.
             </p>
             <button
@@ -1029,7 +1033,7 @@ export default function AdminWorkspaceConsole({
               <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
                 <p className="text-xs leading-5 text-sky-950">
                   <strong>Data ownership:</strong> Financial records stay in
-                  this browser's IndexedDB. There is no hosted financial
+                  this browser&apos;s IndexedDB. There is no hosted financial
                   database or application login. Anyone with access to this
                   browser profile may be able to access its data.
                 </p>
@@ -1232,7 +1236,7 @@ export default function AdminWorkspaceConsole({
                         Treasury snapshot
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        Live figures from this group's records.
+                        Live figures from this group&apos;s records.
                       </p>
                     </div>
                     <div className="divide-y divide-slate-100">
@@ -1275,7 +1279,7 @@ export default function AdminWorkspaceConsole({
                         Fiscal year management
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        Create, activate, or close this group's fiscal years.
+                        Create, activate, or close this group&apos;s fiscal years.
                       </p>
                     </div>
                     <button
@@ -1531,7 +1535,7 @@ export default function AdminWorkspaceConsole({
                         Collection week
                         <TailwindDatePicker
                           value={week}
-                          onChange={setWeek}
+                          onChange={setSelectedWeek}
                           className={field}
                           min={year?.startsOn}
                           max={year?.endsOn}
@@ -1986,7 +1990,7 @@ export default function AdminWorkspaceConsole({
                         </p>
                       </div>
                       <p className="mt-2 text-xs leading-5 text-slate-500">
-                        IndexedDB stores the administrator's group records in
+                        IndexedDB stores the administrator&apos;s group records in
                         this browser. Future global backup/restore will cover
                         all groups; individual group backup remains available in
                         Group Settings.
@@ -1999,7 +2003,7 @@ export default function AdminWorkspaceConsole({
                   <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
                     <p className="text-xs leading-5 text-sky-950">
                       <strong>Data ownership:</strong> Your financial records
-                      remain in this browser's IndexedDB. There is no hosted
+                      remain in this browser&apos;s IndexedDB. There is no hosted
                       financial database or application login. Anyone with
                       access to this browser profile may be able to access its
                       data.
@@ -2578,7 +2582,7 @@ export default function AdminWorkspaceConsole({
                 required
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                Select the single day when the group's sinking funds will be disbursed. This date may be after the fiscal year ends.
+                Select the single day when the group&apos;s sinking funds will be disbursed. This date may be after the fiscal year ends.
               </span>
             </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -2627,7 +2631,7 @@ export default function AdminWorkspaceConsole({
                 Download a backup before deleting
               </p>
               <p className="mt-1 text-xs leading-5 text-amber-900">
-                The JSON backup contains this group's members, fiscal years,
+                The JSON backup contains this group&apos;s members, fiscal years,
                 contributions, loans, repayments, settings, and audit history.
               </p>
             </div>
