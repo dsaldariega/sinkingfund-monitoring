@@ -4,6 +4,15 @@ A web-based sinking fund administration application for Philippine groups. The a
 
 > **Product principle:** The administrator owns the data; the application provides the tools to manage it.
 
+## Public legal information
+
+The application provides two public pages that can be opened without entering the administrator system:
+
+- **Privacy Policy:** `/privacy-policy`
+- **Terms of Service:** `/terms-of-service`
+
+Both pages are linked from the bottom of the administrator system and include a **Back to system** link to return to the dashboard. The pages use plain language and list `dsaldariega@gmail.com` as the contact address. These are the application's current public-facing policy drafts; review them for legal and operational accuracy before treating them as final legal documents.
+
 ## Current product direction
 
 - Philippine Peso (PHP / ₱) is the only supported currency. Currency is fixed throughout the application; group setup must not include a currency selector.
@@ -24,9 +33,9 @@ Settings are split into two separate scopes. This separation is a product requir
 | **Workspace Settings** | The overall Sinking Fund Monitoring application in this browser |                         No | Application preferences and browser-level data management  |
 | **Group Settings**     | One selected Sinking Fund Group                                 |                        Yes | That group's financial rules, configuration, and lifecycle |
 
-### 1. Workspace Settings — application-wide
+### 1. App Settings — application-wide
 
-Workspace Settings belong to the administrator's application environment. They remain available even when no group exists or when the administrator switches between groups.
+App Settings belong to the administrator's application environment. They remain available even when no group exists or when the administrator switches between groups.
 
 This area is intended for application-level concerns such as:
 
@@ -35,9 +44,9 @@ This area is intended for application-level concerns such as:
 - Future all-groups backup/restore and backup-related preferences.
 - Other explicitly shared administrator preferences that should behave consistently across every group.
 
-**Workspace Settings must not contain** contribution amounts, loan interest, loan limits, member/head limits, tier eligibility, fiscal-year rules, or group archive/delete actions. Those are group-owned policies.
+**App Settings must not contain** contribution amounts, loan interest, loan limits, member/head limits, tier eligibility, fiscal-year rules, or group archive/delete actions. Those are group-owned policies.
 
-Current implementation: the Settings screen displays the Workspace Settings section and explains its scope. Functional global preference controls, storage management, and all-groups backup/restore are not implemented yet. Do not present placeholders or inactive controls as working features.
+Current implementation: the Settings screen displays the App Settings section and explains its scope. Functional global preference controls, storage management, and all-groups backup/restore are not implemented yet. Do not present placeholders or inactive controls as working features.
 
 ### 2. Group Settings — selected group only
 
@@ -48,7 +57,7 @@ This area owns the group's:
 - Identity and descriptive information.
 - Maximum member capacity, total available heads, default/minimum/maximum heads per member, and head-allocation policy.
 - Contribution amount per head, frequency, collection schedule, partial-payment rules, multiple-head rules, and effective date.
-- Loan interest rate and calculation method, minimum/maximum amounts, increments, repayment terms/frequency, early repayment, late penalties, and outstanding-loan policy.
+- Loan interest rate and calculation method, minimum/maximum amounts, repayment terms/frequency, early repayment, late penalties, and the one-unpaid-loan-per-member rule.
 - Bronze, Silver, and Gold tier configuration, loan eligibility, head limits, and loan-limit basis.
 - Fiscal-year-specific settings, member tier assignments, and policy history.
 - Group lifecycle actions, including archive and permanent deletion.
@@ -64,11 +73,11 @@ Current implementation:
 
 ### Scope and data-isolation rules
 
-- Workspace Settings and Group Settings must remain separate in navigation, headings, state, validation, save actions, and persistence.
-- Workspace Settings are available independently of group selection. Group Settings require a selected group.
+- App Settings and Group Settings must remain separate in navigation, headings, state, validation, save actions, and persistence.
+- App Settings are available independently of group selection. Group Settings require a selected group.
 - Switching the selected group must load that group's own settings; it must never carry another group's unsaved or saved financial values across.
 - Every group-owned setting must be scoped by its stable internal `workspaceId`. Do not use a fake group ID for application-wide preferences.
-- The existing IndexedDB `workspaceSettings` store is **group-scoped**, despite its legacy name. It currently holds per-group financial defaults and saved group configuration. It is not the application-wide Workspace Settings store.
+- The existing IndexedDB `workspaceSettings` store is **group-scoped**, despite its legacy name. It currently holds per-group financial defaults and saved group configuration. It is not the application-wide App Settings store.
 - If application-wide preferences need persistence, introduce a separate application-level store (with a versioned IndexedDB migration where required). Do not repurpose the existing group-scoped store.
 - Group policy changes apply prospectively. Historical contributions, loan calculation snapshots, repayment schedules, and prior fiscal-year assignments must retain the values that applied when they were created.
 - Record important group policy changes in that group's audit history.
@@ -109,14 +118,14 @@ Loan settings belong to the group and should be configurable, including:
 
 - Interest rate.
 - Interest calculation method: flat/simple interest or declining balance.
-- Minimum loan amount, maximum loan amount, and permitted increments.
+- Minimum and maximum loan amounts. Loan amounts are entered freely above the minimum; there is no fixed amount-step setting.
 - Available repayment terms and repayment frequency.
 - Early repayment policy.
 - Optional late-payment penalty and how it is calculated.
 - Whether more than one outstanding loan per member is allowed.
 - Whether approval is required before release.
 
-The current implementation defaults are a **5% monthly flat/simple interest rate**, **₱500 minimum**, **₱500 increments**, and terms of 1, 2, 3, 4, 5, 6, 9, 12, 18, or 24 months. Treat these as migration-compatible defaults, not universal rules for every group.
+The current implementation defaults include a **5% monthly flat/simple interest rate**, a **₱500 minimum loan**, and selectable terms of **1, 2, 3, 4, 5, 6, or 9 months**. Loan amounts are not restricted to fixed increments. Each member may have only one unpaid loan at a time. A membership level can also use a custom maximum loan amount. Treat these as current application defaults, not universal rules for every group.
 
 Every loan must retain a snapshot of the interest rate, calculation method, term, fees/penalties, and relevant eligibility policy used when it was created. Later group policy changes must never silently recalculate an existing loan or its repayment schedule.
 
@@ -170,9 +179,39 @@ Recommended flow:
 4. Configure Bronze, Silver, and Gold.
 5. Review a summary of all rules.
 6. Create the group.
-7. Create/activate its fiscal year and register or assign members.
+7. Create and activate a fiscal year for the group.
+8. Register members and assign their tier and heads in that active fiscal year.
 
-The setup should validate member capacity, total head pool, default heads, tier limits, and loan settings before saving. Group creation and its initial rules should be saved atomically where practical.
+The setup should validate member capacity, total head pool, default heads, tier limits, and loan settings before saving. Group creation and its initial rules should be saved atomically where practical. Creating the group does not create a fiscal year automatically; the administrator must create and activate the fiscal year before registering members or starting group activity.
+
+## Fiscal year required before group activity
+
+Every Sinking Fund Group must have an **active fiscal year** before the administrator can register members or carry out member and financial activities.
+
+Required order:
+
+1. Create the Sinking Fund Group and set its rules.
+2. Create the group's first fiscal year. It is saved as a draft.
+3. Activate that fiscal year before continuing. If the group already has fiscal years but none is active, activate an existing draft year or create a new year and activate it.
+4. Register members. Each new member is assigned to the active fiscal year with the selected tier and head allocation.
+5. Record contributions, issue loans, and record loan repayments.
+
+Rules enforced by the application and its IndexedDB operations:
+
+- A member cannot be registered unless the group has an active fiscal year.
+- Member details, head allocations, and member status cannot be changed unless the group has an active fiscal year.
+- A member's tier and head allocation can only be assigned or changed in an active fiscal year.
+- Contributions, bulk contribution generation, new loans, and loan repayments require the selected fiscal year to be active.
+- A draft or closed fiscal year is not available for new member or financial activity. Select the active year before continuing.
+- If no fiscal year is active, the application keeps group settings, backups, and fiscal-year management available and guides the administrator to create or activate a year.
+- Group financial defaults (weekly contribution per head and monthly loan interest) can only be changed while every fiscal year is still a draft. Once any fiscal year is activated, these rules become read-only for that group; closing or deleting a fiscal year does not unlock them. Future rate changes should use a separately approved, fiscal-year-specific policy rather than editing the group's established defaults.
+- Existing records remain available for viewing. Closing a fiscal year preserves its history; it does not make that year available for new activity.
+
+Fiscal years created through the application are saved as drafts and must be activated deliberately. Close the current active year before creating another fiscal year. Only one fiscal year can be active for a group at a time.
+
+### Fiscal-year date range
+
+Each fiscal year has its own start and end dates; it is not restricted to January through December. When creating a fiscal year, choose the **From** date first; only Sundays are selectable so the period aligns with the weekly collection cycle. The date picker opens as an overlay above dialogs and is not clipped by their layout. The **To** date automatically fills to one calendar year after the start date, minus one day. This keeps the fiscal year on the same weekday-to-weekday cycle: for example, Sunday, December 6, 2026 through Sunday, December 5, 2027, or Sunday, December 13, 2026 through Sunday, December 12, 2027. The administrator can manually adjust the suggested end date before saving. Each fiscal year also has one required **Sinking Fund Distribution Date** for the planned single-day disbursement to members. It defaults to the suggested fiscal-year end date, follows the end date when that date is changed automatically, and can be set independently (including after the fiscal year ends). The distribution date is shown with the fiscal-year summary and is included in device and Google Drive backups. The fiscal-year name is generated from the start and end years. The setup summary uses a formal year span with an en dash (for example, **2026–2027**) and displays the complete date range with spelled-out month names (for example, **December 27, 2026 – December 26, 2027**). All fiscal-year date validation and date-based activity boundaries use the saved range.
 
 ## Financial and historical data rules
 
@@ -211,7 +250,7 @@ Every group is an independent data boundary. It has its own:
 
 One full backup represents one complete group/workspace and all records needed to restore it, including members, fiscal years, tier settings/assignments, contributions, loans, repayments, group settings, policy snapshots, and audit history. If a separate Organization entity is introduced beneath a group later, include it in that group's backup.
 
-Manual full-group JSON backup download is now available from the permanent-deletion confirmation flow. It includes the selected group and its workspace-owned records, including financial activity, policy settings, and audit history. A restore/import flow is not implemented yet. Google Drive remains planned as optional workspace-level backup/restore. `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is a configuration placeholder; use a Google OAuth 2.0 Web application client, enable the Drive API, and configure authorized JavaScript origins. Never put a client secret in the browser.
+Full-group JSON backup and restore are available for the selected group. Device backup downloads a JSON file, and device restore accepts a previously downloaded backup file. Google Drive is an optional second destination: the administrator can connect their Google account, upload a visible JSON backup file, list backups created by Sinking Fund Monitoring, and restore a selected Drive backup. Device backup/restore remains available whether or not Google Drive is connected. Restore validates the backup format and restores one group atomically; when the same group ID already exists in this browser, the administrator must confirm replacing that group's records. A restore event is appended to the restored group's audit history. Other groups are not modified, and financial records are never merged. `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` must contain the Google OAuth 2.0 Web application client ID, with the Drive API enabled and the deployed app origin plus local development origin configured as authorized JavaScript origins. The client ID is public by design; never put a client secret in the browser.
 
 ### Suggested IndexedDB stores
 
@@ -224,7 +263,7 @@ Manual full-group JSON backup download is now available from the permanent-delet
 - `loans`
 - `loanRepayments`
 - `auditLogs`
-- `workspaceSettings` (currently group-scoped financial settings; do not confuse with future application-wide Workspace Settings)
+- `workspaceSettings` (currently group-scoped financial settings; do not confuse with future application-wide App Settings)
 - `backupMetadata` (if local backup history is needed)
 
 Use versioned schema migrations and stable IDs. Do not create a second competing persistence layer.
@@ -242,14 +281,14 @@ Use versioned schema migrations and stable IDs. Do not create a second competing
 ### Loans and repayments
 
 - Preserve the existing quote/repayment behavior unless a group explicitly configures another calculation method.
-- Current supported term defaults: 1/2/3/4/5/6/9/12/18/24 months.
+- Current supported term defaults: 1/2/3/4/5/6/9 months. Loan amounts can be entered freely from the group's minimum amount, and each member may have only one unpaid loan at a time.
 - Re-check tier eligibility, member limits, and available group funds when creating a loan.
 - Repayments must be attached to the correct loan and must not exceed its remaining balance.
 - Available funds must account for contributions received, repayments received, and principal reserved by unsettled loans.
 
 ### Fiscal years and tiers
 
-- Fiscal years are group-scoped calendar years (January 1–December 31); the year is the displayed fiscal-year name.
+- Fiscal years are group-scoped date ranges. The administrator selects a start date and the end date defaults to one calendar year later minus one day; the end date remains editable. The fiscal-year name is generated from the start and end years.
 - The fiscal-year selector shows a non-selectable **Select fiscal year** placeholder and a create action when the selected group has no fiscal years.
 - When fiscal years exist, the initial selection prefers the active year; if none is active, it prefers the latest available year. A newly created year is selected immediately after creation.
 - Only one fiscal year may be active per group. Preserve draft configuration, activation, closure, and member assignment safeguards.
@@ -270,19 +309,19 @@ The current application is a root-level Next.js web app with direct administrato
 Implemented administrator workflows include:
 
 - **Group setup:** a five-step modal wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. Group creation saves the group, its validated configuration, and an initial audit event atomically in IndexedDB.
-- **Group settings and lifecycle:** selected-group financial defaults, group backup download, archive, and permanent deletion. The full post-creation editor for every setup-wizard policy is not yet available.
-- **Fiscal years:** calendar-year creation (January 1–December 31), draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
-- **Members:** member registration, status management, and fiscal-year tier/head assignments.
-- **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution.
-- **Loans and repayments:** loan quote/eligibility checks, available-fund checks, loan creation, repayment recording, and repayment history.
+- **Group settings and lifecycle:** selected-group financial rules shown as read-only after a fiscal year is activated, group backup and restore, archive, and permanent deletion. Before the first activation, the group's financial defaults are configured during group setup; a separate post-creation editor is not exposed.
+- **Fiscal years:** custom date-range creation with a one-year-minus-one-day suggested end date, draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
+- **Members:** member registration, status management, and fiscal-year tier/head assignments. These actions require an active fiscal year; new members are assigned to that active year.
+- **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution. Recording payments or generating dues requires the selected fiscal year to be active.
+- **Loans and repayments:** loan quote/eligibility checks, available-fund checks, loan creation, repayment recording, and repayment history. Creating loans and recording repayments requires the selected fiscal year to be active.
 - **Audit:** group-scoped audit history for supported administrative and financial actions.
 - **Confirmation and feedback:** supported fiscal-year and group lifecycle actions use in-app confirmation dialogs instead of browser-native alerts; completed actions show an in-app success notification.
 
-Workspace Settings and Group Settings remain separate. Workspace Settings currently explains the application-wide scope; functional global preferences, browser-storage management, and all-groups backup/restore are not implemented. Group Settings currently edits only the selected group's weekly contribution-per-head and monthly loan-interest defaults; the complete editor for all wizard policies is not implemented.
+App Settings and Group Settings remain separate. App Settings currently explains the application-wide scope; functional global preferences, browser-storage management, and all-groups backup/restore are not implemented. Group Settings displays the selected group's weekly contribution-per-head and monthly loan-interest defaults. The database update operation rejects changes once any fiscal year has moved beyond draft, even if the year is later closed or deleted. These defaults are not edited after activation; future policy changes should be versioned by fiscal year. The complete editor for all wizard policies is not implemented.
 
 Important implementation boundary: the setup wizard captures and persists the group's configurable policies, but the existing contribution and loan workflows still use their current weekly/legacy behavior. Saved contribution frequency, advanced head/member limits, alternate loan calculation methods, repayment options, and all tier/eligibility policies have not yet been fully wired into the live financial workflows. Do not treat every wizard setting as an enforced runtime rule until that integration is complete. Existing financial records and loan terms must remain unchanged during that future integration.
 
-A full-group JSON backup download is available in the permanent-deletion flow. It includes the selected group and its workspace-owned records, including financial activity, policy settings, and audit history. A general restore/import flow, Google Drive backup/restore, all-groups backup/restore, and monthly CSV exports are not yet implemented. Google Drive is currently a planned optional backup destination; the environment variable in `.env.example` is a configuration placeholder, not proof that Drive backup/restore is available.
+A full-group JSON backup can be downloaded to the device or uploaded to the administrator's Google Drive from Group Settings. Device restore and Google Drive restore are available from the same area. Google Drive connection uses the browser-based Google Identity Services token flow with the `drive.file` and email scopes; the access token is held in memory for the current browser session and is not stored in IndexedDB or local storage. Drive backups are normal, visible JSON files in the administrator's Drive. The restore flow validates versioned backup data and replaces only the matching group ID in one IndexedDB transaction after explicit confirmation; it never merges financial records or changes other groups. Configure `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` with a Google OAuth 2.0 Web application client, enable the Drive API, and add the deployed app origin and local development origin as authorized JavaScript origins. Never put a client secret in the browser.
 
 ## Development
 
@@ -324,7 +363,7 @@ npm run start
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
 - `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
-- `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the application-wide Workspace Settings area.
+- `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the application-wide App Settings area.
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
 - `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
 - `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.

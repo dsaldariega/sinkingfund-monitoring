@@ -29,7 +29,8 @@ export interface CreateConfiguredWorkspaceInput {
 function normalizeWorkspaceName(name: string): string {
   const normalized = name.trim();
   if (!normalized) throw new Error("Sinking Fund Group Name is required.");
-  if (normalized.length > 80) throw new Error("Sinking Fund Group Name must be 80 characters or fewer.");
+  if (normalized.length > 80)
+    throw new Error("Sinking Fund Group Name must be 80 characters or fewer.");
   return normalized;
 }
 
@@ -40,7 +41,9 @@ function nowIso(): string {
 /** Returns all workspaces owned by this browser profile, newest first. */
 export async function listWorkspaces(): Promise<WorkspaceRecord[]> {
   const workspaces = await getAllRecords<WorkspaceRecord>("workspaces");
-  return workspaces.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  return workspaces.sort((left, right) =>
+    right.createdAt.localeCompare(left.createdAt),
+  );
 }
 
 /** Creates a group and its initial policies atomically in the local database. */
@@ -66,8 +69,10 @@ export async function createConfiguredWorkspace(
     id: "workspace-settings:" + workspaceId,
     workspaceId,
     settings: {
-      weeklyContributionPerHeadMinor: configuration.contributions.amountPerHeadMinor,
-      loanMonthlyInterestRatePercent: configuration.loans.monthlyInterestRatePercent,
+      weeklyContributionPerHeadMinor:
+        configuration.contributions.amountPerHeadMinor,
+      loanMonthlyInterestRatePercent:
+        configuration.loans.monthlyInterestRatePercent,
       groupConfiguration: configuration,
     },
     createdAt: timestamp,
@@ -75,11 +80,16 @@ export async function createConfiguredWorkspace(
   };
 
   const db = await openDatabase();
-  const tx = db.transaction(["workspaces", "workspaceSettings", "auditLogs"], "readwrite");
+  const tx = db.transaction(
+    ["workspaces", "workspaceSettings", "auditLogs"],
+    "readwrite",
+  );
   const completed = new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Unable to create the sinking fund group."));
-    tx.onabort = () => reject(tx.error ?? new Error("Group creation was cancelled."));
+    tx.onerror = () =>
+      reject(tx.error ?? new Error("Unable to create the sinking fund group."));
+    tx.onabort = () =>
+      reject(tx.error ?? new Error("Group creation was cancelled."));
   });
   const audit: AuditLogRecord = {
     id: crypto.randomUUID(),
@@ -100,9 +110,13 @@ export async function createConfiguredWorkspace(
 }
 
 /** Backward-compatible entry point; currency is fixed to PHP. */
-export async function createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceRecord> {
+export async function createWorkspace(
+  input: CreateWorkspaceInput,
+): Promise<WorkspaceRecord> {
   if (input.currency && input.currency.trim().toUpperCase() !== "PHP") {
-    throw new Error("Sinking Fund Monitoring supports Philippine Peso (PHP) only.");
+    throw new Error(
+      "Sinking Fund Monitoring supports Philippine Peso (PHP) only.",
+    );
   }
   return createConfiguredWorkspace(input);
 }
@@ -110,13 +124,17 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<Work
 /** Updates workspace metadata without changing its identity or financial records. */
 export async function updateWorkspace(
   id: string,
-  changes: Pick<CreateWorkspaceInput, "name" | "description"> & { currency?: string },
+  changes: Pick<CreateWorkspaceInput, "name" | "description"> & {
+    currency?: string;
+  },
 ): Promise<WorkspaceRecord> {
   const workspaces = await getAllRecords<WorkspaceRecord>("workspaces");
   const existing = workspaces.find((workspace) => workspace.id === id);
   if (!existing) throw new Error("Workspace was not found.");
   if (changes.currency && changes.currency.trim().toUpperCase() !== "PHP") {
-    throw new Error("Sinking Fund Monitoring supports Philippine Peso (PHP) only.");
+    throw new Error(
+      "Sinking Fund Monitoring supports Philippine Peso (PHP) only.",
+    );
   }
 
   const updated: WorkspaceRecord = {
@@ -144,7 +162,6 @@ export async function archiveWorkspace(id: string): Promise<WorkspaceRecord> {
   return archived;
 }
 
-
 /**
  * Permanently deletes a group and every record owned by it in one IndexedDB
  * transaction. Callers must obtain explicit confirmation and offer a backup first.
@@ -156,8 +173,13 @@ export async function deleteWorkspacePermanently(id: string): Promise<void> {
   const transaction = database.transaction(storeNames, "readwrite");
   const completion = new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("Unable to delete the sinking fund group."));
-    transaction.onabort = () => reject(transaction.error ?? new Error("Group deletion was cancelled."));
+    transaction.onerror = () =>
+      reject(
+        transaction.error ??
+          new Error("Unable to delete the sinking fund group."),
+      );
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Group deletion was cancelled."));
   });
 
   const workspaceRequest = transaction.objectStore("workspaces").get(id);
@@ -172,7 +194,9 @@ export async function deleteWorkspacePermanently(id: string): Promise<void> {
   for (const storeName of storeNames) {
     if (storeName === "workspaces") continue;
     const store = transaction.objectStore(storeName);
-    const cursorRequest = store.index("by-workspace").openCursor(IDBKeyRange.only(id));
+    const cursorRequest = store
+      .index("by-workspace")
+      .openCursor(IDBKeyRange.only(id));
     cursorRequest.onsuccess = () => {
       const cursor = cursorRequest.result;
       if (!cursor) return;

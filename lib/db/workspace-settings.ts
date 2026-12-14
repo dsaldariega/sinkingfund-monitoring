@@ -9,24 +9,41 @@ export interface WorkspaceFinancialSettings {
   loanMonthlyInterestRatePercent: number;
 }
 
-export const DEFAULT_WORKSPACE_FINANCIAL_SETTINGS: WorkspaceFinancialSettings = {
-  weeklyContributionPerHeadMinor: 5000,
-  loanMonthlyInterestRatePercent: 5,
-};
+export const DEFAULT_WORKSPACE_FINANCIAL_SETTINGS: WorkspaceFinancialSettings =
+  {
+    weeklyContributionPerHeadMinor: 5000,
+    loanMonthlyInterestRatePercent: 5,
+  };
 
-const SETTINGS_ID = (workspaceId: string) => "workspace-settings:" + workspaceId;
+const SETTINGS_ID = (workspaceId: string) =>
+  "workspace-settings:" + workspaceId;
 const timestamp = () => new Date().toISOString();
 
-function validateSettings(input: Partial<WorkspaceFinancialSettings>): WorkspaceFinancialSettings {
-  const weeklyContributionPerHeadMinor = input.weeklyContributionPerHeadMinor
-    ?? DEFAULT_WORKSPACE_FINANCIAL_SETTINGS.weeklyContributionPerHeadMinor;
-  const loanMonthlyInterestRatePercent = input.loanMonthlyInterestRatePercent
-    ?? DEFAULT_WORKSPACE_FINANCIAL_SETTINGS.loanMonthlyInterestRatePercent;
-  if (!Number.isSafeInteger(weeklyContributionPerHeadMinor) || weeklyContributionPerHeadMinor <= 0) {
-    throw new Error("Weekly contribution per head must be a positive whole number of minor currency units.");
+function validateSettings(
+  input: Partial<WorkspaceFinancialSettings>,
+): WorkspaceFinancialSettings {
+  const weeklyContributionPerHeadMinor =
+    input.weeklyContributionPerHeadMinor ??
+    DEFAULT_WORKSPACE_FINANCIAL_SETTINGS.weeklyContributionPerHeadMinor;
+  const loanMonthlyInterestRatePercent =
+    input.loanMonthlyInterestRatePercent ??
+    DEFAULT_WORKSPACE_FINANCIAL_SETTINGS.loanMonthlyInterestRatePercent;
+  if (
+    !Number.isSafeInteger(weeklyContributionPerHeadMinor) ||
+    weeklyContributionPerHeadMinor <= 0
+  ) {
+    throw new Error(
+      "Weekly contribution per head must be a positive whole number of minor currency units.",
+    );
   }
-  if (!Number.isFinite(loanMonthlyInterestRatePercent) || loanMonthlyInterestRatePercent < 0 || loanMonthlyInterestRatePercent > 100) {
-    throw new Error("Monthly loan interest rate must be between 0 and 100 percent.");
+  if (
+    !Number.isFinite(loanMonthlyInterestRatePercent) ||
+    loanMonthlyInterestRatePercent < 0 ||
+    loanMonthlyInterestRatePercent > 100
+  ) {
+    throw new Error(
+      "Monthly loan interest rate must be between 0 and 100 percent.",
+    );
   }
   return { weeklyContributionPerHeadMinor, loanMonthlyInterestRatePercent };
 }
@@ -34,18 +51,25 @@ function validateSettings(input: Partial<WorkspaceFinancialSettings>): Workspace
 function transactionComplete(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Unable to save workspace settings."));
-    tx.onabort = () => reject(tx.error ?? new Error("Workspace settings update was aborted."));
+    tx.onerror = () =>
+      reject(tx.error ?? new Error("Unable to save workspace settings."));
+    tx.onabort = () =>
+      reject(tx.error ?? new Error("Workspace settings update was aborted."));
   });
 }
 
 /** Returns financial policy settings for one workspace, using legacy defaults when not configured. */
-export async function getWorkspaceFinancialSettings(workspaceId: string): Promise<WorkspaceFinancialSettings> {
+export async function getWorkspaceFinancialSettings(
+  workspaceId: string,
+): Promise<WorkspaceFinancialSettings> {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const db = await openDatabase();
   const tx = db.transaction(["workspaces", "workspaceSettings"], "readonly");
   const workspaceRequest = tx.objectStore("workspaces").get(workspaceId);
-  const settingsRequest = tx.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId);
+  const settingsRequest = tx
+    .objectStore("workspaceSettings")
+    .index("by-workspace")
+    .getAll(workspaceId);
   const [workspace, settings] = await Promise.all([
     new Promise<WorkspaceRecord | undefined>((resolve, reject) => {
       workspaceRequest.onsuccess = () => resolve(workspaceRequest.result);
@@ -56,9 +80,12 @@ export async function getWorkspaceFinancialSettings(workspaceId: string): Promis
       settingsRequest.onerror = () => reject(settingsRequest.error);
     }),
   ]);
-  if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
+  if (!workspace || workspace.isArchived)
+    throw new Error("Workspace was not found or is archived.");
   const record = settings.find((item) => item.workspaceId === workspaceId);
-  return validateSettings((record?.settings ?? {}) as Partial<WorkspaceFinancialSettings>);
+  return validateSettings(
+    (record?.settings ?? {}) as Partial<WorkspaceFinancialSettings>,
+  );
 }
 
 /** Updates financial policy for one workspace; other workspace settings are preserved. */
@@ -68,26 +95,44 @@ export async function updateWorkspaceFinancialSettings(
 ): Promise<WorkspaceFinancialSettings> {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const db = await openDatabase();
-  const tx = db.transaction(["workspaces", "workspaceSettings"], "readwrite");
+  const tx = db.transaction(
+    ["workspaces", "workspaceSettings", "fiscalYears"],
+    "readwrite",
+  );
   const done = transactionComplete(tx);
   const workspaces = tx.objectStore("workspaces");
   const settingsStore = tx.objectStore("workspaceSettings");
+  const fiscalYearsStore = tx.objectStore("fiscalYears");
   const workspaceRequest = workspaces.get(workspaceId);
-  const settingsRequest = settingsStore.index("by-workspace").getAll(workspaceId);
+  const settingsRequest = settingsStore
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const fiscalYearsRequest = fiscalYearsStore
+    .index("by-workspace")
+    .getAll(workspaceId);
   let ready = 0;
   let failureMessage: string | undefined;
   let merged: WorkspaceFinancialSettings | undefined;
   const apply = () => {
     ready += 1;
-    if (ready !== 2) return;
+    if (ready !== 3) return;
     const workspace = workspaceRequest.result as WorkspaceRecord | undefined;
     const existingRecords = settingsRequest.result as WorkspaceSettingsRecord[];
+    const fiscalYears = fiscalYearsRequest.result as Array<{ status: string }>;
     if (!workspace || workspace.isArchived) {
       failureMessage = "Workspace was not found or is archived.";
       tx.abort();
       return;
     }
-    const existing = existingRecords.find((item) => item.workspaceId === workspaceId);
+    if (fiscalYears.some((item) => item.status !== "draft")) {
+      failureMessage =
+        "Group financial rules are locked once a fiscal year has been activated. Create a separately approved fiscal-year policy to change rates in the future.";
+      tx.abort();
+      return;
+    }
+    const existing = existingRecords.find(
+      (item) => item.workspaceId === workspaceId,
+    );
     try {
       merged = validateSettings({
         ...((existing?.settings ?? {}) as Partial<WorkspaceFinancialSettings>),
@@ -103,14 +148,26 @@ export async function updateWorkspaceFinancialSettings(
       };
       settingsStore.put(record);
     } catch (error) {
-      failureMessage = error instanceof Error ? error.message : "Invalid workspace settings.";
+      failureMessage =
+        error instanceof Error ? error.message : "Invalid workspace settings.";
       tx.abort();
     }
   };
   workspaceRequest.onsuccess = apply;
   settingsRequest.onsuccess = apply;
-  workspaceRequest.onerror = () => { failureMessage = "Unable to read the workspace."; tx.abort(); };
-  settingsRequest.onerror = () => { failureMessage = "Unable to read workspace settings."; tx.abort(); };
+  fiscalYearsRequest.onsuccess = apply;
+  workspaceRequest.onerror = () => {
+    failureMessage = "Unable to read the workspace.";
+    tx.abort();
+  };
+  settingsRequest.onerror = () => {
+    failureMessage = "Unable to read workspace settings.";
+    tx.abort();
+  };
+  fiscalYearsRequest.onerror = () => {
+    failureMessage = "Unable to read fiscal-year policy history.";
+    tx.abort();
+  };
   try {
     await done;
   } catch (error) {

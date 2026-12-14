@@ -1,20 +1,30 @@
 import { expect, test } from "@playwright/test";
 
-test("creates a sinking fund group through the five-step setup wizard", async ({ page }) => {
+test("creates a sinking fund group through the five-step setup wizard", async ({
+  page,
+}) => {
   await page.goto("/dashboard");
 
   await page.getByRole("button", { name: "Create your first group" }).click();
-  await expect(page.getByRole("heading", { name: "Set up your group" })).toBeVisible();
-  await expect(page.getByText("Currency:").locator("..")).toContainText("PHP (₱)");
+  await expect(
+    page.getByRole("heading", { name: "Set up your group" }),
+  ).toBeVisible();
+  await expect(page.getByText("Currency:").locator("..")).toContainText(
+    "PHP (₱)",
+  );
   await expect(page.getByLabel("Currency code")).toHaveCount(0);
 
   await page.getByLabel("Sinking Fund Group Name").fill("Community Test Group");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Contribution rules" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Contribution rules" }),
+  ).toBeVisible();
   await page.getByLabel("Contribution per head").fill("75");
   await page.getByRole("button", { name: "Open calendar" }).click();
-  await expect(page.getByRole("dialog", { name: "Choose a date" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Choose a date" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "15", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
@@ -28,18 +38,72 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(latePenalty).toHaveValue("7");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Tiers & eligibility" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Tiers & eligibility" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   await expect(page.getByText("₱75.00 per head")).toBeVisible();
   await page.getByRole("button", { name: "Create sinking fund group" }).click();
 
-  const confirmation = page.getByRole("dialog", { name: "Create this Sinking Fund Group?" });
+  const confirmation = page.getByRole("dialog", {
+    name: "Create this Sinking Fund Group?",
+  });
   await expect(confirmation).toBeVisible();
   await expect(confirmation).toContainText("Community Test Group");
   await confirmation.getByRole("button", { name: "Create group" }).click();
 
-  await expect(page.getByRole("status")).toContainText("Your Sinking Fund Group has been created successfully.");
+  await expect(page.getByRole("status")).toContainText(
+    "Your Sinking Fund Group has been created successfully.",
+  );
   await expect(page.getByLabel("Sinking Fund Group")).toHaveValue(/.+/);
+
+  const addMemberButton = page.getByRole("button", { name: "Add member" });
+  await expect(addMemberButton).toBeDisabled();
+  await expect(page.getByText(/Fiscal year required\./)).toBeVisible();
+
+  await page.getByRole("button", { name: "Create fiscal year" }).last().click();
+  const fiscalYearDialog = page.getByRole("dialog", {
+    name: "Create fiscal year",
+  });
+  await expect(fiscalYearDialog).toBeVisible();
+  await expect(fiscalYearDialog.getByText("From")).toBeVisible();
+  await expect(fiscalYearDialog.getByText("To")).toBeVisible();
+  await expect(fiscalYearDialog).toContainText("one calendar year after");
+  await fiscalYearDialog.getByRole("button", { name: "Create fiscal year" }).click();
+
+  const fiscalYearConfirmation = page.getByRole("dialog", {
+    name: /Create fiscal year \d{4}\?/,
+  });
+  await expect(fiscalYearConfirmation).toBeVisible();
+  await fiscalYearConfirmation
+    .getByRole("button", { name: "Create fiscal year" })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Draft fiscal year created. Activate it before starting group activity.",
+  );
+  await expect(addMemberButton).toBeDisabled();
+
+  const yearLabel = String(new Date().getFullYear());
+  const draftYearRow = page.getByText(yearLabel, { exact: true }).locator("../..");
+  await draftYearRow.getByRole("button", { name: "Activate" }).click();
+  const activationConfirmation = page.getByRole("dialog", {
+    name: "Activate FY " + yearLabel + "?",
+  });
+  await activationConfirmation.getByRole("button", { name: "Activate year" }).click();
+  await expect(page.getByRole("status")).toContainText("Fiscal year activated.");
+  await expect(addMemberButton).toBeEnabled();
+
+  await addMemberButton.click();
+  const memberDialog = page.getByRole("dialog", { name: "Register a member" });
+  await memberDialog.getByLabel("Member full name").fill("First FY Member");
+  await memberDialog.getByRole("button", { name: "Register member" }).click();
+  const memberConfirmation = page.getByRole("dialog", {
+    name: "Register this member?",
+  });
+  await memberConfirmation.getByRole("button", { name: "Register member" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Member added to the group.",
+  );
 });

@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test("separates application-wide workspace settings from selected group settings", async ({ page }) => {
+test("separates application-wide workspace settings from selected group settings", async ({
+  page,
+}) => {
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Create your first Sinking Fund Group" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
+  ).toBeVisible();
 
   await page.evaluate(async () => {
     const request = indexedDB.open("sinking-fund-monitoring");
@@ -29,8 +33,16 @@ test("separates application-wide workspace settings from selected group settings
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Workspace Settings" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Group Settings" })).toBeVisible();
-  await expect(page.getByText("Selected group only · Settings Scope Test Group")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save group settings" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Workspace Settings" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Group Settings" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Selected group only · Settings Scope Test Group"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save group settings" }),
+  ).toBeVisible();
 });

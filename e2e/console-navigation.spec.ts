@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("switches treasury sections without a full document reload", async ({ page }) => {
+test("switches treasury sections without a full document reload", async ({
+  page,
+}) => {
   await page.goto("/dashboard");
   await page.evaluate(async () => {
     const request = indexedDB.open("sinking-fund-monitoring", 2);
@@ -27,12 +29,18 @@ test("switches treasury sections without a full document reload", async ({ page 
   await page.reload();
 
   let documentLoads = 0;
-  page.on("load", () => { documentLoads += 1; });
+  page.on("load", () => {
+    documentLoads += 1;
+  });
   await page.getByRole("button", { name: "Members & Tiers" }).click();
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Members & Tiers" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Members & Tiers" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Contributions Ledger" }).click();
   await expect(page).toHaveURL(/\/payments$/);
-  await expect(page.getByRole("heading", { name: "Contributions Ledger" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Contributions Ledger" }),
+  ).toBeVisible();
   expect(documentLoads).toBe(0);
 });
