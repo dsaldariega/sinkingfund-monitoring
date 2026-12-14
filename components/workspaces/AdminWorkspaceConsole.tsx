@@ -2655,7 +2655,7 @@ export default function AdminWorkspaceConsole({
       )}
       {showGroupSetup && (
         <div
-          className="animate-modal-backdrop fixed inset-0 z-70 flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+          className="animate-modal-backdrop fixed inset-0 z-70 flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/60 p-2 backdrop-blur-sm sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy)
               setShowGroupSetup(false);
@@ -2665,7 +2665,7 @@ export default function AdminWorkspaceConsole({
             role="dialog"
             aria-modal="true"
             aria-label="Create Sinking Fund Group"
-            className="animate-modal-panel flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+            className="animate-modal-panel flex sfm-modal-viewport w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"
           >
             <GroupSetupWizard
               busy={busy}
