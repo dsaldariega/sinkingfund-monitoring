@@ -7,6 +7,9 @@ const viewports = [
   { width: 430, height: 932 },
   { width: 768, height: 1024 },
   { width: 1280, height: 900 },
+  { width: 1440, height: 900 },
+  { width: 1600, height: 1000 },
+  { width: 1920, height: 1080 },
 ];
 
 const routes = [
@@ -44,9 +47,28 @@ for (const viewport of viewports) {
       }
     });
 
+    test("centers the shared content column on wide viewports", async ({ page }) => {
+      await page.goto("/dashboard");
+      const main = page.locator("main");
+      await expect(main).toBeVisible();
+      const bounds = await main.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(Math.abs((bounds!.x + bounds!.width / 2) - viewport.width / 2)).toBeLessThanOrEqual(1);
+      expect(bounds!.width).toBeLessThanOrEqual(1440);
+
+      const headerContent = page.locator("header > div").first();
+      const footerContent = page.locator('footer nav[aria-label="Legal information"]').locator("..");
+      const headerBounds = await headerContent.boundingBox();
+      const footerBounds = await footerContent.boundingBox();
+      expect(headerBounds).not.toBeNull();
+      expect(footerBounds).not.toBeNull();
+      expect(Math.abs((headerBounds!.x + headerBounds!.width / 2) - viewport.width / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs((footerBounds!.x + footerBounds!.width / 2) - viewport.width / 2)).toBeLessThanOrEqual(1);
+    });
+
     test("keeps the setup wizard usable without horizontal page overflow", async ({ page }) => {
       await page.goto("/dashboard");
-      const openWizard = page.getByRole("button", { name: "Create your first group" });
+      const openWizard = page.getByRole("button", { name: "New Sinking Fund Group" });
       await expect(openWizard).toBeVisible();
       await openWizard.click();
 
