@@ -110,3 +110,81 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Responsive layout safeguards */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+}
+
+*,
+*::before,
+*::after {
+  min-width: 0;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+body {
+  overflow-wrap: anywhere;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  min-height: 44px;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  main {
+    min-width: 0;
+  }
+
+  [role="dialog"] {
+    max-height: calc(100dvh - 1rem);
+    min-height: 0;
+  }
+
+  [role="dialog"] > form,
+  [role="dialog"] > div {
+    min-height: 0;
+    max-width: 100%;
+  }
+
+  .dlmsf-table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@supports (height: 100dvh) {
+  .sfm-modal-viewport {
+    max-height: calc(100dvh - 1.5rem);
+  }
+}
