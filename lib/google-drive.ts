@@ -37,7 +37,7 @@ function loadGoogleIdentityServices(): Promise<void> {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
   if (identityScriptPromise) return identityScriptPromise;
 
-  identityScriptPromise = new Promise((resolve, reject) => {
+  const pending = new Promise<void>((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(
       'script[src="' + GOOGLE_IDENTITY_SCRIPT + '"]',
     );
@@ -54,7 +54,8 @@ function loadGoogleIdentityServices(): Promise<void> {
     identityScriptPromise = undefined;
     throw error;
   });
-  return identityScriptPromise;
+  identityScriptPromise = pending;
+  return pending;
 }
 
 export async function connectGoogleDrive(): Promise<{ accessToken: string; email: string }> {
