@@ -47,6 +47,19 @@ for (const viewport of viewports) {
       }
     });
 
+    test("centers the first-group empty state within the available main area", async ({ page }) => {
+      await page.goto("/dashboard");
+      const heading = page.getByRole("heading", { name: "Create your first Sinking Fund Group" });
+      await expect(heading).toBeVisible();
+      const card = heading.locator("xpath=ancestor::section[1]");
+      const main = page.locator("main");
+      const [cardBounds, mainBounds] = await Promise.all([card.boundingBox(), main.boundingBox()]);
+      expect(cardBounds).not.toBeNull();
+      expect(mainBounds).not.toBeNull();
+      expect(Math.abs((cardBounds!.x + cardBounds!.width / 2) - (mainBounds!.x + mainBounds!.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs((cardBounds!.y + cardBounds!.height / 2) - (mainBounds!.y + mainBounds!.height / 2))).toBeLessThanOrEqual(2);
+    });
+
     test("centers the shared content column on wide viewports", async ({ page }) => {
       await page.goto("/dashboard");
       const main = page.locator("main");
