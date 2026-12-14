@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
@@ -1030,6 +1030,9 @@ export default function AdminWorkspaceConsole({
             {tabs
               .filter((tab) => !!workspace || tab.id === "settings")
               .map(navButton)}
+            <a href="/demo-space" className="inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
+              Demo Space
+            </a>
           </nav>
         </div>
       </header>
@@ -1064,13 +1067,18 @@ export default function AdminWorkspaceConsole({
               membership tiers. Your group&apos;s financial records will remain in
               this browser.
             </p>
-            <button
-              type="button"
-              className={primary + " mt-6"}
-              onClick={() => setShowGroupSetup(true)}
-            >
-              <Plus size={16} /> New Sinking Fund Group
-            </button>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                className={primary}
+                onClick={() => setShowGroupSetup(true)}
+              >
+                <Plus size={16} /> New Sinking Fund Group
+              </button>
+              <a href="/demo-space" className={secondary}>
+                <FlaskConical size={16} /> Explore Demo Space
+              </a>
+            </div>
           </section>
         )}
 
