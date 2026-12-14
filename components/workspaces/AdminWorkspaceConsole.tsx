@@ -925,7 +925,7 @@ export default function AdminWorkspaceConsole({
         onClick={() => navigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3.5 text-sm font-medium transition-colors " +
+          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " +
           (active
             ? "border-emerald-600 text-emerald-700"
             : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
