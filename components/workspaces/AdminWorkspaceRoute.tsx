@@ -4,6 +4,7 @@ type Section =
   | "members"
   | "contributions"
   | "loans"
+  | "distribution"
   | "audit"
   | "settings";
 export default function AdminWorkspaceRoute({ section }: { section: Section }) {
