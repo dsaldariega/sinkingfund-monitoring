@@ -112,54 +112,54 @@ textarea {
 }
 
 
-/* Responsive layout safeguards */
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-}
-
-*,
-*::before,
-*::after {
-  min-width: 0;
-}
-
-img,
-svg,
-video,
-canvas {
-  max-width: 100%;
-}
-
-body {
-  overflow-wrap: anywhere;
-}
-
-button,
-a,
-input,
-select,
-textarea,
-[role="button"] {
-  touch-action: manipulation;
-}
-
-button,
-a,
-input,
-select,
-textarea {
-  min-height: 44px;
-}
-
-input,
-select,
-textarea {
-  max-width: 100%;
-}
-
+/* Mobile-only responsive safeguards; preserve desktop sizing and wrapping. */
 @media (max-width: 639px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  *,
+  *::before,
+  *::after {
+    min-width: 0;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
+  body {
+    overflow-wrap: anywhere;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+
   main {
     min-width: 0;
   }
