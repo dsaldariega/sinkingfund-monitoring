@@ -1085,7 +1085,7 @@ export default function AdminWorkspaceConsole({
                 <>
                   {visibleItems.map((item) =>
                     item.tab ? navButton(item.tab) : (
-                      <a key="demo-space" href="/demo-space" aria-current="page" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-emerald-600 bg-emerald-50 px-3 py-3.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100 sm:px-4"><FlaskConical size={16} className="text-emerald-600" />Demo Space</a>
+                      <a key="demo-space" href="/demo-space" aria-current="page" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent bg-emerald-50 px-3 py-3.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100 sm:px-4"><FlaskConical size={16} className="text-emerald-600" />Demo Space</a>
                     ),
                   )}
                   {overflowItems.length > 0 && (
