@@ -2906,7 +2906,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      <footer className="border-t border-slate-200 bg-white/80 px-4 py-3 sm:px-6 sm:py-5">
+      <footer className="border-t border-slate-200 bg-white/80 py-3 sm:py-5">
         <div className="flex w-full flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left px-4 sm:px-6 xl:px-8">
           <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
           <nav aria-label="Legal information" className="flex items-center gap-4">
