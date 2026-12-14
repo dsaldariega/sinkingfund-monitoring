@@ -245,11 +245,10 @@ export default function AdminWorkspaceConsole({
   const [loanAmount, setLoanAmount] = useState("500");
   const [term, setTerm] = useState("1");
   const [repayAmount, setRepayAmount] = useState("");
-  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState(
-    `${new Date().getFullYear()}-01-01`,
-  );
+  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState(sunday());
   const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState(() => {
-    const start = new Date(Date.UTC(new Date().getFullYear(), 0, 1));
+    const [year, month, day] = sunday().split("-").map(Number);
+    const start = new Date(Date.UTC(year, month - 1, day));
     start.setUTCFullYear(start.getUTCFullYear() + 1);
     start.setUTCDate(start.getUTCDate() - 1);
     return start.toISOString().slice(0, 10);
@@ -2937,7 +2936,11 @@ export default function AdminWorkspaceConsole({
                   }}
                   className={field}
                   required
+                  sundayOnly
                 />
+                <span className="mt-1 block text-[11px] font-normal text-slate-400">
+                  Choose a Sunday to align the fiscal year with weekly collections.
+                </span>
               </label>
               <label className="block text-sm font-semibold text-slate-700">
                 To
@@ -2955,7 +2958,7 @@ export default function AdminWorkspaceConsole({
                 Fiscal year: {fiscalYearStartsOn.slice(0, 4)}-{fiscalYearEndsOn.slice(0, 4)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Selecting a start date automatically sets the end date to one year later, minus one day. You can still change the end date if this group needs a different period.
+                Choose a Sunday start date. The end date is suggested as one calendar year later, minus one day, and can still be adjusted if needed.
               </p>
               <p className="mt-2 text-xs font-medium text-slate-600">
                 {fiscalYearStartsOn} to {fiscalYearEndsOn}
