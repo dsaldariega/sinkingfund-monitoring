@@ -972,7 +972,7 @@ export default function AdminWorkspaceConsole({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                <div className="flex min-w-0 items-center gap-1">
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
                     createLabel="Create group"
@@ -994,7 +994,7 @@ export default function AdminWorkspaceConsole({
                 </div>
               )}
               {workspace && (
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+                <div className="flex items-center gap-2">
                   <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Fiscal year
                   </span>
