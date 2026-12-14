@@ -64,7 +64,9 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(page.getByRole("status")).toContainText(
     "Your Sinking Fund Group has been created successfully.",
   );
-  await expect(page.getByLabel("Sinking Fund Group")).toHaveValue(/.+/);
+  await expect(
+    page.getByRole("button", { name: "Sinking Fund Group" }),
+  ).toContainText("Community Test Group");
 
   const addMemberButton = page.getByRole("button", { name: "Add member" });
   await expect(addMemberButton).toBeDisabled();
