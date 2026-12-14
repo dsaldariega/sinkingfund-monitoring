@@ -251,16 +251,10 @@ export default function AdminWorkspaceConsole({
   const [interest, setInterest] = useState("5");
 
   useEffect(() => {
-    void prepareGoogleDrive()
-      .then(() => setDriveReady(true))
-      .catch((cause: unknown) => {
-        setDriveReady(true);
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Google Drive connection could not be prepared.",
-        );
-      });
+    // Google Drive is optional. A blocked script or offline browser must not
+    // surface as an application-wide error during normal startup. The user
+    // receives a specific error if they choose to connect Drive later.
+    void prepareGoogleDrive().finally(() => setDriveReady(true));
   }, []);
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
