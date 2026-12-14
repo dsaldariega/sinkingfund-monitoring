@@ -36,11 +36,9 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   const yearSelector = page.getByRole("button", { name: "Fiscal year", exact: true });
   await expect(yearSelector).toContainText("Select fiscal year");
   await yearSelector.click();
-  await expect(page.getByText("No fiscal years yet")).toBeVisible();
-  await expect(
-    page.getByText("Create the first fiscal year to begin recording contributions and loans."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Create fiscal year" }).click();
+  const yearMenu = page.getByRole("listbox", { name: "Fiscal year" });
+  await expect(yearMenu.getByText("No options available.")).toBeVisible();
+  await yearMenu.getByRole("button", { name: "Create fiscal year" }).click();
   await page.getByRole("button", { name: "Fiscal year to create" }).click();
   await page.getByRole("option", { name: String(year) }).click();
   await page.getByRole("button", { name: "Create " + year }).click();
