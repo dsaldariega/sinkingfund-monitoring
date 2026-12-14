@@ -31,7 +31,7 @@ import {
   recordLoanRepayment,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
-import { getWorkspaceFinancialSettings, updateWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
+import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
 import type {
   WorkspaceRecord,
   FiscalYearRecord,
@@ -1805,15 +1805,6 @@ export default function AdminWorkspaceConsole({
                 </div>
               </div>
             )}
-
-            <div className="p-5 sm:p-6">
-              <div className="mb-4"><h4 className="text-sm font-bold text-slate-900">Financial defaults</h4><p className="mt-1 text-xs leading-5 text-slate-500">These values are saved only to {workspace.name}. They do not change other groups or rewrite historical transactions.</p></div>
-              <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {event.preventDefault(); requestConfirmation({title: "Save group financial settings?", description: "Update the weekly contribution default to ₱" + Number(rate).toFixed(2) + " per head and the monthly loan interest to " + Number(interest) + "% for " + workspace.name + "? These changes do not rewrite historical records.", confirmLabel: "Save settings", execute: async () => {await updateWorkspaceFinancialSettings(workspace.id, {weeklyContributionPerHeadMinor: Math.round(Number(rate) * 100), loanMonthlyInterestRatePercent: Number(interest)}); setMessage("Group settings saved for " + workspace.name + ".");}});}}>
-                <label className="text-sm font-semibold text-slate-700">Weekly contribution per head (₱)<NumberInput className={field} min=".01" step=".01" value={rate} onChange={setRate}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Current weekly workflow default.</span></label>
-                <label className="text-sm font-semibold text-slate-700">Monthly loan interest (%)<NumberInput className={field} min="0" max="100" step=".1" value={interest} onChange={setInterest}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Used as the group's current default.</span></label>
-                <div className="sm:col-span-2"><button type="submit" className={primary} disabled={busy}>Save group settings</button></div>
-              </form>
-            </div>
 
             {activeSection === "audit" && (
               <div className="space-y-5 animate-content-enter">
