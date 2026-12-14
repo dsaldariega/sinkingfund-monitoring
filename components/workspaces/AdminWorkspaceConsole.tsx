@@ -1033,12 +1033,11 @@ export default function AdminWorkspaceConsole({
           </div>
           <nav
             aria-label="Main navigation"
-            className="-mb-px flex items-center gap-1"
+            className="-mb-px flex flex-wrap items-center gap-x-1"
           >
             {tabs
               .filter((tab) =>
-                ["dashboard", "members", "contributions", "loans", "distribution"].includes(tab.id) &&
-                (!!workspace || tab.id === "settings")
+                ["dashboard", "members", "contributions", "loans", "distribution"].includes(tab.id)
               )
               .map(navButton)}
             {!workspace && tabs.filter((tab) => tab.id === "settings").map(navButton)}
