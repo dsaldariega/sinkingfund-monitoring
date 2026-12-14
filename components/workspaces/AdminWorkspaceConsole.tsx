@@ -1013,7 +1013,6 @@ export default function AdminWorkspaceConsole({
                     }}
                     placeholder="Select fiscal year"
                     className="min-w-41"
-                    compact
                   />
                 </div>
               )}
