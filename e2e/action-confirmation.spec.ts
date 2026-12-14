@@ -52,9 +52,8 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
     name: "Create fiscal year " + fiscalYearName + "?",
   });
   await expect(reopenedConfirmation).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "Create fiscal year" }),
-  ).toHaveCount(0);
+  // The create form remains mounted beneath the confirmation dialog.
+  await expect(createDialog).toBeVisible();
   await reopenedConfirmation
     .getByRole("button", { name: "Create fiscal year" })
     .click();
