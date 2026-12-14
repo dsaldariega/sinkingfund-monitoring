@@ -116,7 +116,9 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     name: "Register this member?",
   });
   await rejectedMemberConfirmation.getByRole("button", { name: "Register member" }).click();
-  await expect(page.getByRole("alert")).toContainText(/limit of 1 per member/);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Allocated heads exceed" }),
+  ).toContainText(/limit of 1 per member/);
   await expect(page.getByText("First FY Member", { exact: true })).toHaveCount(0);
 
   await memberDialog.getByLabel("Allocated heads").fill("1");
