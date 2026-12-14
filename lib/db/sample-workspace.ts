@@ -42,11 +42,16 @@ function transactionComplete(transaction: IDBTransaction): Promise<void> {
 
 function uniqueDemoName(names: string[]): string {
   const normalized = new Set(names.map((name) => name.trim().toLocaleLowerCase()));
-  const base = "Demo Office Sinking Fund";
-  if (!normalized.has(base.toLocaleLowerCase())) return base;
-  let suffix = 2;
-  while (normalized.has((base + " (" + suffix + ")").toLocaleLowerCase())) suffix += 1;
-  return base + " (" + suffix + ")";
+  const descriptors = ["Harbor", "Meadow", "Cedar", "Summit", "Riverside", "Sunrise", "Evergreen", "Horizon", "Golden", "Maple", "Bright", "Northstar"];
+  const groupTypes = ["Community Fund", "Cooperative Fund", "Savings Circle", "Treasury Group", "Sinking Fund"];
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const descriptor = descriptors[Math.floor(Math.random() * descriptors.length)];
+    const groupType = groupTypes[Math.floor(Math.random() * groupTypes.length)];
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const candidate = "Demo " + descriptor + " " + groupType + " " + code;
+    if (!normalized.has(candidate.toLocaleLowerCase())) return candidate;
+  }
+  return "Demo Sinking Fund " + crypto.randomUUID().slice(0, 8);
 }
 
 export async function listSampleWorkspaces(): Promise<WorkspaceRecord[]> {
@@ -83,8 +88,8 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   };
 
   const configuration = createDefaultGroupConfiguration();
-  configuration.information.maxMembers = 20;
-  configuration.information.totalAvailableHeads = 24;
+  configuration.information.maxMembers = 40;
+  configuration.information.totalAvailableHeads = 80;
   configuration.information.defaultHeadsPerMember = 2;
   configuration.contributions.amountPerHeadMinor = 5000;
   configuration.contributions.frequency = "weekly";
@@ -108,7 +113,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     endsOn: isoDate(end),
     distributionOn: isoDate(distribution),
     status: "active",
-    maxTotalHeads: 24,
+    maxTotalHeads: 80,
     maxHeadsPerMember: 3,
     headRestrictionsEnabled: true,
     retentionMonths: 3,
@@ -129,16 +134,28 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     updatedAt: timestamp,
   };
 
-  const people = [
-    { name: "Maria Santos", heads: 2, tier: "gold" as const },
-    { name: "Jose Reyes", heads: 2, tier: "gold" as const },
-    { name: "Ana Cruz", heads: 1, tier: "silver" as const },
-    { name: "Mark Dela Cruz", heads: 3, tier: "silver" as const },
-    { name: "Liza Garcia", heads: 1, tier: "bronze" as const },
-    { name: "Carlo Mendoza", heads: 2, tier: "bronze" as const },
-    { name: "Rosa Bautista", heads: 2, tier: "silver" as const },
-    { name: "Miguel Ramos", heads: 1, tier: "bronze" as const },
+  const namePool = [
+    "Maria Santos", "Jose Reyes", "Ana Cruz", "Mark Dela Cruz", "Liza Garcia",
+    "Carlo Mendoza", "Rosa Bautista", "Miguel Ramos", "Angela Flores", "Rafael Aquino",
+    "Camille Navarro", "Daniel Villanueva", "Patricia Lim", "Gabriel Torres", "Beatriz Castillo",
+    "Nathaniel Perez", "Sofia Mercado", "Enrique Salazar", "Isabella Valdez", "Paolo Fernandez",
+    "Therese Domingo", "Adrian Gutierrez", "Nicole Manalo", "Joshua Santiago", "Andrea Rivera",
+    "Francis Gonzales", "Mikaela Tan", "Christian Herrera", "Jasmine Aguilar", "Vincent Castro",
+    "Clarisse Padilla", "Lorenzo Dizon", "Abigail Ramos", "Matthew Soriano", "Catherine Ocampo",
+    "Patrick dela Peña", "Bianca Evangelista", "Julius Bautista", "Denise Robles", "Alvin Mercado",
+    "Trisha Velasco", "Noel Cabrera", "Marielle David", "Stephen Co", "Erika Pineda",
+    "Rodrigo Marquez", "Leah Manansala", "Kevin Alonzo", "Shaina Francisco", "Emmanuel Chua",
   ];
+  const shuffledNames = [...namePool];
+  for (let index = shuffledNames.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffledNames[index], shuffledNames[swapIndex]] = [shuffledNames[swapIndex], shuffledNames[index]];
+  }
+  const people = shuffledNames.slice(0, 35).map((name, index) => ({
+    name,
+    heads: [1, 2, 1, 3, 2, 1, 2][index % 7],
+    tier: (index % 10 < 2 ? "gold" : index % 10 < 6 ? "silver" : "bronze") as "bronze" | "silver" | "gold",
+  }));
   const members: MemberRecord[] = people.map((person) => ({
     id: makeId(),
     workspaceId,
@@ -175,19 +192,21 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   }));
 
   const currentWeek = sundayOnOrBefore(new Date());
-  const weekStarts = [3, 2, 1, 0].map((weeksAgo) => {
+  const weekStarts = Array.from({ length: 12 }, (_, index) => {
     const date = new Date(currentWeek);
-    date.setUTCDate(date.getUTCDate() - weeksAgo * 7);
+    date.setUTCDate(date.getUTCDate() - (11 - index) * 7);
     return isoDate(date);
   });
   const contributions: ContributionRecord[] = [];
   members.forEach((member, memberIndex) => {
     weekStarts.forEach((weekStart, weekIndex) => {
-      // Keep one member unpaid in the current collection week for dues testing.
-      if (weekIndex === 3 && memberIndex === 7) return;
+      // Spread missed and partial payments across the sample history.
+      const missedCurrentWeek = weekIndex === 11 && memberIndex % 9 === 0;
+      const missedEarlierWeek = weekIndex === 5 && memberIndex % 13 === 0;
+      if (missedCurrentWeek || missedEarlierWeek) return;
       const due = member.heads * 5000;
-      const partial = weekIndex === 1 && memberIndex === 3;
-      const amountMinor = partial ? due - 5000 : due;
+      const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 7 && memberIndex % 6 === 0);
+      const amountMinor = partial ? Math.max(1000, due - 5000) : due;
       contributions.push({
         id: makeId(),
         workspaceId,
@@ -197,7 +216,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
         amountMinor,
         currency: "PHP",
         paidAt: weekStart,
-        reference: "DEMO-" + (weekIndex + 1) + "-" + String(memberIndex + 1).padStart(2, "0"),
+        reference: "DEMO-" + String(weekIndex + 1).padStart(2, "0") + "-" + String(memberIndex + 1).padStart(2, "0"),
         ...(partial ? { notes: "Sample partial payment; remaining balance is still due." } : {}),
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -205,34 +224,67 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     });
   });
 
-  const loanMembers = [members[0], members[1]];
-  const loans: LoanRecord[] = loanMembers.map((member) => ({
-    id: makeId(),
-    workspaceId,
-    fiscalYearId,
-    memberId: member.id,
-    principalMinor: 50000,
-    interestMinor: 7500,
-    totalDueMinor: 57500,
-    currency: "PHP",
-    termMonths: 3,
-    status: "active",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  }));
-  const repayment: LoanRepaymentRecord = {
-    id: makeId(),
-    workspaceId,
-    fiscalYearId,
-    loanId: loans[0].id,
-    memberId: loanMembers[0].id,
-    amountMinor: 10000,
-    currency: "PHP",
-    paidAt: isoDate(new Date()),
-    reference: "DEMO-REPAYMENT-01",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
+  const loanPlans = [
+    { memberIndex: 0, principalMinor: 100000, status: "active" as const, repaymentMinor: 25000 },
+    { memberIndex: 3, principalMinor: 75000, status: "active" as const, repaymentMinor: 25000 },
+    { memberIndex: 7, principalMinor: 150000, status: "active" as const, repaymentMinor: 50000 },
+    { memberIndex: 11, principalMinor: 50000, status: "active" as const, repaymentMinor: 25000 },
+    { memberIndex: 15, principalMinor: 100000, status: "active" as const, repaymentMinor: 0 },
+    { memberIndex: 20, principalMinor: 50000, status: "active" as const, repaymentMinor: 25000 },
+    { memberIndex: 25, principalMinor: 75000, status: "paid" as const, repaymentMinor: 86250 },
+    { memberIndex: 30, principalMinor: 50000, status: "paid" as const, repaymentMinor: 57500 },
+  ];
+  const loans: LoanRecord[] = loanPlans.map((plan) => {
+    const interestMinor = Math.round(plan.principalMinor * 0.05 * 3);
+    return {
+      id: makeId(),
+      workspaceId,
+      fiscalYearId,
+      memberId: members[plan.memberIndex].id,
+      principalMinor: plan.principalMinor,
+      interestMinor,
+      totalDueMinor: plan.principalMinor + interestMinor,
+      currency: "PHP",
+      termMonths: 3,
+      status: plan.status,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+  });
+  const repayments: LoanRepaymentRecord[] = loans.flatMap((loan, index) => {
+    const amount = loanPlans[index].repaymentMinor;
+    if (amount <= 0) return [];
+    const firstAmount = loan.status === "paid" ? Math.round(amount * 0.55) : amount;
+    const records: LoanRepaymentRecord[] = [{
+      id: makeId(),
+      workspaceId,
+      fiscalYearId,
+      loanId: loan.id,
+      memberId: loan.memberId,
+      amountMinor: firstAmount,
+      currency: "PHP",
+      paidAt: isoDate(new Date(Date.UTC(2026, 10, 15))),
+      reference: "DEMO-REPAYMENT-" + String(index + 1).padStart(2, "0") + "-A",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }];
+    if (loan.status === "paid") {
+      records.push({
+        id: makeId(),
+        workspaceId,
+        fiscalYearId,
+        loanId: loan.id,
+        memberId: loan.memberId,
+        amountMinor: amount - firstAmount,
+        currency: "PHP",
+        paidAt: isoDate(new Date(Date.UTC(2026, 11, 6))),
+        reference: "DEMO-REPAYMENT-" + String(index + 1).padStart(2, "0") + "-B",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+    }
+    return records;
+  });
   const loanAudits: AuditLogRecord[] = loans.map((loan) => ({
     id: makeId(),
     workspaceId,
@@ -264,10 +316,11 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     entityId: workspaceId,
     details: {
       isSample: true,
-      description: "Created the isolated Demo Office Sinking Fund sample dataset.",
+      description: "Created an isolated demo dataset with 35 members and varied financial activity.",
       members: members.length,
       contributions: contributions.length,
       loans: loans.length,
+      repayments: repayments.length,
     },
     occurredAt: timestamp,
     createdAt: timestamp,
@@ -287,7 +340,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   for (const record of assignments) transaction.objectStore("memberFiscalYears").add(record);
   for (const record of contributions) transaction.objectStore("contributions").add(record);
   for (const record of loans) transaction.objectStore("loans").add(record);
-  transaction.objectStore("loanRepayments").add(repayment);
+  for (const record of repayments) transaction.objectStore("loanRepayments").add(record);
   transaction.objectStore("auditLogs").add(audit);
   for (const record of loanAudits) transaction.objectStore("auditLogs").add(record);
   await completed;
