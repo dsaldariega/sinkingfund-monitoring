@@ -8,17 +8,18 @@ const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateS
 export default function SinkingFundDistribution({ workspace, fiscalYear, onMessage, onError }: { workspace: WorkspaceRecord; fiscalYear: FiscalYearRecord | undefined; onMessage: (value: string) => void; onError: (value: string) => void; }) {
   const [preview, setPreview] = useState<DistributionPreview | null>(null);
   const [loadFailedRequest, setLoadFailedRequest] = useState<string | null>(null);
-  const requestKey = fiscalYear ? `${workspace.id}:${fiscalYear.id}` : "";
+  const fiscalYearId = fiscalYear?.id;
+  const requestKey = fiscalYearId ? `${workspace.id}:${fiscalYearId}` : "";
   const [saving, setSaving] = useState(false);
   const [confirmingMemberId, setConfirmingMemberId] = useState("");
   const [recordingMemberId, setRecordingMemberId] = useState("");
   useEffect(() => {
     let cancelled = false;
-    if (!fiscalYear) {
+    if (!fiscalYearId) {
       Promise.resolve().then(() => { if (!cancelled) setPreview(null); });
       return () => { cancelled = true; };
     }
-    getSinkingFundDistributionPreview(workspace.id, fiscalYear.id)
+    getSinkingFundDistributionPreview(workspace.id, fiscalYearId)
       .then((result) => { if (!cancelled) setPreview(result); })
       .catch((cause: unknown) => {
         if (cancelled) return;
@@ -26,7 +27,7 @@ export default function SinkingFundDistribution({ workspace, fiscalYear, onMessa
         onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution.");
       });
     return () => { cancelled = true; };
-  }, [workspace.id, fiscalYear?.id, onError]);
+  }, [workspace.id, fiscalYearId, requestKey, onError]);
   const record = async (memberId: string) => {
     if (!fiscalYear || saving) return;
     setSaving(true); setRecordingMemberId(memberId); onError("");
