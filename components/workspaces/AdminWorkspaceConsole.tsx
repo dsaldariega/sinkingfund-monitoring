@@ -820,7 +820,7 @@ export default function AdminWorkspaceConsole({
                   className={secondary + " hidden sm:inline-flex"}
                   disabled={busy}
                 >
-                  <Download size={15} /> Group backup
+                  <Download size={15} /> Download
                 </button>
               )}
               {!workspaces.some((item) => !item.isArchived) && (
@@ -1840,7 +1840,7 @@ export default function AdminWorkspaceConsole({
                       className={secondary}
                       onClick={() => void run(downloadBackup)}
                     >
-                      <Download size={15} /> Download group backup
+                      <Download size={15} /> Download
                     </button>
                   }
                 />
@@ -2283,7 +2283,7 @@ export default function AdminWorkspaceConsole({
                           className={secondary}
                           onClick={() => void run(downloadBackup)}
                         >
-                          <Download size={15} /> Download JSON
+                          <Download size={15} /> Download
                         </button>
                       </div>
                       <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
