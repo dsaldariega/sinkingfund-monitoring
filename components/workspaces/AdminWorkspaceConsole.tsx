@@ -228,9 +228,15 @@ export default function AdminWorkspaceConsole({
   const [loanAmount, setLoanAmount] = useState("500");
   const [term, setTerm] = useState("1");
   const [repayAmount, setRepayAmount] = useState("");
-  const [fiscalYearToCreate, setFiscalYearToCreate] = useState(
-    String(new Date().getFullYear()),
+  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState(
+    `${new Date().getFullYear()}-01-01`,
   );
+  const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState(() => {
+    const start = new Date(Date.UTC(new Date().getFullYear(), 0, 1));
+    start.setUTCFullYear(start.getUTCFullYear() + 1);
+    start.setUTCDate(start.getUTCDate() - 1);
+    return start.toISOString().slice(0, 10);
+  });
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
 
@@ -661,11 +667,14 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace) return;
     setShowFiscalYearModal(false);
+    const fiscalYearName = fiscalYearStartsOn.slice(0, 4) + "-" + fiscalYearEndsOn.slice(0, 4);
     requestConfirmation({
-      title: "Create fiscal year " + fiscalYearToCreate + "?",
+      title: "Create fiscal year " + fiscalYearName + "?",
       description:
-        "Create a fiscal year covering January 1 to December 31, " +
-        fiscalYearToCreate +
+        "Create a fiscal year from " +
+        fiscalYearStartsOn +
+        " to " +
+        fiscalYearEndsOn +
         " for " +
         workspace.name +
         ". It will be saved as a draft. Activate it before registering members or starting group activity.",
@@ -685,23 +694,16 @@ export default function AdminWorkspaceConsole({
   };
   const createFiscalYearRecord = async () => {
     if (!workspace) throw new Error("Select a group first.");
-    const selectedYear = Number(fiscalYearToCreate);
-    if (
-      !Number.isInteger(selectedYear) ||
-      selectedYear < 1900 ||
-      selectedYear > 9999
-    )
-      throw new Error("Choose a valid calendar year.");
-    const startsOn = `${selectedYear}-01-01`;
-    const endsOn = `${selectedYear}-12-31`;
-    if (
-      years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn)
-    )
-      throw new Error(
-        `A fiscal year for ${selectedYear} already exists in this group.`,
-      );
+    const startsOn = fiscalYearStartsOn;
+    const endsOn = fiscalYearEndsOn;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endsOn) || startsOn > endsOn) {
+      throw new Error("Choose a valid fiscal-year date range.");
+    }
+    const fiscalYearName = startsOn.slice(0, 4) + "-" + endsOn.slice(0, 4);
+    if (years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn))
+      throw new Error("A fiscal year with these dates already exists in this group.");
     const created = await createFiscalYearInDb(workspace.id, {
-      name: String(selectedYear),
+      name: fiscalYearName,
       startsOn,
       endsOn,
       activate: false,
@@ -2744,32 +2746,48 @@ export default function AdminWorkspaceConsole({
       {showFiscalYearModal && workspace && (
         <Modal
           title="Create fiscal year"
-          subtitle={"Choose the calendar year for " + workspace.name}
+          subtitle={"Choose the date range for " + workspace.name}
           onClose={() => setShowFiscalYearModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={submitFiscalYear}>
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                Year
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold text-slate-700">
+                From
+                <TailwindDatePicker
+                  value={fiscalYearStartsOn}
+                  onChange={(value) => {
+                    setFiscalYearStartsOn(value);
+                    if (!value) return;
+                    const nextEnd = new Date(value + "T00:00:00.000Z");
+                    if (Number.isNaN(nextEnd.getTime())) return;
+                    nextEnd.setUTCFullYear(nextEnd.getUTCFullYear() + 1);
+                    nextEnd.setUTCDate(nextEnd.getUTCDate() - 1);
+                    setFiscalYearEndsOn(nextEnd.toISOString().slice(0, 10));
+                  }}
+                  className={field}
+                  required
+                />
               </label>
-              <TailwindDropdown
-                ariaLabel="Fiscal year to create"
-                value={fiscalYearToCreate}
-                onChange={setFiscalYearToCreate}
-                options={Array.from({ length: 16 }, (_, index) =>
-                  String(new Date().getFullYear() - 5 + index),
-                ).map((value) => ({ value, label: value }))}
-                className="w-full"
-              />
+              <label className="block text-sm font-semibold text-slate-700">
+                To
+                <TailwindDatePicker
+                  value={fiscalYearEndsOn}
+                  onChange={setFiscalYearEndsOn}
+                  min={fiscalYearStartsOn || undefined}
+                  className={field}
+                  required
+                />
+              </label>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">
-                {fiscalYearToCreate}
+                Fiscal year: {fiscalYearStartsOn.slice(0, 4)}-{fiscalYearEndsOn.slice(0, 4)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                This fiscal year will cover January 1 to December 31,{" "}
-                {fiscalYearToCreate}. The year is used as its name throughout
-                the app.
+                Selecting a start date automatically sets the end date to one year later, minus one day. You can still change the end date if this group needs a different period.
+              </p>
+              <p className="mt-2 text-xs font-medium text-slate-600">
+                {fiscalYearStartsOn} to {fiscalYearEndsOn}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
