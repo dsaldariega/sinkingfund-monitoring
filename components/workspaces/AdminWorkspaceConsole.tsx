@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Download,
   FileText,
+  FileUp,
+  RefreshCw,
   HandCoins,
   Landmark,
   Plus,
@@ -35,11 +37,18 @@ import {
   archiveWorkspace,
   deleteWorkspacePermanently,
 } from "@/lib/db/workspaces";
-import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
+import {
+  exportWorkspaceBackup,
+  restoreWorkspaceBackup,
+  validateWorkspaceBackup,
+} from "@/lib/db/workspace-backup";
 import {
   connectGoogleDrive,
   prepareGoogleDrive,
   uploadWorkspaceBackupToDrive,
+  listWorkspaceBackupsFromDrive,
+  downloadWorkspaceBackupFromDrive,
+  type GoogleDriveBackupFile,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
@@ -219,6 +228,8 @@ export default function AdminWorkspaceConsole({
   const [driveEmail, setDriveEmail] = useState("");
   const [driveConnecting, setDriveConnecting] = useState(false);
   const [driveReady, setDriveReady] = useState(false);
+  const [driveBackups, setDriveBackups] = useState<GoogleDriveBackupFile[]>([]);
+  const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
@@ -537,6 +548,68 @@ export default function AdminWorkspaceConsole({
     const snapshot = await exportWorkspaceBackup(workspace.id);
     await uploadWorkspaceBackupToDrive(driveAccessToken, snapshot, workspace.name);
     setMessage("A complete backup of " + workspace.name + " was saved to Google Drive.");
+  };
+  const confirmBackupRestore = (value: unknown, source: string) => {
+    const snapshot = validateWorkspaceBackup(value);
+    const existingGroup = workspaces.find((item) => item.id === snapshot.workspace.id);
+    requestConfirmation({
+      title: existingGroup
+        ? "Replace this group's data?"
+        : "Restore this Sinking Fund Group?",
+      description: existingGroup
+        ? "The backup from " + source + " will replace all current records for “" + snapshot.workspace.name + "” in this browser. This includes members, fiscal years, contributions, loans, repayments, settings, and audit history. Other groups will not be changed. This cannot be undone."
+        : "Restore “" + snapshot.workspace.name + "” from " + source + "? The group and all records in this backup will be added to this browser. No existing group records will be merged or overwritten.",
+      confirmLabel: existingGroup ? "Replace group data" : "Restore group",
+      destructive: Boolean(existingGroup),
+      execute: async () => {
+        const restored = await restoreWorkspaceBackup(snapshot);
+        const groups = await listWorkspaces();
+        setWorkspaces(groups);
+        setWorkspaceId(restored.id);
+        await refresh(restored.id);
+        navigate("dashboard");
+        setMessage("“" + restored.name + "” was restored successfully from " + source + ".");
+      },
+    });
+  };
+  const restoreFromDevice = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as unknown;
+      confirmBackupRestore(parsed, "the selected device file");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The selected backup file could not be read.");
+    }
+  };
+  const refreshDriveBackups = async () => {
+    if (!driveAccessToken) {
+      setError("Connect Google Drive before viewing its backups.");
+      return;
+    }
+    setDriveBackupsLoading(true);
+    setError("");
+    try {
+      const files = await listWorkspaceBackupsFromDrive(driveAccessToken);
+      setDriveBackups(files);
+      setMessage(files.length
+        ? files.length + " Google Drive backup file(s) found."
+        : "No Sinking Fund Monitoring backups were found in this Google Drive account.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Google Drive backups could not be loaded.");
+    } finally {
+      setDriveBackupsLoading(false);
+    }
+  };
+  const restoreFromDrive = async (file: GoogleDriveBackupFile) => {
+    if (!driveAccessToken) {
+      setError("Connect Google Drive before restoring a backup.");
+      return;
+    }
+    try {
+      const snapshot = await downloadWorkspaceBackupFromDrive(driveAccessToken, file.id);
+      confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The Google Drive backup could not be restored.");
+    }
   };
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -2309,28 +2382,46 @@ export default function AdminWorkspaceConsole({
                           group.
                         </p>
                       </div>
-                      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                            <Download size={16} />
-                          </span>
-                          <div>
-                            <p className="text-sm font-bold text-slate-800">
-                              Download complete group backup
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              Includes members, fiscal years, contributions,
-                              loans, repayments, settings, and audit history.
-                            </p>
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                              <Download size={16} />
+                            </span>
+                            <div>
+                              <p className="text-sm font-bold text-slate-800">
+                                Device backup
+                              </p>
+                              <p className="mt-1 text-xs text-slate-500">
+                                Download a complete group backup or restore from a JSON backup file on this device.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className={secondary}
+                              disabled={busy}
+                              onClick={() => void run(downloadBackup)}
+                            >
+                              <Download size={15} /> Download
+                            </button>
+                            <label className={secondary + " cursor-pointer"}>
+                              <FileUp size={15} /> Restore
+                              <input
+                                type="file"
+                                accept=".json,application/json"
+                                className="sr-only"
+                                disabled={busy}
+                                onChange={(event) => {
+                                  const selectedFile = event.currentTarget.files?.[0];
+                                  if (selectedFile) void restoreFromDevice(selectedFile);
+                                  event.currentTarget.value = "";
+                                }}
+                              />
+                            </label>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className={secondary}
-                          onClick={() => void run(downloadBackup)}
-                        >
-                          <Download size={15} /> Download
-                        </button>
                       </div>
                       <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -2342,8 +2433,8 @@ export default function AdminWorkspaceConsole({
                               <p className="text-sm font-bold text-slate-800">Google Drive backup</p>
                               <p className="mt-1 text-xs text-slate-500">
                                 {driveEmail
-                                  ? "Connected as " + driveEmail + ". Backups are saved as visible JSON files in your Google Drive."
-                                  : "Connect your Google account to save a separate copy of this group's backup in your Drive."}
+                                  ? "Connected as " + driveEmail + ". Backups are visible JSON files in your Google Drive."
+                                  : "Connect Google Drive to upload or restore this group's backups. Device backup remains available independently."}
                               </p>
                             </div>
                           </div>
@@ -2353,9 +2444,13 @@ export default function AdminWorkspaceConsole({
                                 <button type="button" className={primary} disabled={busy} onClick={() => void run(backupToDrive)}>
                                   <Download size={15} /> Back up to Drive
                                 </button>
+                                <button type="button" className={secondary} disabled={busy || driveBackupsLoading} onClick={() => void refreshDriveBackups()}>
+                                  <RefreshCw size={15} className={driveBackupsLoading ? "animate-spin" : ""} /> Find backups
+                                </button>
                                 <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => {
                                   setDriveAccessToken("");
                                   setDriveEmail("");
+                                  setDriveBackups([]);
                                   setMessage("Google Drive disconnected from this browser session.");
                                 }}>
                                   Disconnect
@@ -2369,6 +2464,40 @@ export default function AdminWorkspaceConsole({
                             )}
                           </div>
                         </div>
+                        {driveAccessToken && (
+                          <div className="mt-4 border-t border-slate-100 pt-3">
+                            <p className="text-xs font-semibold text-slate-700">Available Drive backups</p>
+                            {driveBackups.length ? (
+                              <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-100">
+                                {driveBackups.map((backupFile) => (
+                                  <div key={backupFile.id} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
+                                      <p className="break-all text-xs font-semibold text-slate-800">{backupFile.name}</p>
+                                      <p className="mt-1 text-[11px] text-slate-400">
+                                        {backupFile.modifiedTime ? "Modified " + new Date(backupFile.modifiedTime).toLocaleString("en-PH") : "Google Drive backup"}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className={secondary}
+                                      disabled={busy}
+                                      onClick={() => void restoreFromDrive(backupFile)}
+                                    >
+                                      <FileUp size={14} /> Restore
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="mt-2 rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500">
+                                {driveBackupsLoading ? "Loading backups…" : "Choose Find backups to list files saved by Sinking Fund Monitoring."}
+                              </p>
+                            )}
+                            <p className="mt-2 text-[11px] leading-5 text-slate-400">
+                              Restore replaces the matching group in this browser after confirmation. It never merges financial records.
+                            </p>
+                          </div>
+                        )}
                       </div>
                       <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-3">
