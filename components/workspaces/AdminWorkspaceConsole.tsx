@@ -28,6 +28,10 @@ import {
 import {
   createLoan,
   getLoanPortfolio,
+  getLoanRepaymentHistory,
+  checkLoanEligibility,
+  calculateLoanQuote,
+  SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
@@ -47,8 +51,9 @@ type Section =
   | "audit"
   | "settings";
 type LoanRow = {
-  loan: { id: string; status: string; principalMinor: number };
+  loan: { id: string; status: string; principalMinor: number; interestMinor: number; totalDueMinor: number; termMonths: number; createdAt: string };
   memberName: string;
+  paidMinor: number;
   remainingMinor: number;
 };
 type PendingAction = {
@@ -198,6 +203,10 @@ export default function AdminWorkspaceConsole({
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
+  const [loanEligibility, setLoanEligibility] = useState<Awaited<ReturnType<typeof checkLoanEligibility>> | null>(null);
+  const [loanEligibilityLoading, setLoanEligibilityLoading] = useState(false);
+  const [loanHistory, setLoanHistory] = useState<Awaited<ReturnType<typeof getLoanRepaymentHistory>>>([]);
+  const [historyLoan, setHistoryLoan] = useState<LoanRow | null>(null);
   const [memberName, setMemberName] = useState("");
   const [heads, setHeads] = useState("1");
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
@@ -258,6 +267,12 @@ export default function AdminWorkspaceConsole({
   const selectedRepaymentLoan = loans.find(
     (item) => item.loan.id === repaymentLoanId,
   );
+  const loanQuote = useMemo(() => {
+    const principal = Math.round(Number(loanAmount) * 100);
+    if (!Number.isSafeInteger(principal) || principal <= 0) return null;
+    try { return calculateLoanQuote(principal, Number(term), Number(interest)); }
+    catch { return null; }
+  }, [loanAmount, term, interest]);
   const activeLoans = loans.filter((item) => item.loan.status === "active");
   const outstandingLoanMinor = activeLoans.reduce(
     (total, item) => total + item.remainingMinor,
@@ -441,6 +456,32 @@ export default function AdminWorkspaceConsole({
       cancelled = true;
     };
   }, [workspaceId, yearId, week, members]);
+
+  useEffect(() => {
+    if (!showLoanModal || !workspaceId || !yearId || !loanMember) {
+      setLoanEligibility(null);
+      setLoanEligibilityLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoanEligibilityLoading(true);
+    void checkLoanEligibility(workspaceId, yearId, loanMember)
+      .then((result) => { if (!cancelled) setLoanEligibility(result); })
+      .catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to check loan eligibility."); })
+      .finally(() => { if (!cancelled) setLoanEligibilityLoading(false); });
+    return () => { cancelled = true; };
+  }, [showLoanModal, workspaceId, yearId, loanMember]);
+
+  const openLoanHistory = async (item: LoanRow) => {
+    if (!workspace || !year) return;
+    try {
+      const history = await getLoanRepaymentHistory(workspace.id, year.id, item.loan.id);
+      setLoanHistory(history);
+      setHistoryLoan(item);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load repayment history.");
+    }
+  };
 
   const reload = async () => {
     if (workspaceId) await refresh(workspaceId, yearId);
@@ -1681,6 +1722,31 @@ export default function AdminWorkspaceConsole({
               </div>
             )}
 
+            {activeSection === "loans" && (
+              <div className="space-y-5 animate-content-enter">
+                <PageHeading
+                  eyebrow="Credit and repayment management"
+                  title="Loans & Repayments"
+                  subtitle="Release eligible member loans, record repayments, and monitor outstanding balances for the selected fiscal year."
+                  actions={<button type="button" className={primary} disabled={busy || year?.status !== "active" || !activeMembers.length} onClick={() => { setLoanMember(""); setLoanAmount("500"); setTerm("1"); setShowLoanModal(true); }}><Plus size={15} /> Issue a loan</button>}
+                />
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <MetricCard label="Loans issued" value={String(loans.length)} note="Selected fiscal year" icon={<HandCoins size={18} />} tone="blue" />
+                  <MetricCard label="Principal released" value={money(loans.reduce((sum, item) => sum + item.loan.principalMinor, 0), workspace.currency)} icon={<ArrowUpRight size={18} />} tone="violet" />
+                  <MetricCard label="Total repayments" value={money(loans.reduce((sum, item) => sum + item.paidMinor, 0), workspace.currency)} icon={<ArrowDownRight size={18} />} tone="emerald" />
+                  <MetricCard label="Outstanding balance" value={money(loans.reduce((sum, item) => sum + item.remainingMinor, 0), workspace.currency)} note={activeLoans.length + " active loan(s)"} icon={<Wallet size={18} />} tone="amber" />
+                </div>
+                <section className={card + " overflow-hidden"}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                    <div><h3 className="font-bold text-slate-900">Loan register</h3><p className="mt-1 text-xs text-slate-500">Only loans belonging to {year ? fiscalYearLabel(year) : "the selected fiscal year"} are shown.</p></div>
+                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span>
+                  </div>
+                  {loans.length ? <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Borrower</th><th className="px-4 py-3 font-semibold">Released</th><th className="px-4 py-3 font-semibold">Total due</th><th className="px-4 py-3 font-semibold">Repaid</th><th className="px-4 py-3 font-semibold">Balance</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{loans.map((item) => <tr key={item.loan.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{item.memberName}</p><p className="mt-1 text-[11px] text-slate-400">{item.loan.termMonths}-month term · {formalDate(item.loan.createdAt.slice(0,10))}</p></td><td className="px-4 py-4 tabular-nums">{money(item.loan.principalMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.loan.totalDueMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.paidMinor, workspace.currency)}</td><td className="px-4 py-4 font-semibold tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-4 py-4"><StatusPill value={item.loan.status} /></td><td className="px-5 py-4"><div className="flex justify-end gap-2">{item.loan.status === "active" && <button type="button" className={secondary + " !px-3 !py-2 !text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setRepaymentLoanId(item.loan.id); setRepayAmount((Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths))/100).toFixed(2)); setPaidAt(today()); }}>Record repayment</button>}<button type="button" className={secondary + " !px-3 !py-2 !text-xs"} onClick={() => void openLoanHistory(item)}>History</button></div></td></tr>)}</tbody></table></div> : <div className="p-5"><EmptyState title="No loans recorded for this fiscal year" description={year?.status === "active" ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving." : "Activate this fiscal year before issuing loans or recording repayments."} /></div>}
+                </section>
+                <section className={card + " p-5"}><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><ShieldCheck size={17}/></span><div><h3 className="text-sm font-bold text-slate-900">Loan controls</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan issuance is limited by the member’s fiscal-year tier eligibility and loan limit, the configured minimum/maximum and permitted terms, and the available sinking fund balance. Repayments cannot exceed the remaining balance or fall below the required monthly due. All financial actions are written to the audit trail.</p></div></div></section>
+              </div>
+            )}
+
             {activeSection === "members" && (
               <div className="space-y-5 animate-content-enter">
                 <PageHeading
@@ -2573,9 +2639,19 @@ export default function AdminWorkspaceConsole({
 
     {showContributionModal && workspace && selectedContributionMember && <Modal title="Record contribution" subtitle={selectedContributionMember.name + " · " + workspace.name} onClose={() => setShowContributionModal(false)}><form className="space-y-4 p-5" onSubmit={recordContribution}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Outstanding for selected period</p><p className="mt-1 text-lg font-bold text-slate-900">{summary ? money(summary.members.find(item => item.memberId === memberId)?.remainingMinor ?? 0, workspace.currency) : "—"}</p></div><label className="block text-sm font-semibold text-slate-700">Payment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={amount} onChange={setAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} required/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowContributionModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Save contribution</button></div></form></Modal>}
 
-    {showLoanModal && workspace && <Modal title="Create a loan" subtitle={"Issue a loan from " + workspace.name} onClose={() => setShowLoanModal(false)}><form className="space-y-4 p-5" onSubmit={createLoanRecord}><label className="block text-sm font-semibold text-slate-700">Borrower<TailwindDropdown ariaLabel="Borrower" value={loanMember} onChange={setLoanMember} options={activeMembers.map(item => ({value:item.id,label:item.name}))} placeholder="Select borrower" className="mt-1.5 w-full"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Principal amount (₱)<NumberInput className={field} min="500" step="500" required value={loanAmount} onChange={setLoanAmount}/></label><label className="block text-sm font-semibold text-slate-700">Repayment term<TailwindDropdown ariaLabel="Repayment term" value={term} onChange={setTerm} options={[1,2,3,4,5,6,9,12,18,24].map(value => ({value:String(value),label:value + " months"}))} className="mt-1.5 w-full"/></label></div><p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Loan eligibility and available group funds are checked again by the financial repository before the loan is saved.</p><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowLoanModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Create loan</button></div></form></Modal>}
+    {showLoanModal && workspace && <Modal title="Create a loan" subtitle={"Issue a loan from " + workspace.name} onClose={() => setShowLoanModal(false)}><form className="space-y-4 p-5" onSubmit={createLoanRecord}><label className="block text-sm font-semibold text-slate-700">Borrower<TailwindDropdown ariaLabel="Borrower" value={loanMember} onChange={setLoanMember} options={activeMembers.map(item => ({value:item.id,label:item.name}))} placeholder="Select borrower" className="mt-1.5 w-full"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Principal amount (₱)<NumberInput className={field} min="500" step="500" required value={loanAmount} onChange={setLoanAmount}/></label><label className="block text-sm font-semibold text-slate-700">Repayment term<TailwindDropdown ariaLabel="Repayment term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map(value => ({value:String(value),label:value + " months"}))} className="mt-1.5 w-full"/></label></div><div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">{loanEligibilityLoading ? "Checking borrower eligibility…" : loanEligibility ? <><p className={loanEligibility.eligible ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>{loanEligibility.eligible ? "Eligible to apply" : loanEligibility.reason}</p><div className="mt-2 grid grid-cols-2 gap-2"><span>Member contributions: <strong>{money(loanEligibility.memberContributionMinor, workspace.currency)}</strong></span><span>Loan limit: <strong>{money(loanEligibility.loanLimitMinor, workspace.currency)}</strong></span><span>Available group fund: <strong>{money(loanEligibility.availableFundMinor, workspace.currency)}</strong></span></div></> : "Select a borrower to check their tier eligibility, contribution-based limit, and available group funds."}</div>{loanQuote && <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs"><p className="font-semibold text-emerald-900">Estimated repayment summary</p><div className="mt-2 grid grid-cols-2 gap-2 text-emerald-950"><span>Interest ({interest}% monthly)</span><strong className="text-right">{money(loanQuote.interestMinor, workspace.currency)}</strong><span>Total payable</span><strong className="text-right">{money(loanQuote.totalDueMinor, workspace.currency)}</strong><span>Monthly due</span><strong className="text-right">{money(loanQuote.monthlyDueMinor, workspace.currency)}</strong></div></div>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowLoanModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active" || loanEligibilityLoading || !loanEligibility?.eligible || !loanQuote}>Create loan</button></div></form></Modal>}
 
     {repaymentLoanId && selectedRepaymentLoan && workspace && <Modal title="Record loan repayment" subtitle={selectedRepaymentLoan.memberName + " · " + selectedRepaymentLoan.loan.id} onClose={() => setRepaymentLoanId("")}><form className="space-y-4 p-5" onSubmit={recordRepayment}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Remaining balance</p><p className="mt-1 text-xl font-bold text-slate-900">{money(selectedRepaymentLoan.remainingMinor, workspace.currency)}</p></div><label className="block text-sm font-semibold text-slate-700">Repayment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={repayAmount} onChange={setRepayAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field}/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setRepaymentLoanId("")}>Cancel</button><button type="submit" className={primary} disabled={busy}>Save repayment</button></div></form></Modal>}
+
+      {historyLoan && workspace && (
+        <Modal title="Repayment history" subtitle={historyLoan.memberName + " · " + historyLoan.loan.termMonths + "-month loan"} onClose={() => setHistoryLoan(null)}>
+          <div className="space-y-4 p-5">
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm"><div><p className="text-xs text-slate-500">Original principal</p><p className="mt-1 font-bold">{money(historyLoan.loan.principalMinor, workspace.currency)}</p></div><div><p className="text-xs text-slate-500">Total payable</p><p className="mt-1 font-bold">{money(historyLoan.loan.totalDueMinor, workspace.currency)}</p></div><div><p className="text-xs text-slate-500">Total repaid</p><p className="mt-1 font-bold">{money(historyLoan.paidMinor, workspace.currency)}</p></div><div><p className="text-xs text-slate-500">Remaining</p><p className="mt-1 font-bold">{money(historyLoan.remainingMinor, workspace.currency)}</p></div></div>
+            {loanHistory.length ? <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-50 text-xs text-slate-500"><tr><th className="px-4 py-3">Payment date</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-slate-100">{loanHistory.map((item) => <tr key={item.id}><td className="px-4 py-3">{formalDate(item.paidAt)}</td><td className="px-4 py-3 text-slate-500">{item.reference || "—"}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(item.amountMinor, workspace.currency)}</td></tr>)}</tbody></table></div> : <EmptyState title="No repayments yet" description="Repayments recorded against this loan will appear here." />}
+            <div className="flex justify-end border-t border-slate-100 pt-3"><button type="button" className={secondary} onClick={() => setHistoryLoan(null)}>Close</button></div>
+          </div>
+        </Modal>
+      )}
 
       {showFiscalYearModal && workspace && (
         <Modal
