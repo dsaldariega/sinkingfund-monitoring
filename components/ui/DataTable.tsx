@@ -52,7 +52,7 @@ export default function DataTable<T>({
   }, [safePage, totalPages]);
 
   return (
-    <div className="dlmsf-table-responsive">
+    <div className="dlmsf-table-responsive w-full min-w-0 overflow-x-auto overscroll-x-contain">
       <table
         className={`${tableClassName} dlmsf-table dlmsf-table-striped relative`}
         style={{ width: "100%" }}
