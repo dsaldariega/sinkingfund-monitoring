@@ -984,7 +984,9 @@ export default function AdminWorkspaceConsole({
                     }}
                     className="max-w-57.5"
                   />
-
+                  <a href="/demo-space" aria-label="Open Demo Space" title="Open Demo Space" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50">
+                    <FlaskConical size={16} />
+                  </a>
                 </div>
               )}
               {workspace && (
@@ -1133,9 +1135,14 @@ export default function AdminWorkspaceConsole({
                     and restore are planned; create a group to access its
                     individual backup.
                   </p>
-                  <span className="mt-3 inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
-                    All-groups backup/restore planned
-                  </span>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
+                      All-groups backup/restore planned
+                    </span>
+                    <a href="/demo-space" className="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100">
+                      Manage Demo Space
+                    </a>
+                  </div>
                 </div>
               </div>
               <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">

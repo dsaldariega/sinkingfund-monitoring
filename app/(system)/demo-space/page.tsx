@@ -23,7 +23,12 @@ export default function DemoSpacePage() {
     setLoading(false);
   };
 
-  useEffect(() => { void refresh().catch((cause) => { setError(cause instanceof Error ? cause.message : "Unable to load demo data."); setLoading(false); }); }, []);
+  useEffect(() => {
+    void listSampleWorkspaces()
+      .then(setSamples)
+      .catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load demo data."))
+      .finally(() => setLoading(false));
+  }, []);
 
   const enterDemo = (workspace: WorkspaceRecord) => {
     localStorage.setItem("sfm-workspace-id", workspace.id);
