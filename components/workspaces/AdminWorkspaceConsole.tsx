@@ -3125,6 +3125,15 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
+      <footer className="border-t border-slate-200 bg-white/80 px-4 py-5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-500 sm:flex-row">
+          <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
+          <nav aria-label="Legal information" className="flex items-center gap-4">
+            <a href="/privacy-policy" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
+            <a href="/terms-of-service" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Terms of Service</a>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }
