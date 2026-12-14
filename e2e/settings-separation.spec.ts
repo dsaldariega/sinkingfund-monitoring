@@ -32,7 +32,7 @@ test("separates application-wide workspace settings from selected group settings
   });
 
   await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Workspace Settings" }),
   ).toBeVisible();
