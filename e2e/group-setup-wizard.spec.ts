@@ -39,7 +39,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   ).toBe(true);
   await calculationMenu.getByRole("option", { name: "Interest decreases as the balance is paid" }).click();
 
-  const latePenalty = page.getByLabel("Late-payment penalty");
+  const latePenalty = page.getByLabel("Extra charge for late payment");
   await latePenalty.focus();
   await latePenalty.press("7");
   await expect(latePenalty).toHaveValue("7");
