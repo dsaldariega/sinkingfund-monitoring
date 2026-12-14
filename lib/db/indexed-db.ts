@@ -161,6 +161,7 @@ const WORKSPACE_SCOPED_STORES: StoreName[] = [
   "loanRepayments",
   "auditLogs",
   "workspaceSettings",
+  "distributions",
 ];
 
 let databasePromise: Promise<IDBDatabase> | undefined;
