@@ -61,10 +61,10 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await expect(page.getByRole("status")).toContainText(
     "Draft fiscal year created.",
   );
-  await expect(yearSelector).toContainText(String(year));
+  await expect(yearSelector).toContainText(fiscalYearName);
 
   const yearRow = page
-    .getByText(String(year), { exact: true })
+    .getByText(fiscalYearName, { exact: true })
     .locator("../..");
   await yearRow.getByRole("button", { name: "Activate" }).click();
   const activateDialog = page.getByRole("dialog", {
