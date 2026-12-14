@@ -692,7 +692,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
-                    formatDecimals={2}
                     onChange={(v) =>
                       update("loans", {
                         ...loan,
@@ -706,7 +705,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
-                    formatDecimals={2}
                     onChange={(v) =>
                       update("loans", {
                         ...loan,
