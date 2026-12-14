@@ -233,6 +233,28 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     createdAt: timestamp,
     updatedAt: timestamp,
   };
+  const loanAudits: AuditLogRecord[] = loans.map((loan) => ({
+    id: makeId(),
+    workspaceId,
+    fiscalYearId,
+    action: "loan.created",
+    entityType: "loan",
+    entityId: loan.id,
+    details: {
+      memberId: loan.memberId,
+      principalMinor: loan.principalMinor,
+      interestMinor: loan.interestMinor,
+      totalDueMinor: loan.totalDueMinor,
+      termMonths: loan.termMonths,
+      interestRatePercent: 5,
+      calculationMethod: "flat",
+      currency: "PHP",
+      isSample: true,
+    },
+    occurredAt: timestamp,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  }));
   const audit: AuditLogRecord = {
     id: makeId(),
     workspaceId,
@@ -267,6 +289,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   for (const record of loans) transaction.objectStore("loans").add(record);
   transaction.objectStore("loanRepayments").add(repayment);
   transaction.objectStore("auditLogs").add(audit);
+  for (const record of loanAudits) transaction.objectStore("auditLogs").add(record);
   await completed;
   return workspace;
 }

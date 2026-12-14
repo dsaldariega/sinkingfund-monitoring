@@ -1162,9 +1162,14 @@ export default function AdminWorkspaceConsole({
                 <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
                   Custodian treasury overview
                 </p>
-                <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">
-                  {workspace.name}
-                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2>
+                  {workspace.isSample === true && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+                      <FlaskConical size={12} /> Demo environment
+                    </span>
+                  )}
+                </div>
                 <p className="mt-1 text-xs text-slate-500">
                   {year
                     ? fiscalYearLabel(year) + " · " + year.status

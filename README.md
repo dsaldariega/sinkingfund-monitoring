@@ -369,3 +369,12 @@ npm run start
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
 - `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
 - `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.
+
+
+## Demo Space
+
+The `/demo-space` route provides an isolated sample workspace for product walkthroughs. Use **Create Sample Group** to seed a Philippine sinking fund example with an active FY 26, Bronze/Silver/Gold assignments, weekly contributions (including a partial payment and a current-week unpaid balance), and sample loans/repayments.
+
+Demo workspaces are marked with `isSample: true` on the workspace record. All seeded records use that workspace's own ID and are written in a single IndexedDB transaction. The Demo Space page's **Clear Sample Data** action rechecks the sample marker and deletes only records indexed to sample workspace IDs in one transaction. Real workspaces and their records are not selected by this cleanup operation.
+
+All monetary amounts in the seed data are integer minor units (centavos); PHP is the only supported currency. Sample loan audit entries retain the 5% flat monthly rate and calculation-method snapshot used to generate the example.
