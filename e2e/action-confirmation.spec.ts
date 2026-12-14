@@ -96,5 +96,5 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await expect(page.getByRole("status")).toContainText(
     "Closed fiscal year deleted.",
   );
-  await expect(page.getByText(String(year), { exact: true })).toHaveCount(0);
+  await expect(page.getByText(fiscalYearName, { exact: true })).toHaveCount(0);
 });
