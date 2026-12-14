@@ -250,6 +250,21 @@ export default function AdminWorkspaceConsole({
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
 
+  useEffect(() => {
+    void prepareGoogleDrive()
+      .then(() => setDriveReady(true))
+      .catch((cause: unknown) => {
+        setDriveReady(true);
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Google Drive connection could not be prepared.",
+        );
+      });
+  }, []);
+
+  const workspace = workspaces.find((item) => item.id === workspaceId);
+
   useLayoutEffect(() => {
     const container = navigationRef.current;
     const measurement = navigationMeasureRef.current;
@@ -282,21 +297,6 @@ export default function AdminWorkspaceConsole({
     observer.observe(measurement);
     return () => observer.disconnect();
   }, [workspace, activeSection]);
-
-  useEffect(() => {
-    void prepareGoogleDrive()
-      .then(() => setDriveReady(true))
-      .catch((cause: unknown) => {
-        setDriveReady(true);
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Google Drive connection could not be prepared.",
-        );
-      });
-  }, []);
-
-  const workspace = workspaces.find((item) => item.id === workspaceId);
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
