@@ -2894,12 +2894,12 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      <footer className="border-t border-slate-200 bg-white/80 px-3 py-2 sm:px-6 sm:py-5">
-        <div className="mx-auto flex w-full max-w-360 flex-row flex-wrap items-center justify-center gap-x-4 gap-y-0 text-center text-xs text-slate-500 sm:justify-between sm:text-left">
-          <p className="inline-flex min-h-11 items-center">© {new Date().getFullYear()} Sinking Fund Monitoring</p>
-          <nav aria-label="Legal information" className="flex w-auto flex-wrap items-center justify-center gap-x-4 sm:justify-end">
-            <a href="/privacy-policy" className="inline-flex min-h-11 items-center py-1 font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
-            <a href="/terms-of-service" className="inline-flex min-h-11 items-center py-1 font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Terms of Service</a>
+      <footer className="border-t border-slate-200 bg-white/80 px-4 py-2 sm:px-6 sm:py-5">
+        <div className="mx-auto flex w-full max-w-360 flex-col items-center justify-between gap-1 text-center text-xs text-slate-500 sm:flex-row sm:gap-2 sm:text-left">
+          <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
+          <nav aria-label="Legal information" className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-1 sm:w-auto sm:justify-end">
+            <a href="/privacy-policy" className="inline-flex min-h-11 items-center py-2 font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
+            <a href="/terms-of-service" className="inline-flex min-h-11 items-center py-2 font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Terms of Service</a>
           </nav>
         </div>
       </footer>
