@@ -1041,6 +1041,7 @@ export default function AdminWorkspaceConsole({
                 (!!workspace || tab.id === "settings")
               )
               .map(navButton)}
+            {!workspace && tabs.filter((tab) => tab.id === "settings").map(navButton)}
             {!!workspace && (
               <details className="group relative shrink-0">
                 <summary
