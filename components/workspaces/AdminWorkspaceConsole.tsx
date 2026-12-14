@@ -1,11 +1,13 @@
 "use client";
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Download, FileText, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
 import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
-import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
+import { exportWorkspaceBackup, restoreWorkspaceBackup, validateWorkspaceBackup } from "@/lib/db/workspace-backup";
+import { connectGoogleDrive, prepareGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -29,7 +31,7 @@ import {
   recordLoanRepayment,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
-import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
+import { getWorkspaceFinancialSettings, updateWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
 import type {
   WorkspaceRecord,
   FiscalYearRecord,
@@ -2735,6 +2737,32 @@ export default function AdminWorkspaceConsole({
 function Modal({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => { const onKey = (event: KeyboardEvent) => {if (event.key === "Escape") onClose();}; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
   return <div className="animate-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
+}
+function PageHeading({
+  eyebrow,
+  title,
+  subtitle,
+  actions,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
+          {eyebrow}
+        </p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  );
 }
 function MetricCard({
   label,
