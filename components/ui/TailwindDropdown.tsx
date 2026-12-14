@@ -1,13 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Plus } from "lucide-react";
 
 export type DropdownOption = { value: string; label: string };
 
+type MenuPosition = {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+};
+
 export default function TailwindDropdown({
-  ariaLabel, value, onChange, options, className = "", compact = false,
-  placeholder = "Select an option", onCreate, disabled = false,
+  ariaLabel,
+  value,
+  onChange,
+  options,
+  className = "",
+  compact = false,
+  placeholder = "Select an option",
+  onCreate,
+  disabled = false,
 }: {
   ariaLabel: string;
   value: string;
@@ -20,22 +41,34 @@ export default function TailwindDropdown({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
-  const selected = options.find(option => option.value === value);
+  const listboxId = useId();
+  const selected = options.find((option) => option.value === value);
 
   useEffect(() => {
     if (!open) return;
+
     const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (
+        rootRef.current?.contains(target) ||
+        listboxRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpen(false);
     };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
+
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -45,56 +78,204 @@ export default function TailwindDropdown({
   }, [open]);
 
   useEffect(() => {
-    if (open) listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]')?.focus();
+    if (!open) return;
+
+    const updatePosition = () => {
+      const trigger = triggerRef.current?.getBoundingClientRect();
+      if (!trigger) return;
+
+      const viewportPadding = 12;
+      const gap = 8;
+      const availableBelow = window.innerHeight - trigger.bottom - gap - viewportPadding;
+      const availableAbove = trigger.top - gap - viewportPadding;
+      const shouldOpenAbove =
+        availableBelow < Math.min(288, 220) &&
+        availableAbove > availableBelow;
+      const available = shouldOpenAbove ? availableAbove : availableBelow;
+      const maxHeight = Math.max(120, Math.min(288, available));
+      const width = Math.min(
+        Math.max(trigger.width, 160),
+        window.innerWidth - viewportPadding * 2,
+      );
+      const left = Math.max(
+        viewportPadding,
+        Math.min(trigger.left, window.innerWidth - width - viewportPadding),
+      );
+      const top = shouldOpenAbove
+        ? Math.max(viewportPadding, trigger.top - gap - maxHeight)
+        : Math.min(
+            trigger.bottom + gap,
+            window.innerHeight - maxHeight - viewportPadding,
+          );
+
+      setMenuPosition({ top, left, width, maxHeight });
+    };
+
+    const frame = window.requestAnimationFrame(updatePosition);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, options.length, onCreate]);
+
+  useEffect(() => {
+    if (!open) return;
+    const selectedOption = listboxRef.current?.querySelector<HTMLButtonElement>(
+      '[role="option"][aria-selected="true"]',
+    );
+    const firstOption = listboxRef.current?.querySelector<HTMLButtonElement>(
+      '[role="option"]',
+    );
+    (selectedOption ?? firstOption)?.focus();
   }, [open]);
 
-  const handleListboxKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+  const handleListboxKeyDown = (
+    event: ReactKeyboardEvent<HTMLDivElement>,
+  ) => {
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[role="option"]',
+      ),
+    );
     if (!items.length) return;
-    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+
+    const currentIndex = items.indexOf(
+      document.activeElement as HTMLButtonElement,
+    );
     let nextIndex = currentIndex;
-    if (event.key === "ArrowDown") nextIndex = currentIndex < 0 ? 0 : Math.min(items.length - 1, currentIndex + 1);
-    else if (event.key === "ArrowUp") nextIndex = currentIndex < 0 ? items.length - 1 : Math.max(0, currentIndex - 1);
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = items.length - 1;
-    else return;
+
+    if (event.key === "ArrowDown") {
+      nextIndex =
+        currentIndex < 0 ? 0 : Math.min(items.length - 1, currentIndex + 1);
+    } else if (event.key === "ArrowUp") {
+      nextIndex =
+        currentIndex < 0 ? items.length - 1 : Math.max(0, currentIndex - 1);
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = items.length - 1;
+    } else {
+      return;
+    }
+
     event.preventDefault();
     items[nextIndex]?.focus();
+  };
+
+  const closeMenu = () => {
+    setOpen(false);
+    setMenuPosition(null);
   };
 
   return (
     <div ref={rootRef} className={"relative min-w-0 " + className}>
       <button
+        ref={triggerRef}
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={listboxId}
         disabled={disabled}
-        onClick={() => setOpen(current => !current)}
-        className={"flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white text-left font-medium text-slate-800 shadow-sm outline-none transition hover:border-slate-300 hover:bg-slate-50 focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 " + (compact ? "min-w-[132px] px-3 py-2 text-xs" : "px-3.5 py-2.5 text-sm")}
+        onClick={() => {
+          if (open) {
+            closeMenu();
+          } else {
+            setMenuPosition(null);
+            setOpen(true);
+          }
+        }}
+        className={
+          "flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white text-left font-medium text-slate-800 shadow-sm outline-none transition hover:border-slate-300 hover:bg-slate-50 focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 " +
+          (compact
+            ? "min-w-[132px] px-3 py-2 text-xs"
+            : "px-3.5 py-2.5 text-sm")
+        }
       >
-        <span className={"truncate " + (selected ? "" : "text-slate-400")}>{selected?.label ?? placeholder}</span>
-        <ChevronDown size={compact ? 14 : 16} className={"shrink-0 text-slate-400 transition-transform " + (open ? "rotate-180" : "")}/>
+        <span className={"truncate " + (selected ? "" : "text-slate-400")}>
+          {selected?.label ?? placeholder}
+        </span>
+        <ChevronDown
+          size={compact ? 14 : 16}
+          className={
+            "shrink-0 text-slate-400 transition-transform " +
+            (open ? "rotate-180" : "")
+          }
+        />
       </button>
-      {open && (
-        <div ref={listboxRef} role="listbox" aria-label={ariaLabel} onKeyDown={handleListboxKeyDown} className="animate-content-enter absolute left-0 right-0 z-[90] mt-2 max-h-72 min-w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.16)] ring-1 ring-slate-900/5">
-          {options.map(option => (
-            <button
-              key={option.value || "__empty"}
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              onClick={() => { onChange(option.value); setOpen(false); triggerRef.current?.focus(); }}
-              className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition " + (option.value === value ? "bg-emerald-50 font-semibold text-emerald-800" : "font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950")}
-            >
-              <span className="truncate">{option.label}</span>
-              {option.value === value && <Check size={15} className="shrink-0 text-emerald-600"/>}
-            </button>
-          ))}
-          {!options.length && <p className="px-3 py-3 text-xs text-slate-500">No options available.</p>}
-          {onCreate && <div className="mt-1 border-t border-slate-100 p-1.5"><button type="button" onClick={() => { setOpen(false); onCreate(); }} className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"><Plus size={14}/> Create fiscal year</button></div>}
-        </div>
-      )}
+
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={listboxRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={ariaLabel}
+            onKeyDown={handleListboxKeyDown}
+            style={{
+              position: "fixed",
+              top: menuPosition?.top ?? 0,
+              left: menuPosition?.left ?? 0,
+              width: menuPosition?.width ?? 0,
+              maxHeight: menuPosition?.maxHeight ?? 0,
+              visibility: menuPosition ? "visible" : "hidden",
+              zIndex: 10000,
+            }}
+            className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.2)] ring-1 ring-slate-900/5"
+          >
+            {options.map((option) => (
+              <button
+                key={option.value || "__empty"}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={option.value === value}
+                onClick={() => {
+                  onChange(option.value);
+                  closeMenu();
+                  triggerRef.current?.focus();
+                }}
+                className={
+                  "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition " +
+                  (option.value === value
+                    ? "bg-emerald-50 font-semibold text-emerald-800"
+                    : "font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950")
+                }
+              >
+                <span className="truncate">{option.label}</span>
+                {option.value === value && (
+                  <Check size={15} className="shrink-0 text-emerald-600" />
+                )}
+              </button>
+            ))}
+            {!options.length && (
+              <p className="px-3 py-3 text-xs text-slate-500">
+                No options available.
+              </p>
+            )}
+            {onCreate && (
+              <div className="mt-1 border-t border-slate-100 p-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onCreate();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  <Plus size={14} />
+                  Create fiscal year
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
