@@ -154,6 +154,10 @@ const money = (minor: number, currency = "PHP") =>
     currency,
     minimumFractionDigits: 2,
   }).format(minor / 100);
+const formalDate = (value: string) =>
+  new Date(value + "T12:00:00").toLocaleDateString("en-PH", {
+    month: "long", day: "numeric", year: "numeric",
+  });
 const field =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
 const primary =
@@ -252,6 +256,13 @@ export default function AdminWorkspaceConsole({
     start.setUTCFullYear(start.getUTCFullYear() + 1);
     start.setUTCDate(start.getUTCDate() - 1);
     return start.toISOString().slice(0, 10);
+  });
+  const [fiscalYearDistributionOn, setFiscalYearDistributionOn] = useState(() => {
+    const [year, month, day] = sunday().split("-").map(Number);
+    const end = new Date(Date.UTC(year, month - 1, day));
+    end.setUTCFullYear(end.getUTCFullYear() + 1);
+    end.setUTCDate(end.getUTCDate() - 1);
+    return end.toISOString().slice(0, 10);
   });
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
@@ -791,6 +802,8 @@ export default function AdminWorkspaceConsole({
         fiscalYearStartsOn +
         " to " +
         fiscalYearEndsOn +
+        " with sinking fund distribution on " +
+        fiscalYearDistributionOn +
         " for " +
         workspace.name +
         ". It will be saved as a draft. Activate it before registering members or starting group activity.",
@@ -812,8 +825,12 @@ export default function AdminWorkspaceConsole({
     if (!workspace) throw new Error("Select a group first.");
     const startsOn = fiscalYearStartsOn;
     const endsOn = fiscalYearEndsOn;
+    const distributionOn = fiscalYearDistributionOn;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) {
       throw new Error("Choose a valid fiscal-year date range.");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(distributionOn) || Number.isNaN(new Date(distributionOn + "T00:00:00").getTime())) {
+      throw new Error("Choose a valid sinking fund distribution date.");
     }
     const fiscalYearName = startsOn.slice(0, 4) === endsOn.slice(0, 4) ? startsOn.slice(0, 4) : startsOn.slice(0, 4) + "-" + endsOn.slice(0, 4);
     if (years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn))
@@ -822,6 +839,7 @@ export default function AdminWorkspaceConsole({
       name: fiscalYearName,
       startsOn,
       endsOn,
+      distributionOn,
       activate: false,
     });
     return created;
@@ -1321,7 +1339,10 @@ export default function AdminWorkspaceConsole({
                             {item.name}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
-                            {item.startsOn} – {item.endsOn}
+                            {formalDate(item.startsOn)} – {formalDate(item.endsOn)}
+                            <span className="mt-1 block text-xs font-medium text-emerald-700">
+                              Distribution: {item.distributionOn ? formalDate(item.distributionOn) : "Not set"}
+                            </span>
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -2597,6 +2618,9 @@ export default function AdminWorkspaceConsole({
               >
                 {pendingAction.description}
               </p>
+              <p className="mt-2 text-xs font-semibold text-emerald-700">
+                Distribution date: {fiscalYearDistributionOn ? formalDate(fiscalYearDistributionOn) : "Select a date"}
+              </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
               <button
@@ -2928,11 +2952,14 @@ export default function AdminWorkspaceConsole({
                   onChange={(value) => {
                     setFiscalYearStartsOn(value);
                     if (!value) return;
+                    const previousEnd = fiscalYearEndsOn;
                     const nextEnd = new Date(value + "T00:00:00.000Z");
                     if (Number.isNaN(nextEnd.getTime())) return;
                     nextEnd.setUTCFullYear(nextEnd.getUTCFullYear() + 1);
                     nextEnd.setUTCDate(nextEnd.getUTCDate() - 1);
-                    setFiscalYearEndsOn(nextEnd.toISOString().slice(0, 10));
+                    const nextEndValue = nextEnd.toISOString().slice(0, 10);
+                    setFiscalYearEndsOn(nextEndValue);
+                    setFiscalYearDistributionOn((current) => current === previousEnd ? nextEndValue : current);
                   }}
                   className={field}
                   required
@@ -2946,13 +2973,29 @@ export default function AdminWorkspaceConsole({
                 To
                 <TailwindDatePicker
                   value={fiscalYearEndsOn}
-                  onChange={setFiscalYearEndsOn}
+                  onChange={(value) => {
+                    const previousEnd = fiscalYearEndsOn;
+                    setFiscalYearEndsOn(value);
+                    setFiscalYearDistributionOn((current) => current === previousEnd ? value : current);
+                  }}
                   min={fiscalYearStartsOn || undefined}
                   className={field}
                   required
                 />
               </label>
             </div>
+            <label className="block text-sm font-semibold text-slate-700">
+              Sinking Fund Distribution Date
+              <TailwindDatePicker
+                value={fiscalYearDistributionOn}
+                onChange={setFiscalYearDistributionOn}
+                className={field}
+                required
+              />
+              <span className="mt-1 block text-[11px] font-normal text-slate-400">
+                Select the single day when the group's sinking funds will be disbursed. This date may be after the fiscal year ends.
+              </span>
+            </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">
                 Fiscal year: {fiscalYearStartsOn.slice(0, 4)}–{fiscalYearEndsOn.slice(0, 4)}
@@ -2968,12 +3011,7 @@ export default function AdminWorkspaceConsole({
                     )
                   : "Start date"}{" "}
                 –{" "}
-                {fiscalYearEndsOn
-                  ? new Date(fiscalYearEndsOn + "T12:00:00").toLocaleDateString(
-                      "en-PH",
-                      { month: "long", day: "numeric", year: "numeric" },
-                    )
-                  : "End date"}
+                {fiscalYearEndsOn ? formalDate(fiscalYearEndsOn) : "End date"}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
