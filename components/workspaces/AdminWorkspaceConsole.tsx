@@ -36,6 +36,10 @@ import {
   deleteWorkspacePermanently,
 } from "@/lib/db/workspaces";
 import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
+import {
+  connectGoogleDrive,
+  uploadWorkspaceBackupToDrive,
+} from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -210,6 +214,9 @@ export default function AdminWorkspaceConsole({
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [backupPrepared, setBackupPrepared] = useState(false);
   const [backupDownloaded, setBackupDownloaded] = useState(false);
+  const [driveAccessToken, setDriveAccessToken] = useState("");
+  const [driveEmail, setDriveEmail] = useState("");
+  const [driveConnecting, setDriveConnecting] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
@@ -491,6 +498,30 @@ export default function AdminWorkspaceConsole({
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("A complete group backup was downloaded.");
+  };
+  const connectDrive = async () => {
+    setDriveConnecting(true);
+    setError("");
+    try {
+      const connection = await connectGoogleDrive();
+      setDriveAccessToken(connection.accessToken);
+      setDriveEmail(connection.email);
+      setMessage("Google Drive connected successfully.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to connect to Google Drive.");
+    } finally {
+      setDriveConnecting(false);
+    }
+  };
+  const backupToDrive = async () => {
+    if (!workspace) return;
+    if (!driveAccessToken) {
+      setError("Connect Google Drive before uploading a backup.");
+      return;
+    }
+    const snapshot = await exportWorkspaceBackup(workspace.id);
+    await uploadWorkspaceBackupToDrive(driveAccessToken, snapshot, workspace.name);
+    setMessage("A complete backup of " + workspace.name + " was saved to Google Drive.");
   };
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -2285,6 +2316,44 @@ export default function AdminWorkspaceConsole({
                         >
                           <Download size={15} /> Download
                         </button>
+                      </div>
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                              <Download size={16} />
+                            </span>
+                            <div>
+                              <p className="text-sm font-bold text-slate-800">Google Drive backup</p>
+                              <p className="mt-1 text-xs text-slate-500">
+                                {driveEmail
+                                  ? "Connected as " + driveEmail + ". Backups are saved as visible JSON files in your Google Drive."
+                                  : "Connect your Google account to save a separate copy of this group's backup in your Drive."}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {driveAccessToken ? (
+                              <>
+                                <button type="button" className={primary} disabled={busy} onClick={() => void run(backupToDrive)}>
+                                  <Download size={15} /> Back up to Drive
+                                </button>
+                                <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => {
+                                  setDriveAccessToken("");
+                                  setDriveEmail("");
+                                  setMessage("Google Drive disconnected from this browser session.");
+                                }}>
+                                  Disconnect
+                                </button>
+                              </>
+                            ) : (
+                              <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
+                                {driveConnecting ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
+                                Connect Google Drive
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
                       <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-3">
