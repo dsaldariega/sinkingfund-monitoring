@@ -345,7 +345,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   };
 
   return (
-    <section className="relative flex h-[min(860px,94dvh)] max-h-[94dvh] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <section className="relative flex h-[min(860px,calc(100dvh-1.5rem))] max-h-[calc(100dvh-1.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-6 py-6 text-white sm:px-9 sm:py-7">
         <button
           type="button"
