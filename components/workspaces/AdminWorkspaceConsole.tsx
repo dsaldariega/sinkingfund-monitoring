@@ -2521,56 +2521,7 @@ export default function AdminWorkspaceConsole({
         </div>
       )}
 
-      {showMemberModal && workspace && (
-        <Modal
-          title="Register a member"
-          subtitle={"Add a member to " + workspace.name}
-          onClose={() => setShowMemberModal(false)}
-        >
-          <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
-            <label className="block text-sm font-semibold text-slate-700">
-              Member full name
-              <input
-                className={field}
-                autoFocus
-                required
-                maxLength={120}
-                value={memberName}
-                onChange={(event) => setMemberName(event.target.value)}
-                placeholder="Enter member name"
-              />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-700">
-                Allocated heads
-                <NumberInput
-                  className={field}
-                  min="1"
-                  max="10000"
-                  required
-                  value={heads}
-                  onChange={setHeads}
-                />
-              </label>
-              <label className="block text-sm font-semibold text-slate-700">
-                Membership tier
-                <TailwindDropdown
-                  ariaLabel="Membership tier"
-                  value={memberTier}
-                  onChange={(value) =>
-                    setMemberTier(value as "bronze" | "silver" | "gold")
-                  }
-                  options={[
-                    { value: "bronze", label: "Bronze" },
-                    { value: "silver", label: "Silver" },
-                    { value: "gold", label: "Gold" },
-                  ]}
-                  className="mt-1.5 w-full"
-                />
-              </label>
-            </div>
-
-    {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<NumberInput className={field} min="1" max="10000" required value={heads} onChange={setHeads}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<TailwindDropdown ariaLabel="Membership tier" value={memberTier} onChange={value => setMemberTier(value as "bronze" | "silver" | "gold")} options={[{value:"bronze",label:"Bronze"},{value:"silver",label:"Silver"},{value:"gold",label:"Gold"}]} className="mt-1.5 w-full"/></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
+          {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<NumberInput className={field} min="1" max="10000" required value={heads} onChange={setHeads}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<TailwindDropdown ariaLabel="Membership tier" value={memberTier} onChange={value => setMemberTier(value as "bronze" | "silver" | "gold")} options={[{value:"bronze",label:"Bronze"},{value:"silver",label:"Silver"},{value:"gold",label:"Gold"}]} className="mt-1.5 w-full"/></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
 
     {showContributionModal && workspace && selectedContributionMember && <Modal title="Record contribution" subtitle={selectedContributionMember.name + " · " + workspace.name} onClose={() => setShowContributionModal(false)}><form className="space-y-4 p-5" onSubmit={recordContribution}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Outstanding for selected period</p><p className="mt-1 text-lg font-bold text-slate-900">{summary ? money(summary.members.find(item => item.memberId === memberId)?.remainingMinor ?? 0, workspace.currency) : "—"}</p></div><label className="block text-sm font-semibold text-slate-700">Payment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={amount} onChange={setAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} required/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowContributionModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Save contribution</button></div></form></Modal>}
 
