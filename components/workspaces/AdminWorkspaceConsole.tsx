@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
@@ -9,6 +9,7 @@ import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWork
 import { exportWorkspaceBackup, restoreWorkspaceBackup, validateWorkspaceBackup } from "@/lib/db/workspace-backup";
 import { connectGoogleDrive, prepareGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
+import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
   listFiscalYears,
@@ -48,6 +49,7 @@ type Section =
   | "members"
   | "contributions"
   | "loans"
+  | "distribution"
   | "audit"
   | "settings";
 type LoanRow = {
@@ -84,6 +86,7 @@ const tabs: {
   },
   { id: "loans", label: "Loans & Repayments", icon: HandCoins, path: "/loans" },
   { id: "members", label: "Members & Tiers", icon: Users, path: "/members" },
+  { id: "distribution", label: "Sinking Fund Distribution", icon: CircleDollarSign, path: "/distribution" },
   {
     id: "audit",
     label: "Group Rules & Audit Trail",
@@ -139,7 +142,9 @@ const pathToSection = (path: string): Section =>
       ? "loans"
       : path.startsWith("/members")
         ? "members"
-        : path.startsWith("/audit")
+        : path.startsWith("/distribution")
+          ? "distribution"
+          : path.startsWith("/audit")
           ? "audit"
           : path.startsWith("/settings")
             ? "settings"
@@ -1950,6 +1955,15 @@ export default function AdminWorkspaceConsole({
                   ))}
                 </div>
               </div>
+            )}
+
+            {activeSection === "distribution" && (
+              <SinkingFundDistribution
+                workspace={workspace}
+                fiscalYear={year}
+                onMessage={setMessage}
+                onError={setError}
+              />
             )}
 
             {activeSection === "audit" && (

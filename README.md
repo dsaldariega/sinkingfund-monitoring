@@ -314,6 +314,7 @@ Implemented administrator workflows include:
 - **Members:** member registration, status management, and fiscal-year tier/head assignments. These actions require an active fiscal year; new members are assigned to that active year.
 - **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution. Recording payments or generating dues requires the selected fiscal year to be active.
 - **Loans and repayments:** loan quote/eligibility checks, available-fund checks, loan creation, repayment recording, and repayment history. Creating loans and recording repayments requires the selected fiscal year to be active.
+- **Sinking Fund Distribution:** for a closed fiscal year, the administrator can review each member's total contributions plus a contribution-weighted share of loan interest actually collected. Distribution is available only on/after the configured distribution date and after all loans in that fiscal year are settled. Confirming the operation records every member payout atomically and appends an audit event for each payout. Interest still owed is excluded; because there is not yet an expense ledger, operating expenses are not deducted from the earnings figure.
 - **Audit:** group-scoped audit history for supported administrative and financial actions.
 - **Confirmation and feedback:** supported fiscal-year and group lifecycle actions use in-app confirmation dialogs instead of browser-native alerts; completed actions show an in-app success notification.
 
@@ -363,6 +364,7 @@ npm run start
 - `lib/db/fiscal-years.ts` — fiscal-year operations, tier defaults/configuration, and member assignments.
 - `lib/db/contributions.ts` — weekly contribution summaries, partial/full recording, and bulk due generation.
 - `lib/db/loans.ts` — loan quotes, tier eligibility, available-fund checks, loan creation, and repayments.
+- `lib/db/distributions.ts` — contribution-weighted member distribution previews and atomic year-end payout recording.
 - `lib/db/workspace-settings.ts` — legacy-named, group-scoped financial settings; this is not the application-wide App Settings area.
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
 - `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.

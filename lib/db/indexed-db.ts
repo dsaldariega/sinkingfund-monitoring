@@ -8,7 +8,7 @@
  */
 
 export const DATABASE_NAME = "sinking-fund-monitoring";
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 
 export type CurrencyCode = "PHP";
 
@@ -23,6 +23,7 @@ export const STORE_NAMES = [
   "loanRepayments",
   "auditLogs",
   "workspaceSettings",
+  "distributions",
 ] as const;
 
 export type StoreName = (typeof STORE_NAMES)[number];
@@ -124,6 +125,19 @@ export interface WorkspaceSettingsRecord extends WorkspaceOwnedRecord {
   settings: Record<string, unknown>;
 }
 
+export interface SinkingFundDistributionRecord extends WorkspaceOwnedRecord {
+  fiscalYearId: string;
+  memberId: string;
+  memberName: string;
+  distributionOn: string;
+  contributionMinor: number;
+  earningsShareMinor: number;
+  totalMinor: number;
+  currency: CurrencyCode;
+  paidAt: string;
+  allocationMethod: "contribution_weighted";
+}
+
 export type DatabaseRecord =
   | WorkspaceRecord
   | FiscalYearRecord
@@ -134,7 +148,8 @@ export type DatabaseRecord =
   | LoanRecord
   | LoanRepaymentRecord
   | AuditLogRecord
-  | WorkspaceSettingsRecord;
+  | WorkspaceSettingsRecord
+  | SinkingFundDistributionRecord;
 
 const WORKSPACE_SCOPED_STORES: StoreName[] = [
   "fiscalYears",
@@ -232,6 +247,10 @@ export function openDatabase(): Promise<IDBDatabase> {
           store.createIndex("by-fiscal-year", "fiscalYearId", {
             unique: false,
           });
+        }
+        if (name === "distributions") {
+          store.createIndex("by-fiscal-year", "fiscalYearId", { unique: false });
+          store.createIndex("by-member", ["workspaceId", "memberId"], { unique: false });
         }
       }
 
