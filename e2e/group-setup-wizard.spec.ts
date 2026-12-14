@@ -5,7 +5,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
 }) => {
   await page.goto("/dashboard");
 
-  await page.getByRole("button", { name: "Create your first group" }).click();
+  await page.getByRole("button", { name: "New Sinking Fund Group" }).click();
   await expect(
     page.getByRole("heading", { name: "Set up your group" }),
   ).toBeVisible();
