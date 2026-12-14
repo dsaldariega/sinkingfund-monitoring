@@ -43,7 +43,10 @@ test("separates application-wide workspace settings from selected group settings
     page.getByRole("heading", { name: "Group Settings" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Selected group only · Settings Scope Test Group"),
+    page.getByText("Selected group only", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Currently editing", { exact: true })).toBeVisible();
+  await expect(page.getByText("Settings Scope Test Group", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Save group settings" }),
