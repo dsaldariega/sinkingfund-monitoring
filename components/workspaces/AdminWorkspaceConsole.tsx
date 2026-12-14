@@ -73,10 +73,7 @@ import {
   recordLoanRepayment,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
-import {
-  getWorkspaceFinancialSettings,
-  updateWorkspaceFinancialSettings,
-} from "@/lib/db/workspace-settings";
+import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
 import type {
   WorkspaceRecord,
   FiscalYearRecord,
@@ -277,6 +274,7 @@ export default function AdminWorkspaceConsole({
   const year = years.find((item) => item.id === yearId);
   const activeFiscalYear = years.find((item) => item.status === "active");
   const hasActiveFiscalYear = Boolean(activeFiscalYear);
+  const financialPolicyLocked = years.some((item) => item.status !== "draft");
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
     [members],
@@ -2218,88 +2216,48 @@ export default function AdminWorkspaceConsole({
                     </div>
 
                     <div className="p-5 sm:p-6">
-                      <div className="mb-4">
-                        <h4 className="text-sm font-bold text-slate-900">
-                          Financial defaults
-                        </h4>
-                        <p className="mt-1 text-xs leading-5 text-slate-500">
-                          These values are saved only to {workspace.name}. They
-                          do not change other groups or rewrite historical
-                          transactions.
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-bold text-slate-900">
+                            Financial rules
+                          </h4>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                            These approved defaults belong to {workspace.name}
+                            and are displayed for reference.
+                          </p>
+                        </div>
+                        <span className={financialPolicyLocked
+                          ? "inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800"
+                          : "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800"}>
+                          {financialPolicyLocked ? <ShieldCheck size={13} /> : <CheckCircle2 size={13} />}
+                          {financialPolicyLocked ? "Locked after FY activation" : "Editable until first FY activation"}
+                        </span>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                          <p className="text-xs font-semibold text-slate-500">
+                            Weekly contribution per head
+                          </p>
+                          <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
+                            {money(Math.round(Number(rate) * 100), workspace.currency)}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                          <p className="text-xs font-semibold text-slate-500">
+                            Monthly loan interest
+                          </p>
+                          <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
+                            {interest}%
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <p className="text-xs leading-5 text-slate-600">
+                          {financialPolicyLocked
+                            ? "These financial rules are read-only because a fiscal year has already been activated. Closing or deleting a fiscal year does not unlock them. This protects contribution and loan consistency."
+                            : "These rules can be finalized while all fiscal years are still drafts. Once any fiscal year is activated, the values become permanently read-only for this group."}
                         </p>
                       </div>
-                      <form
-                        className="grid gap-4 sm:grid-cols-2"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          requestConfirmation({
-                            title: "Save group financial settings?",
-                            description:
-                              "Update the weekly contribution default to ₱" +
-                              Number(rate).toFixed(2) +
-                              " per head and the monthly loan interest to " +
-                              Number(interest) +
-                              "% for " +
-                              workspace.name +
-                              "? These changes do not rewrite historical records.",
-                            confirmLabel: "Save settings",
-                            execute: async () => {
-                              await updateWorkspaceFinancialSettings(
-                                workspace.id,
-                                {
-                                  weeklyContributionPerHeadMinor: Math.round(
-                                    Number(rate) * 100,
-                                  ),
-                                  loanMonthlyInterestRatePercent:
-                                    Number(interest),
-                                },
-                              );
-                              setMessage(
-                                "Group settings saved for " +
-                                  workspace.name +
-                                  ".",
-                              );
-                            },
-                          });
-                        }}
-                      >
-                        <label className="text-sm font-semibold text-slate-700">
-                          Weekly contribution per head (₱)
-                          <NumberInput
-                            className={field}
-                            min=".01"
-                            step=".01"
-                            value={rate}
-                            onChange={setRate}
-                          />
-                          <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                            Current weekly workflow default.
-                          </span>
-                        </label>
-                        <label className="text-sm font-semibold text-slate-700">
-                          Monthly loan interest (%)
-                          <NumberInput
-                            className={field}
-                            min="0"
-                            max="100"
-                            step=".1"
-                            value={interest}
-                            onChange={setInterest}
-                          />
-                          <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                            Used as the group's current default.
-                          </span>
-                        </label>
-                        <div className="sm:col-span-2">
-                          <button
-                            type="submit"
-                            className={primary}
-                            disabled={busy}
-                          >
-                            Save group settings
-                          </button>
-                        </div>
-                      </form>
                     </div>
 
                     <div className="border-t border-slate-100 p-5 sm:p-6">
@@ -3012,7 +2970,7 @@ export default function AdminWorkspaceConsole({
                 Cancel
               </button>
               <button type="submit" className={primary} disabled={busy}>
-                Create {fiscalYearToCreate}
+                Create fiscal year
               </button>
             </div>
           </form>
