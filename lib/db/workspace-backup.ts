@@ -145,6 +145,23 @@ export async function restoreWorkspaceBackup(value: unknown): Promise<WorkspaceR
       }
       const records = backup.records[storeName] ?? [];
       for (const record of records) store.put(record);
+      if (storeName === "auditLogs") {
+        const restoredAt = new Date().toISOString();
+        store.put({
+          id: crypto.randomUUID(),
+          workspaceId: backup.workspace.id,
+          action: "Group restored from backup",
+          entityType: "workspace",
+          entityId: backup.workspace.id,
+          details: {
+            backupExportedAt: backup.exportedAt,
+            restoredAt,
+          },
+          occurredAt: restoredAt,
+          createdAt: restoredAt,
+          updatedAt: restoredAt,
+        });
+      }
     };
   }
 
