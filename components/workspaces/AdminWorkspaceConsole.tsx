@@ -2592,7 +2592,7 @@ export default function AdminWorkspaceConsole({
                 onChange={setFiscalYearYear}
                 options={Array.from({ length: 41 }, (_, index) => {
                   const year = new Date().getFullYear() - 20 + index;
-                  return { value: String(year), label: "FY " + String(year).slice(-2) };
+                  return { value: String(year), label: String(year) };
                 })}
                 placeholder="Select fiscal year"
                 className="mt-1.5 w-full"

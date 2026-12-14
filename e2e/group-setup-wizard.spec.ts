@@ -84,7 +84,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   ).toBeVisible();
   await fiscalYearDialog.getByRole("button", { name: "Fiscal year number" }).click();
   await page.getByRole("listbox", { name: "Fiscal year number" }).getByRole("option", {
-    name: "FY " + String(selectedFiscalYear).slice(-2),
+    name: String(selectedFiscalYear),
     exact: true,
   }).click();
   await expect(fiscalYearDialog.getByText("From")).toBeVisible();
