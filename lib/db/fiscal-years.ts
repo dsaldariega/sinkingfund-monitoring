@@ -746,6 +746,10 @@ export async function assignMemberToFiscalYear(
         fail(new Error("Fiscal year was not found in the selected workspace."));
         return;
       }
+      if (fiscalYear.status !== "active") {
+        fail(new Error("Members can only be assigned while a fiscal year is active."));
+        return;
+      }
       if (!member || member.workspaceId !== workspaceId) {
         fail(new Error("Member was not found in the selected workspace."));
         return;

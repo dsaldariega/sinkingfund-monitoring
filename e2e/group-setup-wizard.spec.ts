@@ -60,4 +60,49 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     "Your Sinking Fund Group has been created successfully.",
   );
   await expect(page.getByLabel("Sinking Fund Group")).toHaveValue(/.+/);
+
+  const addMemberButton = page.getByRole("button", { name: "Add member" });
+  await expect(addMemberButton).toBeDisabled();
+  await expect(page.getByText(/Fiscal year required\./)).toBeVisible();
+
+  await page.getByRole("button", { name: "Create fiscal year" }).last().click();
+  const fiscalYearDialog = page.getByRole("dialog", {
+    name: "Create fiscal year",
+  });
+  await expect(fiscalYearDialog).toBeVisible();
+  await fiscalYearDialog.getByRole("button", { name: /Create \d{4}/ }).click();
+
+  const fiscalYearConfirmation = page.getByRole("dialog", {
+    name: /Create fiscal year \d{4}\?/,
+  });
+  await expect(fiscalYearConfirmation).toBeVisible();
+  await fiscalYearConfirmation
+    .getByRole("button", { name: "Create fiscal year" })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Draft fiscal year created. Activate it before starting group activity.",
+  );
+  await expect(addMemberButton).toBeDisabled();
+
+  const yearLabel = String(new Date().getFullYear());
+  const draftYearRow = page.getByText(yearLabel, { exact: true }).locator("../..");
+  await draftYearRow.getByRole("button", { name: "Activate" }).click();
+  const activationConfirmation = page.getByRole("dialog", {
+    name: "Activate FY " + yearLabel + "?",
+  });
+  await activationConfirmation.getByRole("button", { name: "Activate year" }).click();
+  await expect(page.getByRole("status")).toContainText("Fiscal year activated.");
+  await expect(addMemberButton).toBeEnabled();
+
+  await addMemberButton.click();
+  const memberDialog = page.getByRole("dialog", { name: "Register a member" });
+  await memberDialog.getByLabel("Member full name").fill("First FY Member");
+  await memberDialog.getByRole("button", { name: "Register member" }).click();
+  const memberConfirmation = page.getByRole("dialog", {
+    name: "Register this member?",
+  });
+  await memberConfirmation.getByRole("button", { name: "Register member" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Member added to the group.",
+  );
 });

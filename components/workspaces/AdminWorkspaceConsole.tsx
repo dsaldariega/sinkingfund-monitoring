@@ -236,6 +236,8 @@ export default function AdminWorkspaceConsole({
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const year = years.find((item) => item.id === yearId);
+  const activeFiscalYear = years.find((item) => item.status === "active");
+  const hasActiveFiscalYear = Boolean(activeFiscalYear);
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
     [members],
@@ -486,7 +488,10 @@ export default function AdminWorkspaceConsole({
   };
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace) return;
+    if (!workspace || !activeFiscalYear) {
+      setError("Create and activate a fiscal year before registering members.");
+      return;
+    }
     requestConfirmation({
       title: "Register this member?",
       description:
@@ -496,6 +501,8 @@ export default function AdminWorkspaceConsole({
         heads +
         " allocated head(s) to " +
         workspace.name +
+        " for fiscal year " +
+        activeFiscalYear.name +
         "?",
       confirmLabel: "Register member",
       execute: async () => {
@@ -504,14 +511,13 @@ export default function AdminWorkspaceConsole({
           heads: Number(heads),
         });
         try {
-          if (year && year.status !== "closed")
-            await assignMemberToFiscalYear(
-              workspace.id,
-              year.id,
-              created.id,
-              memberTier,
-              created.heads,
-            );
+          await assignMemberToFiscalYear(
+            workspace.id,
+            activeFiscalYear.id,
+            created.id,
+            memberTier,
+            created.heads,
+          );
         } catch (cause) {
           await reload();
           throw new Error(
@@ -658,18 +664,22 @@ export default function AdminWorkspaceConsole({
     requestConfirmation({
       title: "Create fiscal year " + fiscalYearToCreate + "?",
       description:
-        "Create a draft fiscal year covering January 1 to December 31, " +
+        "Create a fiscal year covering January 1 to December 31, " +
         fiscalYearToCreate +
         " for " +
         workspace.name +
-        "?",
+        ". It will be saved as a draft. Activate it before registering members or starting group activity.",
       confirmLabel: "Create fiscal year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
         const created = await createFiscalYearRecord();
         await refresh(workspace.id, created.id);
         setShowFiscalYearModal(false);
-        setMessage("Draft fiscal year created.");
+        setMessage(
+          created.status === "active"
+            ? "Fiscal year created and activated."
+            : "Draft fiscal year created. Activate it before starting group activity.",
+        );
       },
     });
   };
@@ -960,12 +970,44 @@ export default function AdminWorkspaceConsole({
                 <button
                   type="button"
                   className={primary}
+                  disabled={!hasActiveFiscalYear || busy}
+                  title={
+                    hasActiveFiscalYear
+                      ? "Register a member"
+                      : "Create and activate a fiscal year first"
+                  }
                   onClick={() => setShowMemberModal(true)}
                 >
                   <Plus size={15} /> Add member
                 </button>
               </div>
             </section>
+            {activeSection !== "settings" && !hasActiveFiscalYear && (
+              <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                <p>
+                  <strong>Fiscal year required.</strong>{" "}
+                  {years.length
+                    ? "Activate a fiscal year before registering members or managing contributions, loans, and repayments."
+                    : "Create and activate your first fiscal year before registering members or managing contributions, loans, and repayments."}
+                </p>
+                <button
+                  type="button"
+                  className={secondary + " shrink-0"}
+                  onClick={() =>
+                    years.length
+                      ? navigate("dashboard")
+                      : setShowFiscalYearModal(true)
+                  }
+                >
+                  {years.length ? "Manage fiscal years" : "Create fiscal year"}
+                </button>
+              </div>
+            )}
+            {activeSection !== "settings" && hasActiveFiscalYear && year?.status !== "active" && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                The selected fiscal year is not active. Choose the active fiscal year from the selector above to manage contributions, loans, and repayments.
+              </div>
+            )}
             {activeSection === "dashboard" && (
               <div className="space-y-5 animate-content-enter">
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1498,6 +1540,12 @@ export default function AdminWorkspaceConsole({
                     <button
                       type="button"
                       className={primary}
+                      disabled={!hasActiveFiscalYear || busy}
+                      title={
+                        hasActiveFiscalYear
+                          ? "Register a member"
+                          : "Create and activate a fiscal year first"
+                      }
                       onClick={() => setShowMemberModal(true)}
                     >
                       <Plus size={15} /> Register member
@@ -1570,7 +1618,7 @@ export default function AdminWorkspaceConsole({
                               <button
                                 type="button"
                                 className={secondary}
-                                disabled={busy}
+                                disabled={busy || !hasActiveFiscalYear}
                                 onClick={() =>
                                   requestConfirmation({
                                     title:
@@ -1752,7 +1800,8 @@ export default function AdminWorkspaceConsole({
                               {item.loan.status === "active" && (
                                 <button
                                   type="button"
-                                  className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                                  className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                  disabled={busy || year?.status !== "active"}
                                   onClick={() => {
                                     setRepaymentLoanId(item.loan.id);
                                     setRepayAmount("");
@@ -2312,12 +2361,6 @@ export default function AdminWorkspaceConsole({
             )}
           </>
         )}
-        {workspace && !year && activeSection !== "settings" && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Create or activate a fiscal year before recording contributions and
-            loans.
-          </div>
-        )}
       </main>
 
       {(error || message) && (
@@ -2482,12 +2525,7 @@ export default function AdminWorkspaceConsole({
                 />
               </label>
             </div>
-            {!year && (
-              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-                No fiscal year is selected. The member can be registered, but a
-                tier assignment will need an open fiscal year.
-              </p>
-            )}
+
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
               <button
                 type="button"
@@ -2496,7 +2534,11 @@ export default function AdminWorkspaceConsole({
               >
                 Cancel
               </button>
-              <button type="submit" className={primary} disabled={busy}>
+              <button
+                type="submit"
+                className={primary}
+                disabled={busy || !hasActiveFiscalYear}
+              >
                 Register member
               </button>
             </div>
@@ -2687,7 +2729,11 @@ export default function AdminWorkspaceConsole({
               >
                 Cancel
               </button>
-              <button type="submit" className={primary} disabled={busy}>
+              <button
+                type="submit"
+                className={primary}
+                disabled={busy || year?.status !== "active"}
+              >
                 Save repayment
               </button>
             </div>

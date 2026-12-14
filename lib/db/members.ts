@@ -39,12 +39,17 @@ export async function createMember(
   )
     throw new Error("Heads must be a whole number from 1 to 10,000.");
   const db = await openDatabase(),
-    tx = db.transaction(["workspaces", "members", "auditLogs"], "readwrite");
+    tx = db.transaction(
+      ["workspaces", "fiscalYears", "members", "auditLogs"],
+      "readwrite",
+    );
+  let failure: Error | undefined;
   const done = new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Unable to save member."));
+    tx.onerror = () =>
+      reject(failure ?? tx.error ?? new Error("Unable to save member."));
     tx.onabort = () =>
-      reject(tx.error ?? new Error("Member save was cancelled."));
+      reject(failure ?? tx.error ?? new Error("Member save was cancelled."));
   });
   const t = now(),
     member: MemberRecord = {
@@ -60,9 +65,24 @@ export async function createMember(
       updatedAt: t,
     };
   const req = tx.objectStore("workspaces").get(workspaceId);
-  req.onsuccess = () => {
-    const w = req.result as WorkspaceRecord | undefined;
-    if (!w || w.isArchived) {
+  const activeYearRequest = tx
+    .objectStore("fiscalYears")
+    .index("by-workspace-status")
+    .getAll([workspaceId, "active"]);
+  let workspaceLoaded = false;
+  let activeYearsLoaded = false;
+  let selectedWorkspace: WorkspaceRecord | undefined;
+  const saveWhenReady = () => {
+    if (!workspaceLoaded || !activeYearsLoaded) return;
+    if (!selectedWorkspace || selectedWorkspace.isArchived) {
+      failure = new Error("Group was not found or is archived.");
+      tx.abort();
+      return;
+    }
+    if (!(activeYearRequest.result as unknown[]).length) {
+      failure = new Error(
+        "Create and activate a fiscal year before registering members.",
+      );
       tx.abort();
       return;
     }
@@ -79,6 +99,15 @@ export async function createMember(
       updatedAt: t,
     } satisfies AuditLogRecord);
   };
+  req.onsuccess = () => {
+    selectedWorkspace = req.result as WorkspaceRecord | undefined;
+    workspaceLoaded = true;
+    saveWhenReady();
+  };
+  activeYearRequest.onsuccess = () => {
+    activeYearsLoaded = true;
+    saveWhenReady();
+  };
   await done;
   return member;
 }
@@ -93,17 +122,32 @@ export async function updateMember(
   },
 ): Promise<MemberRecord> {
   const db = await openDatabase(),
-    tx = db.transaction(["members", "auditLogs"], "readwrite"),
-    done = new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error ?? new Error("Unable to update member."));
-      tx.onabort = () =>
-        reject(tx.error ?? new Error("Member update was cancelled."));
-    });
+    tx = db.transaction(["members", "fiscalYears", "auditLogs"], "readwrite");
+  let failure: Error | undefined;
+  const done = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () =>
+      reject(failure ?? tx.error ?? new Error("Unable to update member."));
+    tx.onabort = () =>
+      reject(failure ?? tx.error ?? new Error("Member update was cancelled."));
+  });
   const req = tx.objectStore("members").get(memberId);
+  const activeYearRequest = tx
+    .objectStore("fiscalYears")
+    .index("by-workspace-status")
+    .getAll([workspaceId, "active"]);
   let saved: MemberRecord | undefined;
-  req.onsuccess = () => {
+  let memberLoaded = false;
+  let activeYearsLoaded = false;
+  const validateAndUpdate = () => {
+    if (!memberLoaded || !activeYearsLoaded) return;
+    if (!(activeYearRequest.result as unknown[]).length) {
+      failure = new Error(
+        "Activate a fiscal year before changing member details or status.",
+      );
+      tx.abort();
+      return;
+    }
     const old = req.result as MemberRecord | undefined;
     if (!old || old.workspaceId !== workspaceId) {
       tx.abort();
@@ -145,6 +189,14 @@ export async function updateMember(
       createdAt: t,
       updatedAt: t,
     } satisfies AuditLogRecord);
+  };
+  req.onsuccess = () => {
+    memberLoaded = true;
+    validateAndUpdate();
+  };
+  activeYearRequest.onsuccess = () => {
+    activeYearsLoaded = true;
+    validateAndUpdate();
   };
   await done;
   if (!saved) throw new Error("Member was not updated.");
