@@ -984,7 +984,7 @@ export default function AdminWorkspaceConsole({
   };
 
   return (
-    <div className="flex min-h-screen min-h-dvh flex-col bg-slate-50/90 text-slate-900 antialiased">
+    <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
         <div className="w-full px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
@@ -1115,7 +1115,7 @@ export default function AdminWorkspaceConsole({
         </div>
       </header>
 
-      <main className={"mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 xl:px-8 " + (!workspace && activeSection !== "settings" ? "flex items-center justify-center" : "space-y-6")}>
+      <main className={"sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " + (!workspace && activeSection !== "settings" ? "flex items-center justify-center" : "space-y-6")}>
         {/* Notifications are rendered once as a fixed toast below the main content. */}
 
         {!initialLoadComplete && activeSection !== "settings" && (
