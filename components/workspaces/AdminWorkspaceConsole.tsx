@@ -1054,7 +1054,7 @@ export default function AdminWorkspaceConsole({
                 <a href="/demo-space" className="hidden 2xl:inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
                   Demo Space
                 </a>
-                <details className="group relative ml-auto shrink-0 22xl:hidden">
+                <details className="group relative shrink-0 2xl:hidden">
                   <summary
                     className={
                       "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
