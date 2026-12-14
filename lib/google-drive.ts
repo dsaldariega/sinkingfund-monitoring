@@ -130,3 +130,62 @@ export async function uploadWorkspaceBackupToDrive(
     throw new Error(details?.error?.message || "Google Drive could not save the backup.");
   }
 }
+
+
+export type GoogleDriveBackupFile = {
+  id: string;
+  name: string;
+  modifiedTime?: string;
+  size?: string;
+};
+
+type GoogleDriveFileListResponse = {
+  files?: GoogleDriveBackupFile[];
+  error?: { message?: string };
+};
+
+async function driveError(response: Response, fallback: string): Promise<never> {
+  if (response.status === 401)
+    throw new Error("Your Google Drive session has expired. Disconnect and connect Google Drive again.");
+  const details = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+  throw new Error(details?.error?.message || fallback);
+}
+
+/** Lists only backup files created by this application and visible to its Drive scope. */
+export async function listWorkspaceBackupsFromDrive(
+  accessToken: string,
+): Promise<GoogleDriveBackupFile[]> {
+  const query = "trashed = false and appProperties has { key = 'application' and value = 'sinking-fund-monitoring' }";
+  const params = new URLSearchParams({
+    q: query,
+    orderBy: "modifiedTime desc",
+    pageSize: "100",
+    fields: "files(id,name,modifiedTime,size)",
+  });
+  const response = await fetch("https://www.googleapis.com/drive/v3/files?" + params.toString(), {
+    headers: { Authorization: "Bearer " + accessToken },
+  });
+  if (!response.ok) return driveError(response, "Google Drive backups could not be listed.");
+  const result = (await response.json()) as GoogleDriveFileListResponse;
+  return (result.files ?? []).filter(
+    (file) => file.id && file.name && file.name.toLowerCase().endsWith(".json"),
+  );
+}
+
+/** Downloads and parses one selected application backup from Google Drive. */
+export async function downloadWorkspaceBackupFromDrive(
+  accessToken: string,
+  fileId: string,
+): Promise<unknown> {
+  if (!fileId.trim()) throw new Error("Select a Google Drive backup first.");
+  const response = await fetch(
+    "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media",
+    { headers: { Authorization: "Bearer " + accessToken } },
+  );
+  if (!response.ok) return driveError(response, "The selected Google Drive backup could not be downloaded.");
+  try {
+    return await response.json() as unknown;
+  } catch {
+    throw new Error("The selected Google Drive file is not valid JSON.");
+  }
+}
