@@ -1021,15 +1021,6 @@ export default function AdminWorkspaceConsole({
                   <Download size={15} /> Download
                 </button>
               )}
-              {initialLoadComplete && !workspaces.some((item) => !item.isArchived) && (
-                <button
-                  type="button"
-                  onClick={() => setShowGroupSetup(true)}
-                  className={primary}
-                >
-                  <Plus size={16} /> Create your first group
-                </button>
-              )}
             </div>
           </div>
           <nav
