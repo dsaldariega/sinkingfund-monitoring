@@ -24,12 +24,12 @@ const buttonPrimary =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-const terms = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24];
+const terms = [1, 2, 3, 4, 5, 6, 9, 12];
 const steps = [
-  "Group information",
-  "Contribution rules",
-  "Loan rules",
-  "Tiers & eligibility",
+  "Group details",
+  "Contribution schedule",
+  "Loan settings",
+  "Loan access & member levels",
   "Review",
 ];
 
@@ -96,6 +96,7 @@ function NumberField({
   step = "1",
   hint,
   suffix,
+  formatDecimals,
 }: {
   label: string;
   value: number | string;
@@ -105,6 +106,7 @@ function NumberField({
   step?: string;
   hint?: string;
   suffix?: string;
+  formatDecimals?: number;
 }) {
   return (
     <Field label={label} hint={hint}>
@@ -116,9 +118,10 @@ function NumberField({
           step={step}
           value={value}
           onChange={onChange}
+          formatDecimals={formatDecimals}
         />
         {suffix && (
-          <span className="pointer-events-none absolute right-3 top-4 text-xs text-slate-400">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
             {suffix}
           </span>
         )}
@@ -201,7 +204,7 @@ function TierEditor({
             {tierKey} tier
           </h3>
           <p className="text-xs text-slate-500">
-            Configure this tier&apos;s member and loan rules.
+            Set the rules for members at this level.
           </p>
         </div>
         <Toggle
@@ -211,7 +214,7 @@ function TierEditor({
         />
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Field label="Display name">
+        <Field label="Member level name">
           <input
             className={inputClass}
             maxLength={30}
@@ -307,8 +310,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
         if (
           info.maxMembers < 1 ||
           info.totalAvailableHeads < 1 ||
-          info.defaultHeadsPerMember < 1 ||
-          info.minimumHeadsPerMember < 1
+          info.defaultHeadsPerMember < 1
         ) {
           throw new Error(
             "Member capacity and head allocations must be at least 1.",
@@ -319,13 +321,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
             "Default heads per member cannot exceed the total available heads.",
           );
         }
-        if (
-          info.maximumHeadsPerMember !== null &&
-          info.maximumHeadsPerMember < info.minimumHeadsPerMember
-        ) {
-          throw new Error(
-            "Maximum heads per member cannot be less than minimum heads per member.",
-          );
+        if (info.maximumHeadsPerMember !== null && info.maximumHeadsPerMember < 1) {
+          throw new Error("Maximum heads per member must be at least 1.");
         }
       }
       if (
@@ -393,8 +390,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           Set up your group
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50/90">
-          Define the rules that this group will follow. You can review
-          everything before creating the group.
+          Add your group details and choose how contributions and loans will work. You can review everything before saving.
         </p>
         <div
           className="mt-6 grid grid-cols-5 gap-2"
@@ -494,7 +490,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         maxMembers: parseIntOrFallback(v, 1),
                       })
                     }
-                    hint="Maximum number of people who can join."
+                    hint="The most people who can join this group."
                   />
                   <NumberField
                     label="Total available heads"
@@ -506,7 +502,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         totalAvailableHeads: parseIntOrFallback(v, 1),
                       })
                     }
-                    hint="The total head pool available to the whole group."
+                    hint="The total number of heads available to share among members."
                   />
                   <NumberField
                     label="Default heads per member"
@@ -517,25 +513,12 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       update("information", {
                         ...info,
                         defaultHeadsPerMember: nextDefault,
+                        minimumHeadsPerMember: 1,
                         ...(info.headAllocationPolicy === "fixed"
-                          ? {
-                              minimumHeadsPerMember: nextDefault,
-                              maximumHeadsPerMember: nextDefault,
-                            }
+                          ? { maximumHeadsPerMember: nextDefault }
                           : {}),
                       });
                     }}
-                  />
-                  <NumberField
-                    label="Minimum heads per member"
-                    value={info.minimumHeadsPerMember}
-                    min={1}
-                    onChange={(v) =>
-                      update("information", {
-                        ...info,
-                        minimumHeadsPerMember: parseIntOrFallback(v, 1),
-                      })
-                    }
                   />
                   <NumberField
                     label="Maximum heads per member"
@@ -549,10 +532,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                           : null,
                       })
                     }
-                    hint="Leave blank for no separate maximum."
+                    hint="Leave blank if there is no separate limit."
                   />
                   <SelectField
-                    label="Head allocation policy"
+                    label="How are heads assigned?"
                     value={info.headAllocationPolicy}
                     onChange={(v) => {
                       const nextPolicy = v as typeof info.headAllocationPolicy;
@@ -567,10 +550,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                           : {}),
                       });
                     }}
+                    hint="Choose whether you set each member’s heads separately or give everyone the same number."
                     options={[
-                      ["flexible", "Flexible - admin assigns per member"],
-                      ["fixed", "Fixed - same number for each member"],
-                      ["minimum", "Minimum - at least the configured minimum"],
+                      ["flexible", "Set heads for each member"],
+                      ["fixed", "Give everyone the same number"],
                     ]}
                   />
                 </div>
@@ -585,11 +568,12 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <NumberField
-                    label="Contribution per head"
+                    label="Contribution for each head"
                     value={pesoInput(contribution.amountPerHeadMinor)}
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
+                    formatDecimals={2}
                     onChange={(v) =>
                       update("contributions", {
                         ...contribution,
@@ -685,9 +669,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                  Weekly collection defaults to Sunday. Changes to this policy
-                  should apply to future collections; previously recorded
-                  payments remain unchanged.
+                  This schedule applies to future contributions. Payments already recorded will stay as they are.
                 </p>
               </div>
             )}
@@ -696,7 +678,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <NumberField
-                    label="Monthly interest rate"
+                    label="Interest charged each month"
                     value={loan.monthlyInterestRatePercent}
                     min={0}
                     max={100}
@@ -710,7 +692,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                   />
                   <SelectField
-                    label="Interest calculation method"
+                    label="How interest is calculated"
                     value={loan.calculationMethod}
                     onChange={(v) =>
                       update("loans", {
@@ -719,16 +701,17 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       })
                     }
                     options={[
-                      ["flat", "Flat / simple interest"],
-                      ["declining_balance", "Declining balance"],
+                      ["flat", "Same interest amount each month"],
+                      ["declining_balance", "Interest decreases as the balance is paid"],
                     ]}
                   />
                   <NumberField
-                    label="Minimum loan amount"
+                    label="Smallest loan amount"
                     value={pesoInput(loan.minimumLoanMinor)}
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
+                    formatDecimals={2}
                     onChange={(v) =>
                       update("loans", {
                         ...loan,
@@ -737,25 +720,27 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                   />
                   <NumberField
-                    label="Maximum loan amount"
+                    label="Largest loan amount"
                     value={pesoInput(loan.maximumLoanMinor)}
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
+                    formatDecimals={2}
                     onChange={(v) =>
                       update("loans", {
                         ...loan,
                         maximumLoanMinor: parsePeso(v),
                       })
                     }
-                    hint="Leave blank if there is no group-wide cap."
+                    hint="Leave blank if there is no limit for the whole group."
                   />
                   <NumberField
-                    label="Loan increment"
+                    label="Loan amount steps"
                     value={pesoInput(loan.loanIncrementMinor)}
                     min={0.01}
                     step="0.01"
                     suffix="PHP"
+                    formatDecimals={2}
                     onChange={(v) =>
                       update("loans", {
                         ...loan,
@@ -779,7 +764,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ]}
                   />
                   <NumberField
-                    label="Late-payment penalty"
+                    label="Extra charge for late payment"
                     value={loan.latePenaltyPercent}
                     min={0}
                     max={100}
@@ -791,12 +776,12 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         latePenaltyPercent: parseFloatOrFallback(v, 0),
                       })
                     }
-                    hint="0 means no late-payment penalty."
+                    hint="Enter 0 if there is no extra charge for late payments."
                   />
                 </div>
                 <div>
                   <p className="mb-2 text-sm font-semibold text-slate-800">
-                    Available repayment terms
+                    Choose repayment lengths
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {terms.map((term) => (
@@ -872,8 +857,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                  Every new loan should retain the rules used when it was
-                  created. Later policy changes must not alter existing loans.
+                  Changes to these rules apply to new loans only. Existing loans keep their original terms.
                 </p>
               </div>
             )}
@@ -882,9 +866,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <NumberField
-                    label="Minimum membership duration"
+                    label="How long must someone be a member before applying for a loan?"
                     value={eligibility.minimumMembershipDays}
                     min={0}
+                    hint="Enter the number of days. Use 0 if new members can apply right away."
                     onChange={(v) =>
                       update("eligibility", {
                         ...eligibility,
@@ -894,7 +879,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     suffix="days"
                   />
                   <NumberField
-                    label="Minimum paid contribution periods"
+                    label="How many contributions must a member have paid before applying?"
                     value={eligibility.minimumPaidPeriods}
                     min={0}
                     onChange={(v) =>
@@ -903,9 +888,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         minimumPaidPeriods: parseIntOrFallback(v, 0),
                       })
                     }
+                    hint="Count each scheduled payment the member has paid. Use 0 for no minimum."
                   />
                   <NumberField
-                    label="Maximum outstanding loans per member"
+                    label="Maximum number of unpaid loans per member"
                     value={eligibility.maximumOutstandingLoansPerMember}
                     min={1}
                     onChange={(v) =>
@@ -920,7 +906,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <Toggle
-                  label="Require contributions to be up to date before applying"
+                  label="Only allow members with no overdue contributions to apply for a loan"
+                  hint="When turned on, members must pay missed contributions before applying."
                   checked={eligibility.requireCurrentContributions}
                   onChange={(v) =>
                     update("eligibility", {
@@ -932,11 +919,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 <div className="space-y-3">
                   <div>
                     <h4 className="font-semibold text-slate-900">
-                      Membership tiers
+                      Member levels
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Each tier can have its own head limit, loan eligibility,
-                      and loan-limit basis.
+                      Choose which member levels can apply for loans and set a loan limit for each level.
                     </p>
                   </div>
                   {(["bronze", "silver", "gold"] as const).map((key) => (
@@ -1013,7 +999,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-4">
-                  <h4 className="font-semibold">Tiers and eligibility</h4>
+                  <h4 className="font-semibold">Member levels and loan access</h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
                       <div key={key} className="rounded-lg bg-slate-50 p-3">
@@ -1039,7 +1025,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ))}
                   </div>
                   <p className="mt-3 text-xs text-slate-500">
-                    Minimum membership: {eligibility.minimumMembershipDays} days
+                    Waiting period: {eligibility.minimumMembershipDays} days
                     · Paid periods: {eligibility.minimumPaidPeriods} · Max
                     outstanding loans:{" "}
                     {eligibility.maximumOutstandingLoansPerMember}

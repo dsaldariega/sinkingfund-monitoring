@@ -91,7 +91,7 @@ export const DEFAULT_GROUP_CONFIGURATION: GroupConfiguration = {
     minimumLoanMinor: 50000,
     maximumLoanMinor: null,
     loanIncrementMinor: 50000,
-    repaymentTermsMonths: [1, 2, 3, 4, 5, 6, 9, 12, 18, 24],
+    repaymentTermsMonths: [1, 2, 3, 4, 5, 6, 9, 12],
     repaymentFrequency: "monthly",
     allowEarlyRepayment: true,
     latePenaltyPercent: 0,
@@ -274,13 +274,13 @@ export function validateGroupConfiguration(
   if (
     !loans.repaymentTermsMonths.length ||
     loans.repaymentTermsMonths.some(
-      (term) => !Number.isSafeInteger(term) || term <= 0,
+      (term) => !Number.isSafeInteger(term) || term <= 0 || term > 12,
     ) ||
     new Set(loans.repaymentTermsMonths).size !==
       loans.repaymentTermsMonths.length
   ) {
     throw new Error(
-      "Choose one or more unique, positive whole-number repayment terms.",
+      "Choose one or more repayment terms from 1 to 12 months.",
     );
   }
   if (!["weekly", "biweekly", "monthly"].includes(loans.repaymentFrequency)) {

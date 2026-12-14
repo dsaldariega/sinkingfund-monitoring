@@ -1,4 +1,4 @@
-export const SUPPORTED_LOAN_TERMS = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24] as const;
+export const SUPPORTED_LOAN_TERMS = [1, 2, 3, 4, 5, 6, 9, 12] as const;
 export interface LoanQuote {
   principalMinor: number;
   interestMinor: number;
@@ -26,7 +26,7 @@ export function calculateLoanQuote(
     )
   )
     throw new Error(
-      "Choose a supported repayment duration (1, 2, 3, 4, 5, 6, 9, 12, 18, or 24 months).",
+      "Choose a supported repayment duration (1, 2, 3, 4, 5, 6, 9, or 12 months).",
     );
   if (
     !Number.isFinite(monthlyInterestRatePercent) ||
