@@ -972,6 +972,7 @@ export default function AdminWorkspaceConsole({
                 <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
+                    createLabel="Create group"
                     value={workspaceId}
                     onChange={setWorkspaceId}
                     options={workspaces
