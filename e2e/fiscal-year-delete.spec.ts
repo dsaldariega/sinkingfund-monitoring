@@ -6,7 +6,7 @@ test("deletes draft and closed fiscal years with their records, but never offers
     page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
   ).toBeVisible();
   await page.evaluate(async () => {
-    const request = indexedDB.open("sinking-fund-monitoring", 2);
+    const request = indexedDB.open("sinking-fund-monitoring", 3);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -82,7 +82,7 @@ test("deletes draft and closed fiscal years with their records, but never offers
   await expect(activeRow.getByRole("button", { name: "Delete" })).toHaveCount(0);
 
   const remaining = await page.evaluate(async () => {
-    const request = indexedDB.open("sinking-fund-monitoring", 2);
+    const request = indexedDB.open("sinking-fund-monitoring", 3);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);

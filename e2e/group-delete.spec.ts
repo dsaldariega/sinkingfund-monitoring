@@ -8,7 +8,7 @@ test("backs up a group and requires its exact name before permanently deleting i
     page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
   ).toBeVisible();
   await page.evaluate(async () => {
-    const request = indexedDB.open("sinking-fund-monitoring", 2);
+    const request = indexedDB.open("sinking-fund-monitoring", 3);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -61,7 +61,7 @@ test("backs up a group and requires its exact name before permanently deleting i
     page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
   ).toBeVisible();
   const remainingRecords = await page.evaluate(async () => {
-    const request = indexedDB.open("sinking-fund-monitoring", 2);
+    const request = indexedDB.open("sinking-fund-monitoring", 3);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
