@@ -27,8 +27,8 @@ export default function TermsOfServicePage() {
           </section>
           <section className={section}>
             <h2 className={heading}>2. Administrator responsibilities</h2>
-            <p className={paragraph}>The administrator is responsible for entering complete and accurate information, checking calculations and records, correcting mistakes, and making sure group members understand the group's own rules and arrangements.</p>
-            <p className={paragraph}>The administrator must have the appropriate permission to enter and manage members' personal information and must keep devices and backup files secure.</p>
+            <p className={paragraph}>The administrator is responsible for entering complete and accurate information, checking calculations and records, correcting mistakes, and making sure group members understand the group&apos;s own rules and arrangements.</p>
+            <p className={paragraph}>The administrator must have the appropriate permission to enter and manage members&apos; personal information and must keep devices and backup files secure.</p>
           </section>
           <section className={section}>
             <h2 className={heading}>3. Financial decisions and records</h2>
@@ -37,12 +37,12 @@ export default function TermsOfServicePage() {
           </section>
           <section className={section}>
             <h2 className={heading}>4. Your data and backups</h2>
-            <p className={paragraph}>Records are saved in the browser being used. Administrators are responsible for keeping regular backups and checking that important information can be restored. Optional Google Drive backup files are saved in the administrator's own Google Drive account.</p>
+            <p className={paragraph}>Records are saved in the browser being used. Administrators are responsible for keeping regular backups and checking that important information can be restored. Optional Google Drive backup files are saved in the administrator&apos;s own Google Drive account.</p>
             <p className={paragraph}>The administrator is responsible for protecting access to the device and any downloaded or Drive backup files. Deleting records from the system does not automatically delete separate backup copies.</p>
           </section>
           <section className={section}>
             <h2 className={heading}>5. Acceptable use</h2>
-            <p className={paragraph}>Do not use the system for unlawful activities, to enter information without permission, or to interfere with the system or another person's use of it. Do not rely on the system as the only copy of important financial records.</p>
+            <p className={paragraph}>Do not use the system for unlawful activities, to enter information without permission, or to interfere with the system or another person&apos;s use of it. Do not rely on the system as the only copy of important financial records.</p>
           </section>
           <section className={section}>
             <h2 className={heading}>6. Availability and changes</h2>
