@@ -2955,13 +2955,25 @@ export default function AdminWorkspaceConsole({
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">
-                Fiscal year: {fiscalYearStartsOn.slice(0, 4)}-{fiscalYearEndsOn.slice(0, 4)}
+                Fiscal year: {fiscalYearStartsOn.slice(0, 4)}–{fiscalYearEndsOn.slice(0, 4)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Choose a Sunday start date. The end date is suggested as one calendar year later, minus one day, and can still be adjusted if needed.
               </p>
               <p className="mt-2 text-xs font-medium text-slate-600">
-                {fiscalYearStartsOn} to {fiscalYearEndsOn}
+                {fiscalYearStartsOn
+                  ? new Date(fiscalYearStartsOn + "T12:00:00").toLocaleDateString(
+                      "en-PH",
+                      { month: "long", day: "numeric", year: "numeric" },
+                    )
+                  : "Start date"}{" "}
+                –{" "}
+                {fiscalYearEndsOn
+                  ? new Date(fiscalYearEndsOn + "T12:00:00").toLocaleDateString(
+                      "en-PH",
+                      { month: "long", day: "numeric", year: "numeric" },
+                    )
+                  : "End date"}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
