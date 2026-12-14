@@ -67,28 +67,34 @@ function calculate(context: Awaited<ReturnType<typeof loadData>>): DistributionP
   const weights = [...totals.entries()].map(([memberId, weight]) => ({ memberId, weight }));
   const earnings = allocate(realizedLoanInterestMinor, weights);
   const names = new Map(context.members.map((member) => [member.id, member.name]));
+  const paidByMember = new Map(context.distributions.map((item) => [item.memberId, item.paidAt]));
   const lines = weights.map(({ memberId, weight }) => {
     const earningsShareMinor = earnings.get(memberId) ?? 0;
-    return { memberId, memberName: names.get(memberId) ?? "Former member", contributionMinor: weight, earningsShareMinor, totalMinor: weight + earningsShareMinor };
+    const paidAt = paidByMember.get(memberId);
+    return { memberId, memberName: names.get(memberId) ?? "Former member", contributionMinor: weight, earningsShareMinor, totalMinor: weight + earningsShareMinor, ...(paidAt ? { paidAt } : {}) };
   }).sort((a, b) => a.memberName.localeCompare(b.memberName));
-  const alreadyDistributed = context.distributions.length > 0;
+  const alreadyDistributed = lines.length > 0 && lines.every((item) => Boolean(item.paidAt));
   const distributionOn = context.year.distributionOn ?? null;
   let unavailableReason: string | undefined;
   if (context.year.status !== "closed") unavailableReason = "Close this fiscal year before recording its distribution.";
   else if (!distributionOn) unavailableReason = "Set a Sinking Fund Distribution Date for this fiscal year first.";
   else if (distributionOn > today()) unavailableReason = "The scheduled distribution date has not arrived yet.";
   else if (outstandingLoans > 0) unavailableReason = "Settle all loans in this fiscal year before distributing the fund.";
-  else if (alreadyDistributed) unavailableReason = "A distribution has already been recorded for this fiscal year.";
+  else if (alreadyDistributed) unavailableReason = "All member payouts have already been recorded for this fiscal year.";
   else if (!lines.length) unavailableReason = "There are no recorded contributions to distribute.";
   return { fiscalYear: context.year, distributionOn, totalContributionsMinor, realizedLoanInterestMinor, totalDistributionMinor: lines.reduce((sum, item) => sum + item.totalMinor, 0), lines, alreadyDistributed, outstandingLoans, eligibleToDistribute: !unavailableReason, ...(unavailableReason ? { unavailableReason } : {}) };
 }
 export async function getSinkingFundDistributionPreview(workspaceId: string, fiscalYearId: string): Promise<DistributionPreview> {
   return calculate(await loadData(workspaceId, fiscalYearId));
 }
-export async function recordSinkingFundDistribution(workspaceId: string, fiscalYearId: string): Promise<DistributionPreview> {
+/** Records one member's payout atomically and appends its audit event. */
+export async function recordMemberSinkingFundDistribution(workspaceId: string, fiscalYearId: string, memberId: string): Promise<DistributionPreview> {
   const context = await loadData(workspaceId, fiscalYearId);
   const preview = calculate(context);
   if (!preview.eligibleToDistribute) throw new Error(preview.unavailableReason ?? "This fiscal year is not ready for distribution.");
+  const line = preview.lines.find((item) => item.memberId === memberId);
+  if (!line) throw new Error("This member has no contribution balance to distribute.");
+  if (line.paidAt) throw new Error("This member's distribution has already been recorded.");
   const paidAt = today();
   const tx = context.database.transaction(["distributions", "auditLogs"], "readwrite");
   const completion = done(tx);
@@ -96,27 +102,27 @@ export async function recordSinkingFundDistribution(workspaceId: string, fiscalY
   const auditStore = tx.objectStore("auditLogs");
   const existing = store.index("by-workspace").getAll(workspaceId);
   existing.onsuccess = () => {
-    if ((existing.result as SinkingFundDistributionRecord[]).some((item) => item.fiscalYearId === fiscalYearId)) { tx.abort(); return; }
+    if ((existing.result as SinkingFundDistributionRecord[]).some((item) => item.fiscalYearId === fiscalYearId && item.memberId === memberId)) { tx.abort(); return; }
     const timestamp = new Date().toISOString();
-    for (const line of preview.lines) {
-      const record: SinkingFundDistributionRecord = {
-        id: crypto.randomUUID(), workspaceId, fiscalYearId, memberId: line.memberId, memberName: line.memberName,
-        distributionOn: preview.distributionOn!, contributionMinor: line.contributionMinor, earningsShareMinor: line.earningsShareMinor,
-        totalMinor: line.totalMinor, currency: context.group.currency, paidAt, allocationMethod: "contribution_weighted",
-        createdAt: timestamp, updatedAt: timestamp,
-      };
-      const audit: AuditLogRecord = {
-        id: crypto.randomUUID(), workspaceId, fiscalYearId, action: "sinking_fund.distributed", entityType: "member_distribution", entityId: record.id,
-        details: { memberId: line.memberId, memberName: line.memberName, contributionMinor: line.contributionMinor, earningsShareMinor: line.earningsShareMinor, totalMinor: line.totalMinor, currency: context.group.currency, distributionOn: preview.distributionOn, paidAt, allocationMethod: "contribution_weighted" },
-        occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
-      };
-      store.add(record); auditStore.add(audit);
-    }
+    const record: SinkingFundDistributionRecord = {
+      id: crypto.randomUUID(), workspaceId, fiscalYearId, memberId, memberName: line.memberName,
+      distributionOn: preview.distributionOn!, contributionMinor: line.contributionMinor,
+      earningsShareMinor: line.earningsShareMinor, totalMinor: line.totalMinor,
+      currency: context.group.currency, paidAt, allocationMethod: "contribution_weighted",
+      createdAt: timestamp, updatedAt: timestamp,
+    };
+    const audit: AuditLogRecord = {
+      id: crypto.randomUUID(), workspaceId, fiscalYearId, action: "sinking_fund.member_distributed",
+      entityType: "member_distribution", entityId: record.id,
+      details: { memberId, memberName: line.memberName, contributionMinor: line.contributionMinor, earningsShareMinor: line.earningsShareMinor, totalMinor: line.totalMinor, currency: context.group.currency, distributionOn: preview.distributionOn, paidAt, allocationMethod: "contribution_weighted" },
+      occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
+    };
+    store.add(record); auditStore.add(audit);
   };
   existing.onerror = () => tx.abort();
   try { await completion; }
   catch (cause) {
-    if (tx.error?.name === "AbortError") throw new Error("A distribution has already been recorded for this fiscal year. Refresh to view it.");
+    if (tx.error?.name === "AbortError") throw new Error("This member's distribution has already been recorded. Refresh to view it.");
     throw cause;
   }
   return calculate(await loadData(workspaceId, fiscalYearId));
