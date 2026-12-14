@@ -1959,6 +1959,7 @@ export default function AdminWorkspaceConsole({
 
             {activeSection === "distribution" && (
               <SinkingFundDistribution
+                key={workspace.id + ":" + (year?.id ?? "none")}
                 workspace={workspace}
                 fiscalYear={year}
                 onMessage={setMessage}

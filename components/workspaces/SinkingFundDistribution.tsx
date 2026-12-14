@@ -7,13 +7,14 @@ const money = (minor: number, currency = "PHP") => new Intl.NumberFormat("en-PH"
 const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" });
 export default function SinkingFundDistribution({ workspace, fiscalYear, onMessage, onError }: { workspace: WorkspaceRecord; fiscalYear: FiscalYearRecord | undefined; onMessage: (value: string) => void; onError: (value: string) => void; }) {
   const [preview, setPreview] = useState<DistributionPreview | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmingMemberId, setConfirmingMemberId] = useState("");
   const [recordingMemberId, setRecordingMemberId] = useState("");
   const refresh = useCallback(async () => {
     if (!fiscalYear) { setPreview(null); return; }
     try { setPreview(await getSinkingFundDistributionPreview(workspace.id, fiscalYear.id)); }
-    catch (cause) { onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution."); }
+    catch (cause) { setLoadFailed(true); onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution."); }
   }, [workspace.id, fiscalYear, onError]);
   useEffect(() => { void refresh(); }, [refresh]);
   const record = async (memberId: string) => {
@@ -29,7 +30,7 @@ export default function SinkingFundDistribution({ workspace, fiscalYear, onMessa
   if (!fiscalYear) return <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Select a fiscal year to review its sinking fund distribution.</section>;
   return <div className="space-y-5 animate-content-enter">
     <div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">Year-end member payouts</p><h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">Sinking Fund Distribution</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Review each member&apos;s accumulated contributions and their proportional share of loan interest actually collected by the group.</p></div>
-    {!preview && <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Calculating distribution…</div>}
+    {!preview && <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{loadFailed ? "The distribution preview could not be loaded. Refresh the page to try again." : "Calculating distribution…"}</div>}
     {preview && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Member contributions" value={money(preview.totalContributionsMinor, workspace.currency)} icon={<CircleDollarSign size={18} />} />
@@ -49,7 +50,7 @@ export default function SinkingFundDistribution({ workspace, fiscalYear, onMessa
             <td className="px-5 py-3.5 text-right">{line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-[11px] text-slate-400">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex flex-wrap justify-end gap-1.5"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm paid"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record payout</button>}</td>
           </tr>)}
             {!preview.lines.length && <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500">No member contributions recorded for this fiscal year.</td></tr>}</tbody>
-          <tfoot className="border-t border-slate-200 bg-slate-50 font-bold"><tr><td className="px-5 py-3">Total</td><td className="px-5 py-3 text-right tabular-nums">{money(preview.totalContributionsMinor, workspace.currency)}</td><td className="px-5 py-3 text-right tabular-nums">{money(preview.realizedLoanInterestMinor, workspace.currency)}</td><td className="px-5 py-3 text-right tabular-nums">{money(preview.totalDistributionMinor, workspace.currency)}</td></tr></tfoot>
+          <tfoot className="border-t border-slate-200 bg-slate-50 font-bold"><tr><td className="px-5 py-3">Total</td><td className="px-5 py-3 text-right tabular-nums">{money(preview.totalContributionsMinor, workspace.currency)}</td><td className="px-5 py-3 text-right tabular-nums">{money(preview.realizedLoanInterestMinor, workspace.currency)}</td><td className="px-5 py-3 text-right tabular-nums">{money(preview.totalDistributionMinor, workspace.currency)}</td><td className="px-5 py-3 text-right text-xs font-medium text-slate-500">{preview.lines.filter((line) => line.paidAt).length} paid</td></tr></tfoot>
         </table></div>
       </section>
       <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
