@@ -160,7 +160,7 @@ export default function AdminWorkspaceConsole({
     }>;
   } | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
-  const [tierOverview, setTierOverview] = useState<
+  const [tierOverview] = useState<
     Array<{
       tier: string;
       displayName: string;
