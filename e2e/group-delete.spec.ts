@@ -31,7 +31,11 @@ test("backs up a group and requires its exact name before permanently deleting i
   });
   await page.reload();
 
-  await page.getByRole("button", { name: "Settings" }).click();
+  const settingsButton = page.getByRole("button", { name: "Settings" });
+  if (!(await settingsButton.isVisible())) {
+    await page.getByText("More", { exact: true }).click();
+  }
+  await settingsButton.click();
   await page.getByRole("button", { name: "Delete group" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete “E2E Test Group”?" });
   await expect(dialog).toBeVisible();
