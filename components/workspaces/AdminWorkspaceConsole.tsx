@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, MoreHorizontal, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
@@ -159,6 +159,9 @@ export default function AdminWorkspaceConsole({
   section?: Section;
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
+  const navigationRef = useRef<HTMLElement>(null);
+  const navigationMeasureRef = useRef<HTMLDivElement>(null);
+  const [visibleNavigationCount, setVisibleNavigationCount] = useState(tabs.length + 1);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -246,6 +249,39 @@ export default function AdminWorkspaceConsole({
   });
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
+
+  useLayoutEffect(() => {
+    const container = navigationRef.current;
+    const measurement = navigationMeasureRef.current;
+    if (!container || !measurement || !workspace) return;
+    const updateVisibleItems = () => {
+      const availableWidth = container.clientWidth;
+      const measuredItems = Array.from(measurement.querySelectorAll<HTMLElement>("[data-nav-measure]"));
+      const moreElement = measurement.querySelector<HTMLElement>("[data-nav-more-measure]");
+      if (!measuredItems.length || !moreElement || availableWidth <= 0) return;
+      const gap = 4;
+      const widths = measuredItems.map((item) => item.getBoundingClientRect().width);
+      const allItemsWidth = widths.reduce((total, width) => total + width, 0) + gap * (widths.length - 1);
+      if (allItemsWidth <= availableWidth) {
+        setVisibleNavigationCount(widths.length);
+        return;
+      }
+      let usedWidth = moreElement.getBoundingClientRect().width + gap;
+      let count = 0;
+      for (const width of widths) {
+        const nextWidth = width + (count > 0 ? gap : 0);
+        if (usedWidth + nextWidth > availableWidth) break;
+        usedWidth += nextWidth;
+        count += 1;
+      }
+      setVisibleNavigationCount(Math.max(1, count));
+    };
+    updateVisibleItems();
+    const observer = new ResizeObserver(updateVisibleItems);
+    observer.observe(container);
+    observer.observe(measurement);
+    return () => observer.disconnect();
+  }, [workspace, activeSection]);
 
   useEffect(() => {
     void prepareGoogleDrive()
@@ -1032,77 +1068,50 @@ export default function AdminWorkspaceConsole({
             </div>
           </div>
           <nav
+            ref={navigationRef}
             aria-label="Main navigation"
-            className="-mb-px flex min-w-0 items-center gap-1"
+            className="-mb-px relative flex min-w-0 items-center gap-1 overflow-visible"
           >
-            {workspace ? (
-              <>
-                {tabs
-                  .filter((tab) => tab.id === "dashboard" || tab.id === "members" || tab.id === "contributions" || tab.id === "loans" || tab.id === "distribution")
-                  .map((tab) => {
-                    const responsiveClass =
-                      tab.id === "members" || tab.id === "contributions"
-                        ? " hidden sm:inline-flex"
-                        : tab.id === "loans"
-                          ? " hidden md:inline-flex"
-                          : tab.id === "distribution"
-                            ? " hidden lg:inline-flex"
-                            : "";
-                    return navButton(tab, responsiveClass);
-                  })}
-                {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => navButton(tab, " hidden 2xl:inline-flex"))}
-                <a href="/demo-space" className="hidden 2xl:inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
-                  Demo Space
-                </a>
-                <details className="group relative shrink-0 2xl:hidden">
-                  <summary
-                    className={
-                      "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
-                      (activeSection === "audit" || activeSection === "settings"
-                        ? "border-emerald-600 text-emerald-700"
-                        : activeSection === "distribution"
-                          ? "max-lg:border-emerald-600 max-lg:text-emerald-700 border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
-                          : activeSection === "loans"
-                            ? "max-md:border-emerald-600 max-md:text-emerald-700 border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
-                            : activeSection === "members" || activeSection === "contributions"
-                              ? "max-sm:border-emerald-600 max-sm:text-emerald-700 border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
-                              : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
-                    }
-                  >
-                    <MoreHorizontal size={16} className="text-slate-400" />
-                    More
-                    <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
-                  </summary>
-                  <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-                    {tabs.filter((tab) => tab.id === "members" || tab.id === "contributions").map((tab) => {
-                      const Icon = tab.icon;
-                      const active = activeSection === tab.id;
-                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition sm:hidden " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
-                    })}
-                    {tabs.filter((tab) => tab.id === "loans").map((tab) => {
-                      const Icon = tab.icon;
-                      const active = activeSection === tab.id;
-                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-md:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
-                    })}
-                    {tabs.filter((tab) => tab.id === "distribution").map((tab) => {
-                      const Icon = tab.icon;
-                      const active = activeSection === tab.id;
-                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-lg:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
-                    })}
-                    {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => {
-                      const Icon = tab.icon;
-                      const active = activeSection === tab.id;
-                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-2xl:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
-                    })}
-                    <a href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 2xl:hidden">
-                      <FlaskConical size={16} className="text-slate-400" />Demo Space
-                    </a>
+            {workspace ? (() => {
+              const navigationTabs = tabs.filter((tab) =>
+                ["dashboard", "members", "contributions", "loans", "distribution", "audit", "settings"].includes(tab.id),
+              );
+              const items = [
+                ...navigationTabs.map((tab) => ({ id: tab.id, tab })),
+                { id: "demo-space", tab: null },
+              ];
+              const visibleItems = items.slice(0, visibleNavigationCount);
+              const overflowItems = items.slice(visibleNavigationCount);
+              return (
+                <>
+                  {visibleItems.map((item) =>
+                    item.tab ? navButton(item.tab) : (
+                      <a key="demo-space" href="/demo-space" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">Demo Space</a>
+                    ),
+                  )}
+                  {overflowItems.length > 0 && (
+                    <details className="group relative shrink-0">
+                      <summary className={"inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " + (overflowItems.some((item) => item.id === activeSection) ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
+                        <MoreHorizontal size={16} className="text-slate-400" />More<ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                        {overflowItems.map((item) => {
+                          if (!item.tab) return <a key="demo-space" href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"><FlaskConical size={16} className="text-slate-400" />Demo Space</a>;
+                          const Icon = item.tab.icon;
+                          const active = activeSection === item.tab.id;
+                          return <button key={item.tab.id} type="button" onClick={(event) => { navigate(item.tab!.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{item.tab.label}</button>;
+                        })}
+                      </div>
+                    </details>
+                  )}
+                  <div ref={navigationMeasureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap">
+                    {navigationTabs.map((tab) => <span key={tab.id} data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"><tab.icon size={16} />{tab.label}</span>)}
+                    <span data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold">Demo Space</span>
+                    <span data-nav-more-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"><MoreHorizontal size={16} />More<ChevronDown size={14} /></span>
                   </div>
-                </details>
-              </>
-            ) : (
-              tabs.filter((tab) => tab.id === "settings").map(navButton)
-            )}
+                </>
+              );
+            })() : tabs.filter((tab) => tab.id === "settings").map(navButton)}
           </nav>
         </div>
       </header>
