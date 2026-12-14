@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleDollarSign, HandCoins, ShieldCheck } from "lucide-react";
 import { getSinkingFundDistributionPreview, recordMemberSinkingFundDistribution, type DistributionPreview } from "@/lib/db/distributions";
 import type { WorkspaceRecord, FiscalYearRecord } from "@/lib/db/indexed-db";
@@ -11,12 +11,22 @@ export default function SinkingFundDistribution({ workspace, fiscalYear, onMessa
   const [saving, setSaving] = useState(false);
   const [confirmingMemberId, setConfirmingMemberId] = useState("");
   const [recordingMemberId, setRecordingMemberId] = useState("");
-  const refresh = useCallback(async () => {
-    if (!fiscalYear) { setPreview(null); return; }
-    try { setPreview(await getSinkingFundDistributionPreview(workspace.id, fiscalYear.id)); }
-    catch (cause) { setLoadFailed(true); onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution."); }
+  useEffect(() => {
+    let cancelled = false;
+    setLoadFailed(false);
+    if (!fiscalYear) {
+      Promise.resolve().then(() => { if (!cancelled) setPreview(null); });
+      return () => { cancelled = true; };
+    }
+    getSinkingFundDistributionPreview(workspace.id, fiscalYear.id)
+      .then((result) => { if (!cancelled) setPreview(result); })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setLoadFailed(true);
+        onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution.");
+      });
+    return () => { cancelled = true; };
   }, [workspace.id, fiscalYear, onError]);
-  useEffect(() => { void refresh(); }, [refresh]);
   const record = async (memberId: string) => {
     if (!fiscalYear || saving) return;
     setSaving(true); setRecordingMemberId(memberId); onError("");
