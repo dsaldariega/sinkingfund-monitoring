@@ -143,6 +143,7 @@ export default function AdminWorkspaceConsole({
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
   const [yearId, setYearId] = useState("");
@@ -371,6 +372,8 @@ export default function AdminWorkspaceConsole({
               : "Unable to load saved groups.",
           );
         }
+      } finally {
+        if (!cancelled) setInitialLoadComplete(true);
       }
     };
     void loadInitialWorkspace();
@@ -917,7 +920,7 @@ export default function AdminWorkspaceConsole({
                   <Download size={15} /> Download
                 </button>
               )}
-              {!workspaces.some((item) => !item.isArchived) && (
+              {initialLoadComplete && !workspaces.some((item) => !item.isArchived) && (
                 <button
                   type="button"
                   onClick={() => setShowGroupSetup(true)}
@@ -942,7 +945,14 @@ export default function AdminWorkspaceConsole({
       <main className="mx-auto w-full max-w-360 space-y-6 px-4 py-6 sm:px-6 xl:px-8">
         {/* Notifications are rendered once as a fixed toast below the main content. */}
 
-        {!workspace && activeSection !== "settings" && (
+        {!initialLoadComplete && activeSection !== "settings" && (
+          <section className={card + " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"} role="status">
+            <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
+            Loading your Sinking Fund Groups…
+          </section>
+        )}
+
+        {initialLoadComplete && !workspace && activeSection !== "settings" && (
           <section
             className={
               card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
