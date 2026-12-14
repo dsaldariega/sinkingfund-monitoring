@@ -19,7 +19,7 @@ import {
   assignMemberToFiscalYear,
   getFiscalYearConfiguration,
 } from "@/lib/db/fiscal-years";
-import { listMembers, createMember, updateMember } from "@/lib/db/members";
+import { listMembers, createMember, updateMember, deleteInactiveMember } from "@/lib/db/members";
 import {
   getWeeklyContributionSummary,
   recordWeeklyContribution,
@@ -51,7 +51,7 @@ type Section =
   | "audit"
   | "settings";
 type LoanRow = {
-  loan: { id: string; status: string; principalMinor: number; interestMinor: number; totalDueMinor: number; termMonths: number; createdAt: string };
+  loan: { id: string; memberId: string; status: string; principalMinor: number; interestMinor: number; totalDueMinor: number; termMonths: number; createdAt: string };
   memberName: string;
   paidMinor: number;
   remainingMinor: number;
@@ -641,6 +641,11 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace || !year || year.status !== "active") {
       setError("Select the active fiscal year before registering members.");
+      return;
+    }
+    const normalizedName = memberName.normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    if (members.some((item) => item.name.normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase() === normalizedName)) {
+      setError("A member with this name already exists in the group.");
       return;
     }
     requestConfirmation({
@@ -1753,7 +1758,7 @@ export default function AdminWorkspaceConsole({
                     <div><h3 className="font-bold text-slate-900">Loan register</h3><p className="mt-1 text-xs text-slate-500">Only loans belonging to {year ? fiscalYearLabel(year) : "the selected fiscal year"} are shown.</p></div>
                     <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span>
                   </div>
-                  {loans.length ? <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Borrower</th><th className="px-4 py-3 font-semibold">Released</th><th className="px-4 py-3 font-semibold">Total due</th><th className="px-4 py-3 font-semibold">Repaid</th><th className="px-4 py-3 font-semibold">Balance</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{loans.map((item) => <tr key={item.loan.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{item.memberName}</p><p className="mt-1 text-[11px] text-slate-400">{item.loan.termMonths}-month term · {formalDate(item.loan.createdAt.slice(0,10))}</p></td><td className="px-4 py-4 tabular-nums">{money(item.loan.principalMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.loan.totalDueMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.paidMinor, workspace.currency)}</td><td className="px-4 py-4 font-semibold tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-4 py-4"><StatusPill value={item.loan.status} /></td><td className="px-5 py-4"><div className="flex justify-end gap-2">{item.loan.status === "active" && <button type="button" className={secondary + " !px-3 !py-2 !text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setRepaymentLoanId(item.loan.id); setRepayAmount((Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths))/100).toFixed(2)); setPaidAt(today()); }}>Record repayment</button>}<button type="button" className={secondary + " !px-3 !py-2 !text-xs"} onClick={() => void openLoanHistory(item)}>History</button></div></td></tr>)}</tbody></table></div> : <div className="p-5"><EmptyState title="No loans recorded for this fiscal year" description={year?.status === "active" ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving." : "Activate this fiscal year before issuing loans or recording repayments."} /></div>}
+                  {loans.length ? <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Borrower / Member ID</th><th className="px-4 py-3 font-semibold">Released</th><th className="px-4 py-3 font-semibold">Total due</th><th className="px-4 py-3 font-semibold">Repaid</th><th className="px-4 py-3 font-semibold">Balance</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{loans.map((item) => <tr key={item.loan.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{item.memberName}</p><p className="mt-1 break-all font-mono text-[10px] text-slate-500" title={item.loan.memberId}>{item.loan.memberId}</p><p className="mt-1 text-[11px] text-slate-400">{item.loan.termMonths}-month term · {formalDate(item.loan.createdAt.slice(0,10))}</p></td><td className="px-4 py-4 tabular-nums">{money(item.loan.principalMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.loan.totalDueMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.paidMinor, workspace.currency)}</td><td className="px-4 py-4 font-semibold tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-4 py-4"><StatusPill value={item.loan.status} /></td><td className="px-5 py-4"><div className="flex justify-end gap-2">{item.loan.status === "active" && <button type="button" className={secondary + " !px-3 !py-2 !text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setRepaymentLoanId(item.loan.id); setRepayAmount((Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths))/100).toFixed(2)); setPaidAt(today()); }}>Record repayment</button>}<button type="button" className={secondary + " !px-3 !py-2 !text-xs"} onClick={() => void openLoanHistory(item)}>History</button></div></td></tr>)}</tbody></table></div> : <div className="p-5"><EmptyState title="No loans recorded for this fiscal year" description={year?.status === "active" ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving." : "Activate this fiscal year before issuing loans or recording repayments."} /></div>}
                 </section>
                 <section className={card + " p-5"}><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><ShieldCheck size={17}/></span><div><h3 className="text-sm font-bold text-slate-900">Loan controls</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan issuance is limited by the member’s fiscal-year tier eligibility and loan limit, the configured minimum/maximum and permitted terms, and the available sinking fund balance. Repayments cannot exceed the remaining balance or fall below the required monthly due. All financial actions are written to the audit trail.</p></div></div></section>
               </div>
@@ -1844,47 +1849,56 @@ export default function AdminWorkspaceConsole({
                               <StatusPill value={item.status} />
                             </td>
                             <td className="px-5 py-3.5 text-right">
-                              <button
-                                type="button"
-                                className={secondary}
-                                disabled={busy || year?.status !== "active"}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      (item.status === "active"
-                                        ? "Deactivate "
-                                        : "Reactivate ") +
-                                      item.name +
-                                      "?",
-                                    description:
-                                      item.status === "active"
-                                        ? "This member will no longer be included in active contribution and loan workflows."
-                                        : "Restore this member to active group workflows.",
-                                    confirmLabel:
-                                      item.status === "active"
-                                        ? "Deactivate member"
-                                        : "Reactivate member",
-                                    execute: async () => {
-                                      await updateMember(
-                                        workspace.id,
-                                        item.id,
-                                        {
-                                          status:
-                                            item.status === "active"
-                                              ? "inactive"
-                                              : "active",
+                              <div className="flex flex-wrap justify-end gap-2">
+                                <button
+                                  type="button"
+                                  className={secondary}
+                                  disabled={busy || year?.status !== "active"}
+                                  onClick={() =>
+                                    requestConfirmation({
+                                      title:
+                                        (item.status === "active" ? "Deactivate " : "Reactivate ") +
+                                        item.name + "?",
+                                      description:
+                                        item.status === "active"
+                                          ? "This member will no longer be included in active contribution and loan workflows."
+                                          : "Restore this member to active group workflows.",
+                                      confirmLabel: item.status === "active" ? "Deactivate member" : "Reactivate member",
+                                      execute: async () => {
+                                        await updateMember(workspace.id, item.id, {
+                                          status: item.status === "active" ? "inactive" : "active",
+                                        });
+                                        await reload();
+                                        setMessage("Member status updated.");
+                                      },
+                                    })
+                                  }
+                                >
+                                  {item.status === "active" ? "Deactivate" : "Reactivate"}
+                                </button>
+                                {item.status === "inactive" && (
+                                  <button
+                                    type="button"
+                                    className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      requestConfirmation({
+                                        title: "Permanently delete " + item.name + "?",
+                                        description: "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
+                                        confirmLabel: "Delete member",
+                                        destructive: true,
+                                        execute: async () => {
+                                          await deleteInactiveMember(workspace.id, item.id);
+                                          await reload();
+                                          setMessage("Inactive member deleted.");
                                         },
-                                      );
-                                      await reload();
-                                      setMessage("Member status updated.");
-                                    },
-                                  })
-                                }
-                              >
-                                {item.status === "active"
-                                  ? "Deactivate"
-                                  : "Reactivate"}
-                              </button>
+                                      })
+                                    }
+                                  >
+                                    <Trash2 size={14} /> Delete
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}
