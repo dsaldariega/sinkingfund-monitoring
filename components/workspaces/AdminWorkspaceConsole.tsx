@@ -1058,9 +1058,15 @@ export default function AdminWorkspaceConsole({
                   <summary
                     className={
                       "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
-                      (activeSection !== "dashboard" && activeSection !== "members" && activeSection !== "contributions" && activeSection !== "loans" && activeSection !== "distribution"
+                      (activeSection === "audit" || activeSection === "settings"
                         ? "border-emerald-600 text-emerald-700"
-                        : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
+                        : activeSection === "distribution"
+                          ? "max-lg:border-emerald-600 max-lg:text-emerald-700 border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                          : activeSection === "loans"
+                            ? "max-md:border-emerald-600 max-md:text-emerald-700 border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                            : activeSection === "members" || activeSection === "contributions"
+                              ? "max-sm:border-emerald-600 max-sm:text-emerald-700 border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                              : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
                     }
                   >
                     <MoreHorizontal size={16} className="text-slate-400" />
