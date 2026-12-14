@@ -39,13 +39,21 @@ export interface RecordContributionInput {
   notes?: string;
 }
 
-function now(): string { return new Date().toISOString(); }
-function id(): string { return crypto.randomUUID(); }
+function now(): string {
+  return new Date().toISOString();
+}
+function id(): string {
+  return crypto.randomUUID();
+}
 
 function validDate(value: string, label: string): void {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error(label + " must use YYYY-MM-DD.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+    throw new Error(label + " must use YYYY-MM-DD.");
   const parsed = new Date(value + "T00:00:00.000Z");
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== value
+  ) {
     throw new Error(label + " must be a valid calendar date.");
   }
 }
@@ -57,7 +65,9 @@ function validSunday(value: string): void {
 }
 function validAmount(value: number): void {
   if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error("Contribution amount must be a positive whole number of minor currency units.");
+    throw new Error(
+      "Contribution amount must be a positive whole number of minor currency units.",
+    );
   }
 }
 function transactionFailure(tx: IDBTransaction): Error {
@@ -73,7 +83,8 @@ function complete(tx: IDBTransaction): Promise<void> {
 function getAll<T>(request: IDBRequest<T[]>): Promise<T[]> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Unable to read local records."));
+    request.onerror = () =>
+      reject(request.error ?? new Error("Unable to read local records."));
   });
 }
 
@@ -81,40 +92,80 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const db = await openDatabase();
   const tx = db.transaction(
-    ["workspaces", "fiscalYears", "members", "memberFiscalYears", "tierSettings", "contributions", "workspaceSettings"],
+    [
+      "workspaces",
+      "fiscalYears",
+      "members",
+      "memberFiscalYears",
+      "tierSettings",
+      "contributions",
+      "workspaceSettings",
+    ],
     "readonly",
   );
   const workspaceRequest = tx.objectStore("workspaces").get(workspaceId);
   const yearRequest = tx.objectStore("fiscalYears").get(fiscalYearId);
-  const membersRequest = tx.objectStore("members").index("by-workspace").getAll(workspaceId);
-  const assignmentsRequest = tx.objectStore("memberFiscalYears").index("by-workspace").getAll(workspaceId);
-  const contributionsRequest = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
-  const settingsRequest = tx.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId);
-  const [workspace, fiscalYear, members, assignments, contributions, settings] = await Promise.all([
-    new Promise<WorkspaceRecord | undefined>((resolve, reject) => {
-      workspaceRequest.onsuccess = () => resolve(workspaceRequest.result);
-      workspaceRequest.onerror = () => reject(workspaceRequest.error);
-    }),
-    new Promise<FiscalYearRecord | undefined>((resolve, reject) => {
-      yearRequest.onsuccess = () => resolve(yearRequest.result);
-      yearRequest.onerror = () => reject(yearRequest.error);
-    }),
-    getAll<MemberRecord>(membersRequest),
-    getAll<MemberFiscalYearRecord>(assignmentsRequest),
-    getAll<ContributionRecord>(contributionsRequest),
-    getAll<WorkspaceSettingsRecord>(settingsRequest),
-  ]);
-  if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
-  if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) throw new Error("Fiscal year was not found in this workspace.");
-  const perHeadMinor = Number(settings.find((item) => item.workspaceId === workspaceId)?.settings.weeklyContributionPerHeadMinor ?? 5000);
+  const membersRequest = tx
+    .objectStore("members")
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const assignmentsRequest = tx
+    .objectStore("memberFiscalYears")
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const contributionsRequest = tx
+    .objectStore("contributions")
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const settingsRequest = tx
+    .objectStore("workspaceSettings")
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const [workspace, fiscalYear, members, assignments, contributions, settings] =
+    await Promise.all([
+      new Promise<WorkspaceRecord | undefined>((resolve, reject) => {
+        workspaceRequest.onsuccess = () => resolve(workspaceRequest.result);
+        workspaceRequest.onerror = () => reject(workspaceRequest.error);
+      }),
+      new Promise<FiscalYearRecord | undefined>((resolve, reject) => {
+        yearRequest.onsuccess = () => resolve(yearRequest.result);
+        yearRequest.onerror = () => reject(yearRequest.error);
+      }),
+      getAll<MemberRecord>(membersRequest),
+      getAll<MemberFiscalYearRecord>(assignmentsRequest),
+      getAll<ContributionRecord>(contributionsRequest),
+      getAll<WorkspaceSettingsRecord>(settingsRequest),
+    ]);
+  if (!workspace || workspace.isArchived)
+    throw new Error("Workspace was not found or is archived.");
+  if (!fiscalYear || fiscalYear.workspaceId !== workspaceId)
+    throw new Error("Fiscal year was not found in this workspace.");
+  const perHeadMinor = Number(
+    settings.find((item) => item.workspaceId === workspaceId)?.settings
+      .weeklyContributionPerHeadMinor ?? 5000,
+  );
   if (!Number.isSafeInteger(perHeadMinor) || perHeadMinor <= 0) {
-    throw new Error("Workspace weekly contribution rate must be a positive whole number of minor currency units.");
+    throw new Error(
+      "Workspace weekly contribution rate must be a positive whole number of minor currency units.",
+    );
   }
   return {
-    db, workspace, fiscalYear, perHeadMinor,
-    members: members.filter((member) => member.workspaceId === workspaceId && member.status === "active"),
-    assignments: assignments.filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId),
-    contributions: contributions.filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId),
+    db,
+    workspace,
+    fiscalYear,
+    perHeadMinor,
+    members: members.filter(
+      (member) =>
+        member.workspaceId === workspaceId && member.status === "active",
+    ),
+    assignments: assignments.filter(
+      (item) =>
+        item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId,
+    ),
+    contributions: contributions.filter(
+      (item) =>
+        item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId,
+    ),
   };
 }
 
@@ -126,21 +177,35 @@ export async function getWeeklyContributionSummary(
 ): Promise<WeeklyContributionSummary> {
   validSunday(weekStart);
   const context = await loadContext(workspaceId, fiscalYearId);
-  if (weekStart < context.fiscalYear.startsOn || weekStart > context.fiscalYear.endsOn) {
-    throw new Error("Collection week must fall within the selected fiscal year.");
+  if (
+    weekStart < context.fiscalYear.startsOn ||
+    weekStart > context.fiscalYear.endsOn
+  ) {
+    throw new Error(
+      "Collection week must fall within the selected fiscal year.",
+    );
   }
-  const assignedMemberIds = new Set(context.assignments.map((item) => item.memberId));
+  const assignedMemberIds = new Set(
+    context.assignments.map((item) => item.memberId),
+  );
   if (context.members.some((member) => !assignedMemberIds.has(member.id))) {
-    throw new Error("Assign all active members to this fiscal year before viewing weekly contributions.");
+    throw new Error(
+      "Assign all active members to this fiscal year before viewing weekly contributions.",
+    );
   }
-  const memberMap = new Map(context.members.map((member) => [member.id, member]));
+  const memberMap = new Map(
+    context.members.map((member) => [member.id, member]),
+  );
   const members = context.assignments
     .filter((assignment) => memberMap.has(assignment.memberId))
     .map((assignment) => {
       const member = memberMap.get(assignment.memberId)!;
       const dueMinor = assignment.allocatedHeads * context.perHeadMinor;
       const paidMinor = context.contributions
-        .filter((record) => record.memberId === member.id && record.weekStart === weekStart)
+        .filter(
+          (record) =>
+            record.memberId === member.id && record.weekStart === weekStart,
+        )
         .reduce((sum, record) => sum + record.amountMinor, 0);
       return {
         memberId: member.id,
@@ -153,15 +218,20 @@ export async function getWeeklyContributionSummary(
     })
     .sort((a, b) => a.memberName.localeCompare(b.memberName));
   return {
-    workspaceId, fiscalYearId, weekStart, currency: context.workspace.currency,
+    workspaceId,
+    fiscalYearId,
+    weekStart,
+    currency: context.workspace.currency,
     perHeadMinor: context.perHeadMinor,
     totalDueMinor: members.reduce((sum, item) => sum + item.dueMinor, 0),
     totalPaidMinor: members.reduce((sum, item) => sum + item.paidMinor, 0),
-    totalRemainingMinor: members.reduce((sum, item) => sum + item.remainingMinor, 0),
+    totalRemainingMinor: members.reduce(
+      (sum, item) => sum + item.remainingMinor,
+      0,
+    ),
     members,
   };
 }
-
 
 export interface ContributionHistoryQuery {
   memberId?: string;
@@ -176,28 +246,52 @@ export interface ContributionHistoryQuery {
 export async function getContributionHistory(
   workspaceId: string,
   query: ContributionHistoryQuery = {},
-): Promise<{ items: ContributionRecord[]; total: number; limit: number; offset: number; hasMore: boolean }> {
+): Promise<{
+  items: ContributionRecord[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}> {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const limit = query.limit ?? 50;
   const offset = query.offset ?? 0;
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw new Error("Contribution page size must be between 1 and 200.");
-  if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Contribution offset must be zero or greater.");
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200)
+    throw new Error("Contribution page size must be between 1 and 200.");
+  if (!Number.isSafeInteger(offset) || offset < 0)
+    throw new Error("Contribution offset must be zero or greater.");
   if (query.from) validDate(query.from, "Start date");
   if (query.to) validDate(query.to, "End date");
-  if (query.from && query.to && query.from > query.to) throw new Error("Start date cannot be after end date.");
+  if (query.from && query.to && query.from > query.to)
+    throw new Error("Start date cannot be after end date.");
   const db = await openDatabase();
   const tx = db.transaction("contributions", "readonly");
-  const request = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const request = tx
+    .objectStore("contributions")
+    .index("by-workspace")
+    .getAll(workspaceId);
   const records = await getAll<ContributionRecord>(request);
   const filtered = records
     .filter((item) => item.workspaceId === workspaceId)
     .filter((item) => !query.memberId || item.memberId === query.memberId)
-    .filter((item) => !query.fiscalYearId || item.fiscalYearId === query.fiscalYearId)
+    .filter(
+      (item) => !query.fiscalYearId || item.fiscalYearId === query.fiscalYearId,
+    )
     .filter((item) => !query.from || item.paidAt >= query.from)
     .filter((item) => !query.to || item.paidAt <= query.to)
-    .sort((a, b) => b.paidAt.localeCompare(a.paidAt) || b.createdAt.localeCompare(a.createdAt));
+    .sort(
+      (a, b) =>
+        b.paidAt.localeCompare(a.paidAt) ||
+        b.createdAt.localeCompare(a.createdAt),
+    );
   const items = filtered.slice(offset, offset + limit);
-  return { items, total: filtered.length, limit, offset, hasMore: offset + items.length < filtered.length };
+  return {
+    items,
+    total: filtered.length,
+    limit,
+    offset,
+    hasMore: offset + items.length < filtered.length,
+  };
 }
 
 /** Records a partial or full weekly contribution and its audit event atomically. */
@@ -209,39 +303,84 @@ export async function recordWeeklyContribution(
   validSunday(input.weekStart);
   validDate(input.paidAt, "Payment date");
   validAmount(input.amountMinor);
-  if (input.paidAt > new Date().toISOString().slice(0, 10)) throw new Error("Payment date cannot be in the future.");
+  if (input.paidAt > new Date().toISOString().slice(0, 10))
+    throw new Error("Payment date cannot be in the future.");
   const context = await loadContext(workspaceId, fiscalYearId);
-  if (context.fiscalYear.status !== "active") throw new Error("Contributions can only be recorded in the active fiscal year.");
+  if (context.fiscalYear.status !== "active")
+    throw new Error(
+      "Contributions can only be recorded in the active fiscal year.",
+    );
   const member = context.members.find((item) => item.id === input.memberId);
-  if (!member) throw new Error("Active member was not found in this workspace.");
-  const assignment = context.assignments.find((item) => item.memberId === input.memberId);
-  if (!assignment) throw new Error("Member has no allocation in this fiscal year.");
-  if (input.weekStart < context.fiscalYear.startsOn || input.weekStart > context.fiscalYear.endsOn) {
-    throw new Error("Collection week must fall within the selected fiscal year.");
+  if (!member)
+    throw new Error("Active member was not found in this workspace.");
+  const assignment = context.assignments.find(
+    (item) => item.memberId === input.memberId,
+  );
+  if (!assignment)
+    throw new Error("Member has no allocation in this fiscal year.");
+  if (
+    input.weekStart < context.fiscalYear.startsOn ||
+    input.weekStart > context.fiscalYear.endsOn
+  ) {
+    throw new Error(
+      "Collection week must fall within the selected fiscal year.",
+    );
   }
   const due = assignment.allocatedHeads * context.perHeadMinor;
   const timestamp = now();
   const contribution: ContributionRecord = {
-    id: id(), workspaceId, fiscalYearId, memberId: member.id, weekStart: input.weekStart,
-    amountMinor: input.amountMinor, currency: context.workspace.currency, paidAt: input.paidAt,
-    ...(input.reference?.trim() ? { reference: input.reference.trim().slice(0, 160) } : {}),
+    id: id(),
+    workspaceId,
+    fiscalYearId,
+    memberId: member.id,
+    weekStart: input.weekStart,
+    amountMinor: input.amountMinor,
+    currency: context.workspace.currency,
+    paidAt: input.paidAt,
+    ...(input.reference?.trim()
+      ? { reference: input.reference.trim().slice(0, 160) }
+      : {}),
     ...(input.notes?.trim() ? { notes: input.notes.trim().slice(0, 500) } : {}),
-    createdAt: timestamp, updatedAt: timestamp,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
   const audit: AuditLogRecord = {
-    id: id(), workspaceId, fiscalYearId, action: "contribution.recorded",
-    entityType: "contribution", entityId: contribution.id,
-    details: { memberId: member.id, memberName: member.name, weekStart: input.weekStart,
-      amountMinor: input.amountMinor, currency: context.workspace.currency, reference: contribution.reference ?? null },
-    occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
+    id: id(),
+    workspaceId,
+    fiscalYearId,
+    action: "contribution.recorded",
+    entityType: "contribution",
+    entityId: contribution.id,
+    details: {
+      memberId: member.id,
+      memberName: member.name,
+      weekStart: input.weekStart,
+      amountMinor: input.amountMinor,
+      currency: context.workspace.currency,
+      reference: contribution.reference ?? null,
+    },
+    occurredAt: timestamp,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
-  const tx = context.db.transaction(["contributions", "auditLogs"], "readwrite");
+  const tx = context.db.transaction(
+    ["contributions", "auditLogs"],
+    "readwrite",
+  );
   const done = complete(tx);
-  const request = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const request = tx
+    .objectStore("contributions")
+    .index("by-workspace")
+    .getAll(workspaceId);
   request.onsuccess = () => {
     const paid = request.result
-      .filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId &&
-        item.memberId === input.memberId && item.weekStart === input.weekStart)
+      .filter(
+        (item) =>
+          item.workspaceId === workspaceId &&
+          item.fiscalYearId === fiscalYearId &&
+          item.memberId === input.memberId &&
+          item.weekStart === input.weekStart,
+      )
       .reduce((sum, item) => sum + item.amountMinor, 0);
     if (input.amountMinor > Math.max(due - paid, 0)) {
       tx.abort();
@@ -255,7 +394,9 @@ export async function recordWeeklyContribution(
     await done;
   } catch (error) {
     if (tx.error?.name === "AbortError") {
-      throw new Error("Amount exceeds the remaining weekly contribution. Refresh the weekly summary and try again.");
+      throw new Error(
+        "Amount exceeds the remaining weekly contribution. Refresh the weekly summary and try again.",
+      );
     }
     throw error;
   }
@@ -268,50 +409,96 @@ export async function generateWeeklyContributions(
   fiscalYearId: string,
   weekStart: string,
   paidAt: string,
-): Promise<{ weekStart: string; membersUpdated: number; totalGeneratedMinor: number }> {
+): Promise<{
+  weekStart: string;
+  membersUpdated: number;
+  totalGeneratedMinor: number;
+}> {
   validSunday(weekStart);
   validDate(paidAt, "Payment date");
-  if (paidAt > new Date().toISOString().slice(0, 10)) throw new Error("Payment date cannot be in the future.");
+  if (paidAt > new Date().toISOString().slice(0, 10))
+    throw new Error("Payment date cannot be in the future.");
   const context = await loadContext(workspaceId, fiscalYearId);
-  if (context.fiscalYear.status !== "active") throw new Error("Bulk contributions can only be generated in the active fiscal year.");
-  if (weekStart < context.fiscalYear.startsOn || weekStart > context.fiscalYear.endsOn) {
-    throw new Error("Collection week must fall within the selected fiscal year.");
+  if (context.fiscalYear.status !== "active")
+    throw new Error(
+      "Bulk contributions can only be generated in the active fiscal year.",
+    );
+  if (
+    weekStart < context.fiscalYear.startsOn ||
+    weekStart > context.fiscalYear.endsOn
+  ) {
+    throw new Error(
+      "Collection week must fall within the selected fiscal year.",
+    );
   }
   const members = new Map(context.members.map((member) => [member.id, member]));
-  const assignedMemberIds = new Set(context.assignments.map((item) => item.memberId));
+  const assignedMemberIds = new Set(
+    context.assignments.map((item) => item.memberId),
+  );
   if (context.members.some((member) => !assignedMemberIds.has(member.id))) {
-    throw new Error("Assign all active members to this fiscal year before generating weekly contributions.");
+    throw new Error(
+      "Assign all active members to this fiscal year before generating weekly contributions.",
+    );
   }
   const timestamp = now();
-  const tx = context.db.transaction(["contributions", "auditLogs"], "readwrite");
+  const tx = context.db.transaction(
+    ["contributions", "auditLogs"],
+    "readwrite",
+  );
   const done = complete(tx);
-  const request = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const request = tx
+    .objectStore("contributions")
+    .index("by-workspace")
+    .getAll(workspaceId);
   let membersUpdated = 0;
   let totalGeneratedMinor = 0;
   request.onsuccess = () => {
-    const current = request.result.filter((item) =>
-      item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId && item.weekStart === weekStart
+    const current = request.result.filter(
+      (item) =>
+        item.workspaceId === workspaceId &&
+        item.fiscalYearId === fiscalYearId &&
+        item.weekStart === weekStart,
     );
     for (const assignment of context.assignments) {
       const member = members.get(assignment.memberId);
       if (!member || assignment.allocatedHeads <= 0) continue;
       const due = assignment.allocatedHeads * context.perHeadMinor;
-      const paid = current.filter((item) => item.memberId === member.id)
+      const paid = current
+        .filter((item) => item.memberId === member.id)
         .reduce((sum, item) => sum + item.amountMinor, 0);
       const remaining = Math.max(due - paid, 0);
       if (remaining === 0) continue;
       const record: ContributionRecord = {
-        id: id(), workspaceId, fiscalYearId, memberId: member.id, weekStart,
-        amountMinor: remaining, currency: context.workspace.currency, paidAt,
+        id: id(),
+        workspaceId,
+        fiscalYearId,
+        memberId: member.id,
+        weekStart,
+        amountMinor: remaining,
+        currency: context.workspace.currency,
+        paidAt,
         reference: "Generated for all members",
         notes: "Generated by administrator for the unpaid weekly balance.",
-        createdAt: timestamp, updatedAt: timestamp,
+        createdAt: timestamp,
+        updatedAt: timestamp,
       };
       const audit: AuditLogRecord = {
-        id: id(), workspaceId, fiscalYearId, action: "contribution.bulk_generated",
-        entityType: "contribution", entityId: record.id,
-        details: { memberId: member.id, memberName: member.name, weekStart, amountMinor: remaining, currency: context.workspace.currency },
-        occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
+        id: id(),
+        workspaceId,
+        fiscalYearId,
+        action: "contribution.bulk_generated",
+        entityType: "contribution",
+        entityId: record.id,
+        details: {
+          memberId: member.id,
+          memberName: member.name,
+          weekStart,
+          amountMinor: remaining,
+          currency: context.workspace.currency,
+        },
+        occurredAt: timestamp,
+        createdAt: timestamp,
+        updatedAt: timestamp,
       };
       tx.objectStore("contributions").add(record);
       tx.objectStore("auditLogs").add(audit);

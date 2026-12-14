@@ -1,25 +1,37 @@
 import { expect, test } from "@playwright/test";
 
-test("creates a sinking fund group through the five-step setup wizard", async ({ page }) => {
+test("creates a sinking fund group through the five-step setup wizard", async ({
+  page,
+}) => {
   await page.goto("/dashboard");
 
   await page.getByRole("button", { name: "Create your first group" }).click();
-  await expect(page.getByRole("heading", { name: "Set up your group" })).toBeVisible();
-  await expect(page.getByText("Currency:").locator("..")).toContainText("PHP (₱)");
+  await expect(
+    page.getByRole("heading", { name: "Set up your group" }),
+  ).toBeVisible();
+  await expect(page.getByText("Currency:").locator("..")).toContainText(
+    "PHP (₱)",
+  );
   await expect(page.getByLabel("Currency code")).toHaveCount(0);
 
   await page.getByLabel("Sinking Fund Group Name").fill("Community Test Group");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Contribution rules" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Contribution rules" }),
+  ).toBeVisible();
   await page.getByLabel("Contribution per head").fill("75");
   await page.getByRole("button", { name: "Open calendar" }).click();
-  await expect(page.getByRole("dialog", { name: "Choose a date" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Choose a date" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "15", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Loan rules" })).toBeVisible();
-  await page.getByRole("button", { name: "Interest calculation method" }).click();
+  await page
+    .getByRole("button", { name: "Interest calculation method" })
+    .click();
   await page.getByRole("option", { name: "Declining balance" }).click();
 
   const latePenalty = page.getByLabel("Late-payment penalty");
@@ -28,18 +40,24 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(latePenalty).toHaveValue("7");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Tiers & eligibility" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Tiers & eligibility" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   await expect(page.getByText("₱75.00 per head")).toBeVisible();
   await page.getByRole("button", { name: "Create sinking fund group" }).click();
 
-  const confirmation = page.getByRole("dialog", { name: "Create this Sinking Fund Group?" });
+  const confirmation = page.getByRole("dialog", {
+    name: "Create this Sinking Fund Group?",
+  });
   await expect(confirmation).toBeVisible();
   await expect(confirmation).toContainText("Community Test Group");
   await confirmation.getByRole("button", { name: "Create group" }).click();
 
-  await expect(page.getByRole("status")).toContainText("Your Sinking Fund Group has been created successfully.");
+  await expect(page.getByRole("status")).toContainText(
+    "Your Sinking Fund Group has been created successfully.",
+  );
   await expect(page.getByLabel("Sinking Fund Group")).toHaveValue(/.+/);
 });

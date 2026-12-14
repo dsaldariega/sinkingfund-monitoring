@@ -53,7 +53,10 @@ export interface GroupTierPolicy {
   maximumLoanMinor: number | null;
 }
 
-export type GroupTierPolicies = Record<TierSettingRecord["tier"], GroupTierPolicy>;
+export type GroupTierPolicies = Record<
+  TierSettingRecord["tier"],
+  GroupTierPolicy
+>;
 
 export interface GroupConfiguration {
   version: 1;
@@ -146,46 +149,82 @@ function validOptionalLimit(value: number | null, label: string): void {
 }
 
 function validDate(value: string, label: string): void {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error(label + " must use YYYY-MM-DD.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+    throw new Error(label + " must use YYYY-MM-DD.");
   const date = new Date(value + "T00:00:00.000Z");
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
     throw new Error(label + " must be a valid calendar date.");
   }
 }
 
 /** Validates and returns a detached, normalized group setup configuration. */
-export function validateGroupConfiguration(input: GroupConfiguration): GroupConfiguration {
-  if (input.version !== 1) throw new Error("Unsupported group configuration version.");
+export function validateGroupConfiguration(
+  input: GroupConfiguration,
+): GroupConfiguration {
+  if (input.version !== 1)
+    throw new Error("Unsupported group configuration version.");
 
   const information = input.information;
   positiveInteger(information.maxMembers, "Maximum members");
   positiveInteger(information.totalAvailableHeads, "Total available heads");
-  positiveInteger(information.defaultHeadsPerMember, "Default heads per member");
-  positiveInteger(information.minimumHeadsPerMember, "Minimum heads per member");
-  validOptionalLimit(information.maximumHeadsPerMember, "Maximum heads per member");
+  positiveInteger(
+    information.defaultHeadsPerMember,
+    "Default heads per member",
+  );
+  positiveInteger(
+    information.minimumHeadsPerMember,
+    "Minimum heads per member",
+  );
+  validOptionalLimit(
+    information.maximumHeadsPerMember,
+    "Maximum heads per member",
+  );
 
   if (information.minimumHeadsPerMember > information.defaultHeadsPerMember) {
-    throw new Error("Default heads cannot be below the minimum heads per member.");
+    throw new Error(
+      "Default heads cannot be below the minimum heads per member.",
+    );
   }
-  if (information.maximumHeadsPerMember !== null &&
-      (information.defaultHeadsPerMember > information.maximumHeadsPerMember ||
-       information.minimumHeadsPerMember > information.maximumHeadsPerMember)) {
-    throw new Error("Head allocation values must fit within the configured maximum.");
+  if (
+    information.maximumHeadsPerMember !== null &&
+    (information.defaultHeadsPerMember > information.maximumHeadsPerMember ||
+      information.minimumHeadsPerMember > information.maximumHeadsPerMember)
+  ) {
+    throw new Error(
+      "Head allocation values must fit within the configured maximum.",
+    );
   }
-  if (information.minimumHeadsPerMember * information.maxMembers > information.totalAvailableHeads) {
-    throw new Error("The total available heads cannot cover the configured minimum for every member slot.");
+  if (
+    information.minimumHeadsPerMember * information.maxMembers >
+    information.totalAvailableHeads
+  ) {
+    throw new Error(
+      "The total available heads cannot cover the configured minimum for every member slot.",
+    );
   }
-  if (!["fixed", "flexible", "minimum"].includes(information.headAllocationPolicy)) {
+  if (
+    !["fixed", "flexible", "minimum"].includes(information.headAllocationPolicy)
+  ) {
     throw new Error("Choose a supported head allocation policy.");
   }
   if (information.defaultHeadsPerMember > information.totalAvailableHeads) {
-    throw new Error("Default heads per member cannot exceed the group's total available heads.");
+    throw new Error(
+      "Default heads per member cannot exceed the group's total available heads.",
+    );
   }
-  if (information.headAllocationPolicy === "fixed" &&
-      (information.minimumHeadsPerMember !== information.defaultHeadsPerMember ||
-       (information.maximumHeadsPerMember !== null &&
-        information.maximumHeadsPerMember !== information.defaultHeadsPerMember))) {
-    throw new Error("Fixed head allocation requires the maximum to equal the default allocation.");
+  if (
+    information.headAllocationPolicy === "fixed" &&
+    (information.minimumHeadsPerMember !== information.defaultHeadsPerMember ||
+      (information.maximumHeadsPerMember !== null &&
+        information.maximumHeadsPerMember !==
+          information.defaultHeadsPerMember))
+  ) {
+    throw new Error(
+      "Fixed head allocation requires the maximum to equal the default allocation.",
+    );
   }
 
   const contributions = input.contributions;
@@ -195,18 +234,28 @@ export function validateGroupConfiguration(input: GroupConfiguration): GroupConf
   }
   const maximumCollectionDay = contributions.frequency === "monthly" ? 31 : 6;
   const minimumCollectionDay = contributions.frequency === "monthly" ? 1 : 0;
-  if (!Number.isInteger(contributions.collectionDay) ||
-      contributions.collectionDay < minimumCollectionDay || contributions.collectionDay > maximumCollectionDay) {
-    throw new Error(contributions.frequency === "monthly"
-      ? "Monthly collection day must be between 1 and 31."
-      : "Weekly or biweekly collection day must be between 0 and 6 (0 means Sunday).");
+  if (
+    !Number.isInteger(contributions.collectionDay) ||
+    contributions.collectionDay < minimumCollectionDay ||
+    contributions.collectionDay > maximumCollectionDay
+  ) {
+    throw new Error(
+      contributions.frequency === "monthly"
+        ? "Monthly collection day must be between 1 and 31."
+        : "Weekly or biweekly collection day must be between 0 and 6 (0 means Sunday).",
+    );
   }
   validDate(contributions.effectiveFrom, "Contribution effective date");
 
   const loans = input.loans;
-  if (!Number.isFinite(loans.monthlyInterestRatePercent) ||
-      loans.monthlyInterestRatePercent < 0 || loans.monthlyInterestRatePercent > 100) {
-    throw new Error("Monthly loan interest rate must be between 0 and 100 percent.");
+  if (
+    !Number.isFinite(loans.monthlyInterestRatePercent) ||
+    loans.monthlyInterestRatePercent < 0 ||
+    loans.monthlyInterestRatePercent > 100
+  ) {
+    throw new Error(
+      "Monthly loan interest rate must be between 0 and 100 percent.",
+    );
   }
   if (!["flat", "declining_balance"].includes(loans.calculationMethod)) {
     throw new Error("Choose a supported loan calculation method.");
@@ -214,46 +263,87 @@ export function validateGroupConfiguration(input: GroupConfiguration): GroupConf
   positiveInteger(loans.minimumLoanMinor, "Minimum loan amount");
   validOptionalLimit(loans.maximumLoanMinor, "Maximum loan amount");
   positiveInteger(loans.loanIncrementMinor, "Loan increment");
-  if (loans.maximumLoanMinor !== null && loans.maximumLoanMinor < loans.minimumLoanMinor) {
-    throw new Error("Maximum loan amount cannot be lower than the minimum loan amount.");
+  if (
+    loans.maximumLoanMinor !== null &&
+    loans.maximumLoanMinor < loans.minimumLoanMinor
+  ) {
+    throw new Error(
+      "Maximum loan amount cannot be lower than the minimum loan amount.",
+    );
   }
-  if (!loans.repaymentTermsMonths.length ||
-      loans.repaymentTermsMonths.some((term) => !Number.isSafeInteger(term) || term <= 0) ||
-      new Set(loans.repaymentTermsMonths).size !== loans.repaymentTermsMonths.length) {
-    throw new Error("Choose one or more unique, positive whole-number repayment terms.");
+  if (
+    !loans.repaymentTermsMonths.length ||
+    loans.repaymentTermsMonths.some(
+      (term) => !Number.isSafeInteger(term) || term <= 0,
+    ) ||
+    new Set(loans.repaymentTermsMonths).size !==
+      loans.repaymentTermsMonths.length
+  ) {
+    throw new Error(
+      "Choose one or more unique, positive whole-number repayment terms.",
+    );
   }
   if (!["weekly", "biweekly", "monthly"].includes(loans.repaymentFrequency)) {
     throw new Error("Choose a supported repayment frequency.");
   }
-  if (!Number.isFinite(loans.latePenaltyPercent) ||
-      loans.latePenaltyPercent < 0 || loans.latePenaltyPercent > 100) {
+  if (
+    !Number.isFinite(loans.latePenaltyPercent) ||
+    loans.latePenaltyPercent < 0 ||
+    loans.latePenaltyPercent > 100
+  ) {
     throw new Error("Late payment penalty must be between 0 and 100 percent.");
   }
 
   const eligibility = input.eligibility;
-  nonNegativeInteger(eligibility.minimumMembershipDays, "Minimum membership duration");
+  nonNegativeInteger(
+    eligibility.minimumMembershipDays,
+    "Minimum membership duration",
+  );
   nonNegativeInteger(eligibility.minimumPaidPeriods, "Minimum paid periods");
-  positiveInteger(eligibility.maximumOutstandingLoansPerMember, "Maximum outstanding loans per member");
+  positiveInteger(
+    eligibility.maximumOutstandingLoansPerMember,
+    "Maximum outstanding loans per member",
+  );
 
   let enabledTierCount = 0;
   for (const tierName of ["bronze", "silver", "gold"] as const) {
     const tier = input.tiers[tierName];
     if (!tier.displayName.trim() || tier.displayName.length > 30) {
-      throw new Error(tierName + " tier needs a display name of 1 to 30 characters.");
+      throw new Error(
+        tierName + " tier needs a display name of 1 to 30 characters.",
+      );
     }
     if (tier.enabled) enabledTierCount += 1;
-    validOptionalLimit(tier.maxHeadsPerMember, tierName + " maximum heads per member");
-    if (tier.maxHeadsPerMember !== null && information.maximumHeadsPerMember !== null &&
-        tier.maxHeadsPerMember > information.maximumHeadsPerMember) {
-      throw new Error(tierName + " maximum heads cannot exceed the group-wide maximum.");
+    validOptionalLimit(
+      tier.maxHeadsPerMember,
+      tierName + " maximum heads per member",
+    );
+    if (
+      tier.maxHeadsPerMember !== null &&
+      information.maximumHeadsPerMember !== null &&
+      tier.maxHeadsPerMember > information.maximumHeadsPerMember
+    ) {
+      throw new Error(
+        tierName + " maximum heads cannot exceed the group-wide maximum.",
+      );
     }
-    validOptionalLimit(tier.maximumLoanMinor, tierName + " maximum loan amount");
-    if (!["member_contribution", "total_contribution"].includes(tier.loanLimitMode)) {
-      throw new Error("Choose a supported loan-limit basis for " + tierName + ".");
+    validOptionalLimit(
+      tier.maximumLoanMinor,
+      tierName + " maximum loan amount",
+    );
+    if (
+      !["member_contribution", "total_contribution"].includes(
+        tier.loanLimitMode,
+      )
+    ) {
+      throw new Error(
+        "Choose a supported loan-limit basis for " + tierName + ".",
+      );
     }
   }
 
-  if (enabledTierCount === 0) throw new Error("At least one membership tier must be enabled.");
+  if (enabledTierCount === 0)
+    throw new Error("At least one membership tier must be enabled.");
   return structuredClone(input);
 }
 

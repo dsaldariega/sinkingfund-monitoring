@@ -99,9 +99,7 @@ export default function TailwindDropdown({
         onClick={() => setOpen((current) => !current)}
         className={
           "flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white text-left font-medium text-slate-800 shadow-sm outline-none transition hover:border-slate-300 hover:bg-slate-50 focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 " +
-          (compact
-            ? "min-w-[132px] px-3 py-2 text-xs"
-            : "px-3.5 py-2.5 text-sm")
+          (compact ? "min-w-33 px-3 py-2 text-xs" : "px-3.5 py-2.5 text-sm")
         }
       >
         <span className={"truncate " + (selected ? "" : "text-slate-400")}>
@@ -121,7 +119,7 @@ export default function TailwindDropdown({
           role="listbox"
           aria-label={ariaLabel}
           onKeyDown={handleListboxKeyDown}
-          className="animate-content-enter absolute left-0 right-0 z-[90] mt-2 max-h-72 min-w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.16)] ring-1 ring-slate-900/5"
+          className="animate-content-enter absolute left-0 right-0 z-90 mt-2 max-h-72 min-w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.16)] ring-1 ring-slate-900/5"
         >
           {options.map((option) => (
             <button

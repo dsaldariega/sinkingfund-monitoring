@@ -3,8 +3,17 @@
 import type { KeyboardEvent } from "react";
 
 export default function NumberInput({
-  value, onChange, className, min, max, step = "1", required = false,
-  disabled = false, autoFocus = false, placeholder, ariaLabel,
+  value,
+  onChange,
+  className,
+  min,
+  max,
+  step = "1",
+  required = false,
+  disabled = false,
+  autoFocus = false,
+  placeholder,
+  ariaLabel,
 }: {
   value: string | number;
   onChange: (value: string) => void;
@@ -21,7 +30,13 @@ export default function NumberInput({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const current = event.currentTarget.value;
     const isNumericEntry = /^[0-9]$/.test(event.key) || event.key === ".";
-    if (current === "0" && isNumericEntry && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (
+      current === "0" &&
+      isNumericEntry &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
       event.preventDefault();
       onChange(event.key === "." ? "0." : event.key);
     }
@@ -42,7 +57,7 @@ export default function NumberInput({
       placeholder={placeholder}
       value={value}
       onKeyDown={handleKeyDown}
-      onChange={event => onChange(event.target.value)}
+      onChange={(event) => onChange(event.target.value)}
     />
   );
 }
