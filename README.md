@@ -198,6 +198,10 @@ Rules enforced by the application and its IndexedDB operations:
 
 Fiscal years created through the application are saved as drafts and must be activated deliberately. Close the current active year before creating another fiscal year. Only one fiscal year can be active for a group at a time.
 
+### Fiscal-year date range
+
+Each fiscal year has its own start and end dates; it is not restricted to January through December. When creating a fiscal year, choose the **From** date first. The **To** date automatically fills to one calendar year after the start date, minus one day (for example, December 13, 2026 through December 12, 2027). The administrator can manually adjust the suggested end date before saving. The fiscal-year name is generated from the start and end years. All fiscal-year date validation and date-based activity boundaries use the saved range.
+
 ## Financial and historical data rules
 
 - PHP only; use the peso symbol consistently. Do not mix currencies.
@@ -273,7 +277,7 @@ Use versioned schema migrations and stable IDs. Do not create a second competing
 
 ### Fiscal years and tiers
 
-- Fiscal years are group-scoped calendar years (January 1–December 31); the year is the displayed fiscal-year name.
+- Fiscal years are group-scoped date ranges. The administrator selects a start date and the end date defaults to one calendar year later minus one day; the end date remains editable. The fiscal-year name is generated from the start and end years.
 - The fiscal-year selector shows a non-selectable **Select fiscal year** placeholder and a create action when the selected group has no fiscal years.
 - When fiscal years exist, the initial selection prefers the active year; if none is active, it prefers the latest available year. A newly created year is selected immediately after creation.
 - Only one fiscal year may be active per group. Preserve draft configuration, activation, closure, and member assignment safeguards.
@@ -295,7 +299,7 @@ Implemented administrator workflows include:
 
 - **Group setup:** a five-step modal wizard for group information, contribution rules, loan rules, membership tiers/eligibility, and final review. Group creation saves the group, its validated configuration, and an initial audit event atomically in IndexedDB.
 - **Group settings and lifecycle:** selected-group financial defaults, group backup download, archive, and permanent deletion. The full post-creation editor for every setup-wizard policy is not yet available.
-- **Fiscal years:** calendar-year creation (January 1–December 31), draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
+- **Fiscal years:** custom date-range creation with a one-year-minus-one-day suggested end date, draft/active/closed lifecycle, selector empty state with a create action, sensible default selection, and deletion of draft or closed years. An active year must be closed before deletion.
 - **Members:** member registration, status management, and fiscal-year tier/head assignments. These actions require an active fiscal year; new members are assigned to that active year.
 - **Contributions:** weekly contribution summaries, partial/full contribution recording, and bulk generation of remaining weekly dues, with group and fiscal-year attribution. Recording payments or generating dues requires the selected fiscal year to be active.
 - **Loans and repayments:** loan quote/eligibility checks, available-fund checks, loan creation, repayment recording, and repayment history. Creating loans and recording repayments requires the selected fiscal year to be active.
