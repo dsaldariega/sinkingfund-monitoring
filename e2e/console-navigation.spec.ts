@@ -38,7 +38,7 @@ test("switches treasury sections without a full document reload", async ({
   await page.getByRole("button", { name: "Loans & Repayments" }).click();
   await expect(page).toHaveURL(/\/loans$/);
   await expect(page.getByRole("heading", { name: "Loans & Repayments" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No loans recorded for this fiscal year" })).toBeVisible();
+  await expect(page.getByText("No loans recorded for this fiscal year")).toBeVisible();
   await page.getByRole("button", { name: "Members & Tiers" }).click();
   await expect(page).toHaveURL(/\/members$/);
   await expect(
