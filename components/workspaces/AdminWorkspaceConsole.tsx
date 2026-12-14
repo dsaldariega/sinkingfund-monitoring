@@ -1034,7 +1034,7 @@ export default function AdminWorkspaceConsole({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[90rem] flex-1 space-y-6 px-4 py-6 sm:px-6 xl:px-8">
+      <main className={"mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 xl:px-8 " + (!workspace && activeSection !== "settings" ? "flex items-center justify-center" : "space-y-6")}>
         {/* Notifications are rendered once as a fixed toast below the main content. */}
 
         {!initialLoadComplete && activeSection !== "settings" && (
