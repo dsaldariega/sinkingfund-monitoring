@@ -410,9 +410,7 @@ export default function AdminWorkspaceConsole({
       getWeeklyContributionSummary(
         workspaceId,
         yearId,
-        year && (week < year.startsOn || week > year.endsOn)
-          ? firstSundayInRange(year.startsOn, year.endsOn)
-          : week,
+        week,
       ),
       getLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
