@@ -200,7 +200,7 @@ Fiscal years created through the application are saved as drafts and must be act
 
 ### Fiscal-year date range
 
-Each fiscal year has its own start and end dates; it is not restricted to January through December. When creating a fiscal year, choose the **From** date first. The **To** date automatically fills to one calendar year after the start date, minus one day (for example, December 13, 2026 through December 12, 2027). The administrator can manually adjust the suggested end date before saving. The fiscal-year name is generated from the start and end years. All fiscal-year date validation and date-based activity boundaries use the saved range.
+Each fiscal year has its own start and end dates; it is not restricted to January through December. When creating a fiscal year, choose the **From** date first. The **To** date automatically fills to one calendar year after the start date, minus one day. This keeps the fiscal year on the same weekday-to-weekday cycle: for example, Sunday, December 6, 2026 through Sunday, December 5, 2027, or Sunday, December 13, 2026 through Sunday, December 12, 2027. The administrator can manually adjust the suggested end date before saving. The fiscal-year name is generated from the start and end years. All fiscal-year date validation and date-based activity boundaries use the saved range.
 
 ## Financial and historical data rules
 
