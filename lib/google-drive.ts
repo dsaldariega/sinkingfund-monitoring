@@ -27,6 +27,10 @@ declare global {
 
 let identityScriptPromise: Promise<void> | undefined;
 
+export function prepareGoogleDrive(): Promise<void> {
+  return loadGoogleIdentityServices();
+}
+
 function loadGoogleIdentityServices(): Promise<void> {
   if (typeof window === "undefined")
     return Promise.reject(new Error("Google Drive can only be connected in a browser."));
