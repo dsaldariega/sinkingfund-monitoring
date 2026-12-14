@@ -10,6 +10,7 @@ export interface CreateFiscalYearInput {
   name: string;
   startsOn: string;
   endsOn: string;
+  distributionOn?: string;
   /** Set false to create a draft and configure tiers before activation. Defaults to true for legacy workflow parity. */
   activate?: boolean;
   settings?: FiscalYearSettings;
@@ -124,6 +125,9 @@ export async function createFiscalYear(
   const name = normalizeName(input.name);
   const startsOn = normalizeDate(input.startsOn, "Start date");
   const endsOn = normalizeDate(input.endsOn, "End date");
+  const distributionOn = input.distributionOn
+    ? normalizeDate(input.distributionOn, "Sinking fund distribution date")
+    : undefined;
   if (startsOn > endsOn) {
     throw new Error("Start date must be before or equal to end date.");
   }
@@ -197,6 +201,7 @@ export async function createFiscalYear(
           name,
           startsOn,
           endsOn,
+          ...(distributionOn ? { distributionOn } : {}),
           status: activateImmediately ? "active" : "draft",
           ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
           ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
