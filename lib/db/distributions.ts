@@ -1,6 +1,6 @@
 import { openDatabase, type AuditLogRecord, type ContributionRecord, type FiscalYearRecord, type LoanRecord, type LoanRepaymentRecord, type MemberRecord, type SinkingFundDistributionRecord, type WorkspaceRecord } from "@/lib/db/indexed-db";
 
-export interface DistributionLine { memberId: string; memberName: string; contributionMinor: number; earningsShareMinor: number; totalMinor: number; }
+export interface DistributionLine { memberId: string; memberName: string; contributionMinor: number; earningsShareMinor: number; totalMinor: number; paidAt?: string; }
 export interface DistributionPreview {
   fiscalYear: FiscalYearRecord; distributionOn: string | null; totalContributionsMinor: number;
   realizedLoanInterestMinor: number; totalDistributionMinor: number; lines: DistributionLine[];
