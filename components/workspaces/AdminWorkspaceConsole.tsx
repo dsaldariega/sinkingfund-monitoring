@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, MoreHorizontal, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
@@ -1033,14 +1033,67 @@ export default function AdminWorkspaceConsole({
           </div>
           <nav
             aria-label="Main navigation"
-            className="-mb-px flex items-center gap-1 overflow-x-auto"
+            className="-mb-px flex items-center gap-1"
           >
             {tabs
-              .filter((tab) => !!workspace || tab.id === "settings")
+              .filter((tab) =>
+                ["dashboard", "members", "contributions", "loans", "distribution"].includes(tab.id) &&
+                (!!workspace || tab.id === "settings")
+              )
               .map(navButton)}
-            <a href="/demo-space" className="inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
-              Demo Space
-            </a>
+            {!!workspace && (
+              <details className="group relative shrink-0">
+                <summary
+                  className={
+                    "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden sm:px-4 " +
+                    (activeSection === "audit" || activeSection === "settings"
+                      ? "border-emerald-600 text-emerald-700"
+                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
+                  }
+                >
+                  <MoreHorizontal size={16} className={activeSection === "audit" || activeSection === "settings" ? "text-emerald-600" : "text-slate-400"} />
+                  More
+                  <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                  {tabs
+                    .filter((tab) => tab.id === "audit" || tab.id === "settings")
+                    .map((tab) => {
+                      const Icon = tab.icon;
+                      const active = activeSection === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={(event) => {
+                            navigate(tab.id);
+                            const menu = event.currentTarget.closest("details");
+                            if (menu) menu.open = false;
+                          }}
+                          aria-current={active ? "page" : undefined}
+                          className={
+                            "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
+                            (active
+                              ? "bg-emerald-50 text-emerald-800"
+                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
+                          }
+                        >
+                          <Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  <div className="my-1 border-t border-slate-100" />
+                  <a
+                    href="/demo-space"
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <FlaskConical size={16} className="text-slate-400" />
+                    Demo Space
+                  </a>
+                </div>
+              </details>
+            )}
           </nav>
         </div>
       </header>
