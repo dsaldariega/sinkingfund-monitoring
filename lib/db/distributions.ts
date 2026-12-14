@@ -77,6 +77,7 @@ function calculate(context: Awaited<ReturnType<typeof loadData>>): DistributionP
   const distributionOn = context.year.distributionOn ?? null;
   let unavailableReason: string | undefined;
   if (context.year.status !== "closed") unavailableReason = "Close this fiscal year before recording its distribution.";
+  else if (context.year.endsOn > today()) unavailableReason = "The fiscal year end date has not arrived yet.";
   else if (!distributionOn) unavailableReason = "Set a Sinking Fund Distribution Date for this fiscal year first.";
   else if (distributionOn > today()) unavailableReason = "The scheduled distribution date has not arrived yet.";
   else if (outstandingLoans > 0) unavailableReason = "Settle all loans in this fiscal year before distributing the fund.";
