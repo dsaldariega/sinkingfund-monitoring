@@ -38,6 +38,18 @@ function pesoInput(valueMinor: number | null): string {
   return valueMinor === null ? "" : (valueMinor / 100).toFixed(2);
 }
 
+function parseIntOrFallback(value: string, fallback = 0): number {
+  if (!value.trim()) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback;
+}
+
+function parseFloatOrFallback(value: string, fallback = 0): number {
+  if (!value.trim()) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 function parsePeso(value: string): number | null {
   if (!value.trim()) return null;
   const parsed = Number(value);
