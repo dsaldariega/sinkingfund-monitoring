@@ -918,7 +918,7 @@ export default function AdminWorkspaceConsole({
     return created;
   };
 
-  const navButton = (tab: (typeof tabs)[number]) => {
+  const navButton = (tab: (typeof tabs)[number], responsiveClass = "") => {
     const Icon = tab.icon;
     const active = activeSection === tab.id;
     return (
@@ -928,7 +928,7 @@ export default function AdminWorkspaceConsole({
         onClick={() => navigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " +
+          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " + responsiveClass +
           (active
             ? "border-emerald-600 text-emerald-700"
             : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
@@ -1033,66 +1033,69 @@ export default function AdminWorkspaceConsole({
           </div>
           <nav
             aria-label="Main navigation"
-            className="-mb-px flex flex-wrap items-center gap-x-1"
+            className="-mb-px flex min-w-0 items-center gap-1"
           >
-            {tabs
-              .filter((tab) =>
-                ["dashboard", "members", "contributions", "loans", "distribution"].includes(tab.id)
-              )
-              .map(navButton)}
-            {!workspace && tabs.filter((tab) => tab.id === "settings").map(navButton)}
-            {!!workspace && (
-              <details className="group relative shrink-0">
-                <summary
-                  className={
-                    "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden sm:px-4 " +
-                    (activeSection === "audit" || activeSection === "settings"
-                      ? "border-emerald-600 text-emerald-700"
-                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
-                  }
-                >
-                  <MoreHorizontal size={16} className={activeSection === "audit" || activeSection === "settings" ? "text-emerald-600" : "text-slate-400"} />
-                  More
-                  <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
-                </summary>
-                <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-                  {tabs
-                    .filter((tab) => tab.id === "audit" || tab.id === "settings")
-                    .map((tab) => {
+            {workspace ? (
+              <>
+                {tabs
+                  .filter((tab) => tab.id === "dashboard" || tab.id === "members" || tab.id === "contributions" || tab.id === "loans" || tab.id === "distribution")
+                  .map((tab) => {
+                    const responsiveClass =
+                      tab.id === "members" || tab.id === "contributions"
+                        ? " hidden sm:inline-flex"
+                        : tab.id === "loans"
+                          ? " hidden md:inline-flex"
+                          : tab.id === "distribution"
+                            ? " hidden lg:inline-flex"
+                            : "";
+                    return navButton(tab, responsiveClass);
+                  })}
+                {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => navButton(tab, " hidden xl:inline-flex"))}
+                <a href="/demo-space" className="hidden xl:inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
+                  Demo Space
+                </a>
+                <details className="group relative ml-auto shrink-0 xl:hidden">
+                  <summary
+                    className={
+                      "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
+                      (activeSection !== "dashboard" && activeSection !== "members" && activeSection !== "contributions" && activeSection !== "loans" && activeSection !== "distribution"
+                        ? "border-emerald-600 text-emerald-700"
+                        : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
+                    }
+                  >
+                    <MoreHorizontal size={16} className="text-slate-400" />
+                    More
+                    <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                    {tabs.filter((tab) => tab.id === "members" || tab.id === "contributions").map((tab) => {
                       const Icon = tab.icon;
                       const active = activeSection === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={(event) => {
-                            navigate(tab.id);
-                            const menu = event.currentTarget.closest("details");
-                            if (menu) menu.open = false;
-                          }}
-                          aria-current={active ? "page" : undefined}
-                          className={
-                            "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
-                            (active
-                              ? "bg-emerald-50 text-emerald-800"
-                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
-                          }
-                        >
-                          <Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />
-                          {tab.label}
-                        </button>
-                      );
+                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition sm:hidden " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
                     })}
-                  <div className="my-1 border-t border-slate-100" />
-                  <a
-                    href="/demo-space"
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    <FlaskConical size={16} className="text-slate-400" />
-                    Demo Space
-                  </a>
-                </div>
-              </details>
+                    {tabs.filter((tab) => tab.id === "loans").map((tab) => {
+                      const Icon = tab.icon;
+                      const active = activeSection === tab.id;
+                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-md:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
+                    })}
+                    {tabs.filter((tab) => tab.id === "distribution").map((tab) => {
+                      const Icon = tab.icon;
+                      const active = activeSection === tab.id;
+                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-lg:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
+                    })}
+                    {tabs.filter((tab) => tab.id === "audit" || tab.id === "settings").map((tab) => {
+                      const Icon = tab.icon;
+                      const active = activeSection === tab.id;
+                      return <button key={tab.id} type="button" onClick={(event) => { navigate(tab.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"hidden w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition max-xl:flex " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{tab.label}</button>;
+                    })}
+                    <a href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 xl:hidden">
+                      <FlaskConical size={16} className="text-slate-400" />Demo Space
+                    </a>
+                  </div>
+                </details>
+              </>
+            ) : (
+              tabs.filter((tab) => tab.id === "settings").map(navButton)
             )}
           </nav>
         </div>
