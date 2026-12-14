@@ -38,6 +38,7 @@ import {
 import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
 import {
   connectGoogleDrive,
+  prepareGoogleDrive,
   uploadWorkspaceBackupToDrive,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
@@ -217,6 +218,7 @@ export default function AdminWorkspaceConsole({
   const [driveAccessToken, setDriveAccessToken] = useState("");
   const [driveEmail, setDriveEmail] = useState("");
   const [driveConnecting, setDriveConnecting] = useState(false);
+  const [driveReady, setDriveReady] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
@@ -246,6 +248,19 @@ export default function AdminWorkspaceConsole({
   });
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
+
+  useEffect(() => {
+    void prepareGoogleDrive()
+      .then(() => setDriveReady(true))
+      .catch((cause: unknown) => {
+        setDriveReady(true);
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Google Drive connection could not be prepared.",
+        );
+      });
+  }, []);
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const year = years.find((item) => item.id === yearId);
@@ -2347,9 +2362,9 @@ export default function AdminWorkspaceConsole({
                                 </button>
                               </>
                             ) : (
-                              <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
+                              <button type="button" className={secondary} disabled={busy || driveConnecting || !driveReady} onClick={() => void connectDrive()}>
                                 {driveConnecting ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
-                                Connect Google Drive
+                                {driveReady ? "Connect Google Drive" : "Preparing Google Drive…"}
                               </button>
                             )}
                           </div>
