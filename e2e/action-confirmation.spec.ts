@@ -78,7 +78,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
 
   await yearRow.getByRole("button", { name: "Close year" }).click();
   const closeDialog = page.getByRole("dialog", {
-    name: "Close FY " + year + "?",
+    name: "Close FY " + fiscalYearName + "?",
   });
   await expect(closeDialog).toBeVisible();
   await closeDialog.getByRole("button", { name: "Close fiscal year" }).click();
