@@ -66,9 +66,10 @@ for (const viewport of viewports) {
       const main = page.locator("main");
       await expect(main).toBeVisible();
       const bounds = await main.boundingBox();
-      const availableCenter = await page.evaluate(
-        () => document.documentElement.clientWidth / 2,
-      );
+      const availableCenter = await page.evaluate(() => {
+        const bounds = document.body.getBoundingClientRect();
+        return bounds.left + bounds.width / 2;
+      });
       expect(bounds).not.toBeNull();
       expect(Math.abs((bounds!.x + bounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
       expect(bounds!.width).toBeLessThanOrEqual(1440);
@@ -100,6 +101,13 @@ for (const viewport of viewports) {
       const cancelButton = dialog.getByRole("button", { name: "Cancel" });
       await expect(continueButton).toBeVisible();
       await expect(cancelButton).toBeVisible();
+
+      // Measure final interactive dimensions, not the modal's entrance scale animation.
+      await dialog.evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+        );
+      });
 
       for (const control of [continueButton, cancelButton]) {
         const bounds = await control.boundingBox();
