@@ -1073,9 +1073,8 @@ export default function AdminWorkspaceConsole({
             className="-mb-px relative flex min-w-0 items-center gap-1 overflow-visible"
           >
             {workspace ? (() => {
-              const navigationTabs = tabs.filter((tab) =>
-                ["dashboard", "members", "contributions", "loans", "distribution", "audit", "settings"].includes(tab.id),
-              );
+              const navigationOrder: Section[] = ["dashboard", "members", "contributions", "loans", "distribution", "audit", "settings"];
+              const navigationTabs = navigationOrder.map((id) => tabs.find((tab) => tab.id === id)!).filter(Boolean);
               const items = [
                 ...navigationTabs.map((tab) => ({ id: tab.id, tab })),
                 { id: "demo-space", tab: null },
