@@ -169,10 +169,17 @@ textarea {
     min-height: 0;
   }
 
+  body:has([role="dialog"]) {
+    overflow: hidden;
+  }
+
   [role="dialog"] > form,
   [role="dialog"] > div {
     min-height: 0;
     max-width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .dlmsf-table-responsive {
