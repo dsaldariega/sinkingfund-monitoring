@@ -30,6 +30,17 @@ for (const viewport of viewports) {
         await expect.poll(() =>
           page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         ).toBe(true);
+
+        const legalNav = page.getByRole("navigation", { name: "Legal information" });
+        await expect(legalNav).toBeVisible();
+        for (const label of ["Privacy Policy", "Terms of Service"]) {
+          const link = legalNav.getByRole("link", { name: label });
+          await expect(link).toBeVisible();
+          const bounds = await link.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.x).toBeGreaterThanOrEqual(0);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+        }
       }
     });
 
