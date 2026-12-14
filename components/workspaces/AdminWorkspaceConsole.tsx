@@ -460,18 +460,28 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week, members]);
 
   useEffect(() => {
-    if (!showLoanModal || !workspaceId || !yearId || !loanMember) {
-      setLoanEligibility(null);
-      setLoanEligibilityLoading(false);
-      return;
-    }
+    if (!showLoanModal || !workspaceId || !yearId || !loanMember) return;
     let cancelled = false;
-    setLoanEligibilityLoading(true);
     void checkLoanEligibility(workspaceId, yearId, loanMember)
-      .then((result) => { if (!cancelled) setLoanEligibility(result); })
-      .catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to check loan eligibility."); })
-      .finally(() => { if (!cancelled) setLoanEligibilityLoading(false); });
-    return () => { cancelled = true; };
+      .then((result) => {
+        if (!cancelled) {
+          setLoanEligibility(result);
+          setLoanEligibilityLoading(false);
+        }
+      })
+      .catch((cause) => {
+        if (!cancelled) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to check loan eligibility.",
+          );
+          setLoanEligibilityLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [showLoanModal, workspaceId, yearId, loanMember]);
 
   const openLoanHistory = async (item: LoanRow) => {
