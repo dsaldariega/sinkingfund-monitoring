@@ -373,7 +373,7 @@ npm run start
 
 ## Demo Space
 
-The `/demo-space` route provides an isolated sample workspace for product walkthroughs. Use **Create Sample Group** to seed a Philippine sinking fund example with an active FY 26, Bronze/Silver/Gold assignments, weekly contributions (including a partial payment and a current-week unpaid balance), and sample loans/repayments.
+The `/demo-space` route provides an isolated sample workspace for product walkthroughs. Use **Create Sample Group** to seed a Philippine sinking fund example with 35 uniquely named members, a randomly generated demo group name, an active FY 26, Bronze/Silver/Gold assignments, 12 weeks of varied contribution activity (including partial and missed payments), eight sample loans, and repayment history.
 
 Demo workspaces are marked with `isSample: true` on the workspace record. All seeded records use that workspace's own ID and are written in a single IndexedDB transaction. The Demo Space page's **Clear Sample Data** action rechecks the sample marker and deletes only records indexed to sample workspace IDs in one transaction. Real workspaces and their records are not selected by this cleanup operation.
 
