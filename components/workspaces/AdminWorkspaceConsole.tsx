@@ -696,7 +696,7 @@ export default function AdminWorkspaceConsole({
     if (!workspace) throw new Error("Select a group first.");
     const startsOn = fiscalYearStartsOn;
     const endsOn = fiscalYearEndsOn;
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startsOn) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endsOn) || startsOn > endsOn) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) {
       throw new Error("Choose a valid fiscal-year date range.");
     }
     const fiscalYearName = startsOn.slice(0, 4) + "-" + endsOn.slice(0, 4);
