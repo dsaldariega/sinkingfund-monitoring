@@ -972,7 +972,10 @@ export default function AdminWorkspaceConsole({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 items-center gap-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Group
+                  </span>
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
                     createLabel="Create group"
