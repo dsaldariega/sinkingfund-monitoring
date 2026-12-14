@@ -52,7 +52,7 @@ export default function DataTable<T>({
   }, [safePage, totalPages]);
 
   return (
-    <div className="dlmsf-table-responsive">
+    <div className="dlmsf-table-responsive w-full min-w-0 overflow-x-auto overscroll-x-contain">
       <table
         className={`${tableClassName} dlmsf-table dlmsf-table-striped relative`}
         style={{ width: "100%" }}
@@ -153,7 +153,7 @@ export default function DataTable<T>({
                 setPage((currentPage) => Math.max(1, currentPage - 1))
               }
               disabled={safePage === 1}
-              className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-0! px-2.5! disabled:cursor-not-allowed disabled:opacity-50"
+              className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-11! px-2.5! disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Previous page"
             >
               <ChevronLeft size={16} />
@@ -167,8 +167,8 @@ export default function DataTable<T>({
                 aria-current={safePage === pageNumber ? "page" : undefined}
                 className={
                   safePage === pageNumber
-                    ? "dlmsf-btn dlmsf-btn-primary dlmsf-btn-sm min-h-0! min-w-8! px-2!"
-                    : "dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-0! min-w-8! px-2!"
+                    ? "dlmsf-btn dlmsf-btn-primary dlmsf-btn-sm min-h-11! min-w-11! px-2!"
+                    : "dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-11! min-w-11! px-2!"
                 }
               >
                 {pageNumber}
@@ -181,7 +181,7 @@ export default function DataTable<T>({
                 setPage((currentPage) => Math.min(totalPages, currentPage + 1))
               }
               disabled={safePage === totalPages}
-              className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-0! px-2.5! disabled:cursor-not-allowed disabled:opacity-50"
+              className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-11! px-2.5! disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Next page"
             >
               <ChevronRight size={16} />

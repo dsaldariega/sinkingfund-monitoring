@@ -21,6 +21,79 @@ body {
   min-height: 100%;
   margin: 0;
 }
+
+/*
+ * Keep the viewport's content width constant while moving between sections.
+ * The stable, symmetric gutter prevents the entire console from shifting when
+ * one page is tall enough to show a vertical scrollbar and another is not.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Keep scrollbars quiet and proportional to the interface without hiding them. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-color: #cbd5e1;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+/* Give every route wrapper a continuous viewport-height flex chain. */
+html {
+  min-height: 100%;
+}
+
+body.sfm-document-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sfm-route-shell {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Keep the short-page footer at the viewport bottom on mobile and desktop. */
+.sfm-app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sfm-app-main {
+  flex: 1 0 auto;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -59,11 +132,9 @@ button {
 @keyframes sfm-content-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 7px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 @keyframes sfm-toast-in {
@@ -84,7 +155,8 @@ button {
   transform-origin: center;
 }
 .animate-content-enter {
-  animation: sfm-content-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* Fade only: avoid translating the shared page frame during navigation. */
+  animation: sfm-content-in 160ms ease-out both;
 }
 .animate-toast-pop {
   animation: sfm-toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -108,5 +180,117 @@ textarea {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Tablet and compact desktop safeguards. Keep horizontal overflow inside the
+   navigation and table regions that intentionally support it. */
+@media (max-width: 1023px) {
+  main,
+  header,
+  footer {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  main {
+    width: 100%;
+  }
+
+  nav[aria-label="Main navigation"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dlmsf-table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Mobile-only responsive safeguards; preserve desktop sizing and wrapping. */
+@media (max-width: 639px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  *,
+  *::before,
+  *::after {
+    min-width: 0;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
+  body {
+    overflow-wrap: anywhere;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+
+  main {
+    min-width: 0;
+  }
+
+  [role="dialog"] {
+    max-height: calc(100dvh - 1rem);
+    min-height: 0;
+  }
+
+  body:has([role="dialog"]) {
+    overflow: hidden;
+  }
+
+  [role="dialog"] > form,
+  [role="dialog"] > div {
+    min-height: 0;
+    max-width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dlmsf-table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@supports (height: 100dvh) {
+  .sfm-modal-viewport {
+    max-height: calc(100dvh - 1.5rem);
   }
 }

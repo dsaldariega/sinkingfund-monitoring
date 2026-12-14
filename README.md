@@ -225,7 +225,7 @@ Each fiscal year has its own administrator-defined start and end dates; it is no
 
 ## UI implementation and design reference
 
-The uploaded `sinking_fund_monitoring_dashboard.tsx` is the primary visual and interaction reference. Follow its emerald-and-slate treasury-console design, sticky header, group selector, compact horizontal navigation, card hierarchy, responsive tables, status badges, and centered modal patterns. Do not copy its seeded demo financial data or its simulated Google Drive connection; use actual IndexedDB records and only implemented actions. Use Tailwind CSS utilities and lightweight CSS transitions. MUI is not used.
+The uploaded `sinking_fund_monitoring_dashboard.tsx` is the primary visual and interaction reference. Follow its emerald-and-slate treasury-console design, sticky header, group and fiscal-year selectors, and adaptive navigation. Show all navigation destinations directly when the navigation container has enough measured width; move lower-priority destinations into **More** only when the actual available width requires it, and restore them as space becomes available. Determine fit from rendered item widths and the navigation container size rather than fixed viewport breakpoints. The More menu should not occupy space when every destination fits, and the navigation should not introduce horizontal scrolling or overlap adjacent content. Preserve a clear active state for whichever destination is currently inside More. Keep Settings directly accessible when no group exists. Follow the card hierarchy, responsive tables, status badges, and centered modal patterns. Do not copy its seeded demo financial data or its simulated Google Drive connection; use actual IndexedDB records and only implemented actions. Use Tailwind CSS utilities and lightweight CSS transitions. MUI is not used.
 
 ## Architecture and data ownership
 
@@ -304,7 +304,7 @@ Maintain an append-only, traceable history for member changes, group/rule change
 
 ## Current implementation status
 
-The current application is a root-level Next.js web app with direct administrator access and an IndexedDB-backed administrator console. It supports creating, switching between, archiving, and permanently deleting multiple independent Sinking Fund Groups. The interface follows the supplied treasury dashboard reference, with a sticky header, custom Tailwind group and fiscal-year dropdowns, compact horizontal navigation, treasury overview cards, responsive ledger tables, status pills, and centered modal workflows.
+The current application is a root-level Next.js web app with direct administrator access and an IndexedDB-backed administrator console. It supports creating, switching between, archiving, and permanently deleting multiple independent Sinking Fund Groups. The interface follows the supplied treasury dashboard reference, with a sticky header, custom Tailwind group and fiscal-year dropdowns, and adaptive navigation. All destinations appear directly when their measured widths fit inside the navigation container. When they do not, lower-priority destinations progressively move into **More**; they return automatically as the container grows. This is based on actual available container width rather than fixed viewport breakpoints, so the menu adapts to the space left by the header controls and does not overlap adjacent content or introduce horizontal scrolling. More is hidden whenever every destination fits, and its active state reflects the current destination when that page is tucked into the menu. When no group is selected, Settings remains directly accessible. The console also includes treasury overview cards, responsive ledger tables, status pills, and centered modal workflows.
 
 Implemented administrator workflows include:
 
@@ -369,3 +369,12 @@ npm run start
 - `lib/db/audit.ts` — paginated, group-scoped audit history.
 - `components/workspaces/GroupSetupWizard.tsx` — five-step sinking fund group setup and policy review.
 - `components/workspaces/AdminWorkspaceConsole.tsx` — shared IndexedDB-backed administrator console, group selector, and new-group flow.
+
+
+## Demo Space
+
+The `/demo-space` route provides an isolated sample workspace for product walkthroughs. Use **Create Sample Group** to seed a Philippine sinking fund example with 35 uniquely named members, a randomly generated demo group name, an active FY 26, Bronze/Silver/Gold assignments, 12 weeks of varied contribution activity (including partial and missed payments), eight sample loans, and repayment history.
+
+Demo workspaces are marked with `isSample: true` on the workspace record. All seeded records use that workspace's own ID and are written in a single IndexedDB transaction. The Demo Space page's **Clear Sample Data** action rechecks the sample marker and deletes only records indexed to sample workspace IDs in one transaction. Real workspaces and their records are not selected by this cleanup operation.
+
+All monetary amounts in the seed data are integer minor units (centavos); PHP is the only supported currency. Sample loan audit entries retain the 5% flat monthly rate and calculation-method snapshot used to generate the example.

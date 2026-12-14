@@ -43,6 +43,8 @@ export interface WorkspaceRecord extends BaseRecord {
   description?: string;
   currency: CurrencyCode;
   isArchived: boolean;
+  /** True only for isolated demonstration workspaces. */
+  isSample?: boolean;
 }
 
 export interface FiscalYearRecord extends WorkspaceOwnedRecord {

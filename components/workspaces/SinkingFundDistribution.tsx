@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleDollarSign, HandCoins, ShieldCheck } from "lucide-react";
 import { getSinkingFundDistributionPreview, recordMemberSinkingFundDistribution, type DistributionPreview } from "@/lib/db/distributions";
 import type { WorkspaceRecord, FiscalYearRecord } from "@/lib/db/indexed-db";
@@ -7,16 +7,27 @@ const money = (minor: number, currency = "PHP") => new Intl.NumberFormat("en-PH"
 const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" });
 export default function SinkingFundDistribution({ workspace, fiscalYear, onMessage, onError }: { workspace: WorkspaceRecord; fiscalYear: FiscalYearRecord | undefined; onMessage: (value: string) => void; onError: (value: string) => void; }) {
   const [preview, setPreview] = useState<DistributionPreview | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadFailedRequest, setLoadFailedRequest] = useState<string | null>(null);
+  const fiscalYearId = fiscalYear?.id;
+  const requestKey = fiscalYearId ? `${workspace.id}:${fiscalYearId}` : "";
   const [saving, setSaving] = useState(false);
   const [confirmingMemberId, setConfirmingMemberId] = useState("");
   const [recordingMemberId, setRecordingMemberId] = useState("");
-  const refresh = useCallback(async () => {
-    if (!fiscalYear) { setPreview(null); return; }
-    try { setPreview(await getSinkingFundDistributionPreview(workspace.id, fiscalYear.id)); }
-    catch (cause) { setLoadFailed(true); onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution."); }
-  }, [workspace.id, fiscalYear, onError]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!fiscalYearId) {
+      Promise.resolve().then(() => { if (!cancelled) setPreview(null); });
+      return () => { cancelled = true; };
+    }
+    getSinkingFundDistributionPreview(workspace.id, fiscalYearId)
+      .then((result) => { if (!cancelled) setPreview(result); })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setLoadFailedRequest(requestKey);
+        onError(cause instanceof Error ? cause.message : "Unable to calculate the distribution.");
+      });
+    return () => { cancelled = true; };
+  }, [workspace.id, fiscalYearId, requestKey, onError]);
   const record = async (memberId: string) => {
     if (!fiscalYear || saving) return;
     setSaving(true); setRecordingMemberId(memberId); onError("");
@@ -30,7 +41,7 @@ export default function SinkingFundDistribution({ workspace, fiscalYear, onMessa
   if (!fiscalYear) return <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Select a fiscal year to review its sinking fund distribution.</section>;
   return <div className="space-y-5 animate-content-enter">
     <div><p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">Year-end member payouts</p><h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">Sinking Fund Distribution</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Review each member&apos;s accumulated contributions and their proportional share of loan interest actually collected by the group.</p></div>
-    {!preview && <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{loadFailed ? "The distribution preview could not be loaded. Refresh the page to try again." : "Calculating distribution…"}</div>}
+    {!preview && <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{loadFailedRequest === requestKey ? "The distribution preview could not be loaded. Refresh the page to try again." : "Calculating distribution…"}</div>}
     {preview && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Member contributions" value={money(preview.totalContributionsMinor, workspace.currency)} icon={<CircleDollarSign size={18} />} />

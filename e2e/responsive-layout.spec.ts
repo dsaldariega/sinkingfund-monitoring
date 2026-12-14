@@ -1,0 +1,130 @@
+import { expect, test } from "@playwright/test";
+
+const viewports = [
+  // Web / desktop is the primary target; retain generous wide-screen coverage.
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+  { width: 1600, height: 1000 },
+  // Tablet landscape and portrait.
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
+  // Common mobile sizes.
+  { width: 375, height: 812 },
+  { width: 390, height: 844 },
+];
+
+const routes = [
+  "/dashboard",
+  "/payments",
+  "/loans",
+  "/members",
+  "/distribution",
+  "/audit",
+  "/settings",
+];
+
+for (const viewport of viewports) {
+  test.describe(`responsive layout at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test("keeps every main route within the viewport", async ({ page }) => {
+      for (const route of routes) {
+        await page.goto(route);
+        await expect(page.locator("main")).toBeVisible();
+        await expect.poll(() =>
+          page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+
+        const legalNav = page.getByRole("navigation", { name: "Legal information" });
+        await expect(legalNav).toBeVisible();
+        for (const label of ["Privacy Policy", "Terms of Service"]) {
+          const link = legalNav.getByRole("link", { name: label });
+          await expect(link).toBeVisible();
+          const bounds = await link.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.x).toBeGreaterThanOrEqual(0);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+        }
+      }
+    });
+
+    test("centers the first-group empty state within the available main area", async ({ page }) => {
+      await page.goto("/dashboard");
+      const heading = page.getByRole("heading", { name: "Create your first Sinking Fund Group" });
+      await expect(heading).toBeVisible();
+      const card = heading.locator("xpath=ancestor::section[1]");
+      const main = page.locator("main");
+      const [cardBounds, mainBounds] = await Promise.all([card.boundingBox(), main.boundingBox()]);
+      expect(cardBounds).not.toBeNull();
+      expect(mainBounds).not.toBeNull();
+      expect(Math.abs((cardBounds!.x + cardBounds!.width / 2) - (mainBounds!.x + mainBounds!.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs((cardBounds!.y + cardBounds!.height / 2) - (mainBounds!.y + mainBounds!.height / 2))).toBeLessThanOrEqual(2);
+    });
+
+    test("centers the shared content column on wide viewports", async ({ page }) => {
+      await page.goto("/dashboard");
+      const main = page.locator("main");
+      await expect(main).toBeVisible();
+      const bounds = await main.boundingBox();
+      const availableCenter = await page.evaluate(() => {
+        const bounds = document.body.getBoundingClientRect();
+        return bounds.left + bounds.width / 2;
+      });
+      expect(bounds).not.toBeNull();
+      expect(Math.abs((bounds!.x + bounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
+      expect(bounds!.width).toBeLessThanOrEqual(1440);
+
+      const headerContent = page.locator("header > div").first();
+      const footerContent = page.locator('footer nav[aria-label="Legal information"]').locator("..");
+      const headerBounds = await headerContent.boundingBox();
+      const footerBounds = await footerContent.boundingBox();
+      expect(headerBounds).not.toBeNull();
+      expect(footerBounds).not.toBeNull();
+      expect(Math.abs((headerBounds!.x + headerBounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
+      expect(Math.abs((footerBounds!.x + footerBounds!.width / 2) - availableCenter)).toBeLessThanOrEqual(1);
+    });
+
+    test("keeps the setup wizard usable without horizontal page overflow", async ({ page }) => {
+      await page.goto("/dashboard");
+      const openWizard = page.getByRole("button", { name: "New Sinking Fund Group" });
+      await expect(openWizard).toBeVisible();
+      await openWizard.click();
+
+      const dialog = page.getByRole("dialog", { name: "Create Sinking Fund Group" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel("Sinking Fund Group Name").fill("Responsive Test Group");
+      await expect.poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+
+      const continueButton = dialog.getByRole("button", { name: "Continue" });
+      const cancelButton = dialog.getByRole("button", { name: "Cancel" });
+      await expect(continueButton).toBeVisible();
+      await expect(cancelButton).toBeVisible();
+
+      // Measure final interactive dimensions, not the modal's entrance scale animation.
+      await dialog.evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+        );
+      });
+
+      for (const control of [continueButton, cancelButton]) {
+        const bounds = await control.boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.x).toBeGreaterThanOrEqual(0);
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+        expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+        expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      }
+
+      await continueButton.click();
+      await expect(dialog.getByRole("heading", { name: "Contribution rules" })).toBeVisible();
+      await expect.poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Group information" })).toBeVisible();
+    });
+  });
+}

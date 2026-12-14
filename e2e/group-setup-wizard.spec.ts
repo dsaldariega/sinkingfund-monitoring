@@ -5,7 +5,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
 }) => {
   await page.goto("/dashboard");
 
-  await page.getByRole("button", { name: "Create your first group" }).click();
+  await page.getByRole("button", { name: "New Sinking Fund Group" }).click();
   await expect(
     page.getByRole("heading", { name: "Set up your group" }),
   ).toBeVisible();
@@ -61,7 +61,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(confirmation).toContainText("Community Test Group");
   await confirmation.getByRole("button", { name: "Create group" }).click();
 
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator('[data-toast="true"]')).toContainText(
     "Your Sinking Fund Group has been created successfully.",
   );
   await expect(
@@ -116,7 +116,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await fiscalYearConfirmation
     .getByRole("button", { name: "Create fiscal year" })
     .click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator('[data-toast="true"]')).toContainText(
     "Draft fiscal year created. Activate it before starting group activity.",
   );
   await expect(addMemberButton).toBeDisabled();
@@ -128,7 +128,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     name: "Activate " + yearLabel + "?",
   });
   await activationConfirmation.getByRole("button", { name: "Activate year" }).click();
-  await expect(page.getByRole("status")).toContainText("Fiscal year activated.");
+  await expect(page.locator('[data-toast="true"]')).toContainText("Fiscal year activated.");
   await expect(addMemberButton).toBeEnabled();
 
   await addMemberButton.click();
@@ -151,7 +151,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     name: "Register this member?",
   });
   await memberConfirmation.getByRole("button", { name: "Register member" }).click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator('[data-toast="true"]')).toContainText(
     "Member added to the group.",
   );
 });

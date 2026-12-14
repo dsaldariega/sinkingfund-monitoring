@@ -28,6 +28,7 @@ export default function TailwindDropdown({
   compact = false,
   placeholder = "Select an option",
   onCreate,
+  createLabel = "Create fiscal year",
   disabled = false,
 }: {
   ariaLabel: string;
@@ -38,6 +39,7 @@ export default function TailwindDropdown({
   compact?: boolean;
   placeholder?: string;
   onCreate?: () => void;
+  createLabel?: string;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -269,7 +271,7 @@ export default function TailwindDropdown({
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                 >
                   <Plus size={14} />
-                  Create fiscal year
+                  {createLabel}
                 </button>
               </div>
             )}

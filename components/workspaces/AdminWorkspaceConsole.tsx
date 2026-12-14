@@ -1,13 +1,13 @@
 "use client";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, MoreHorizontal, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
 import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
 import { exportWorkspaceBackup, restoreWorkspaceBackup, validateWorkspaceBackup } from "@/lib/db/workspace-backup";
-import { connectGoogleDrive, prepareGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
+import { connectGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
@@ -99,7 +99,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => {
   const date = new Date();
   date.setDate(date.getDate() - date.getDay());
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
 };
 const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   items.find((item) => item.id === preferredId) ??
@@ -156,6 +159,9 @@ export default function AdminWorkspaceConsole({
   section?: Section;
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
+  const navigationRef = useRef<HTMLElement>(null);
+  const navigationMeasureRef = useRef<HTMLDivElement>(null);
+  const [visibleNavigationCount, setVisibleNavigationCount] = useState(tabs.length + 1);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -200,7 +206,6 @@ export default function AdminWorkspaceConsole({
   const [driveAccessToken, setDriveAccessToken] = useState("");
   const [driveEmail, setDriveEmail] = useState("");
   const [driveConnecting, setDriveConnecting] = useState(false);
-  const [driveReady, setDriveReady] = useState(false);
   const [driveBackups, setDriveBackups] = useState<GoogleDriveBackupFile[]>([]);
   const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
@@ -244,20 +249,40 @@ export default function AdminWorkspaceConsole({
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
 
-  useEffect(() => {
-    void prepareGoogleDrive()
-      .then(() => setDriveReady(true))
-      .catch((cause: unknown) => {
-        setDriveReady(true);
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Google Drive connection could not be prepared.",
-        );
-      });
-  }, []);
-
   const workspace = workspaces.find((item) => item.id === workspaceId);
+
+  useLayoutEffect(() => {
+    const container = navigationRef.current;
+    const measurement = navigationMeasureRef.current;
+    if (!container || !measurement || !workspace) return;
+    const updateVisibleItems = () => {
+      const availableWidth = container.clientWidth;
+      const measuredItems = Array.from(measurement.querySelectorAll<HTMLElement>("[data-nav-measure]"));
+      const moreElement = measurement.querySelector<HTMLElement>("[data-nav-more-measure]");
+      if (!measuredItems.length || !moreElement || availableWidth <= 0) return;
+      const gap = 4;
+      const widths = measuredItems.map((item) => item.getBoundingClientRect().width);
+      const allItemsWidth = widths.reduce((total, width) => total + width, 0) + gap * (widths.length - 1);
+      if (allItemsWidth <= availableWidth) {
+        setVisibleNavigationCount(widths.length);
+        return;
+      }
+      let usedWidth = moreElement.getBoundingClientRect().width + gap;
+      let count = 0;
+      for (const width of widths) {
+        const nextWidth = width + (count > 0 ? gap : 0);
+        if (usedWidth + nextWidth > availableWidth) break;
+        usedWidth += nextWidth;
+        count += 1;
+      }
+      setVisibleNavigationCount(Math.max(1, count));
+    };
+    updateVisibleItems();
+    const observer = new ResizeObserver(updateVisibleItems);
+    observer.observe(container);
+    observer.observe(measurement);
+    return () => observer.disconnect();
+  }, [workspace, activeSection]);
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
@@ -915,7 +940,7 @@ export default function AdminWorkspaceConsole({
     return created;
   };
 
-  const navButton = (tab: (typeof tabs)[number]) => {
+  const navButton = (tab: (typeof tabs)[number], responsiveClass = "") => {
     const Icon = tab.icon;
     const active = activeSection === tab.id;
     return (
@@ -925,7 +950,7 @@ export default function AdminWorkspaceConsole({
         onClick={() => navigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3.5 text-sm font-medium transition-colors " +
+          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " + responsiveClass +
           (active
             ? "border-emerald-600 text-emerald-700"
             : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
@@ -945,9 +970,9 @@ export default function AdminWorkspaceConsole({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/90 text-slate-900 antialiased">
+    <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="mx-auto max-w-360 px-4 sm:px-6 xl:px-8">
+        <div className="w-full px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
@@ -969,32 +994,32 @@ export default function AdminWorkspaceConsole({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Group
+                  </span>
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
+                    createLabel="Create group"
                     value={workspaceId}
                     onChange={setWorkspaceId}
                     options={workspaces
                       .filter((item) => !item.isArchived)
                       .map((item) => ({ value: item.id, label: item.name }))}
-                    className="max-w-57.5"
-                  />
-                  <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
-                  <button
-                    type="button"
-                    onClick={() => {
+                    onCreate={() => {
                       setError("");
                       setMessage("");
                       setShowGroupSetup(true);
                     }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-                  >
-                    <Plus size={14} /> New Group
-                  </button>
+                    className="max-w-57.5"
+                  />
+                  <a href="/demo-space" aria-label="Open Demo Space" title="Open Demo Space" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50">
+                    <FlaskConical size={16} />
+                  </a>
                 </div>
               )}
               {workspace && (
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+                <div className="flex items-center gap-2">
                   <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Fiscal year
                   </span>
@@ -1013,7 +1038,6 @@ export default function AdminWorkspaceConsole({
                     }}
                     placeholder="Select fiscal year"
                     className="min-w-41"
-                    compact
                   />
                 </div>
               )}
@@ -1027,29 +1051,57 @@ export default function AdminWorkspaceConsole({
                   <Download size={15} /> Download
                 </button>
               )}
-              {initialLoadComplete && !workspaces.some((item) => !item.isArchived) && (
-                <button
-                  type="button"
-                  onClick={() => setShowGroupSetup(true)}
-                  className={primary}
-                >
-                  <Plus size={16} /> Create your first group
-                </button>
-              )}
             </div>
           </div>
           <nav
+            ref={navigationRef}
             aria-label="Main navigation"
-            className="-mb-px flex items-center gap-1 overflow-x-auto"
+            className="-mb-px relative flex min-w-0 items-center gap-1 overflow-visible"
           >
-            {tabs
-              .filter((tab) => !!workspace || tab.id === "settings")
-              .map(navButton)}
+            {workspace ? (() => {
+              const navigationOrder: Section[] = ["dashboard", "members", "contributions", "loans", "distribution", "audit", "settings"];
+              const navigationTabs = navigationOrder.map((id) => tabs.find((tab) => tab.id === id)!).filter(Boolean);
+              const items = [
+                ...navigationTabs.map((tab) => ({ id: tab.id, tab })),
+                { id: "demo-space", tab: null },
+              ];
+              const visibleItems = items.slice(0, visibleNavigationCount);
+              const overflowItems = items.slice(visibleNavigationCount);
+              return (
+                <>
+                  {visibleItems.map((item) =>
+                    item.tab ? navButton(item.tab) : (
+                      <a key="demo-space" href="/demo-space" aria-current="page" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent bg-emerald-50 px-3 py-3.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100 sm:px-4"><FlaskConical size={16} className="text-emerald-600" />Demo Space</a>
+                    ),
+                  )}
+                  {overflowItems.length > 0 && (
+                    <details className="group relative shrink-0">
+                      <summary className={"inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " + (overflowItems.some((item) => item.id === activeSection) ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
+                        <MoreHorizontal size={16} className="text-slate-400" />More<ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                        {overflowItems.map((item) => {
+                          if (!item.tab) return <a key="demo-space" href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"><FlaskConical size={16} className="text-slate-400" />Demo Space</a>;
+                          const Icon = item.tab.icon;
+                          const active = activeSection === item.tab.id;
+                          return <button key={item.tab.id} type="button" onClick={(event) => { navigate(item.tab!.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{item.tab.label}</button>;
+                        })}
+                      </div>
+                    </details>
+                  )}
+                  <div ref={navigationMeasureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap">
+                    {navigationTabs.map((tab) => <span key={tab.id} data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"><tab.icon size={16} />{tab.label}</span>)}
+                    <span data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold">Demo Space</span>
+                    <span data-nav-more-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"><MoreHorizontal size={16} />More<ChevronDown size={14} /></span>
+                  </div>
+                </>
+              );
+            })() : tabs.filter((tab) => tab.id === "settings").map((tab) => navButton(tab))}
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-360 flex-1 space-y-6 px-4 py-6 sm:px-6 xl:px-8">
+      <main className={"sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " + (!workspace && activeSection !== "settings" ? "flex items-center justify-center" : "space-y-6")}>
         {/* Notifications are rendered once as a fixed toast below the main content. */}
 
         {!initialLoadComplete && activeSection !== "settings" && (
@@ -1079,13 +1131,18 @@ export default function AdminWorkspaceConsole({
               membership tiers. Your group&apos;s financial records will remain in
               this browser.
             </p>
-            <button
-              type="button"
-              className={primary + " mt-6"}
-              onClick={() => setShowGroupSetup(true)}
-            >
-              <Plus size={16} /> New Sinking Fund Group
-            </button>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                className={primary}
+                onClick={() => setShowGroupSetup(true)}
+              >
+                <Plus size={16} /> New Sinking Fund Group
+              </button>
+              <a href="/demo-space" className={secondary}>
+                <FlaskConical size={16} /> Explore Demo Space
+              </a>
+            </div>
           </section>
         )}
 
@@ -1140,9 +1197,14 @@ export default function AdminWorkspaceConsole({
                     and restore are planned; create a group to access its
                     individual backup.
                   </p>
-                  <span className="mt-3 inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
-                    All-groups backup/restore planned
-                  </span>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
+                      All-groups backup/restore planned
+                    </span>
+                    <a href="/demo-space" className="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100">
+                      Manage Demo Space
+                    </a>
+                  </div>
                 </div>
               </div>
               <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
@@ -1169,9 +1231,14 @@ export default function AdminWorkspaceConsole({
                 <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
                   Custodian treasury overview
                 </p>
-                <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">
-                  {workspace.name}
-                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2>
+                  {workspace.isSample === true && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+                      <FlaskConical size={12} /> Demo environment
+                    </span>
+                  )}
+                </div>
                 <p className="mt-1 text-xs text-slate-500">
                   {year
                     ? fiscalYearLabel(year) + " · " + year.status
@@ -1763,7 +1830,7 @@ export default function AdminWorkspaceConsole({
                     <div><h3 className="font-bold text-slate-900">Loan register</h3><p className="mt-1 text-xs text-slate-500">Only loans belonging to {year ? fiscalYearLabel(year) : "the selected fiscal year"} are shown.</p></div>
                     <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span>
                   </div>
-                  {loans.length ? <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Borrower / Member ID</th><th className="px-4 py-3 font-semibold">Released</th><th className="px-4 py-3 font-semibold">Total due</th><th className="px-4 py-3 font-semibold">Repaid</th><th className="px-4 py-3 font-semibold">Balance</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{loans.map((item) => <tr key={item.loan.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{item.memberName}</p><p className="mt-1 break-all font-mono text-[10px] text-slate-500" title={item.loan.memberId}>{item.loan.memberId}</p><p className="mt-1 text-[11px] text-slate-400">{item.loan.termMonths}-month term · {formalDate(item.loan.createdAt.slice(0,10))}</p></td><td className="px-4 py-4 tabular-nums">{money(item.loan.principalMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.loan.totalDueMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.paidMinor, workspace.currency)}</td><td className="px-4 py-4 font-semibold tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-4 py-4"><StatusPill value={item.loan.status} /></td><td className="px-5 py-4"><div className="flex justify-end gap-2">{item.loan.status === "active" && <button type="button" className={secondary + " !px-3 !py-2 !text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setRepaymentLoanId(item.loan.id); setRepayAmount((Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths))/100).toFixed(2)); setPaidAt(today()); }}>Record repayment</button>}<button type="button" className={secondary + " !px-3 !py-2 !text-xs"} onClick={() => void openLoanHistory(item)}>History</button></div></td></tr>)}</tbody></table></div> : <div className="p-5"><EmptyState title="No loans recorded for this fiscal year" description={year?.status === "active" ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving." : "Activate this fiscal year before issuing loans or recording repayments."} /></div>}
+                  {loans.length ? <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Borrower</th><th className="px-4 py-3 font-semibold">Released</th><th className="px-4 py-3 font-semibold">Total due</th><th className="px-4 py-3 font-semibold">Repaid</th><th className="px-4 py-3 font-semibold">Balance</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{loans.map((item) => <tr key={item.loan.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{item.memberName}</p><p className="mt-1 text-[11px] text-slate-400">{item.loan.termMonths}-month term · {formalDate(item.loan.createdAt.slice(0,10))}</p></td><td className="px-4 py-4 tabular-nums">{money(item.loan.principalMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.loan.totalDueMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.paidMinor, workspace.currency)}</td><td className="px-4 py-4 font-semibold tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-4 py-4"><StatusPill value={item.loan.status} /></td><td className="px-5 py-4"><div className="flex justify-end gap-2">{item.loan.status === "active" && <button type="button" className={secondary + " !px-3 !py-2 !text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setRepaymentLoanId(item.loan.id); setRepayAmount((Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths))/100).toFixed(2)); setPaidAt(today()); }}>Record repayment</button>}<button type="button" className={secondary + " !px-3 !py-2 !text-xs"} onClick={() => void openLoanHistory(item)}>History</button></div></td></tr>)}</tbody></table></div> : <div className="p-5"><EmptyState title="No loans recorded for this fiscal year" description={year?.status === "active" ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving." : "Activate this fiscal year before issuing loans or recording repayments."} /></div>}
                 </section>
                 <section className={card + " p-5"}><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><ShieldCheck size={17}/></span><div><h3 className="text-sm font-bold text-slate-900">Loan controls</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan issuance is limited by the member’s fiscal-year tier eligibility and loan limit, the configured minimum/maximum and permitted terms, and the available sinking fund balance. Repayments cannot exceed the remaining balance or fall below the required monthly due. All financial actions are written to the audit trail.</p></div></div></section>
               </div>
@@ -2437,9 +2504,9 @@ export default function AdminWorkspaceConsole({
                                 </button>
                               </>
                             ) : (
-                              <button type="button" className={secondary} disabled={busy || driveConnecting || !driveReady} onClick={() => void connectDrive()}>
+                              <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
                                 {driveConnecting ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
-                                {driveReady ? "Connect Google Drive" : "Preparing Google Drive…"}
+                                Connect Google Drive
                               </button>
                             )}
                           </div>
@@ -2655,7 +2722,7 @@ export default function AdminWorkspaceConsole({
       )}
       {showGroupSetup && (
         <div
-          className="animate-modal-backdrop fixed inset-0 z-70 flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+          className="animate-modal-backdrop fixed inset-0 z-70 flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/60 p-2 backdrop-blur-sm sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy)
               setShowGroupSetup(false);
@@ -2665,7 +2732,7 @@ export default function AdminWorkspaceConsole({
             role="dialog"
             aria-modal="true"
             aria-label="Create Sinking Fund Group"
-            className="animate-modal-panel flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+            className="animate-modal-panel flex sfm-modal-viewport w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"
           >
             <GroupSetupWizard
               busy={busy}
@@ -2900,8 +2967,8 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      <footer className="border-t border-slate-200 bg-white/80 px-4 py-5 sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-500 sm:flex-row">
+      <footer className="mt-auto border-t border-slate-200 bg-white/80 py-3 sm:py-5">
+        <div className="flex w-full flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left px-4 sm:px-6 xl:px-8">
           <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
           <nav aria-label="Legal information" className="flex items-center gap-4">
             <a href="/privacy-policy" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
@@ -2917,7 +2984,7 @@ export default function AdminWorkspaceConsole({
 
 function Modal({ title, subtitle, onClose, children, layer = "normal" }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; layer?: "normal" | "confirmation" }) {
   useEffect(() => { const onKey = (event: KeyboardEvent) => {if (event.key === "Escape") onClose();}; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
-  return <div className={"animate-modal-backdrop fixed inset-0 " + (layer === "confirmation" ? "z-[100]" : "z-[80]") + " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"} onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
+  return <div className={"animate-modal-backdrop fixed inset-0 " + (layer === "confirmation" ? "z-[100]" : "z-[80]") + " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"} onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"><header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
 }
 function PageHeading({
   eyebrow,

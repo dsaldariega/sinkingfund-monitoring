@@ -12,7 +12,7 @@ test("opens the full-width administrator dashboard without a login or legacy she
     page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Create your first group" }),
+    page.getByRole("button", { name: "New Sinking Fund Group" }),
   ).toBeVisible();
   await expect(page.locator("#dlmsf-sidebar")).toHaveCount(0);
 });
