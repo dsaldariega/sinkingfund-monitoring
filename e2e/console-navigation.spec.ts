@@ -8,7 +8,7 @@ test("switches treasury sections without a full document reload", async ({
     page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
   ).toBeVisible();
   await page.evaluate(async () => {
-    const request = indexedDB.open("sinking-fund-monitoring", 2);
+    const request = indexedDB.open("sinking-fund-monitoring", 3);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -44,6 +44,9 @@ test("switches treasury sections without a full document reload", async ({
   await expect(
     page.getByRole("heading", { name: "Members & Tiers" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Sinking Fund Distribution" }).click();
+  await expect(page).toHaveURL(/\\/distribution$/);
+  await expect(page.getByRole("heading", { name: "Sinking Fund Distribution" })).toBeVisible();
   await page.getByRole("button", { name: "Contributions Ledger" }).click();
   await expect(page).toHaveURL(/\/payments$/);
   await expect(
