@@ -49,7 +49,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await expect(createDialog.getByText(/Choose a Sunday start date/)).toBeVisible();
   await createDialog.getByRole("button", { name: "Create fiscal year" }).click();
   const reopenedConfirmation = page.getByRole("dialog", {
-    name: "Create fiscal year " + year + "?",
+    name: "Create fiscal year " + fiscalYearName + "?",
   });
   await expect(reopenedConfirmation).toBeVisible();
   await expect(
