@@ -1096,7 +1096,7 @@ export default function AdminWorkspaceConsole({
                   </div>
                 </>
               );
-            })() : tabs.filter((tab) => tab.id === "settings").map(navButton)}
+            })() : tabs.filter((tab) => tab.id === "settings").map((tab) => navButton(tab))}
           </nav>
         </div>
       </header>
