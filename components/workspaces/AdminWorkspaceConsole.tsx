@@ -977,9 +977,13 @@ export default function AdminWorkspaceConsole({
                     options={workspaces
                       .filter((item) => !item.isArchived)
                       .map((item) => ({ value: item.id, label: item.name }))}
+                    onCreate={() => {
+                      setError("");
+                      setMessage("");
+                      setShowGroupSetup(true);
+                    }}
                     className="max-w-57.5"
                   />
-                  <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
 
                 </div>
               )}
