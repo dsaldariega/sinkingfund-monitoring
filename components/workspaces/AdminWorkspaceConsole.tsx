@@ -947,7 +947,7 @@ export default function AdminWorkspaceConsole({
   return (
     <div className="flex min-h-screen flex-col bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
+        <div className="w-full px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
@@ -2907,7 +2907,7 @@ export default function AdminWorkspaceConsole({
         </Modal>
       )}
       <footer className="border-t border-slate-200 bg-white/80 px-4 py-3 sm:px-6 sm:py-5">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left">
+        <div className="flex w-full flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left px-4 sm:px-6 xl:px-8">
           <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
           <nav aria-label="Legal information" className="flex items-center gap-4">
             <a href="/privacy-policy" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
