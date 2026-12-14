@@ -3,7 +3,7 @@ import type { TierSettingRecord } from "@/lib/db/indexed-db";
 export type ContributionFrequency = "weekly" | "biweekly" | "monthly";
 export type LoanCalculationMethod = "flat" | "declining_balance";
 export type RepaymentFrequency = "weekly" | "biweekly" | "monthly";
-export type LoanLimitMode = "member_contribution" | "total_contribution";
+export type LoanLimitMode = "member_contribution" | "total_contribution" | "custom_amount";
 
 export interface GroupInformation {
   maxMembers: number;
@@ -91,7 +91,7 @@ export const DEFAULT_GROUP_CONFIGURATION: GroupConfiguration = {
     minimumLoanMinor: 50000,
     maximumLoanMinor: null,
     loanIncrementMinor: 50000,
-    repaymentTermsMonths: [1, 2, 3, 4, 5, 6, 9, 12],
+    repaymentTermsMonths: [1, 2, 3, 4, 5, 6, 9],
     repaymentFrequency: "monthly",
     allowEarlyRepayment: true,
     latePenaltyPercent: 0,
@@ -274,13 +274,13 @@ export function validateGroupConfiguration(
   if (
     !loans.repaymentTermsMonths.length ||
     loans.repaymentTermsMonths.some(
-      (term) => !Number.isSafeInteger(term) || term <= 0 || term > 12,
+      (term) => !Number.isSafeInteger(term) || term <= 0 || term > 9,
     ) ||
     new Set(loans.repaymentTermsMonths).size !==
       loans.repaymentTermsMonths.length
   ) {
     throw new Error(
-      "Choose one or more repayment terms from 1 to 12 months.",
+      "Choose one or more repayment terms from 1 to 9 months.",
     );
   }
   if (!["weekly", "biweekly", "monthly"].includes(loans.repaymentFrequency)) {
@@ -331,8 +331,11 @@ export function validateGroupConfiguration(
       tier.maximumLoanMinor,
       tierName + " maximum loan amount",
     );
+    if (tier.loanLimitMode === "custom_amount" && tier.maximumLoanMinor === null) {
+      throw new Error(tierName + " needs a custom loan amount.");
+    }
     if (
-      !["member_contribution", "total_contribution"].includes(
+      !["member_contribution", "total_contribution", "custom_amount"].includes(
         tier.loanLimitMode,
       )
     ) {

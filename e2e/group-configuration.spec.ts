@@ -11,6 +11,7 @@ test("provides Philippine group defaults including Bronze, Silver, and Gold rule
   expect(config.tiers.bronze.loanLimitMode).toBe("member_contribution");
   expect(config.tiers.silver.loanLimitMode).toBe("member_contribution");
   expect(config.tiers.gold.loanLimitMode).toBe("total_contribution");
+  expect(config.loans.repaymentTermsMonths).not.toContain(12);
   expect(validateGroupConfiguration(config)).toEqual(config);
 });
 
@@ -56,6 +57,14 @@ test("rejects invalid loan settings", () => {
   expect(() => validateGroupConfiguration(noTerms)).toThrow(
     /Choose one or more/,
   );
+});
+
+test("requires a custom loan amount when a tier uses a fixed amount", () => {
+  const config = createDefaultGroupConfiguration();
+  config.tiers.bronze.loanLimitMode = "custom_amount";
+  expect(() => validateGroupConfiguration(config)).toThrow(/needs a custom loan amount/);
+  config.tiers.bronze.maximumLoanMinor = 250000;
+  expect(validateGroupConfiguration(config).tiers.bronze.maximumLoanMinor).toBe(250000);
 });
 
 test("requires at least one enabled tier and valid tier labels", () => {

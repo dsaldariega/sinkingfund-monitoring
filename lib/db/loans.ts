@@ -1,3 +1,4 @@
+import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
   calculateLoanQuote,
   SUPPORTED_LOAN_TERMS,
@@ -159,8 +160,13 @@ async function loadLoanContext(workspaceId: string, fiscalYearId: string) {
     (settings as WorkspaceSettingsRecord[]).find(
       (item) => item.workspaceId === workspaceId,
     )?.settings ?? {};
+  const groupConfiguration = workspaceSettings.groupConfiguration as
+    | GroupConfiguration
+    | undefined;
   const monthlyInterestRatePercent = Number(
-    workspaceSettings.loanMonthlyInterestRatePercent ?? 5,
+    workspaceSettings.loanMonthlyInterestRatePercent ??
+      groupConfiguration?.loans.monthlyInterestRatePercent ??
+      5,
   );
   if (
     !Number.isFinite(monthlyInterestRatePercent) ||
@@ -189,6 +195,7 @@ async function loadLoanContext(workspaceId: string, fiscalYearId: string) {
     loans: yearLoans,
     repayments: yearRepayments,
     monthlyInterestRatePercent,
+    groupConfiguration,
     availableFundMinor: Math.max(availableFundMinor, 0),
   };
 }
@@ -264,11 +271,18 @@ export async function checkLoanEligibility(
     (sum, item) => sum + item.amountMinor,
     0,
   );
-  const mode = tier?.settings.loanLimitMode;
+  const groupTier = assignment
+    ? context.groupConfiguration?.tiers[assignment.tier]
+    : undefined;
+  const mode = groupTier?.loanLimitMode ?? tier?.settings.loanLimitMode;
+  const customLimit = groupTier?.maximumLoanMinor ??
+    (Number(tier?.settings.maximumLoanMinor ?? 0) || null);
   const loanLimitMinor =
-    mode === "total_contribution" || (!mode && assignment?.tier === "gold")
-      ? totalContributionMinor
-      : memberContributionMinor;
+    mode === "custom_amount"
+      ? Number(customLimit ?? 0)
+      : mode === "total_contribution" || (!mode && assignment?.tier === "gold")
+        ? totalContributionMinor
+        : memberContributionMinor;
   const outstanding = context.loans.some(
     (item) =>
       item.memberId === memberId &&
@@ -282,7 +296,9 @@ export async function checkLoanEligibility(
     reason = "Member has no tier assignment for this fiscal year.";
   else if (
     tier.settings.enabled === false ||
-    tier.settings.loanEligible === false
+    tier.settings.loanEligible === false ||
+    groupTier?.enabled === false ||
+    groupTier?.loanEligible === false
   )
     reason = "The member's assigned tier is not eligible for loans.";
   else if (outstanding) reason = "The member already has an outstanding loan.";
@@ -321,9 +337,26 @@ export async function createLoan(
     !assignment ||
     !tier ||
     tier.settings.enabled === false ||
-    tier.settings.loanEligible === false
+    tier.settings.loanEligible === false ||
+    context.groupConfiguration?.tiers[assignment.tier]?.enabled === false ||
+    context.groupConfiguration?.tiers[assignment.tier]?.loanEligible === false
   ) {
     throw new Error("The member's fiscal-year tier is not eligible for loans.");
+  }
+  const groupLoanPolicy = context.groupConfiguration?.loans;
+  if (groupLoanPolicy) {
+    if (principalMinor < groupLoanPolicy.minimumLoanMinor) {
+      throw new Error("The loan amount is below this group's minimum.");
+    }
+    if (
+      groupLoanPolicy.maximumLoanMinor !== null &&
+      principalMinor > groupLoanPolicy.maximumLoanMinor
+    ) {
+      throw new Error("The loan amount is above this group's maximum.");
+    }
+    if (!groupLoanPolicy.repaymentTermsMonths.includes(termMonths)) {
+      throw new Error("This repayment term is not allowed by the group.");
+    }
   }
   const quote = calculateLoanQuote(
     principalMinor,
@@ -423,11 +456,17 @@ export async function createLoan(
       (sum, item) => sum + item.amountMinor,
       0,
     );
-    const mode = tier.settings.loanLimitMode;
+    const groupTier = context.groupConfiguration?.tiers[assignment.tier];
+    const mode = groupTier?.loanLimitMode ?? tier.settings.loanLimitMode;
+    const customLimit =
+      groupTier?.maximumLoanMinor ??
+      (Number(tier.settings.maximumLoanMinor ?? 0) || null);
     const loanLimitMinor =
-      mode === "total_contribution" || (!mode && assignment.tier === "gold")
-        ? totalContributionMinor
-        : memberContributionMinor;
+      mode === "custom_amount"
+        ? Number(customLimit ?? 0)
+        : mode === "total_contribution" || (!mode && assignment.tier === "gold")
+          ? totalContributionMinor
+          : memberContributionMinor;
     if (principalMinor > loanLimitMinor) {
       failureMessage =
         "Loan amount exceeds this member's fiscal-year tier limit of " +

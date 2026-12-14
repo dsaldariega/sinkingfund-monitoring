@@ -24,7 +24,7 @@ const buttonPrimary =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-const terms = [1, 2, 3, 4, 5, 6, 9, 12];
+const terms = [1, 2, 3, 4, 5, 6, 9];
 const steps = [
   "Group details",
   "Contribution schedule",
@@ -190,10 +190,12 @@ function SelectField({
 function TierEditor({
   tierKey,
   tier,
+  defaultMaxHeads,
   onChange,
 }: {
   tierKey: "bronze" | "silver" | "gold";
   tier: GroupTierPolicy;
+  defaultMaxHeads: number;
   onChange: (value: GroupTierPolicy) => void;
 }) {
   return (
@@ -224,7 +226,7 @@ function TierEditor({
         </Field>
         <NumberField
           label="Maximum heads per member"
-          value={tier.maxHeadsPerMember ?? ""}
+          value={tier.maxHeadsPerMember ?? defaultMaxHeads}
           min={1}
           onChange={(v) =>
             onChange({
@@ -234,10 +236,10 @@ function TierEditor({
                 : null,
             })
           }
-          hint="Leave blank to use the group-wide limit."
+          hint="Starts with the group limit. Change it if this level needs a different limit."
         />
         <SelectField
-          label="Loan-limit basis"
+          label="How is the loan limit set?"
           value={tier.loanLimitMode}
           onChange={(v) =>
             onChange({
@@ -246,19 +248,28 @@ function TierEditor({
             })
           }
           options={[
-            ["member_contribution", "Member's own contributions"],
-            ["total_contribution", "Total group contributions"],
+            ["member_contribution", "Based on the member's contributions"],
+            ["total_contribution", "Based on total group contributions"],
+            ["custom_amount", "Set a custom loan amount"],
           ]}
         />
         <NumberField
-          label="Maximum loan amount"
+          label={
+            tier.loanLimitMode === "custom_amount"
+              ? "Maximum loan amount for this level"
+              : "Maximum loan amount (optional)"
+          }
           value={pesoInput(tier.maximumLoanMinor)}
-          min={0}
+          min={0.01}
           step="0.01"
           onChange={(v) =>
             onChange({ ...tier, maximumLoanMinor: parsePeso(v) })
           }
-          hint="Optional tier-specific cap in PHP."
+          hint={
+            tier.loanLimitMode === "custom_amount"
+              ? "Members at this level may borrow up to this amount."
+              : "Set an extra limit for this level, or leave blank."
+          }
         />
       </div>
       <div className="mt-3">
@@ -334,10 +345,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
         );
       }
       if (step === 2) {
-        if (loan.minimumLoanMinor < 1 || loan.loanIncrementMinor < 1) {
-          throw new Error(
-            "Minimum loan and loan increment must be greater than zero.",
-          );
+        if (loan.minimumLoanMinor < 1) {
+          throw new Error("The smallest loan amount must be greater than zero.");
         }
         if (
           loan.maximumLoanMinor !== null &&
@@ -362,7 +371,30 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   const submit = async () => {
     setError("");
     try {
-      const validated = validateGroupConfiguration(configuration);
+      const defaultTierHeads =
+        configuration.information.maximumHeadsPerMember ??
+        configuration.information.defaultHeadsPerMember;
+      const tiers = {
+        bronze: {
+          ...configuration.tiers.bronze,
+          maxHeadsPerMember:
+            configuration.tiers.bronze.maxHeadsPerMember ?? defaultTierHeads,
+        },
+        silver: {
+          ...configuration.tiers.silver,
+          maxHeadsPerMember:
+            configuration.tiers.silver.maxHeadsPerMember ?? defaultTierHeads,
+        },
+        gold: {
+          ...configuration.tiers.gold,
+          maxHeadsPerMember:
+            configuration.tiers.gold.maxHeadsPerMember ?? defaultTierHeads,
+        },
+      };
+      const validated = validateGroupConfiguration({
+        ...configuration,
+        tiers,
+      });
       await onCreate(name.trim(), description.trim(), validated);
     } catch (e) {
       const message =
@@ -505,7 +537,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     hint="The total number of heads available to share among members."
                   />
                   <NumberField
-                    label="Default heads per member"
+                    label={
+                      info.headAllocationPolicy === "fixed"
+                        ? "Heads per member"
+                        : "Default heads per member"
+                    }
                     value={info.defaultHeadsPerMember}
                     min={1}
                     onChange={(v) => {
@@ -520,20 +556,22 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       });
                     }}
                   />
-                  <NumberField
-                    label="Maximum heads per member"
-                    value={info.maximumHeadsPerMember ?? ""}
-                    min={1}
-                    onChange={(v) =>
-                      update("information", {
-                        ...info,
-                        maximumHeadsPerMember: v.trim()
-                          ? Math.max(1, parseIntOrFallback(v, 1))
-                          : null,
-                      })
-                    }
-                    hint="Leave blank if there is no separate limit."
-                  />
+                  {info.headAllocationPolicy !== "fixed" && (
+                    <NumberField
+                      label="Maximum heads per member"
+                      value={info.maximumHeadsPerMember ?? ""}
+                      min={1}
+                      onChange={(v) =>
+                        update("information", {
+                          ...info,
+                          maximumHeadsPerMember: v.trim()
+                            ? Math.max(1, parseIntOrFallback(v, 1))
+                            : null,
+                        })
+                      }
+                      hint="Leave blank if there is no separate limit."
+                    />
+                  )}
                   <SelectField
                     label="How are heads assigned?"
                     value={info.headAllocationPolicy}
@@ -547,7 +585,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                               minimumHeadsPerMember: info.defaultHeadsPerMember,
                               maximumHeadsPerMember: info.defaultHeadsPerMember,
                             }
-                          : {}),
+                          : {
+                              minimumHeadsPerMember: 1,
+                              maximumHeadsPerMember: null,
+                            }),
                       });
                     }}
                     hint="Choose whether you set each member’s heads separately or give everyone the same number."
@@ -734,20 +775,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                     hint="Leave blank if there is no limit for the whole group."
                   />
-                  <NumberField
-                    label="Loan amount steps"
-                    value={pesoInput(loan.loanIncrementMinor)}
-                    min={0.01}
-                    step="0.01"
-                    suffix="PHP"
-                    formatDecimals={2}
-                    onChange={(v) =>
-                      update("loans", {
-                        ...loan,
-                        loanIncrementMinor: parsePeso(v) ?? 0,
-                      })
-                    }
-                  />
                   <SelectField
                     label="Repayment frequency"
                     value={loan.repaymentFrequency}
@@ -825,30 +852,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                   />
                   <Toggle
-                    label="Allow multiple outstanding loans"
-                    checked={loan.allowMultipleOutstandingLoans}
-                    onChange={(v) => {
-                      setConfiguration((current) => ({
-                        ...current,
-                        loans: {
-                          ...current.loans,
-                          allowMultipleOutstandingLoans: v,
-                        },
-                        eligibility: {
-                          ...current.eligibility,
-                          maximumOutstandingLoansPerMember: v
-                            ? Math.max(
-                                2,
-                                current.eligibility
-                                  .maximumOutstandingLoansPerMember,
-                              )
-                            : 1,
-                        },
-                      }));
-                    }}
-                    hint="Members may have more than one unpaid loan."
-                  />
-                  <Toggle
                     label="Require loan approval"
                     checked={loan.approvalRequired}
                     onChange={(v) =>
@@ -890,20 +893,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                     hint="Count each scheduled payment the member has paid. Use 0 for no minimum."
                   />
-                  <NumberField
-                    label="Maximum number of unpaid loans per member"
-                    value={eligibility.maximumOutstandingLoansPerMember}
-                    min={1}
-                    onChange={(v) =>
-                      update("eligibility", {
-                        ...eligibility,
-                        maximumOutstandingLoansPerMember: parseIntOrFallback(
-                          v,
-                          1,
-                        ),
-                      })
-                    }
-                  />
                 </div>
                 <Toggle
                   label="Only allow members with no overdue contributions to apply for a loan"
@@ -930,6 +919,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       key={key}
                       tierKey={key}
                       tier={configuration.tiers[key]}
+                      defaultMaxHeads={
+                        info.maximumHeadsPerMember ?? info.defaultHeadsPerMember
+                      }
                       onChange={(value) =>
                         update("tiers", {
                           ...configuration.tiers,
@@ -1019,7 +1011,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                           {configuration.tiers[key].loanLimitMode ===
                           "member_contribution"
                             ? "Member contributions"
-                            : "Group contributions"}
+                            : configuration.tiers[key].loanLimitMode ===
+                                "total_contribution"
+                              ? "Group contributions"
+                              : "Custom loan amount"}
                         </p>
                       </div>
                     ))}

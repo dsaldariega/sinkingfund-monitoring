@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -733,8 +734,8 @@ export default function AdminWorkspaceConsole({
         <div className="mx-auto max-w-360 px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20">
-                <Landmark size={20} />
+              <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
+                <Image src="/sf-logo.svg" alt="Sinking Fund Monitoring" width={40} height={40} priority className="size-full object-cover" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -882,7 +883,7 @@ export default function AdminWorkspaceConsole({
                     Application-wide
                   </p>
                   <h3 className="mt-1 text-lg font-bold text-slate-950">
-                    Workspace Settings
+                    App Settings
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
                     Preferences for this installation in the current browser.
@@ -1919,7 +1920,7 @@ export default function AdminWorkspaceConsole({
                           Application-wide · independent of group selection
                         </p>
                         <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-950">
-                          Workspace Settings
+                          App Settings
                         </h3>
                         <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-500">
                           Preferences for this Sinking Fund Monitoring
@@ -2303,7 +2304,7 @@ export default function AdminWorkspaceConsole({
                   <section className={card + " p-6"}>
                     <EmptyState
                       title="No Sinking Fund Group selected"
-                      description="Workspace Settings are available without a group. Create or select a group to view its Group Settings."
+                      description="App Settings are available without a group. Create or select a group to view its Group Settings."
                     />
                   </section>
                 )}
@@ -2593,7 +2594,7 @@ export default function AdminWorkspaceConsole({
                 <NumberInput
                   className={field}
                   min="500"
-                  step="500"
+                  step="0.01"
                   required
                   value={loanAmount}
                   onChange={setLoanAmount}
@@ -2605,7 +2606,7 @@ export default function AdminWorkspaceConsole({
                   ariaLabel="Repayment term"
                   value={term}
                   onChange={setTerm}
-                  options={[1, 2, 3, 4, 5, 6, 9, 12, 18, 24].map((value) => ({
+                  options={[1, 2, 3, 4, 5, 6, 9].map((value) => ({
                     value: String(value),
                     label: value + " months",
                   }))}

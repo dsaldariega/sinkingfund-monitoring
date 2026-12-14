@@ -18,7 +18,12 @@ export const metadata: Metadata = {
     template: "%s | Sinking Fund Monitoring",
   },
   description:
-    "A management system that tracks member sinking funds and loans to ensure continuous financial growth and sustainability.",
+    "A simple way to manage sinking fund groups, member contributions, and loans.",
+  icons: {
+    icon: "/sf-logo.svg",
+    shortcut: "/sf-logo.svg",
+    apple: "/sf-logo.svg",
+  },
 };
 
 export default function RootLayout({

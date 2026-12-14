@@ -14,11 +14,14 @@ test("calculates flat simple interest in integer minor units", () => {
 test("accepts the minimum loan amount and supported term", () => {
   expect(calculateLoanQuote(50000, 1).totalDueMinor).toBe(52500);
 });
-test("rejects amounts below the minimum or outside the 500-unit increments", () => {
+test("allows any loan amount at or above the minimum", () => {
+  expect(calculateLoanQuote(75000, 1).principalMinor).toBe(75000);
   expect(() => calculateLoanQuote(49999, 1)).toThrow(/at least 500/);
-  expect(() => calculateLoanQuote(75000, 1)).toThrow(/increments of 500/);
 });
 test("rejects unsupported terms and invalid interest rates", () => {
+  expect(() => calculateLoanQuote(50000, 12)).toThrow(
+    /supported repayment duration/,
+  );
   expect(() => calculateLoanQuote(50000, 7)).toThrow(
     /supported repayment duration/,
   );

@@ -1,4 +1,4 @@
-export const SUPPORTED_LOAN_TERMS = [1, 2, 3, 4, 5, 6, 9, 12] as const;
+export const SUPPORTED_LOAN_TERMS = [1, 2, 3, 4, 5, 6, 9] as const;
 export interface LoanQuote {
   principalMinor: number;
   interestMinor: number;
@@ -16,17 +16,15 @@ export function calculateLoanQuote(
     throw new Error(
       "Loan principal must be a positive whole number of minor currency units.",
     );
-  if (principalMinor < 50000 || principalMinor % 50000 !== 0)
-    throw new Error(
-      "Loan amount must be at least 500 currency units and in increments of 500.",
-    );
+  if (principalMinor < 50000)
+    throw new Error("Loan amount must be at least 500 currency units.");
   if (
     !SUPPORTED_LOAN_TERMS.includes(
       termMonths as (typeof SUPPORTED_LOAN_TERMS)[number],
     )
   )
     throw new Error(
-      "Choose a supported repayment duration (1, 2, 3, 4, 5, 6, 9, or 12 months).",
+      "Choose a supported repayment duration (1, 2, 3, 4, 5, 6, or 9 months).",
     );
   if (
     !Number.isFinite(monthlyInterestRatePercent) ||
