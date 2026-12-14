@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
-import type { DataTableColumn, DataTableProps } from "@/lib/types";
+import type { DataTableProps } from "@/lib/types";
 
 export type { DataTableColumn } from "@/lib/types";
 
@@ -27,11 +27,6 @@ export default function DataTable<T>({
   const totalPages = Math.max(1, Math.ceil(data.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
-  useEffect(() => {
-    if (page !== safePage) {
-      setPage(safePage);
-    }
-  }, [page, safePage]);
 
   const paginatedData = useMemo(
     () =>

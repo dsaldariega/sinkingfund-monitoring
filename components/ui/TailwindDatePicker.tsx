@@ -73,10 +73,7 @@ export default function TailwindDatePicker({
   }, [open]);
 
   useEffect(() => {
-    if (!open) {
-      setCalendarPosition(null);
-      return;
-    }
+    if (!open) return;
     const updatePosition = () => {
       const trigger = rootRef.current?.getBoundingClientRect();
       if (!trigger) return;
@@ -97,10 +94,11 @@ export default function TailwindDatePicker({
       );
       setCalendarPosition({ top, left });
     };
-    updatePosition();
+    const initialPositionFrame = window.requestAnimationFrame(updatePosition);
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
     return () => {
+      window.cancelAnimationFrame(initialPositionFrame);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
@@ -132,7 +130,10 @@ export default function TailwindDatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
-          if (!open && value) setVisibleMonth(parseIso(value));
+          if (!open) {
+            setCalendarPosition(null);
+            if (value) setVisibleMonth(parseIso(value));
+          }
           setOpen((current) => !current);
         }}
         className={

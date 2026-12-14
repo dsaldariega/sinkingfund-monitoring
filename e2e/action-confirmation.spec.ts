@@ -4,6 +4,9 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   page,
 }) => {
   await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
+  ).toBeVisible();
   await page.evaluate(async () => {
     const request = indexedDB.open("sinking-fund-monitoring", 2);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -29,55 +32,41 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   });
   await page.reload();
 
-  const year = new Date().getFullYear() + 1;
-  const yearSelector = page.getByRole("button", { name: "Fiscal year" });
+  const currentYear = new Date().getFullYear();
+  const year = currentYear + 1;
+  const fiscalYearName = currentYear + "-" + year;
+  const yearSelector = page.getByRole("button", { name: "Fiscal year", exact: true });
   await expect(yearSelector).toContainText("Select fiscal year");
   await yearSelector.click();
-  await expect(
-    page.getByText("No fiscal years have been created for this group yet."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Create fiscal year" }).click();
-  await page.getByRole("button", { name: "Fiscal year to create" }).click();
-  await page.getByRole("option", { name: String(year) }).click();
-  await page.getByRole("button", { name: "Create " + year }).click();
-
+  const yearMenu = page.getByRole("listbox", { name: "Fiscal year" });
+  await expect(yearMenu.getByText("No options available.")).toBeVisible();
+  await yearMenu.getByRole("button", { name: "Create fiscal year" }).click();
   const createDialog = page.getByRole("dialog", {
-    name: "Create fiscal year " + year + "?",
+    name: "Create fiscal year",
   });
   await expect(createDialog).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "Create fiscal year" }),
-  ).toHaveCount(0);
-  await expect(
-    createDialog.getByText(new RegExp("January 1 to December 31, " + year)),
-  ).toBeVisible();
-
-  await createDialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Create fiscal year" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Create " + year }).click();
+  await expect(createDialog.getByText("Sinking Fund Distribution Date")).toBeVisible();
+  await expect(createDialog.getByText(/Choose a Sunday start date/)).toBeVisible();
+  await createDialog.getByRole("button", { name: "Create fiscal year" }).click();
   const reopenedConfirmation = page.getByRole("dialog", {
-    name: "Create fiscal year " + year + "?",
+    name: "Create fiscal year " + fiscalYearName + "?",
   });
   await expect(reopenedConfirmation).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "Create fiscal year" }),
-  ).toHaveCount(0);
+  // The confirmation is layered over the still-mounted create form.
   await reopenedConfirmation
     .getByRole("button", { name: "Create fiscal year" })
     .click();
   await expect(page.getByRole("status")).toContainText(
     "Draft fiscal year created.",
   );
-  await expect(yearSelector).toContainText(String(year));
+  await expect(yearSelector).toContainText(fiscalYearName);
 
   const yearRow = page
-    .getByText(String(year), { exact: true })
+    .getByText(fiscalYearName, { exact: true })
     .locator("../..");
   await yearRow.getByRole("button", { name: "Activate" }).click();
   const activateDialog = page.getByRole("dialog", {
-    name: "Activate FY " + year + "?",
+    name: "Activate FY " + fiscalYearName + "?",
   });
   await expect(activateDialog).toBeVisible();
   await activateDialog.getByRole("button", { name: "Activate year" }).click();
@@ -87,7 +76,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
 
   await yearRow.getByRole("button", { name: "Close year" }).click();
   const closeDialog = page.getByRole("dialog", {
-    name: "Close FY " + year + "?",
+    name: "Close FY " + fiscalYearName + "?",
   });
   await expect(closeDialog).toBeVisible();
   await closeDialog.getByRole("button", { name: "Close fiscal year" }).click();
@@ -95,7 +84,7 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
 
   await yearRow.getByRole("button", { name: "Delete" }).click();
   const deleteDialog = page.getByRole("dialog", {
-    name: "Delete closed FY " + year + "?",
+    name: "Delete closed FY " + fiscalYearName + "?",
   });
   await expect(deleteDialog).toBeVisible();
   await expect(deleteDialog.getByText(/cannot be undone/i)).toBeVisible();
@@ -105,5 +94,5 @@ test("confirms fiscal-year create, activate, close, and delete actions with moda
   await expect(page.getByRole("status")).toContainText(
     "Closed fiscal year deleted.",
   );
-  await expect(page.getByText(String(year), { exact: true })).toHaveCount(0);
+  await expect(page.getByText(fiscalYearName, { exact: true })).toHaveCount(0);
 });

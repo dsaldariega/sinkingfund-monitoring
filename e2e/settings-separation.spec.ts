@@ -31,18 +31,26 @@ test("separates application-wide workspace settings from selected group settings
     database.close();
   });
 
+  await page.evaluate(() => {
+    localStorage.setItem("sfm-workspace-id", "settings-scope-e2e");
+  });
   await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Workspace Settings" }),
+    page.getByRole("heading", { name: "App Settings", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Group Settings" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Selected group only · Settings Scope Test Group"),
+    page.getByText("Selected group only", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("Currently editing", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Save group settings" }),
+    page.getByRole("heading", { name: "Settings Scope Test Group", exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("Preference controls planned", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Financial rules", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Group data management", exact: true })).toBeVisible();
+  await expect(page.getByText(/full editor for contribution frequency/i)).toBeVisible();
 });

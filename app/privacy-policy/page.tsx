@@ -32,12 +32,12 @@ export default function PrivacyPolicyPage() {
           </section>
           <section className={section}>
             <h2 className={heading}>3. Optional Google Drive backups</h2>
-            <p className={paragraph}>An administrator may choose to connect Google Drive to save, find, or restore group backups. When connected, the system uses the Google account permission you approve to work with backup files created by this system. Backup files are stored in your Google Drive and are subject to Google's own terms and privacy practices.</p>
+            <p className={paragraph}>An administrator may choose to connect Google Drive to save, find, or restore group backups. When connected, the system uses the Google account permission you approve to work with backup files created by this system. Backup files are stored in your Google Drive and are subject to Google&apos;s own terms and privacy practices.</p>
             <p className={paragraph}>The connected Google account email may be shown in the system so the administrator can identify the account in use. The temporary access permission is used in the browser to perform the requested Drive action. You can disconnect Google Drive from the system at any time; this does not delete backup files already saved in your Drive. You can manage or delete those files directly in Google Drive.</p>
           </section>
           <section className={section}>
             <h2 className={heading}>4. Who can see the information</h2>
-            <p className={paragraph}>Anyone who can use the same browser profile or access an exported backup may be able to view the group information. Administrators are responsible for limiting device access, protecting backup files, and getting any permission needed before entering another person's information.</p>
+            <p className={paragraph}>Anyone who can use the same browser profile or access an exported backup may be able to view the group information. Administrators are responsible for limiting device access, protecting backup files, and getting any permission needed before entering another person&apos;s information.</p>
           </section>
           <section className={section}>
             <h2 className={heading}>5. How to remove information</h2>

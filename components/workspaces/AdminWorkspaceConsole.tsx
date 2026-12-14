@@ -1,11 +1,13 @@
 "use client";
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Download, FileText, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
 import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
-import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
+import { exportWorkspaceBackup, restoreWorkspaceBackup, validateWorkspaceBackup } from "@/lib/db/workspace-backup";
+import { connectGoogleDrive, prepareGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -15,7 +17,6 @@ import {
   closeFiscalYear,
   deleteFiscalYear,
   assignMemberToFiscalYear,
-  getFiscalYearConfiguration,
 } from "@/lib/db/fiscal-years";
 import { listMembers, createMember, updateMember } from "@/lib/db/members";
 import {
@@ -142,6 +143,7 @@ export default function AdminWorkspaceConsole({
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
   const [yearId, setYearId] = useState("");
@@ -159,7 +161,7 @@ export default function AdminWorkspaceConsole({
     }>;
   } | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
-  const [tierOverview, setTierOverview] = useState<
+  const [tierOverview] = useState<
     Array<{
       tier: string;
       displayName: string;
@@ -197,7 +199,7 @@ export default function AdminWorkspaceConsole({
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
     "bronze",
   );
-  const [week, setWeek] = useState(sunday());
+  const [selectedWeek, setSelectedWeek] = useState(sunday());
   const [paidAt, setPaidAt] = useState(today());
   const [memberId, setMemberId] = useState("");
   const [amount, setAmount] = useState("");
@@ -238,6 +240,9 @@ export default function AdminWorkspaceConsole({
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const year = years.find((item) => item.id === yearId);
+  const week = year && (selectedWeek < year.startsOn || selectedWeek > year.endsOn)
+    ? firstSundayInRange(year.startsOn, year.endsOn)
+    : selectedWeek;
   const activeFiscalYear = years.find((item) => item.status === "active");
   const hasActiveFiscalYear = Boolean(activeFiscalYear);
   const financialPolicyLocked = years.some((item) => item.status !== "draft");
@@ -309,9 +314,6 @@ export default function AdminWorkspaceConsole({
   }, []);
 
   useEffect(() => {
-    setActiveSection(section);
-  }, [section]);
-  useEffect(() => {
     if (!message && !error) return;
     const timeout = window.setTimeout(() => {
       setMessage("");
@@ -341,25 +343,44 @@ export default function AdminWorkspaceConsole({
   };
 
   useEffect(() => {
-    void run(async () => {
-      const groups = await listWorkspaces();
-      setWorkspaces(groups);
-      const saved = localStorage.getItem("sfm-workspace-id");
-      const selected =
-        groups.find((item) => item.id === saved && !item.isArchived) ??
-        groups.find((item) => !item.isArchived);
-      if (selected) {
+    let cancelled = false;
+    const loadInitialWorkspace = async () => {
+      try {
+        const groups = await listWorkspaces();
+        if (cancelled) return;
+        setWorkspaces(groups);
+        const saved = localStorage.getItem("sfm-workspace-id");
+        const selected =
+          groups.find((item) => item.id === saved && !item.isArchived) ??
+          groups.find((item) => !item.isArchived);
+        if (!selected) return;
+
         setWorkspaceId(selected.id);
         const [fiscalYears, groupMembers] = await Promise.all([
           listFiscalYears(selected.id),
           listMembers(selected.id),
         ]);
+        if (cancelled) return;
         setYears(fiscalYears);
         setMembers(groupMembers);
         setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
+      } catch (cause) {
+        if (!cancelled) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to load saved groups.",
+          );
+        }
+      } finally {
+        if (!cancelled) setInitialLoadComplete(true);
       }
-    });
-  }, [run]);
+    };
+    void loadInitialWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!workspaceId) return;
@@ -386,27 +407,13 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, refresh, run]);
 
   useEffect(() => {
-    if (!year) return;
-    if (week < year.startsOn || week > year.endsOn)
-      setWeek(firstSundayInRange(year.startsOn, year.endsOn));
-  }, [yearId, years, week]);
-
-  useEffect(() => {
-    if (!workspaceId || !yearId) {
-      setSummary(null);
-      setLoans([]);
-      setAudit([]);
-      setTierOverview([]);
-      return;
-    }
+    if (!workspaceId || !yearId) return;
     let cancelled = false;
     void Promise.all([
       getWeeklyContributionSummary(
         workspaceId,
         yearId,
-        year && (week < year.startsOn || week > year.endsOn)
-          ? firstSundayInRange(year.startsOn, year.endsOn)
-          : week,
+        week,
       ),
       getLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
@@ -913,7 +920,7 @@ export default function AdminWorkspaceConsole({
                   <Download size={15} /> Download
                 </button>
               )}
-              {!workspaces.some((item) => !item.isArchived) && (
+              {initialLoadComplete && !workspaces.some((item) => !item.isArchived) && (
                 <button
                   type="button"
                   onClick={() => setShowGroupSetup(true)}
@@ -938,7 +945,14 @@ export default function AdminWorkspaceConsole({
       <main className="mx-auto w-full max-w-360 space-y-6 px-4 py-6 sm:px-6 xl:px-8">
         {/* Notifications are rendered once as a fixed toast below the main content. */}
 
-        {!workspace && activeSection !== "settings" && (
+        {!initialLoadComplete && activeSection !== "settings" && (
+          <section className={card + " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"} role="status">
+            <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
+            Loading your Sinking Fund Groups…
+          </section>
+        )}
+
+        {initialLoadComplete && !workspace && activeSection !== "settings" && (
           <section
             className={
               card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
@@ -954,8 +968,8 @@ export default function AdminWorkspaceConsole({
               Create your first Sinking Fund Group
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-              Set the group's capacity, contribution rules, loan policies, and
-              membership tiers. Your group's financial records will remain in
+              Set the group&apos;s capacity, contribution rules, loan policies, and
+              membership tiers. Your group&apos;s financial records will remain in
               this browser.
             </p>
             <button
@@ -1027,7 +1041,7 @@ export default function AdminWorkspaceConsole({
               <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
                 <p className="text-xs leading-5 text-sky-950">
                   <strong>Data ownership:</strong> Financial records stay in
-                  this browser's IndexedDB. There is no hosted financial
+                  this browser&apos;s IndexedDB. There is no hosted financial
                   database or application login. Anyone with access to this
                   browser profile may be able to access its data.
                 </p>
@@ -1230,7 +1244,7 @@ export default function AdminWorkspaceConsole({
                         Treasury snapshot
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        Live figures from this group's records.
+                        Live figures from this group&apos;s records.
                       </p>
                     </div>
                     <div className="divide-y divide-slate-100">
@@ -1273,7 +1287,7 @@ export default function AdminWorkspaceConsole({
                         Fiscal year management
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        Create, activate, or close this group's fiscal years.
+                        Create, activate, or close this group&apos;s fiscal years.
                       </p>
                     </div>
                     <button
@@ -1529,7 +1543,7 @@ export default function AdminWorkspaceConsole({
                         Collection week
                         <TailwindDatePicker
                           value={week}
-                          onChange={setWeek}
+                          onChange={setSelectedWeek}
                           className={field}
                           min={year?.startsOn}
                           max={year?.endsOn}
@@ -1804,15 +1818,6 @@ export default function AdminWorkspaceConsole({
               </div>
             )}
 
-            <div className="p-5 sm:p-6">
-              <div className="mb-4"><h4 className="text-sm font-bold text-slate-900">Financial defaults</h4><p className="mt-1 text-xs leading-5 text-slate-500">These values are saved only to {workspace.name}. They do not change other groups or rewrite historical transactions.</p></div>
-              <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {event.preventDefault(); requestConfirmation({title: "Save group financial settings?", description: "Update the weekly contribution default to ₱" + Number(rate).toFixed(2) + " per head and the monthly loan interest to " + Number(interest) + "% for " + workspace.name + "? These changes do not rewrite historical records.", confirmLabel: "Save settings", execute: async () => {await updateWorkspaceFinancialSettings(workspace.id, {weeklyContributionPerHeadMinor: Math.round(Number(rate) * 100), loanMonthlyInterestRatePercent: Number(interest)}); setMessage("Group settings saved for " + workspace.name + ".");}});}}>
-                <label className="text-sm font-semibold text-slate-700">Weekly contribution per head (₱)<NumberInput className={field} min=".01" step=".01" value={rate} onChange={setRate}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Current weekly workflow default.</span></label>
-                <label className="text-sm font-semibold text-slate-700">Monthly loan interest (%)<NumberInput className={field} min="0" max="100" step=".1" value={interest} onChange={setInterest}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Used as the group's current default.</span></label>
-                <div className="sm:col-span-2"><button type="submit" className={primary} disabled={busy}>Save group settings</button></div>
-              </form>
-            </div>
-
             {activeSection === "audit" && (
               <div className="space-y-5 animate-content-enter">
                 <PageHeading
@@ -1993,7 +1998,7 @@ export default function AdminWorkspaceConsole({
                         </p>
                       </div>
                       <p className="mt-2 text-xs leading-5 text-slate-500">
-                        IndexedDB stores the administrator's group records in
+                        IndexedDB stores the administrator&apos;s group records in
                         this browser. Future global backup/restore will cover
                         all groups; individual group backup remains available in
                         Group Settings.
@@ -2006,7 +2011,7 @@ export default function AdminWorkspaceConsole({
                   <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
                     <p className="text-xs leading-5 text-sky-950">
                       <strong>Data ownership:</strong> Your financial records
-                      remain in this browser's IndexedDB. There is no hosted
+                      remain in this browser&apos;s IndexedDB. There is no hosted
                       financial database or application login. Anyone with
                       access to this browser profile may be able to access its
                       data.
@@ -2446,6 +2451,7 @@ export default function AdminWorkspaceConsole({
           title={pendingAction.title}
           subtitle="Please review this action before continuing."
           onClose={cancelPendingAction}
+          layer="confirmation"
         >
           <div className="space-y-5 p-5">
             <div
@@ -2521,56 +2527,7 @@ export default function AdminWorkspaceConsole({
         </div>
       )}
 
-      {showMemberModal && workspace && (
-        <Modal
-          title="Register a member"
-          subtitle={"Add a member to " + workspace.name}
-          onClose={() => setShowMemberModal(false)}
-        >
-          <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
-            <label className="block text-sm font-semibold text-slate-700">
-              Member full name
-              <input
-                className={field}
-                autoFocus
-                required
-                maxLength={120}
-                value={memberName}
-                onChange={(event) => setMemberName(event.target.value)}
-                placeholder="Enter member name"
-              />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-700">
-                Allocated heads
-                <NumberInput
-                  className={field}
-                  min="1"
-                  max="10000"
-                  required
-                  value={heads}
-                  onChange={setHeads}
-                />
-              </label>
-              <label className="block text-sm font-semibold text-slate-700">
-                Membership tier
-                <TailwindDropdown
-                  ariaLabel="Membership tier"
-                  value={memberTier}
-                  onChange={(value) =>
-                    setMemberTier(value as "bronze" | "silver" | "gold")
-                  }
-                  options={[
-                    { value: "bronze", label: "Bronze" },
-                    { value: "silver", label: "Silver" },
-                    { value: "gold", label: "Gold" },
-                  ]}
-                  className="mt-1.5 w-full"
-                />
-              </label>
-            </div>
-
-    {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<NumberInput className={field} min="1" max="10000" required value={heads} onChange={setHeads}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<TailwindDropdown ariaLabel="Membership tier" value={memberTier} onChange={value => setMemberTier(value as "bronze" | "silver" | "gold")} options={[{value:"bronze",label:"Bronze"},{value:"silver",label:"Silver"},{value:"gold",label:"Gold"}]} className="mt-1.5 w-full"/></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
+          {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<NumberInput className={field} min="1" max="10000" required value={heads} onChange={setHeads}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<TailwindDropdown ariaLabel="Membership tier" value={memberTier} onChange={value => setMemberTier(value as "bronze" | "silver" | "gold")} options={[{value:"bronze",label:"Bronze"},{value:"silver",label:"Silver"},{value:"gold",label:"Gold"}]} className="mt-1.5 w-full"/></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
 
     {showContributionModal && workspace && selectedContributionMember && <Modal title="Record contribution" subtitle={selectedContributionMember.name + " · " + workspace.name} onClose={() => setShowContributionModal(false)}><form className="space-y-4 p-5" onSubmit={recordContribution}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Outstanding for selected period</p><p className="mt-1 text-lg font-bold text-slate-900">{summary ? money(summary.members.find(item => item.memberId === memberId)?.remainingMinor ?? 0, workspace.currency) : "—"}</p></div><label className="block text-sm font-semibold text-slate-700">Payment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={amount} onChange={setAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} required/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowContributionModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Save contribution</button></div></form></Modal>}
 
@@ -2634,7 +2591,7 @@ export default function AdminWorkspaceConsole({
                 required
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                Select the single day when the group's sinking funds will be disbursed. This date may be after the fiscal year ends.
+                Select the single day when the group&apos;s sinking funds will be disbursed. This date may be after the fiscal year ends.
               </span>
             </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -2683,7 +2640,7 @@ export default function AdminWorkspaceConsole({
                 Download a backup before deleting
               </p>
               <p className="mt-1 text-xs leading-5 text-amber-900">
-                The JSON backup contains this group's members, fiscal years,
+                The JSON backup contains this group&apos;s members, fiscal years,
                 contributions, loans, repayments, settings, and audit history.
               </p>
             </div>
@@ -2781,9 +2738,35 @@ export default function AdminWorkspaceConsole({
 
 
 
-function Modal({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+function Modal({ title, subtitle, onClose, children, layer = "normal" }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; layer?: "normal" | "confirmation" }) {
   useEffect(() => { const onKey = (event: KeyboardEvent) => {if (event.key === "Escape") onClose();}; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
-  return <div className="animate-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
+  return <div className={"animate-modal-backdrop fixed inset-0 " + (layer === "confirmation" ? "z-[100]" : "z-[80]") + " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"} onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
+}
+function PageHeading({
+  eyebrow,
+  title,
+  subtitle,
+  actions,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
+          {eyebrow}
+        </p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  );
 }
 function MetricCard({
   label,

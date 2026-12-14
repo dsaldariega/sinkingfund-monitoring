@@ -4,6 +4,9 @@ test("switches treasury sections without a full document reload", async ({
   page,
 }) => {
   await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Create your first Sinking Fund Group" }),
+  ).toBeVisible();
   await page.evaluate(async () => {
     const request = indexedDB.open("sinking-fund-monitoring", 2);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {

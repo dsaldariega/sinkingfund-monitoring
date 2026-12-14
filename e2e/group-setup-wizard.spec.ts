@@ -20,7 +20,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(
     page.getByRole("heading", { name: "Contribution rules" }),
   ).toBeVisible();
-  await page.getByLabel("Contribution per head").fill("75");
+  await page.getByLabel("Contribution for each head").fill("75");
   await page.getByRole("button", { name: "Open calendar" }).click();
   await expect(
     page.getByRole("dialog", { name: "Choose a date" }),
@@ -29,10 +29,17 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Loan rules" })).toBeVisible();
-  await page.getByRole("button", { name: "Interest calculation method" }).click();
-  await page.getByRole("option", { name: "Declining balance" }).click();
+  await page.getByRole("button", { name: "How interest is calculated" }).click();
+  const calculationMenu = page.getByRole("listbox", {
+    name: "How interest is calculated",
+  });
+  await expect(calculationMenu).toHaveCSS("position", "fixed");
+  expect(
+    await calculationMenu.evaluate((menu) => menu.parentElement === document.body),
+  ).toBe(true);
+  await calculationMenu.getByRole("option", { name: "Interest decreases as the balance is paid" }).click();
 
-  const latePenalty = page.getByLabel("Late-payment penalty");
+  const latePenalty = page.getByLabel("Extra charge for late payment");
   await latePenalty.focus();
   await latePenalty.press("7");
   await expect(latePenalty).toHaveValue("7");
@@ -57,7 +64,9 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(page.getByRole("status")).toContainText(
     "Your Sinking Fund Group has been created successfully.",
   );
-  await expect(page.getByLabel("Sinking Fund Group")).toHaveValue(/.+/);
+  await expect(
+    page.getByRole("button", { name: "Sinking Fund Group" }),
+  ).toContainText("Community Test Group");
 
   const addMemberButton = page.getByRole("button", { name: "Add member" });
   await expect(addMemberButton).toBeDisabled();
@@ -69,12 +78,14 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   });
   await expect(fiscalYearDialog).toBeVisible();
   await expect(fiscalYearDialog.getByText("From")).toBeVisible();
-  await expect(fiscalYearDialog.getByText("To")).toBeVisible();
-  await expect(fiscalYearDialog).toContainText("one calendar year after");
+  await expect(
+    fiscalYearDialog.locator("label").filter({ hasText: /^To/ }),
+  ).toBeVisible();
+  await expect(fiscalYearDialog).toContainText("one calendar year later, minus one day");
   await fiscalYearDialog.getByRole("button", { name: "Create fiscal year" }).click();
 
   const fiscalYearConfirmation = page.getByRole("dialog", {
-    name: /Create fiscal year \d{4}\?/,
+    name: /Create fiscal year \d{4}-\d{4}\?/,
   });
   await expect(fiscalYearConfirmation).toBeVisible();
   await fiscalYearConfirmation
@@ -85,7 +96,8 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   );
   await expect(addMemberButton).toBeDisabled();
 
-  const yearLabel = String(new Date().getFullYear());
+  const currentYear = new Date().getFullYear();
+  const yearLabel = currentYear + "-" + (currentYear + 1);
   const draftYearRow = page.getByText(yearLabel, { exact: true }).locator("../..");
   await draftYearRow.getByRole("button", { name: "Activate" }).click();
   const activationConfirmation = page.getByRole("dialog", {
