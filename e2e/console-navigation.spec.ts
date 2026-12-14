@@ -45,8 +45,8 @@ test("switches treasury sections without a full document reload", async ({
     page.getByRole("heading", { name: "Members & Tiers" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Sinking Fund Distribution" }).click();
-  await expect(page).toHaveURL(/\\/distribution$/);
-  await expect(page.getByRole("heading", { name: "Sinking Fund Distribution" })).toBeVisible();
+  await expect(page).toHaveURL(/\/distribution$/);
+  await expect(page.getByText("Select a fiscal year to review its sinking fund distribution.")).toBeVisible();
   await page.getByRole("button", { name: "Contributions Ledger" }).click();
   await expect(page).toHaveURL(/\/payments$/);
   await expect(
