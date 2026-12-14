@@ -18,20 +18,11 @@ import {
   type GroupTierPolicy,
 } from "@/lib/db/group-configuration";
 
-const inputClass =
-  "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
-const buttonPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
-const buttonSecondary =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-const terms = [1, 2, 3, 4, 5, 6, 9];
-const steps = [
-  "Group details",
-  "Contribution schedule",
-  "Loan settings",
-  "Loan access & member levels",
-  "Review",
-];
+const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
+const buttonPrimary = "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
+const buttonSecondary = "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+const terms = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24];
+const steps = ["Group information", "Contribution rules", "Loan rules", "Tiers & eligibility", "Review"];
 
 type Props = {
   busy: boolean;
@@ -52,39 +43,8 @@ function parsePeso(value: string): number | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : null;
 }
-
-function parseIntOrFallback(value: string, fallback = 0): number {
-  if (!value.trim()) return fallback;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback;
-}
-
-function parseFloatOrFallback(value: string, fallback = 0): number {
-  if (!value.trim()) return fallback;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="block text-sm font-semibold text-slate-700">
-      {label}
-      {children}
-      {hint && (
-        <span className="mt-1 block text-xs font-normal text-slate-400">
-          {hint}
-        </span>
-      )}
-    </label>
-  );
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return <label className="block text-sm font-semibold text-slate-700">{label}{children}{hint && <span className="mt-1 block text-xs font-normal text-slate-400">{hint}</span>}</label>;
 }
 
 function NumberField({
@@ -108,26 +68,7 @@ function NumberField({
   suffix?: string;
   formatDecimals?: number;
 }) {
-  return (
-    <Field label={label} hint={hint}>
-      <div className="relative">
-        <NumberInput
-          className={inputClass + (suffix ? " pr-12" : "")}
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={onChange}
-          formatDecimals={formatDecimals}
-        />
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-            {suffix}
-          </span>
-        )}
-      </div>
-    </Field>
-  );
+  return <Field label={label} hint={hint}><div className="relative"><NumberInput className={inputClass + (suffix ? " pr-12" : "")} min={min} max={max} step={step} value={value} onChange={onChange} />{suffix && <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">{suffix}</span>}</div></Field>;
 }
 
 function Toggle({
@@ -174,17 +115,7 @@ function SelectField({
   options: Array<[string, string]>;
   hint?: string;
 }) {
-  return (
-    <Field label={label} hint={hint}>
-      <TailwindDropdown
-        ariaLabel={label}
-        value={value}
-        onChange={onChange}
-        options={options.map(([v, name]) => ({ value: v, label: name }))}
-        className="mt-1.5 w-full"
-      />
-    </Field>
-  );
+  return <Field label={label} hint={hint}><TailwindDropdown ariaLabel={label} value={value} onChange={onChange} options={options.map(([v, name]) => ({ value: v, label: name }))} className="mt-1.5 w-full"/></Field>;
 }
 
 function TierEditor({

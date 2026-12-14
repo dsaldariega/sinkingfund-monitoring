@@ -1,55 +1,11 @@
 "use client";
-import Image from "next/image";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-import {
-  AlertCircle,
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarDays,
-  CheckCircle2,
-  Download,
-  FileText,
-  FileUp,
-  RefreshCw,
-  HandCoins,
-  Landmark,
-  Plus,
-  Settings2,
-  ShieldCheck,
-  Trash2,
-  Users,
-  Wallet,
-  X,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Download, FileText, HandCoins, Landmark, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
-import {
-  listWorkspaces,
-  createConfiguredWorkspace,
-  archiveWorkspace,
-  deleteWorkspacePermanently,
-} from "@/lib/db/workspaces";
-import {
-  exportWorkspaceBackup,
-  restoreWorkspaceBackup,
-  validateWorkspaceBackup,
-} from "@/lib/db/workspace-backup";
-import {
-  connectGoogleDrive,
-  prepareGoogleDrive,
-  uploadWorkspaceBackupToDrive,
-  listWorkspaceBackupsFromDrive,
-  downloadWorkspaceBackupFromDrive,
-  type GoogleDriveBackupFile,
-} from "@/lib/google-drive";
+import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
+import { exportWorkspaceBackup } from "@/lib/db/workspace-backup";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -1848,122 +1804,14 @@ export default function AdminWorkspaceConsole({
               </div>
             )}
 
-            {activeSection === "loans" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Credit and repayment management"
-                  title="Loans & Repayments"
-                  subtitle="Review active balances, issue eligible loans, and record repayments."
-                  actions={
-                    <button
-                      type="button"
-                      className={primary}
-                      disabled={
-                        !activeMembers.length || year?.status !== "active"
-                      }
-                      onClick={() => {
-                        setLoanMember(activeMembers[0]?.id ?? "");
-                        setShowLoanModal(true);
-                      }}
-                    >
-                      <Plus size={15} /> New loan
-                    </button>
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <MetricCard
-                    label="Active loans"
-                    value={String(activeLoans.length)}
-                    icon={<HandCoins size={18} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Outstanding balance"
-                    value={money(outstandingLoanMinor, workspace.currency)}
-                    icon={<Wallet size={18} />}
-                    tone="amber"
-                  />
-                  <MetricCard
-                    label="Registered members"
-                    value={String(activeMembers.length)}
-                    icon={<Users size={18} />}
-                    tone="emerald"
-                  />
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">Loan portfolio</h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {year ? year.name : "Select a fiscal year"} ·{" "}
-                      {loans.length} record(s)
-                    </p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-180 text-left text-sm">
-                      <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-5 py-3">Borrower</th>
-                          <th className="px-5 py-3">Principal</th>
-                          <th className="px-5 py-3">Remaining</th>
-                          <th className="px-5 py-3">Status</th>
-                          <th className="px-5 py-3 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {loans.map((item) => (
-                          <tr
-                            key={item.loan.id}
-                            className="transition hover:bg-slate-50/80"
-                          >
-                            <td className="px-5 py-3.5">
-                              <p className="font-semibold text-slate-800">
-                                {item.memberName}
-                              </p>
-                              <p className="mt-0.5 text-xs text-slate-400">
-                                {item.loan.id}
-                              </p>
-                            </td>
-                            <td className="px-5 py-3.5 tabular-nums">
-                              {money(
-                                item.loan.principalMinor,
-                                workspace.currency,
-                              )}
-                            </td>
-                            <td className="px-5 py-3.5 font-semibold tabular-nums">
-                              {money(item.remainingMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <StatusPill value={item.loan.status} />
-                            </td>
-                            <td className="px-5 py-3.5 text-right">
-                              {item.loan.status === "active" && (
-                                <button
-                                  type="button"
-                                  className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                  disabled={busy || year?.status !== "active"}
-                                  onClick={() => {
-                                    setRepaymentLoanId(item.loan.id);
-                                    setRepayAmount("");
-                                  }}
-                                >
-                                  Record repayment
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!loans.length && (
-                    <EmptyState
-                      title="No loans for this fiscal year"
-                      description="When a loan is created, it will appear in this portfolio."
-                    />
-                  )}
-                </section>
-              </div>
-            )}
+            <div className="p-5 sm:p-6">
+              <div className="mb-4"><h4 className="text-sm font-bold text-slate-900">Financial defaults</h4><p className="mt-1 text-xs leading-5 text-slate-500">These values are saved only to {workspace.name}. They do not change other groups or rewrite historical transactions.</p></div>
+              <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {event.preventDefault(); requestConfirmation({title: "Save group financial settings?", description: "Update the weekly contribution default to ₱" + Number(rate).toFixed(2) + " per head and the monthly loan interest to " + Number(interest) + "% for " + workspace.name + "? These changes do not rewrite historical records.", confirmLabel: "Save settings", execute: async () => {await updateWorkspaceFinancialSettings(workspace.id, {weeklyContributionPerHeadMinor: Math.round(Number(rate) * 100), loanMonthlyInterestRatePercent: Number(interest)}); setMessage("Group settings saved for " + workspace.name + ".");}});}}>
+                <label className="text-sm font-semibold text-slate-700">Weekly contribution per head (₱)<NumberInput className={field} min=".01" step=".01" value={rate} onChange={setRate}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Current weekly workflow default.</span></label>
+                <label className="text-sm font-semibold text-slate-700">Monthly loan interest (%)<NumberInput className={field} min="0" max="100" step=".1" value={interest} onChange={setInterest}/><span className="mt-1 block text-[11px] font-normal text-slate-400">Used as the group's current default.</span></label>
+                <div className="sm:col-span-2"><button type="submit" className={primary} disabled={busy}>Save group settings</button></div>
+              </form>
+            </div>
 
             {activeSection === "audit" && (
               <div className="space-y-5 animate-content-enter">
@@ -2722,220 +2570,13 @@ export default function AdminWorkspaceConsole({
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                className={secondary}
-                onClick={() => setShowMemberModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className={primary}
-                disabled={busy || !hasActiveFiscalYear}
-              >
-                Register member
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+    {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<NumberInput className={field} min="1" max="10000" required value={heads} onChange={setHeads}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<TailwindDropdown ariaLabel="Membership tier" value={memberTier} onChange={value => setMemberTier(value as "bronze" | "silver" | "gold")} options={[{value:"bronze",label:"Bronze"},{value:"silver",label:"Silver"},{value:"gold",label:"Gold"}]} className="mt-1.5 w-full"/></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
 
-      {showContributionModal && workspace && selectedContributionMember && (
-        <Modal
-          title="Record contribution"
-          subtitle={selectedContributionMember.name + " · " + workspace.name}
-          onClose={() => setShowContributionModal(false)}
-        >
-          <form className="space-y-4 p-5" onSubmit={recordContribution}>
-            <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">
-                Outstanding for selected period
-              </p>
-              <p className="mt-1 text-lg font-bold text-slate-900">
-                {summary
-                  ? money(
-                      summary.members.find((item) => item.memberId === memberId)
-                        ?.remainingMinor ?? 0,
-                      workspace.currency,
-                    )
-                  : "—"}
-              </p>
-            </div>
-            <label className="block text-sm font-semibold text-slate-700">
-              Payment amount (₱)
-              <NumberInput
-                className={field}
-                min=".01"
-                step=".01"
-                required
-                autoFocus
-                value={amount}
-                onChange={setAmount}
-                placeholder="0.00"
-              />
-            </label>
-            <label className="block text-sm font-semibold text-slate-700">
-              Payment date
-              <TailwindDatePicker
-                value={paidAt}
-                onChange={setPaidAt}
-                className={field}
-                required
-              />
-            </label>
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                className={secondary}
-                onClick={() => setShowContributionModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className={primary}
-                disabled={busy || year?.status !== "active"}
-              >
-                Save contribution
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+    {showContributionModal && workspace && selectedContributionMember && <Modal title="Record contribution" subtitle={selectedContributionMember.name + " · " + workspace.name} onClose={() => setShowContributionModal(false)}><form className="space-y-4 p-5" onSubmit={recordContribution}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Outstanding for selected period</p><p className="mt-1 text-lg font-bold text-slate-900">{summary ? money(summary.members.find(item => item.memberId === memberId)?.remainingMinor ?? 0, workspace.currency) : "—"}</p></div><label className="block text-sm font-semibold text-slate-700">Payment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={amount} onChange={setAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} required/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowContributionModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Save contribution</button></div></form></Modal>}
 
-      {showLoanModal && workspace && (
-        <Modal
-          title="Create a loan"
-          subtitle={"Issue a loan from " + workspace.name}
-          onClose={() => setShowLoanModal(false)}
-        >
-          <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
-            <label className="block text-sm font-semibold text-slate-700">
-              Borrower
-              <TailwindDropdown
-                ariaLabel="Borrower"
-                value={loanMember}
-                onChange={setLoanMember}
-                options={activeMembers.map((item) => ({
-                  value: item.id,
-                  label: item.name,
-                }))}
-                placeholder="Select borrower"
-                className="mt-1.5 w-full"
-              />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-700">
-                Principal amount (₱)
-                <NumberInput
-                  className={field}
-                  min="500"
-                  step="0.01"
-                  required
-                  value={loanAmount}
-                  onChange={setLoanAmount}
-                />
-              </label>
-              <label className="block text-sm font-semibold text-slate-700">
-                Repayment term
-                <TailwindDropdown
-                  ariaLabel="Repayment term"
-                  value={term}
-                  onChange={setTerm}
-                  options={[1, 2, 3, 4, 5, 6, 9].map((value) => ({
-                    value: String(value),
-                    label: value + " months",
-                  }))}
-                  className="mt-1.5 w-full"
-                />
-              </label>
-            </div>
-            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-              Loan eligibility and available group funds are checked again by
-              the financial repository before the loan is saved.
-            </p>
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                className={secondary}
-                onClick={() => setShowLoanModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className={primary}
-                disabled={busy || year?.status !== "active"}
-              >
-                Create loan
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+    {showLoanModal && workspace && <Modal title="Create a loan" subtitle={"Issue a loan from " + workspace.name} onClose={() => setShowLoanModal(false)}><form className="space-y-4 p-5" onSubmit={createLoanRecord}><label className="block text-sm font-semibold text-slate-700">Borrower<TailwindDropdown ariaLabel="Borrower" value={loanMember} onChange={setLoanMember} options={activeMembers.map(item => ({value:item.id,label:item.name}))} placeholder="Select borrower" className="mt-1.5 w-full"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Principal amount (₱)<NumberInput className={field} min="500" step="500" required value={loanAmount} onChange={setLoanAmount}/></label><label className="block text-sm font-semibold text-slate-700">Repayment term<TailwindDropdown ariaLabel="Repayment term" value={term} onChange={setTerm} options={[1,2,3,4,5,6,9,12,18,24].map(value => ({value:String(value),label:value + " months"}))} className="mt-1.5 w-full"/></label></div><p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Loan eligibility and available group funds are checked again by the financial repository before the loan is saved.</p><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowLoanModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Create loan</button></div></form></Modal>}
 
-      {repaymentLoanId && selectedRepaymentLoan && workspace && (
-        <Modal
-          title="Record loan repayment"
-          subtitle={
-            selectedRepaymentLoan.memberName +
-            " · " +
-            selectedRepaymentLoan.loan.id
-          }
-          onClose={() => setRepaymentLoanId("")}
-        >
-          <form className="space-y-4 p-5" onSubmit={recordRepayment}>
-            <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">Remaining balance</p>
-              <p className="mt-1 text-xl font-bold text-slate-900">
-                {money(
-                  selectedRepaymentLoan.remainingMinor,
-                  workspace.currency,
-                )}
-              </p>
-            </div>
-            <label className="block text-sm font-semibold text-slate-700">
-              Repayment amount (₱)
-              <NumberInput
-                className={field}
-                min=".01"
-                step=".01"
-                required
-                autoFocus
-                value={repayAmount}
-                onChange={setRepayAmount}
-                placeholder="0.00"
-              />
-            </label>
-            <label className="block text-sm font-semibold text-slate-700">
-              Payment date
-              <TailwindDatePicker
-                value={paidAt}
-                onChange={setPaidAt}
-                className={field}
-              />
-            </label>
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                className={secondary}
-                onClick={() => setRepaymentLoanId("")}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className={primary}
-                disabled={busy || year?.status !== "active"}
-              >
-                Save repayment
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+    {repaymentLoanId && selectedRepaymentLoan && workspace && <Modal title="Record loan repayment" subtitle={selectedRepaymentLoan.memberName + " · " + selectedRepaymentLoan.loan.id} onClose={() => setRepaymentLoanId("")}><form className="space-y-4 p-5" onSubmit={recordRepayment}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Remaining balance</p><p className="mt-1 text-xl font-bold text-slate-900">{money(selectedRepaymentLoan.remainingMinor, workspace.currency)}</p></div><label className="block text-sm font-semibold text-slate-700">Repayment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={repayAmount} onChange={setRepayAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field}/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setRepaymentLoanId("")}>Cancel</button><button type="submit" className={primary} disabled={busy}>Save repayment</button></div></form></Modal>}
 
       {showFiscalYearModal && workspace && (
         <Modal
@@ -3138,85 +2779,11 @@ export default function AdminWorkspaceConsole({
   );
 }
 
-function Modal({
-  title,
-  subtitle,
-  onClose,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div
-      className="animate-modal-backdrop fixed inset-0 z-80 flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="animate-modal-panel my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-      >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-950">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X size={18} />
-          </button>
-        </header>
-        {children}
-      </section>
-    </div>
-  );
-}
-function PageHeading({
-  eyebrow,
-  title,
-  subtitle,
-  actions,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
-          {eyebrow}
-        </p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-          {title}
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
-  );
+
+
+function Modal({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => { const onKey = (event: KeyboardEvent) => {if (event.key === "Escape") onClose();}; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
+  return <div className="animate-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
 }
 function MetricCard({
   label,

@@ -28,10 +28,10 @@ Both pages are linked from the bottom of the administrator system and include a 
 
 Settings are split into two separate scopes. This separation is a product requirement, not just a visual grouping. Each scope has its own purpose, persistence boundary, validation, and save behavior.
 
-| Area | Scope | Depends on selected group? | Owns |
-|---|---|---:|---|
-| **App Settings** | The overall Sinking Fund Monitoring application in this browser | No | Application preferences and browser-level data management |
-| **Group Settings** | One selected Sinking Fund Group | Yes | That group's financial rules, configuration, and lifecycle |
+| Area                   | Scope                                                           | Depends on selected group? | Owns                                                       |
+| ---------------------- | --------------------------------------------------------------- | -------------------------: | ---------------------------------------------------------- |
+| **Workspace Settings** | The overall Sinking Fund Monitoring application in this browser |                         No | Application preferences and browser-level data management  |
+| **Group Settings**     | One selected Sinking Fund Group                                 |                        Yes | That group's financial rules, configuration, and lifecycle |
 
 ### 1. App Settings — application-wide
 
@@ -63,6 +63,7 @@ This area owns the group's:
 - Group lifecycle actions, including archive and permanent deletion.
 
 Current implementation:
+
 - Select a group from the header, then open **Settings** to manage that group's settings and data.
 - The Group Settings section is shown only when a group is selected and identifies that group.
 - The currently editable financial defaults are **weekly contribution per head** and **monthly loan interest rate**. Saving them updates only the selected group's settings.
@@ -145,11 +146,11 @@ Each tier should support configuration for:
 
 **Compatibility defaults to preserve:**
 
-| Tier | Loan eligibility | Default loan-limit basis |
-|---|---|---|
-| Bronze | Eligible | Member's own paid fiscal-year contributions |
-| Silver | Eligible | Member's own paid fiscal-year contributions |
-| Gold | Eligible | Total paid fiscal-year contributions |
+| Tier   | Loan eligibility | Default loan-limit basis                    |
+| ------ | ---------------- | ------------------------------------------- |
+| Bronze | Eligible         | Member's own paid fiscal-year contributions |
+| Silver | Eligible         | Member's own paid fiscal-year contributions |
+| Gold   | Eligible         | Total paid fiscal-year contributions        |
 
 These are the current repository defaults. Do not invent different Bronze/Silver/Gold monetary caps or multipliers. If the group needs tier-specific caps, expose them as explicit settings and validate them before activation.
 
