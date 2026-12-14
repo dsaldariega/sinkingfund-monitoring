@@ -120,6 +120,33 @@ textarea {
 }
 
 
+/* Tablet and compact desktop safeguards. Keep horizontal overflow inside the
+   navigation and table regions that intentionally support it. */
+@media (max-width: 1023px) {
+  main,
+  header,
+  footer {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  main {
+    width: 100%;
+  }
+
+  nav[aria-label="Main navigation"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dlmsf-table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 /* Mobile-only responsive safeguards; preserve desktop sizing and wrapping. */
 @media (max-width: 639px) {
   html,
