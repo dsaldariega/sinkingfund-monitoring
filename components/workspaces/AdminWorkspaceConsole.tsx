@@ -667,7 +667,7 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace) return;
     setShowFiscalYearModal(false);
-    const fiscalYearName = fiscalYearStartsOn.slice(0, 4) + "-" + fiscalYearEndsOn.slice(0, 4);
+    const fiscalYearName = fiscalYearStartsOn.slice(0, 4) === fiscalYearEndsOn.slice(0, 4) ? fiscalYearStartsOn.slice(0, 4) : fiscalYearStartsOn.slice(0, 4) + "-" + fiscalYearEndsOn.slice(0, 4);
     requestConfirmation({
       title: "Create fiscal year " + fiscalYearName + "?",
       description:
@@ -699,7 +699,7 @@ export default function AdminWorkspaceConsole({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) {
       throw new Error("Choose a valid fiscal-year date range.");
     }
-    const fiscalYearName = startsOn.slice(0, 4) + "-" + endsOn.slice(0, 4);
+    const fiscalYearName = startsOn.slice(0, 4) === endsOn.slice(0, 4) ? startsOn.slice(0, 4) : startsOn.slice(0, 4) + "-" + endsOn.slice(0, 4);
     if (years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn))
       throw new Error("A fiscal year with these dates already exists in this group.");
     const created = await createFiscalYearInDb(workspace.id, {
