@@ -62,7 +62,7 @@ for (const viewport of viewports) {
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
       await dialog.getByRole("button", { name: "Back" }).click();
-      await expect(dialog.getByRole("heading", { name: "Group details" })).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "Group information" })).toBeVisible();
     });
   });
 }
