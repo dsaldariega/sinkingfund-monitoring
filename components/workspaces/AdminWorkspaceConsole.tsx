@@ -37,6 +37,7 @@ import {
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
+import DataTable from "@/components/ui/DataTable";
 import {
   listWorkspaces,
   createConfiguredWorkspace,
@@ -3699,30 +3700,18 @@ export default function AdminWorkspaceConsole({
               </div>
             </div>
             {loanHistory.length ? (
-              <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200">
-                <table className="w-full text-left text-sm">
-                  <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3">Payment Date</th>
-                      <th className="px-4 py-3">Payment Reference</th>
-                      <th className="px-4 py-3 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {loanHistory.map((item) => (
-                      <tr key={item.id}>
-                        <td className="px-4 py-3">{formalDate(item.paidAt)}</td>
-                        <td className="px-4 py-3 text-slate-500">
-                          {item.reference || "—"}
-                        </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                          {money(item.amountMinor, workspace.currency)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                data={loanHistory}
+                getRowKey={(item) => item.id}
+                tableClassName="w-full text-left text-sm"
+                thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500"
+                tdClassName="border-b border-slate-100 px-4 py-3"
+                columns={[
+                  { key: "date", header: "Payment Date", render: (item) => formalDate(item.paidAt) },
+                  { key: "reference", header: "Payment Reference", cellClassName: "text-slate-500", render: (item) => item.reference || "—" },
+                  { key: "amount", header: "Amount", headerClassName: "text-right", cellClassName: "text-right font-semibold tabular-nums", render: (item) => money(item.amountMinor, workspace.currency) },
+                ]}
+              />
             ) : (
               <EmptyState
                 title="No repayments yet"
