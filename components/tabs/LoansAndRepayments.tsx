@@ -115,8 +115,8 @@ export default function LoansAndRepayments({
           {!fiscalYearActive && <p className="text-xs text-amber-700">Start this fiscal year before issuing loans or recording payments.</p>}
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loan Records & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans given, remaining balances, and repayment schedules.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
+        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loan Records & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans given, remaining balances, and repayment schedules.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
           <DataTable
             data={loans}
             columns={[
@@ -212,7 +212,8 @@ export default function LoansAndRepayments({
             getRowKey={(item) => item.loan.id}
             emptyContent={
               <div className="flex flex-col items-center justify-center px-5 text-center">
-                <HandCoins className="size-9 text-slate-300" />
+                <HandCoins className="size-9 text-slate-300"   fillHeight
+            />
                 <p className="mt-3 text-sm font-semibold text-slate-700">No loans given yet</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
                   Check whether a member qualifies before giving the first loan for this year.
