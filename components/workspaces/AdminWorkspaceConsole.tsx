@@ -1737,14 +1737,16 @@ export default function AdminWorkspaceConsole({
                 </div>
               )}
 
-              <button
-                type="button"
-                className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
-                onClick={() => navigate("settings")}
-                aria-label="Open Settings"
-              >
-                <Settings2 size={15} /> Settings
-              </button>
+              {workspace && (
+                <button
+                  type="button"
+                  className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
+                  onClick={() => navigate("settings")}
+                  aria-label="Open Settings"
+                >
+                  <Settings2 size={15} /> Settings
+                </button>
+              )}
             </div>
           </div>
           <nav
