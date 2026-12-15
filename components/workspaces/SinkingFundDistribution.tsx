@@ -116,14 +116,14 @@ export default function SinkingFundDistribution({
         <>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric
-              label="Member contributions"
+              label="Total Member Contributions"
               value={money(preview.totalContributionsMinor, workspace.currency)}
               note="Total contributions this fiscal year"
               icon={<CircleDollarSign size={16} />}
               tone="emerald"
             />
             <Metric
-              label="Loan interest collected"
+              label="Loan Interest Received"
               value={money(
                 preview.realizedLoanInterestMinor,
                 workspace.currency,
@@ -133,14 +133,14 @@ export default function SinkingFundDistribution({
               tone="blue"
             />
             <Metric
-              label="Total member distribution"
+              label="Total Amount to Distribute"
               value={money(preview.totalDistributionMinor, workspace.currency)}
               note="Contributions plus collected interest"
               icon={<CheckCircle2 size={16} />}
               tone="amber"
             />
             <Metric
-              label="Members to pay"
+              label="Members Receiving a Payout"
               value={String(preview.lines.length)}
               note="Members with contribution records"
               icon={<ShieldCheck size={16} />}
@@ -150,10 +150,10 @@ export default function SinkingFundDistribution({
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-4">
               <h3 className="font-bold text-slate-900">
-                {fiscalYear.name} · Fund Distribution breakdown
+                {fiscalYear.name} · Member Payout Breakdown
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Scheduled date:{" "}
+                Payout Date:{" "}
                 {preview.distributionOn
                   ? dateLabel(preview.distributionOn)
                   : "Not set"}{" "}
@@ -170,13 +170,13 @@ export default function SinkingFundDistribution({
                       Contributions
                     </th>
                     <th className="px-5 py-3 text-right font-semibold">
-                      Earnings share
+                      Share of Earnings
                     </th>
                     <th className="px-5 py-3 text-right font-semibold">
-                      Total payout
+                      Total Payout
                     </th>
                     <th className="px-5 py-3 text-right font-semibold">
-                      Payout status
+                      Payment Status
                     </th>
                   </tr>
                 </thead>
@@ -223,7 +223,7 @@ export default function SinkingFundDistribution({
                             >
                               {recordingMemberId === line.memberId
                                 ? "Saving…"
-                                : "Confirm paid"}
+                                : "Confirm Payment"}
                             </button>
                           </span>
                         ) : (
@@ -233,7 +233,7 @@ export default function SinkingFundDistribution({
                             onClick={() => setConfirmingMemberId(line.memberId)}
                             className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            Record payout
+                            Record Payout
                           </button>
                         )}
                       </td>
@@ -281,18 +281,18 @@ export default function SinkingFundDistribution({
           </section>
           <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-bold text-slate-900">
-              Fund Distribution readiness
+              Payout Status
             </p>
             <p className="text-sm text-slate-500">
               {preview.alreadyDistributed
                 ? "All member payouts have been recorded."
                 : preview.eligibleToDistribute
-                  ? "The fiscal year is ready. Record each member's payment after the funds have been handed out."
+                  ? "The group is ready for payouts. Record each member's payment after the money has been given."
                   : preview.unavailableReason}
             </p>
             {preview.outstandingLoans > 0 && (
               <p className="text-xs text-amber-700">
-                {preview.outstandingLoans} unsettled loan(s) remain.
+                {preview.outstandingLoans} unpaid loan(s) remain.
               </p>
             )}
             <p className="text-xs text-slate-500">
