@@ -304,8 +304,7 @@ export default function SinkingFundDistribution({
             Calculation note: only loan interest already collected through
             repayments is included. Interest still owed is excluded. The current
             ledger has no expense entries, so operating expenses are not
-            deducted from this earnings figure. Payouts are recorded in the
-            selected group&apos;s IndexedDB and appended to its audit trail.
+            deducted from this earnings figure. Payouts are saved under the selected group and added to its activity history.
           </p>
         </>
       )}
