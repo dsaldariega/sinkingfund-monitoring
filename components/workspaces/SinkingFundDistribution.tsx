@@ -106,7 +106,7 @@ export default function SinkingFundDistribution({
   return (
     <div className="space-y-5 animate-content-enter">
       {!preview && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
           {loadFailedRequest === requestKey
             ? "The distribution preview could not be loaded. Refresh the page to try again."
             : "Calculating distribution…"}
@@ -271,7 +271,7 @@ export default function SinkingFundDistribution({
               </table>
             </div>
           </section>
-          <section className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-5">
+          <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-bold text-slate-900">
               Distribution readiness
             </p>
