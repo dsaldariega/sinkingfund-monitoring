@@ -409,39 +409,57 @@ export default function OverviewAndTreasury({
             </button>
           </div>
 
-          {audit.length ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200">
-              <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                <span>Activity</span>
-                <span>Transaction Details</span>
-                <span className="text-right">Date &amp; Time</span>
-              </div>
-              <div className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
-                {audit.slice(0, 10).map((log) => (
-                  <div key={log.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-start gap-3 px-3 py-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-800">{actionLabel(log.action)}</p>
-                      <span className="mt-1 inline-flex rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                        {log.entityType}
-                      </span>
-                    </div>
-                    <p className="min-w-0 text-xs leading-5 text-slate-600">{activityDetails(log)}</p>
-                    <p className="whitespace-nowrap text-right text-[10px] leading-5 text-slate-500">{dateTime(log.occurredAt)}</p>
+          <DataTable
+            data={audit.slice(0, 10)}
+            columns={[
+              {
+                key: "activity",
+                header: "Activity",
+                render: (log) => (
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-800">{actionLabel(log.action)}</p>
+                    <span className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                      {log.entityType}
+                    </span>
                   </div>
-                ))}
+                ),
+              },
+              {
+                key: "details",
+                header: "Transaction Details",
+                render: (log) => (
+                  <p className="min-w-0 whitespace-normal text-xs leading-5 text-slate-600">
+                    {activityDetails(log)}
+                  </p>
+                ),
+              },
+              {
+                key: "date",
+                header: "Date & Time",
+                headerClassName: "text-right",
+                cellClassName: "whitespace-nowrap text-right text-xs text-slate-500",
+                render: (log) => dateTime(log.occurredAt),
+              },
+            ] satisfies DataTableColumn<AuditLogRecord>[]}
+            getRowKey={(log) => log.id}
+            pageSize={10}
+            showPagination={false}
+            emptyMessage="No activities recorded yet."
+            emptyContent={
+              <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
+                <p className="text-sm font-semibold text-slate-700">No activities recorded yet</p>
+                <p className="text-xs text-slate-500">Recorded group actions will appear here.</p>
               </div>
-              <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
+            }
+            footerContent={
+              <p className="px-4 py-2.5 text-xs text-slate-500">
                 Showing the latest {Math.min(audit.length, 10)} of {audit.length} recorded activities.
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
-              <p className="text-sm font-semibold text-slate-700">No activities recorded yet</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Recorded group actions will appear here.
               </p>
-            </div>
-          )}
+            }
+            tableClassName="w-full min-w-[620px] table-auto text-left text-sm"
+            thClassName="border-b border-slate-200/80 bg-slate-50/90 px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500"
+            tdClassName="border-b border-slate-100 px-3 py-3 align-top text-sm text-slate-700"
+          />
         </section>
       </div>
     </div>
