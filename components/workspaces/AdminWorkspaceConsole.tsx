@@ -1815,14 +1815,25 @@ export default function AdminWorkspaceConsole({
                 )}
 
               {workspace && (
-                <button
-                  type="button"
-                  className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
-                  onClick={() => navigate("settings")}
-                  aria-label="Open Settings"
-                >
-                  <Settings2 size={15} /> Settings
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigate("demo-space")}
+                    aria-label="Open Demo Space"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
+                  >
+                    <FlaskConical size={15} className="text-amber-600" />
+                    Demo Space
+                  </button>
+                  <button
+                    type="button"
+                    className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
+                    onClick={() => navigate("settings")}
+                    aria-label="Open Settings"
+                  >
+                    <Settings2 size={15} /> Settings
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -1846,10 +1857,7 @@ export default function AdminWorkspaceConsole({
                     .filter((tab): tab is (typeof tabs)[number] =>
                       Boolean(tab),
                     );
-                  const items = [
-                    ...navigationTabs.map((tab) => ({ id: tab.id, tab })),
-                    { id: "demo-space", tab: null },
-                  ];
+                  const items = navigationTabs.map((tab) => ({ id: tab.id, tab }));
                   const visibleItems = items.slice(0, visibleNavigationCount);
                   const overflowItems = items.slice(visibleNavigationCount);
                   const moreActive = overflowItems.some(
@@ -1970,13 +1978,6 @@ export default function AdminWorkspaceConsole({
                             {tab.label}
                           </span>
                         ))}
-                        <span
-                          data-nav-measure
-                          className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"
-                        >
-                          <FlaskConical size={16} />
-                          Demo Space
-                        </span>
                         <span
                           data-nav-more-measure
                           className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"
