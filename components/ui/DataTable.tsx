@@ -22,6 +22,8 @@ export default function DataTable<T>({
   loadingRow,
   getRowKey,
   pageSize = 30,
+  footerContent,
+  scrollAreaClassName = "",
 }: DataTableProps<T>) {
   const [selectedPageSize, setSelectedPageSize] = useState(pageSize);
   const [page, setPage] = useState(1);
@@ -44,7 +46,7 @@ export default function DataTable<T>({
 
   return (
     <div className="w-full min-w-0">
-      <div className="h-[400px] overflow-auto overscroll-contain">
+      <div className={`h-[400px] overflow-auto overscroll-contain ${scrollAreaClassName}`}>
         <table className={`${tableClassName} dlmsf-table dlmsf-table-striped relative`} style={{ width: "100%" }}>
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
@@ -92,6 +94,8 @@ export default function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {footerContent && <div className="border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
 
       {!loading && (
         <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
