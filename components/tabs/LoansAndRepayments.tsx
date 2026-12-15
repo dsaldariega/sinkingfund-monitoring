@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
+import DataTable, { type DataTableColumn } from "@/components/ui/DataTable";
 import { calculateLoanQuote, SUPPORTED_LOAN_TERMS, type LoanEligibility, type LoanQuote, type LoanPortfolioItem } from "@/lib/db/loans";
 import type { MemberRecord } from "@/lib/db/indexed-db";
 
@@ -116,17 +117,113 @@ export default function LoansAndRepayments({
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loan Records & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans given, remaining balances, and repayment schedules.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
-          {loans.length ? <div className="divide-y divide-slate-100">{loans.map((item) => {
-            const progress = item.loan.totalDueMinor > 0 ? Math.min(100, Math.round(item.paidMinor / item.loan.totalDueMinor * 100)) : 100;
-            return <article key={item.loan.id} className="space-y-3 p-4 transition hover:bg-slate-50/70 sm:p-5">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-600">{item.loan.id.slice(0, 8)}</span><strong className="text-sm text-slate-900">{item.memberName}</strong><Status status={item.loan.status} /></div><p className="mt-1.5 text-xs text-slate-500">{item.loan.termMonths}-month term · Issued {new Date(item.loan.createdAt).toLocaleDateString("en-PH")}</p></div>
-                <div className="sm:text-right"><p className="text-[11px] text-slate-500">Balance Due</p><p className="text-lg font-bold tabular-nums text-slate-900">{money(item.remainingMinor, currency)}</p></div>
+          <DataTable
+            data={loans}
+            columns={[
+              {
+                key: "loan",
+                header: "Loan",
+                render: (item) => (
+                  <div className="min-w-[150px]">
+                    <p className="font-mono text-[10px] font-semibold text-slate-500">
+                      {item.loan.id.slice(0, 8)}
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-900">{item.memberName}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {item.loan.termMonths}-month term · {new Date(item.loan.createdAt).toLocaleDateString("en-PH")}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "loanAmount",
+                header: "Loan Amount",
+                render: (item) => (
+                  <div className="min-w-[125px]">
+                    <p className="font-semibold tabular-nums text-slate-800">
+                      {money(item.loan.principalMinor, currency)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Total: {money(item.loan.totalDueMinor, currency)}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "paid",
+                header: "Paid",
+                render: (item) => {
+                  const progress = item.loan.totalDueMinor > 0
+                    ? Math.min(100, Math.round(item.paidMinor / item.loan.totalDueMinor * 100))
+                    : 100;
+                  return (
+                    <div className="min-w-[125px]">
+                      <p className="font-semibold tabular-nums text-slate-800">
+                        {money(item.paidMinor, currency)}
+                      </p>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-emerald-600" style={{ width: progress + "%" }} />
+                      </div>
+                      <p className="mt-1 text-[10px] text-slate-500">{progress}% paid</p>
+                    </div>
+                  );
+                },
+              },
+              {
+                key: "balance",
+                header: "Balance Due",
+                render: (item) => (
+                  <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                    {money(item.remainingMinor, currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                render: (item) => <Status status={item.loan.status} />,
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                render: (item) => (
+                  <div className="flex min-w-[155px] flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onViewHistory(item)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                    >
+                      <History size={14} />History
+                    </button>
+                    {item.loan.status === "active" && (
+                      <button
+                        type="button"
+                        disabled={busy || !fiscalYearActive}
+                        onClick={() => onRecordRepayment(item)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Receipt size={14} />Record Payment
+                      </button>
+                    )}
+                  </div>
+                ),
+              },
+            ] satisfies DataTableColumn<LoanPortfolioItem>[]}
+            getRowKey={(item) => item.loan.id}
+            emptyContent={
+              <div className="flex min-h-[300px] flex-col items-center justify-center px-5 text-center">
+                <HandCoins className="size-9 text-slate-300" />
+                <p className="mt-3 text-sm font-semibold text-slate-700">No loans given yet</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
+                  Check whether a member qualifies before giving the first loan for this year.
+                </p>
               </div>
-              <div><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500"><span>Loan amount {money(item.loan.principalMinor, currency)} · Total to repay {money(item.loan.totalDueMinor, currency)}</span><span>Paid {money(item.paidMinor, currency)} ({progress}%)</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: progress + "%" }} /></div></div>
-              <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => onViewHistory(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-white"><History size={14} />Repayment History</button>{item.loan.status === "active" && <button type="button" disabled={busy || !fiscalYearActive} onClick={() => onRecordRepayment(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"><Receipt size={14} />Record Payment</button>}</div>
-            </article>;
-          })}</div> : <div className="p-6"><div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><HandCoins className="mx-auto size-9 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No loans given yet</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Check whether a member qualifies before giving the first loan for this year.</p></div></div>}
+            }
+            emptyMessage="No loans given yet."
+            tableClassName="w-full min-w-[850px] table-auto text-left text-sm"
+            thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+            tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700 align-middle"
+          />
         </section>
       </div>
       <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Repayment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan approval depends on the member's tier, loan limit, current loans, and available group funds. Each repayment is checked against the balance due and required monthly amount. All transactions are recorded.</p></div></section>
