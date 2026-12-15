@@ -3135,11 +3135,11 @@ export default function AdminWorkspaceConsole({
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
               <div className="flex justify-between">
-                <span>Default allocation</span>
+                <span>Default shares</span>
                 <strong>{defaultHeadsPerMember} head(s)</strong>
               </div>
               <div className="mt-1 flex justify-between">
-                <span>Head pool allocated</span>
+                <span>Shares assigned</span>
                 <strong>
                   {headPool.allocated} / {headPool.totalAvailable ?? "Uncapped"}
                 </strong>
@@ -3347,7 +3347,7 @@ export default function AdminWorkspaceConsole({
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-slate-700">
-                Principal amount (₱)
+                Loan Amount (₱)
                 <NumberInput
                   className={field}
                   min="500"
@@ -3358,9 +3358,9 @@ export default function AdminWorkspaceConsole({
                 />
               </label>
               <label className="block text-sm font-semibold text-slate-700">
-                Repayment term
+                Repayment Period
                 <TailwindDropdown
-                  ariaLabel="Repayment term"
+                  ariaLabel="Repayment Period"
                   value={term}
                   onChange={setTerm}
                   options={SUPPORTED_LOAN_TERMS.map((value) => ({
@@ -3625,7 +3625,7 @@ export default function AdminWorkspaceConsole({
           <div className="space-y-4 p-5">
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm">
               <div>
-                <p className="text-xs text-slate-500">Original principal</p>
+                <p className="text-xs text-slate-500">Original Loan Amount</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.loan.principalMinor, workspace.currency)}
                 </p>
