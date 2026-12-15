@@ -129,7 +129,7 @@ export default function GroupRulesAndAuditTrail({
     return audit.filter((log) =>
       [
         log.action,
-        log.entityType,
+        log.entityRecord Type,
         log.entityId ?? "",
         log.fiscalYearId ?? "",
         fiscalYearNames.get(log.fiscalYearId ?? "") ?? "",
@@ -152,7 +152,7 @@ export default function GroupRulesAndAuditTrail({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <section className={ruleCard + " space-y-3"}>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            1. Group capacity & currency
+            1. Group Size & Currency
           </h3>
           <div className="space-y-2.5">
             <div className={rowClass}>
@@ -164,13 +164,13 @@ export default function GroupRulesAndAuditTrail({
               <span className="font-semibold tabular-nums">{headPool.memberCapacity ?? "Not set"}</span>
             </div>
             <div className={rowClass}>
-              <span className="text-slate-500">Total head pool</span>
+              <span className="text-slate-500">Total Available Shares</span>
               <span className="font-semibold tabular-nums">
                 {headPool.totalAvailable === null ? "Not set" : headPool.totalAvailable + " heads"}
               </span>
             </div>
             <div className={rowClass}>
-              <span className="text-slate-500">Allocated heads</span>
+              <span className="text-slate-500">Shares Assigned</span>
               <span className="font-semibold tabular-nums">{headPool.allocated}</span>
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function GroupRulesAndAuditTrail({
           </h3>
           <div className="space-y-2.5">
             <div className={rowClass}>
-              <span className="text-slate-500">Rate per head</span>
+              <span className="text-slate-500">Contribution per Share</span>
               <span className="font-semibold">{money(weeklyContributionPerHeadMinor, workspace.currency)}</span>
             </div>
             <div className={rowClass}>
@@ -190,8 +190,8 @@ export default function GroupRulesAndAuditTrail({
               <span className="font-semibold">Weekly</span>
             </div>
             <div className={rowClass}>
-              <span className="text-slate-500">Policy source</span>
-              <span className="font-semibold">Group financial settings</span>
+              <span className="text-slate-500">Contribution Rules</span>
+              <span className="font-semibold">Group Settings</span>
             </div>
             <p className="border-t border-slate-100 pt-2 text-xs leading-5 text-slate-500">
               The current application records weekly contributions. Historical transactions retain their recorded amounts.
@@ -201,7 +201,7 @@ export default function GroupRulesAndAuditTrail({
 
         <section className={ruleCard + " space-y-3"}>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            3. Loan & calculation rules
+            3. Loan Rules
           </h3>
           <div className="space-y-2.5">
             <div className={rowClass}>
@@ -209,15 +209,15 @@ export default function GroupRulesAndAuditTrail({
               <span className="font-semibold">{monthlyLoanInterestRatePercent}% monthly</span>
             </div>
             <div className={rowClass}>
-              <span className="text-slate-500">Method</span>
+              <span className="text-slate-500">Interest Method</span>
               <span className="font-semibold">Flat / Simple</span>
             </div>
             <div className={rowClass}>
-              <span className="text-slate-500">Tier policies</span>
+              <span className="text-slate-500">Member Tier Rules</span>
               <span className="font-semibold">{tiers.length} configured</span>
             </div>
             <div className={rowClass}>
-              <span className="text-slate-500">Loan eligibility</span>
+              <span className="text-slate-500">Who Can Apply for a Loan</span>
               <span className="font-semibold">{tiers.filter((tier) => tier.loanEligible).length} eligible tiers</span>
             </div>
           </div>
@@ -231,7 +231,7 @@ export default function GroupRulesAndAuditTrail({
             <h3 className="text-base font-bold text-slate-900">Group Records & Backups</h3>
           </div>
           <p className="text-xs leading-5 text-slate-500">
-            Records for <strong>{workspace.name}</strong> are saved in this browser. Download a full backup copy or connect your Google Drive account to keep a backup.
+            Records for <strong>{workspace.name}</strong> are saved in this browser. Download a backup copy or connect Google Drive to store a backup.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -242,7 +242,7 @@ export default function GroupRulesAndAuditTrail({
             <FileSpreadsheet className="size-3.5" /> Download Monthly Report
           </button>
           <button type="button" onClick={onToggleDrive} disabled={busy} className={"inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " + (driveConnected ? "border-sky-300 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
-            <Cloud className="size-3.5 text-sky-600" /> {driveConnected ? "Google Drive linked" : "Connect Google Drive"}
+            <Cloud className="size-3.5 text-sky-600" /> {driveConnected ? "Google Drive Connected" : "Connect Google Drive"}
           </button>
         </div>
       </section>
@@ -252,9 +252,9 @@ export default function GroupRulesAndAuditTrail({
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-emerald-600" />
-              <h3 className="text-base font-bold text-slate-900">Recent Audit Trail</h3>
+              <h3 className="text-base font-bold text-slate-900">Recent Activity & Transaction History</h3>
             </div>
-            <p className="mt-1 text-xs text-slate-500">A record of group activities and financial transactions.</p>
+            <p className="mt-1 text-xs text-slate-500">A history of group changes, payments, loans, and other financial activities.</p>
           </div>
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -262,7 +262,7 @@ export default function GroupRulesAndAuditTrail({
               type="search"
               value={auditSearch}
               onChange={(event) => setAuditSearch(event.target.value)}
-              placeholder="Search recorded activities..."
+              placeholder="Search activities and transactions..."
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
           </div>
@@ -272,9 +272,9 @@ export default function GroupRulesAndAuditTrail({
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3">Activity</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Details</th>
-                <th className="px-4 py-3">Fiscal year</th>
+                <th className="px-4 py-3">Record Type</th>
+                <th className="px-4 py-3">Transaction Details</th>
+                <th className="px-4 py-3">Fiscal Year</th>
                 <th className="px-4 py-3 text-right">Date & Time</th>
               </tr>
             </thead>
@@ -282,7 +282,7 @@ export default function GroupRulesAndAuditTrail({
               {filteredLogs.map((log) => (
                 <tr key={log.id} className="transition hover:bg-slate-50/70">
                   <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{actionLabel(log.action)}</td>
-                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span></td>
+                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityRecord Type)}</span></td>
                   <td className="max-w-[32rem] px-4 py-3 text-slate-700">
                     {(() => {
                       const details = log.details ?? {};
@@ -310,20 +310,20 @@ export default function GroupRulesAndAuditTrail({
                               </span>
                             ))}
                             {!entries.length && typeof primaryName !== "string" && (
-                              <span className="text-slate-400">No additional details were recorded for this activity.</span>
+                              <span className="text-slate-400">No extra details were saved for this activity.</span>
                             )}
                           </div>
                         </div>
                       );
                     })()}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal year unavailable") : "Group-wide"}</td>
+                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal Year unavailable") : "All Group Activities"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right text-slate-500">{timestamp(log.occurredAt)}</td>
                 </tr>
               ))}
               {!filteredLogs.length && (
                 <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-slate-500">
-                  {audit.length ? "No activities match your search." : "No activities recorded yet."}
+                  {audit.length ? "No activities match your search." : "No activity has been recorded yet."}
                 </td></tr>
               )}
             </tbody>
