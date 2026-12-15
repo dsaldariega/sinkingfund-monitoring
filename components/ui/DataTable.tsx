@@ -95,7 +95,7 @@ export default function DataTable<T>({
         </table>
       </div>
 
-      {footerContent && <div className="border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
+      {footerContent && <div className="overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
 
       {!loading && (
         <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
