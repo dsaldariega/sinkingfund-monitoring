@@ -1028,11 +1028,12 @@ export default function AdminWorkspaceConsole({
                 .map((id) => tabs.find((tab) => tab.id === id))
                 .filter((tab): tab is (typeof tabs)[number] => Boolean(tab));
               const secondaryTabs = tabs.filter((tab) => tab.id === "audit" || tab.id === "settings");
+              const moreActive = secondaryTabs.some((tab) => activeSection === tab.id);
               return (
                 <>
                   {navigationTabs.map((tab) => navButton(tab))}
                   <details className="group relative shrink-0">
-                    <summary className="inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 py-3.5 text-sm font-medium text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-800 [&::-webkit-details-marker]:hidden">
+                    <summary className={"inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " + (moreActive ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
                       <MoreHorizontal size={16} className="text-slate-400" />
                       More
                       <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
