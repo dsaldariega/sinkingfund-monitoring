@@ -115,7 +115,7 @@ export default function SinkingFundDistribution({
       )}
       {preview && (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric
               label="Total Member Contributions"
               value={money(preview.totalContributionsMinor, workspace.currency)}
@@ -149,7 +149,7 @@ export default function SinkingFundDistribution({
             />
           </section>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-5 py-4">
+            <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <h3 className="font-bold text-slate-900">
                 {fiscalYear.name} · Member Payout Breakdown
               </h3>
@@ -167,6 +167,7 @@ export default function SinkingFundDistribution({
               getRowKey={(line) => line.memberId}
               emptyMessage="No member contributions recorded for this fiscal year."
               tableClassName="w-full min-w-220 text-left text-sm"
+              mobileColumns={["member", "contributions", "earnings", "payout", "status"]}
               thClassName="border-b border-slate-200 bg-slate-50 px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               tdClassName="border-b border-slate-100 px-5 py-3.5"
               columns={[
@@ -177,7 +178,7 @@ export default function SinkingFundDistribution({
                 { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-[11px] text-slate-400">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex flex-wrap justify-end gap-1.5"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
               ]}
               footerContent={
-                <div className="grid grid-cols-5 items-center gap-3 px-5 py-3 text-sm font-bold text-slate-800">
+                <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
                   <span>Total</span>
                   <span className="text-right tabular-nums">{money(preview.totalContributionsMinor, workspace.currency)}</span>
                   <span className="text-right tabular-nums">{money(preview.realizedLoanInterestMinor, workspace.currency)}</span>

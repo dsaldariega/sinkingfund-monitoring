@@ -25,7 +25,11 @@ export default function DataTable<T>({
   footerContent,
   showPagination = true,
   fillHeight = false,
+  mobileColumns,
 }: DataTableProps<T>) {
+  const mobileVisibleColumns = mobileColumns?.length
+    ? columns.filter((column) => mobileColumns.includes(column.key))
+    : columns;
   const [selectedPageSize, setSelectedPageSize] = useState(pageSize);
   const [page, setPage] = useState(1);
   const effectivePageSize = Math.max(1, selectedPageSize);
@@ -103,7 +107,7 @@ export default function DataTable<T>({
           <div className="space-y-3 p-3">
             {paginatedData.map((row, index) => (
               <article key={getRowKey(row)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                {columns.map((column, columnIndex) => (
+                {mobileVisibleColumns.map((column, columnIndex) => (
                   <div key={column.key} className={`flex items-start justify-between gap-3 px-3 py-3 ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}>
                     <span className="w-[38%] shrink-0 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{column.header}</span>
                     <div className={`min-w-0 flex-1 text-right text-sm text-slate-800 [&_button]:max-w-full [&_button]:whitespace-normal ${column.cellClassName ?? ""}`}>

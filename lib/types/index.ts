@@ -171,6 +171,7 @@ export type DataTableProps<T> = {
   footerContent?: ReactNode;
   showPagination?: boolean;
   fillHeight?: boolean;
+  mobileColumns?: string[];
 };
 
 export type MemberProfile = {

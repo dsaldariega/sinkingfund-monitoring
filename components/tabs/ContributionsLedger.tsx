@@ -140,7 +140,7 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-center text-sm font-semibold leading-5 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
@@ -164,7 +164,7 @@ export default function ContributionsLedger({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-semibold text-slate-500">
+          <span className="mr-1 w-full text-xs font-semibold text-slate-500 sm:w-auto">
             Period: <strong className="text-slate-800">{currentWeekLabel}</strong>
           </span>
           {(["ALL", "PAID", "PARTIAL", "UNPAID"] as StatusFilter[]).map((status) => {
@@ -191,7 +191,7 @@ export default function ContributionsLedger({
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="font-bold text-slate-900">Weekly Contribution Records</h3>
             <p className="mt-1 text-xs text-slate-500">
@@ -227,6 +227,7 @@ export default function ContributionsLedger({
           loadingMessage="Loading contribution records..."
           emptyMessage={members.length ? "No members match your search" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
           tableClassName="w-full min-w-[1120px] border-collapse text-left text-sm"
+          mobileColumns={["member", "due", "paid", "balance", "status", "action"]}
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
           tdClassName="border-b border-slate-100 px-4 py-3.5"
           columns={[
