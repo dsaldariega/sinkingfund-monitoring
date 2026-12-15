@@ -267,68 +267,22 @@ export default function GroupRulesAndAuditTrail({
             />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-3">Activity</th>
-                <th className="px-4 py-3">Record Type</th>
-                <th className="px-4 py-3">Transaction Details</th>
-                <th className="px-4 py-3">Fiscal Year</th>
-                <th className="px-4 py-3 text-right">Date & Time</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {filteredLogs.map((log) => (
-                <tr key={log.id} className="transition hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{actionLabel(log.action)}</td>
-                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span></td>
-                  <td className="max-w-[32rem] px-4 py-3 text-slate-700">
-                    {(() => {
-                      const details = log.details ?? {};
-                      const primaryName =
-                        details.memberName ??
-                        details.name ??
-                        details.borrowerName ??
-                        details.fiscalYearName;
-                      const entries = Object.entries(details).filter(
-                        ([key, value]) =>
-                          !/^(memberId|loanId|contributionId|currency|memberName|name|borrowerName|fiscalYearName)$/i.test(key) &&
-                          value !== undefined &&
-                          value !== null,
-                      );
-                      return (
-                        <div className="space-y-1.5">
-                          {typeof primaryName === "string" && (
-                            <p className="font-semibold text-slate-900">{primaryName}</p>
-                          )}
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-5 text-slate-600">
-                            {entries.map(([key, value]) => (
-                              <span key={key}>
-                                <span className="text-slate-400">{detailLabel(key)}:</span>{" "}
-                                <span className="font-medium">{detailValue(key, value, workspace.currency)}</span>
-                              </span>
-                            ))}
-                            {!entries.length && typeof primaryName !== "string" && (
-                              <span className="text-slate-400">No extra details were saved for this activity.</span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal Year unavailable") : "All Group Activities"}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-slate-500">{timestamp(log.occurredAt)}</td>
-                </tr>
-              ))}
-              {!filteredLogs.length && (
-                <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-slate-500">
-                  {audit.length ? "No activities match your search." : "No activity has been recorded yet."}
-                </td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          data={filteredLogs}
+          getRowKey={(log) => log.id}
+          emptyMessage={audit.length ? "No activities match your search." : "No activity has been recorded yet."}
+          tableClassName="w-full min-w-[760px] text-left"
+          thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          tdClassName="border-b border-slate-100 px-4 py-3 text-xs"
+          tbodyClassName="divide-y divide-slate-100 text-xs"
+          columns={[
+            { key: "activity", header: "Activity", cellClassName: "whitespace-nowrap font-semibold text-slate-800", render: (log) => actionLabel(log.action) },
+            { key: "type", header: "Record Type", render: (log) => <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span> },
+            { key: "details", header: "Transaction Details", cellClassName: "max-w-[32rem] text-slate-700", render: (log) => { const details = log.details ?? {}; const primaryName = details.memberName ?? details.name ?? details.borrowerName ?? details.fiscalYearName; const entries = Object.entries(details).filter(([key, value]) => !/^(memberId|loanId|contributionId|currency|memberName|name|borrowerName|fiscalYearName)$/i.test(key) && value !== undefined && value !== null); return <div className="space-y-1.5">{typeof primaryName === "string" && <p className="font-semibold text-slate-900">{primaryName}</p>}<div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-5 text-slate-600">{entries.map(([key, value]) => <span key={key}><span className="text-slate-400">{detailLabel(key)}:</span>{" "}<span className="font-medium">{detailValue(key, value, workspace.currency)}</span></span>)}{!entries.length && typeof primaryName !== "string" && <span className="text-slate-400">No extra details were saved for this activity.</span>}</div></div>; } },
+            { key: "year", header: "Fiscal Year", cellClassName: "text-slate-600", render: (log) => log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal Year unavailable") : "All Group Activities" },
+            { key: "date", header: "Date & Time", headerClassName: "text-right", cellClassName: "whitespace-nowrap text-right text-slate-500", render: (log) => timestamp(log.occurredAt) },
+          ]}
+        />
       </section>
     </div>
   );
