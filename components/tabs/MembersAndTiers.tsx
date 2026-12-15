@@ -12,7 +12,7 @@ type Props = {
   workspace: WorkspaceRecord; fiscalYear: FiscalYearRecord | undefined;
   members: MemberRecord[]; assignments: Assignment[]; tiers: TierPolicy[];
   weeklyContributionPerHeadMinor: number; contributionTotals: Record<string, number>;
-  headPool: { allocated: number; totalAvailable: number | null; memberCapacity: number | null };
+  headPool: { allocated: number; totalAvailable: number | null; memberMembers:  number | null };
   busy: boolean; onOpenNewMember: () => void;
   onUpdateHeads: (memberId: string, tier: TierKey, heads: number) => void;
   onToggleStatus: (member: MemberRecord) => void; onDeleteMember: (member: MemberRecord) => void;
@@ -55,11 +55,11 @@ export default function MembersAndTiers({
       <section>
         <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h3 className="text-base font-bold text-slate-900">{fiscalYear?.name ?? "No fiscal year selected"} Membership Tier Policies</h3>
-            <p className="text-xs text-slate-500">Tier rules lock upon fiscal year activation so historical eligibility remains auditable.</p>
+            <h3 className="text-base font-bold text-slate-900">{fiscalYear?.name ?? "No fiscal year selected"} Member Tier Rules</h3>
+            <p className="text-xs text-slate-500">Tier rules are fixed when the fiscal year starts so the same rules apply throughout the year.</p>
           </div>
-          {locked && <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">🔒 Locked for Active FY</span>}
-          {!locked && fiscalYear && <span className="inline-flex self-start rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Draft rules</span>}
+          {locked && <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">🔒 Rules Set for This Year</span>}
+          {!locked && fiscalYear && <span className="inline-flex self-start rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Not Yet Finalized</span>}
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {orderedTiers.map((tierKey) => {
@@ -85,17 +85,17 @@ export default function MembersAndTiers({
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center">
           <div>
-            <h3 className="text-base font-bold text-slate-900">Member Roster & Fiscal-Year Head Allocations</h3>
-            <p className="mt-1 text-xs text-slate-500">Capacity: <strong>{activeMemberCount}</strong> / {headPool.memberCapacity ?? "—"} Members · Pool: <strong>{headPool.allocated}</strong> / {headPool.totalAvailable ?? "—"} Heads Allocated</p>
+            <h3 className="text-base font-bold text-slate-900">Member List & Shares</h3>
+            <p className="mt-1 text-xs text-slate-500">Members:  <strong>{activeMemberCount}</strong> / {headPool.memberCapacity ?? "—"} Members · Pool: <strong>{headPool.allocated}</strong> / {headPool.totalAvailable ?? "—"} Shares Assigned</p>
           </div>
-          <button type="button" onClick={onOpenNewMember} disabled={busy || fiscalYear?.status !== "active"} title={fiscalYear?.status === "active" ? "Register a member in the active fiscal year" : "Activate a fiscal year before registering members"} className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-            <span className="text-base leading-none">+</span> Register Member
+          <button type="button" onClick={onOpenNewMember} disabled={busy || fiscalYear?.status !== "active"} title={fiscalYear?.status === "active" ? "Add a member to the current fiscal year" : "Start a fiscal year before adding members"} className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+            <span className="text-base leading-none">+</span> Add Member
           </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] border-collapse text-left">
             <thead><tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              <th className="px-4 py-3.5">Member Name</th><th className="px-4 py-3.5">Joined</th><th className="px-4 py-3.5">FY Tier</th><th className="px-4 py-3.5 text-center">Allocated Heads</th><th className="px-4 py-3.5 text-right">Weekly / Period Due</th><th className="px-4 py-3.5 text-right">Total FY Contributions</th><th className="px-4 py-3.5 text-right">Status / Actions</th>
+              <th className="px-4 py-3.5">Member Name</th><th className="px-4 py-3.5">Joined</th><th className="px-4 py-3.5">Tier</th><th className="px-4 py-3.5 text-center">Assigned Shares</th><th className="px-4 py-3.5 text-right">Weekly / Period Due</th><th className="px-4 py-3.5 text-right">Total FY Contributions</th><th className="px-4 py-3.5 text-right">Status / Actions</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {members.map((member) => {
