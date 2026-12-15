@@ -1014,26 +1014,23 @@ export default function AdminWorkspaceConsole({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
-                  <span className="hidden px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:inline">
-                    Group
-                  </span>
-                  <TailwindDropdown
-                    ariaLabel="Sinking Fund Group"
-                    createLabel="Create group"
-                    value={workspaceId}
-                    onChange={setWorkspaceId}
-                    options={workspaces
-                      .filter((item) => !item.isArchived)
-                      .map((item) => ({ value: item.id, label: item.name }))}
-                    onCreate={() => {
-                      setError("");
-                      setMessage("");
-                      setShowGroupSetup(true);
-                    }}
-                    className="min-w-48 max-w-64"
-                  />
+              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+                {workspaces.some((item) => !item.isArchived) && (
+                  <>
+                    <span className="hidden px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:inline">
+                      Group
+                    </span>
+                    <TailwindDropdown
+                      ariaLabel="Sinking Fund Group"
+                      value={workspaceId}
+                      onChange={setWorkspaceId}
+                      options={workspaces
+                        .filter((item) => !item.isArchived)
+                        .map((item) => ({ value: item.id, label: item.name }))}
+                      className="min-w-48 max-w-64"
+                    />
+                  </>
+                )}
                   <button
                     type="button"
                     onClick={() => {
@@ -1048,7 +1045,6 @@ export default function AdminWorkspaceConsole({
                     <span className="sm:hidden">New</span>
                   </button>
                 </div>
-              )}
 
               {workspace && (
                 <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
