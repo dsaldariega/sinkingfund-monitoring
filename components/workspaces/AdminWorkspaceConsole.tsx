@@ -1393,7 +1393,7 @@ export default function AdminWorkspaceConsole({
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
         <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
-          <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 py-3.5 xl:grid xl:grid-cols-[minmax(18rem,1fr)_auto] xl:items-center xl:gap-8">
             <div className="flex min-w-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
                 <Image
@@ -1420,7 +1420,7 @@ export default function AdminWorkspaceConsole({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-start gap-2.5 xl:justify-end">
               <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
                 {workspaces.some((item) => !item.isArchived) && (
                   <>
@@ -1490,7 +1490,7 @@ export default function AdminWorkspaceConsole({
               {workspace && (
                 <details className="relative">
                   <summary
-                    className={`${secondary} min-h-10 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                    className={`${secondary} min-h-10 w-64 justify-between cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                   >
                     <Download size={15} /> Local &amp; Cloud Backup{" "}
                     <ChevronDown size={14} />
