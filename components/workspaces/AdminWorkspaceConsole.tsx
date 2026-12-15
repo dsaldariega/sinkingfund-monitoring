@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
+  Cloud,
   Download,
   FileText,
   FileUp,
@@ -32,7 +33,6 @@ import {
   Users,
   Wallet,
   X,
-  Cloud,
 } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
@@ -1244,36 +1244,47 @@ export default function AdminWorkspaceConsole({
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Custodian Treasury Console · Philippine Peso (₱ PHP)
+                  Custodian Treasury Console · Philippine Peso (₱ PHP) Only
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Group
-                  </span>
-                  <TailwindDropdown
-                    ariaLabel="Sinking Fund Group"
-                    createLabel="Create group"
-                    value={workspaceId}
-                    onChange={setWorkspaceId}
-                    options={workspaces
-                      .filter((item) => !item.isArchived)
-                      .map((item) => ({ value: item.id, label: item.name }))}
-                    onCreate={() => {
-                      setError("");
-                      setMessage("");
-                      setShowGroupSetup(true);
-                    }}
-                    className="max-w-57.5"
-                  />
-                </div>
-              )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+                {workspaces.some((item) => !item.isArchived) && (
+                  <>
+                    <span className="hidden px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:inline">
+                      Group
+                    </span>
+                    <TailwindDropdown
+                      ariaLabel="Sinking Fund Group"
+                      value={workspaceId}
+                      onChange={setWorkspaceId}
+                      options={workspaces
+                        .filter((item) => !item.isArchived)
+                        .map((item) => ({ value: item.id, label: item.name }))}
+                      className="min-w-48 max-w-64"
+                    />
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setMessage("");
+                    setShowGroupSetup(true);
+                  }}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  <Plus size={14} />
+                  <span className="hidden sm:inline">New Group</span>
+                  <span className="sm:hidden">New</span>
+                </button>
+              </div>
+
               {workspace && (
-                <div className="flex items-center gap-2">
-                  <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+                  <span className="hidden px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:inline">
                     Fiscal year
                   </span>
                   <TailwindDropdown
@@ -1290,10 +1301,11 @@ export default function AdminWorkspaceConsole({
                       setShowFiscalYearModal(true);
                     }}
                     placeholder="Select fiscal year"
-                    className="min-w-41"
+                    className="min-w-40"
                   />
                 </div>
               )}
+
               {workspace && (
                 <details className="relative">
                   <summary
@@ -1305,14 +1317,14 @@ export default function AdminWorkspaceConsole({
                     <Download size={15} /> Backup & Restore{" "}
                     <ChevronDown size={14} />
                   </summary>
-                  <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+                  <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
                     <button
                       type="button"
                       className={secondary + " w-full justify-start"}
                       disabled={busy}
                       onClick={() => void run(downloadBackup)}
                     >
-                      <Download size={15} /> Download group backup
+                      <Download size={15} /> Download backup
                     </button>
                     <label
                       className={
@@ -1320,7 +1332,7 @@ export default function AdminWorkspaceConsole({
                         " mt-2 flex w-full cursor-pointer justify-start"
                       }
                     >
-                      <FileUp size={15} /> Restore from device
+                      <FileUp size={15} /> Restore backup
                       <input
                         type="file"
                         accept=".json,application/json"
@@ -1334,16 +1346,16 @@ export default function AdminWorkspaceConsole({
                         }}
                       />
                     </label>
-                    <div className="my-2 border-t border-slate-100" />
-                    {driveAccessToken ? (
+                    {driveAccessToken && (
                       <>
+                        <div className="my-2 border-t border-slate-100" />
                         <button
                           type="button"
-                          className={primary + " w-full justify-start"}
+                          className={secondary + " w-full justify-start"}
                           disabled={busy}
                           onClick={() => void run(backupToDrive)}
                         >
-                          <Download size={15} /> Back up to Google Drive
+                          <Cloud size={15} /> Back up to Google Drive
                         </button>
                         <button
                           type="button"
@@ -1377,21 +1389,41 @@ export default function AdminWorkspaceConsole({
                           Connected as {driveEmail || "Google account"}
                         </p>
                       </>
-                    ) : (
-                      <button
-                        type="button"
-                        className={secondary + " w-full justify-start"}
-                        disabled={busy || driveConnecting}
-                        onClick={() => void connectDrive()}
-                      >
-                        <Cloud size={15} />{" "}
-                        {driveConnecting
-                          ? "Connecting…"
-                          : "Connect Google Drive"}
-                      </button>
                     )}
                   </div>
                 </details>
+              )}
+
+              {workspace && (
+                <button
+                  type="button"
+                  disabled={
+                    busy || driveConnecting || Boolean(driveAccessToken)
+                  }
+                  onClick={() => void connectDrive()}
+                  className={
+                    "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 " +
+                    (driveAccessToken
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")
+                  }
+                  title={
+                    driveAccessToken
+                      ? "Google Drive is connected"
+                      : "Connect Google Drive"
+                  }
+                >
+                  <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
+                    <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">
+                      G
+                    </span>
+                  </span>
+                  {driveConnecting
+                    ? "Connecting…"
+                    : driveAccessToken
+                      ? "Google Drive Connected"
+                      : "Connect Google Drive"}
+                </button>
               )}
             </div>
           </div>
