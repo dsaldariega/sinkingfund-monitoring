@@ -233,7 +233,6 @@ export default function GroupRulesAndAuditTrail({
           <p className="text-xs leading-5 text-slate-500">
             Records for <strong>{workspace.name}</strong> are saved in this browser. Download a full backup copy or connect your Google Drive account to keep a backup.
           </p>
-          <p className="text-[11px] text-slate-400"></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={onExportJSON} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
