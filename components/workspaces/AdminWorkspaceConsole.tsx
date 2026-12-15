@@ -1578,11 +1578,7 @@ export default function AdminWorkspaceConsole({
         const created = await createFiscalYearRecord();
         await refresh(workspace.id, created.id);
         setShowFiscalYearModal(false);
-        setMessage(
-          created.status === "active"
-            ? "Fiscal year created and activated."
-            : "Fiscal year created and activated. You can close it later and delete it if needed.",
-        );
+        setMessage("Fiscal year created and activated. You can close it later and delete it if needed.");
       },
     });
   };
@@ -2233,8 +2229,8 @@ export default function AdminWorkspaceConsole({
                 <p>
                   <strong>Fiscal year required.</strong>{" "}
                   {years.length
-                    ? "Activate a fiscal year before registering members or managing contributions, loans, and repayments."
-                    : "Create and activate your first fiscal year before registering members or managing contributions, loans, and repayments."}
+                    ? "Create a new fiscal year after closing the current active year, or select an existing active year."
+                    : "Create your first fiscal year. It will be activated automatically before you begin group activity."}
                 </p>
                 <button
                   type="button"
