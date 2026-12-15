@@ -352,10 +352,10 @@ export default function OverviewAndTreasury({
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Recent Audit Trail (Append-Only)
+                Recent Group Activity
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">
-                Traceable IndexedDB events scoped to {workspace.name}
+                Latest contributions, loan payments, payouts, and changes to group records.
               </p>
             </div>
             <button
