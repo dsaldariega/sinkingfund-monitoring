@@ -1319,7 +1319,7 @@ export default function AdminWorkspaceConsole({
         } catch (cause) {
           await reload();
           throw new Error(
-            "Member saved, but the fiscal-year tier/head assignment failed: " +
+            "Member saved, but the member's tier and share could not be updated: " +
               (cause instanceof Error
                 ? cause.message
                 : "review the group rules."),
@@ -1620,7 +1620,7 @@ export default function AdminWorkspaceConsole({
     setShowFiscalYearModal(false);
     const fiscalYearName = "FY " + fiscalYearYear;
     requestConfirmation({
-      title: "Create fiscal year " + fiscalYearName + "?",
+      title: "Create Fiscal Year " + fiscalYearName + "?",
       description:
         "Create a fiscal year from " +
         fiscalYearStartsOn +
@@ -1631,7 +1631,7 @@ export default function AdminWorkspaceConsole({
         " for " +
         workspace.name +
         ". It will be created as the active fiscal year. Close the current active year first if this group already has one.",
-      confirmLabel: "Create fiscal year",
+      confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
         const created = await createFiscalYearRecord();
@@ -1666,7 +1666,7 @@ export default function AdminWorkspaceConsole({
       years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn)
     )
       throw new Error(
-        "A fiscal year with these dates already exists in this group.",
+        "A fiscal year with these dates already exists for this group.",
       );
     if (years.some((item) => fiscalYearLabel(item) === fiscalYearName))
       throw new Error(
@@ -1813,7 +1813,7 @@ export default function AdminWorkspaceConsole({
                       </div>
                     ) : (
                       <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                        No active fiscal year
+                        No current fiscal year
                       </div>
                     )}
                   </div>
@@ -2240,7 +2240,7 @@ export default function AdminWorkspaceConsole({
                   >
                     {years.length
                       ? "Manage fiscal years"
-                      : "Create fiscal year"}
+                      : "Create Fiscal Year"}
                   </button>
                 </div>
               )}
@@ -2711,7 +2711,7 @@ export default function AdminWorkspaceConsole({
                       className={secondary}
                       onClick={() => setShowFiscalYearModal(true)}
                     >
-                      <Plus size={15} /> Create fiscal year
+                      <Plus size={15} /> Create Fiscal Year
                     </button>
                   </div>
                 </section>
@@ -3076,7 +3076,7 @@ export default function AdminWorkspaceConsole({
           subtitle={
             (year
               ? fiscalYearLabel(year) + " Assignment"
-              : "No active fiscal year") +
+              : "No current fiscal year") +
             " · " +
             (headPool.totalAvailable === null
               ? "Uncapped"
@@ -3695,7 +3695,7 @@ export default function AdminWorkspaceConsole({
 
       {showFiscalYearModal && workspace && (
         <Modal
-          title="Create fiscal year"
+          title="Create Fiscal Year"
           subtitle={"Choose the date range for " + workspace.name}
           onClose={() => setShowFiscalYearModal(false)}
         >
@@ -3811,7 +3811,7 @@ export default function AdminWorkspaceConsole({
                 Cancel
               </button>
               <button type="submit" className={primary} disabled={busy}>
-                Create fiscal year
+                Create Fiscal Year
               </button>
             </div>
           </form>
