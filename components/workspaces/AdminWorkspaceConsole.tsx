@@ -1033,9 +1033,6 @@ export default function AdminWorkspaceConsole({
                     }}
                     className="max-w-57.5"
                   />
-                  <a href="/demo-space" aria-label="Open Demo Space" title="Open Demo Space" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50">
-                    <FlaskConical size={16} />
-                  </a>
                 </div>
               )}
               {workspace && (
@@ -1062,14 +1059,45 @@ export default function AdminWorkspaceConsole({
                 </div>
               )}
               {workspace && (
-                <button
-                  type="button"
-                  onClick={() => void run(downloadBackup)}
-                  className={secondary + " hidden sm:inline-flex"}
-                  disabled={busy}
-                >
-                  <Download size={15} /> Download
-                </button>
+                <details className="relative">
+                  <summary className={secondary + " min-h-10 cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
+                    <Download size={15} /> Backup & Restore <ChevronDown size={14} />
+                  </summary>
+                  <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+                    <button type="button" className={secondary + " w-full justify-start"} disabled={busy} onClick={() => void run(downloadBackup)}>
+                      <Download size={15} /> Download group backup
+                    </button>
+                    <label className={secondary + " mt-2 flex w-full cursor-pointer justify-start"}>
+                      <FileUp size={15} /> Restore from device
+                      <input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(event) => {
+                        const selectedFile = event.currentTarget.files?.[0];
+                        if (selectedFile) void restoreFromDevice(selectedFile);
+                        event.currentTarget.value = "";
+                      }} />
+                    </label>
+                    <div className="my-2 border-t border-slate-100" />
+                    {driveAccessToken ? (
+                      <>
+                        <button type="button" className={primary + " w-full justify-start"} disabled={busy} onClick={() => void run(backupToDrive)}>
+                          <Download size={15} /> Back up to Google Drive
+                        </button>
+                        <button type="button" className={secondary + " mt-2 w-full justify-start"} disabled={busy || driveBackupsLoading} onClick={() => void refreshDriveBackups()}>
+                          <RefreshCw size={15} className={driveBackupsLoading ? "animate-spin" : ""} /> Find Drive backups
+                        </button>
+                        {driveBackups.map((backupFile) => (
+                          <button key={backupFile.id} type="button" className={secondary + " mt-2 w-full justify-start truncate"} disabled={busy} onClick={() => void restoreFromDrive(backupFile)}>
+                            <FileUp size={14} /> <span className="truncate">{backupFile.name}</span>
+                          </button>
+                        ))}
+                        <p className="mt-2 px-1 text-[11px] text-slate-400">Connected as {driveEmail || "Google account"}</p>
+                      </>
+                    ) : (
+                      <button type="button" className={secondary + " w-full justify-start"} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
+                        <Cloud size={15} /> {driveConnecting ? "Connecting…" : "Connect Google Drive"}
+                      </button>
+                    )}
+                  </div>
+                </details>
               )}
             </div>
           </div>
