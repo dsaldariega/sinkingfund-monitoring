@@ -1151,10 +1151,13 @@ export default function AdminWorkspaceConsole({
                         event.currentTarget.value = "";
                       }} />
                     </label>
-                    {driveAccessToken && (
+                    <div className="my-2 border-t border-slate-100" />
+                    {driveAccessToken ? (
                       <>
-                        <div className="my-2 border-t border-slate-100" />
-                        <button type="button" className={secondary + " w-full justify-start"} disabled={busy} onClick={() => void run(backupToDrive)}>
+                        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                          <Cloud size={15} /> Google Drive connected
+                        </div>
+                        <button type="button" className={secondary + " mt-2 w-full justify-start"} disabled={busy} onClick={() => void run(backupToDrive)}>
                           <Cloud size={15} /> Back up to Google Drive
                         </button>
                         <button type="button" className={secondary + " mt-2 w-full justify-start"} disabled={busy || driveBackupsLoading} onClick={() => void refreshDriveBackups()}>
@@ -1167,31 +1170,18 @@ export default function AdminWorkspaceConsole({
                         ))}
                         <p className="mt-2 px-1 text-[11px] text-slate-400">Connected as {driveEmail || "Google account"}</p>
                       </>
+                    ) : (
+                      <button type="button" className={secondary + " w-full justify-start"} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
+                        <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
+                          <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">G</span>
+                        </span>
+                        {driveConnecting ? "Connecting…" : "Connect Google Drive"}
+                      </button>
                     )}
                   </div>
                 </details>
               )}
 
-              {workspace && (
-                <button
-                  type="button"
-                  disabled={busy || driveConnecting || Boolean(driveAccessToken)}
-                  onClick={() => void connectDrive()}
-                  className={"inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 " + (driveAccessToken
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")}
-                  title={driveAccessToken ? "Google Drive is connected" : "Connect Google Drive"}
-                >
-                  <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
-                    <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">G</span>
-                  </span>
-                  {driveConnecting
-                    ? "Connecting…"
-                    : driveAccessToken
-                      ? "Google Drive Connected"
-                      : "Connect Google Drive"}
-                </button>
-              )}
             </div>
           </div>
           <nav
