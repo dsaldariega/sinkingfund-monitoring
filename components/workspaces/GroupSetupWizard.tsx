@@ -22,12 +22,12 @@ const inputClass = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3
 const buttonPrimary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
-const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Member Tiers", "Review Details Details", "Create Group Group"];
+const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tiers", "Review Details", "Create Group"];
 
 type Props = {
   busy: boolean;
   onClose: () => void;
-  onCreate Group Group: (
+  onCreate Group: (
     name: string,
     description: string,
     configuration: GroupConfiguration,
@@ -224,7 +224,7 @@ function TierEditor({
   );
 }
 
-export default function GroupSetupWizard({ busy, onClose, onCreate Group Group }: Props) {
+export default function GroupSetupWizard({ busy, onClose, onCreate Group }: Props) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() =>
@@ -345,7 +345,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate Group Group }
         ...configuration,
         tiers,
       });
-      await onCreate Group Group(name.trim(), description.trim(), validated);
+      await onCreate Group(name.trim(), description.trim(), validated);
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Unable to create the group.";
@@ -926,7 +926,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate Group Group }
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-4">
-                  <h4 className="font-semibold">Member Member Member Tiers & Loan Eligibility</h4>
+                  <h4 className="font-semibold">Member Member Tiers & Loan Eligibility</h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
                       <div key={key} className="rounded-lg bg-slate-50 p-3">
@@ -985,7 +985,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate Group Group }
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h4 className="font-semibold text-slate-900">Before you continue</h4>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
-                    <li>Review Details Details the group details and financial rules above.</li>
+                    <li>Review the group details and financial rules above.</li>
                     <li>After creating the group, set up its first fiscal year in Settings.</li>
                     <li>Add the group administrator or first member to this fiscal year.</li>
                   </ul>
@@ -1040,7 +1040,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate Group Group }
                 ) : (
                   <>
                     <CheckCircle2 size={16} />
-                    Create Group Group group
+                    Create group
                   </>
                 )}
               </button>
