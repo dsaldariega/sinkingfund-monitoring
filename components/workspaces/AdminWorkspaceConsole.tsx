@@ -1578,7 +1578,7 @@ export default function AdminWorkspaceConsole({
     if (!workspace || deleteConfirmation !== workspace.name) return;
     if (workspace.isSample === true) {
       setError(
-        "Sample workspaces are managed in Demo Space. Use its confirmed Clear Sample Data action instead.",
+        "Sample Groups are managed in Demo Space. Use its confirmed Clear Sample Data action instead.",
       );
       setDeleteDialogOpen(false);
       return;
@@ -2091,7 +2091,7 @@ export default function AdminWorkspaceConsole({
             <PageHeading
               eyebrow="Safe product walkthrough"
               title="Demo Space"
-              subtitle="Explore the real console screens using an isolated sample workspace."
+              subtitle="Explore the app using a separate sample group."
             />
             <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white p-5 sm:p-6">
               <div className="flex items-start gap-3">
@@ -2103,11 +2103,7 @@ export default function AdminWorkspaceConsole({
                     Sample data only — not real funds
                   </p>
                   <p className="mt-1 text-sm leading-6 text-amber-900">
-                    Demo Space creates a separate Sinking Fund Group in this
-                    browser&apos;s IndexedDB. It is not a remote sandbox server.
-                    Each sample workspace has its own ID and records, marked{" "}
-                    <code>isSample: true</code>; real groups are never merged
-                    with sample data.
+                    Demo Space creates a separate sample group in this browser. It stays separate from your actual groups and uses sample records only.
                   </p>
                 </div>
               </div>
@@ -2136,7 +2132,7 @@ export default function AdminWorkspaceConsole({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
                   <h2 className="font-bold text-slate-900">
-                    Sample workspaces
+                    Sample Groups
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
                     Open any sample group to use Overview, Contributions, Loans,
@@ -2163,7 +2159,7 @@ export default function AdminWorkspaceConsole({
                           {sample.name}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
-                          PHP · Local IndexedDB sample · Created{" "}
+                          PHP · Sample Group · Created{" "}
                           {new Date(sample.createdAt).toLocaleDateString(
                             "en-PH",
                           )}
@@ -2190,11 +2186,10 @@ export default function AdminWorkspaceConsole({
               ) : (
                 <div className="px-5 py-10 text-center">
                   <p className="font-semibold text-slate-800">
-                    No sample workspace yet
+                    No sample group yet
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
-                    Create one to explore the application with realistic
-                    Philippine sinking fund records.
+                    Create a sample group to explore the app with example Philippine sinking fund records.
                   </p>
                 </div>
               )}
@@ -2203,12 +2198,10 @@ export default function AdminWorkspaceConsole({
               <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-5">
                 <div>
                   <h3 className="font-bold text-slate-900">
-                    Clear all sample data
+                    Clear All Sample Groups
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Permanently removes only workspaces marked{" "}
-                    <code>isSample: true</code> and records owned by those
-                    workspace IDs.
+                    Removes only sample groups and their records. Your actual groups and financial records will not be affected.
                   </p>
                 </div>
                 <button
@@ -2217,7 +2210,7 @@ export default function AdminWorkspaceConsole({
                   disabled={busy}
                   onClick={() => setConfirmClearSamples(true)}
                 >
-                  <Trash2 size={15} /> Clear sample data
+                  <Trash2 size={15} /> Clear Sample Groups
                 </button>
               </section>
             )}
@@ -2233,8 +2226,8 @@ export default function AdminWorkspaceConsole({
                   <p>
                     <strong>Fiscal year required.</strong>{" "}
                     {years.length
-                      ? "There is no active fiscal year. You can still select any saved year to review its records; close the current year before creating the next one."
-                      : "Create your first fiscal year. It will be activated automatically before you begin group activity."}
+                      ? "There is no current fiscal year. You can still review past records. Close the current year before starting another one."
+                      : "Create your first fiscal year. It will start automatically so you can begin recording group activity."}
                   </p>
                   <button
                     type="button"
@@ -2543,7 +2536,7 @@ export default function AdminWorkspaceConsole({
                   eyebrow="Group administration"
                   title="Settings"
                   subtitle={
-                    "Manage fiscal years, backups, and the lifecycle of " +
+                    "Manage fiscal years and backup copies for " +
                     workspace.name +
                     "."
                   }
@@ -2552,12 +2545,10 @@ export default function AdminWorkspaceConsole({
                 <section className={card + " space-y-4 p-5 sm:p-6"}>
                   <div>
                     <h3 className="text-base font-bold text-slate-900">
-                      Fiscal-Year Lifecycle
+                      Fiscal Year Management
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Only one fiscal year can be active per group. Closed and
-                      draft years can be removed; active years must be closed
-                      first.
+                      Only one fiscal year can be active at a time. Close an active year before removing it. Past years can be removed when needed.
                     </p>
                   </div>
                   <div className="space-y-2.5">
@@ -2590,7 +2581,7 @@ export default function AdminWorkspaceConsole({
                               }
                               onClick={() => setYearId(item.id)}
                             >
-                              View year
+                              View Year
                             </button>
                           )}
                           {item.status === "draft" && (
@@ -2602,24 +2593,24 @@ export default function AdminWorkspaceConsole({
                                 onClick={() =>
                                   requestConfirmation({
                                     title:
-                                      "Activate " + fiscalYearLabel(item) + "?",
+                                      "Start Year " + fiscalYearLabel(item) + "?",
                                     description:
                                       "Make this the single active fiscal year for " +
                                       workspace.name +
                                       "? Any currently active year will be closed.",
-                                    confirmLabel: "Activate year",
+                                    confirmLabel: "Start Fiscal Year",
                                     execute: async () => {
                                       await activateFiscalYear(
                                         workspace.id,
                                         item.id,
                                       );
                                       await refresh(workspace.id, item.id);
-                                      setMessage("Fiscal year activated.");
+                                      setMessage("Fiscal year started.");
                                     },
                                   })
                                 }
                               >
-                                Activate
+                                Start Year
                               </button>
                               <button
                                 type="button"
@@ -2658,8 +2649,8 @@ export default function AdminWorkspaceConsole({
                                 requestConfirmation({
                                   title: "Close " + fiscalYearLabel(item) + "?",
                                   description:
-                                    "Close this fiscal year? New contributions and loans will be blocked while historical financial records are preserved.",
-                                  confirmLabel: "Close year",
+                                    "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept.",
+                                  confirmLabel: "Close Fiscal Year",
                                   execute: async () => {
                                     await closeFiscalYear(
                                       workspace.id,
@@ -2667,7 +2658,7 @@ export default function AdminWorkspaceConsole({
                                     );
                                     await refresh(workspace.id);
                                     setMessage(
-                                      "Fiscal year closed. Financial history was preserved.",
+                                      "Fiscal year closed. All financial records were kept.",
                                     );
                                   },
                                 })
@@ -2709,8 +2700,8 @@ export default function AdminWorkspaceConsole({
                     ))}
                     {!years.length && (
                       <EmptyState
-                        title="No fiscal years yet"
-                        description="Create the first fiscal year to begin recording contributions and loans."
+                        title="No Fiscal Years Yet"
+                        description="Create the first fiscal year to start recording contributions and loans."
                       />
                     )}
                   </div>
@@ -3156,7 +3147,7 @@ export default function AdminWorkspaceConsole({
             </div>
             {(!year || year.status !== "active") && (
               <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-                Activate a fiscal year before registering a member and assigning
+                Start Year a fiscal year before registering a member and assigning
                 a tier.
               </p>
             )}
@@ -3855,7 +3846,7 @@ export default function AdminWorkspaceConsole({
                 disabled={busy}
                 onClick={() => void clearAllSampleData()}
               >
-                <Trash2 size={15} /> Clear sample data
+                <Trash2 size={15} /> Clear Sample Groups
               </button>
             </div>
           </div>
