@@ -26,6 +26,7 @@ import {
   recordWeeklyContribution,
   generateWeeklyContributions,
   getCollectionWeekNumber,
+  getContributionHistory,
 } from "@/lib/db/contributions";
 import {
   createLoan,
@@ -601,6 +602,66 @@ export default function AdminWorkspaceConsole({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("A complete group backup was downloaded.");
   };
+  const exportMonthlyReport = async () => {
+    if (!workspace || !year) return;
+    const currentPeriod = await getWeeklyContributionSummary(workspace.id, year.id, week);
+    const history: Awaited<ReturnType<typeof getContributionHistory>>["items"] = [];
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const page = await getContributionHistory(workspace.id, {
+        fiscalYearId: year.id,
+        limit: 200,
+        offset,
+      });
+      history.push(...page.items);
+      offset += page.items.length;
+      hasMore = page.hasMore;
+    }
+    const fiscalYearTotals = new Map<string, number>();
+    for (const record of history) {
+      fiscalYearTotals.set(
+        record.memberId,
+        (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
+      );
+    }
+    const escapeCsv = (value: string | number) =>
+      '"' + String(value).replace(/"/g, '""') + '"';
+    const headers = [
+      "Member ID",
+      "Member Name",
+      "Tier",
+      "Allocated Heads",
+      "Period Due (PHP)",
+      "Period Paid (PHP)",
+      "Total FY Contributions (PHP)",
+    ];
+    const rows = currentPeriod.members.map((line) => {
+      const member = members.find((item) => item.id === line.memberId);
+      return [
+        escapeCsv(line.memberId),
+        escapeCsv(line.memberName),
+        escapeCsv(member?.tier ?? "—"),
+        String(line.allocatedHeads),
+        (line.dueMinor / 100).toFixed(2),
+        (line.paidMinor / 100).toFixed(2),
+        ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
+      ].join(",");
+    });
+    const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download =
+      workspace.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") +
+      "-monthly-report-" + new Date().toISOString().slice(0, 7) + ".csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("Monthly CSV ledger report downloaded.");
+  };
   const connectDrive = async () => {
     setDriveConnecting(true);
     setError("");
@@ -1046,9 +1107,9 @@ export default function AdminWorkspaceConsole({
                   </button>
                 </div>
 
-              {workspace && (
-                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
-                  <span className="hidden px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:inline">
+              {workspace && years.length > 0 && (
+                <div className={"flex items-center gap-1 rounded-xl border p-1 " + (year?.status === "active" ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-100")}>
+                  <span className={"hidden px-2 text-[10px] font-bold uppercase tracking-wider sm:inline " + (year?.status === "active" ? "text-emerald-700" : "text-slate-400")}>
                     Fiscal year
                   </span>
                   <TailwindDropdown
@@ -1059,21 +1120,27 @@ export default function AdminWorkspaceConsole({
                       value: item.id,
                       label: fiscalYearLabel(item) + " · " + item.status,
                     }))}
-                    onCreate={() => {
-                      setError("");
-                      setMessage("");
-                      setShowFiscalYearModal(true);
-                    }}
                     placeholder="Select fiscal year"
                     className="min-w-40"
                   />
                 </div>
               )}
 
+              {workspace && year && (
+                <button
+                  type="button"
+                  className={secondary + " min-h-10"}
+                  disabled={busy}
+                  onClick={() => void run(exportMonthlyReport)}
+                >
+                  <FileText size={15} /> Export Monthly Report
+                </button>
+              )}
+
               {workspace && (
                 <details className="relative">
                   <summary className={secondary + " min-h-10 cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
-                    <Download size={15} /> Backup & Restore <ChevronDown size={14} />
+                    <Download size={15} /> Local &amp; Cloud Backup <ChevronDown size={14} />
                   </summary>
                   <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
                     <button type="button" className={secondary + " w-full justify-start"} disabled={busy} onClick={() => void run(downloadBackup)}>
