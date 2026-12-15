@@ -78,7 +78,7 @@ export default function LoansAndRepayments({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs xl:col-span-5">
+        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-5">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Calculator size={19} /></span>
             <div><h3 className="font-bold text-slate-900">Loan Quote & Eligibility</h3><p className="mt-0.5 text-xs text-slate-500">Check member eligibility before issuing a loan.</p></div>
@@ -114,7 +114,7 @@ export default function LoansAndRepayments({
           {!fiscalYearActive && <p className="text-xs text-amber-700">Activate this fiscal year before issuing loans or recording repayments.</p>}
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs xl:col-span-7">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Group Loans & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track disbursements, balances, and policy terms saved with each loan.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
           {loans.length ? <div className="divide-y divide-slate-100">{loans.map((item) => {
             const progress = item.loan.totalDueMinor > 0 ? Math.min(100, Math.round(item.paidMinor / item.loan.totalDueMinor * 100)) : 100;
@@ -135,7 +135,7 @@ export default function LoansAndRepayments({
 }
 
 function Metric({ label, value, note, icon }: { label: string; value: string; note: string; icon: React.ReactNode }) {
-  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span><span className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">{icon}</span></div><p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">{value}</p><p className="mt-1.5 text-xs text-slate-500">{note}</p></section>;
+  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span><span className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">{icon}</span></div><p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">{value}</p><p className="mt-1.5 text-xs text-slate-500">{note}</p></section>;
 }
 function Status({ status }: { status: string }) {
   const styles: Record<string, string> = { active: "border-amber-200 bg-amber-50 text-amber-800", paid: "border-emerald-200 bg-emerald-50 text-emerald-700", pending: "border-sky-200 bg-sky-50 text-sky-700", rejected: "border-rose-200 bg-rose-50 text-rose-700", cancelled: "border-slate-200 bg-slate-100 text-slate-600" };
