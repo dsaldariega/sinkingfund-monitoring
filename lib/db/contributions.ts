@@ -310,6 +310,32 @@ export async function getContributionHistory(
   };
 }
 
+/** Returns lifetime contribution totals per member for one fiscal year. */
+export async function getFiscalYearContributionTotals(
+  workspaceId: string,
+  fiscalYearId: string,
+): Promise<Record<string, number>> {
+  if (!workspaceId.trim()) throw new Error("Select a workspace first.");
+  if (!fiscalYearId.trim()) throw new Error("Select a fiscal year first.");
+  const db = await openDatabase();
+  const tx = db.transaction("contributions", "readonly");
+  const request = tx
+    .objectStore("contributions")
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const records = await getAll<ContributionRecord>(request);
+  return records
+    .filter(
+      (item) =>
+        item.workspaceId === workspaceId &&
+        item.fiscalYearId === fiscalYearId,
+    )
+    .reduce<Record<string, number>>((totals, item) => {
+      totals[item.memberId] = (totals[item.memberId] ?? 0) + item.amountMinor;
+      return totals;
+    }, {});
+}
+
 /** Records a partial or full weekly contribution and its audit event atomically. */
 export async function recordWeeklyContribution(
   workspaceId: string,
