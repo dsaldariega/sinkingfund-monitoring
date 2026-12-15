@@ -119,7 +119,7 @@ export default function ContributionsLedger({
               </span>
               {fiscalYear && (
                 <span className="rounded-md border border-emerald-700 bg-emerald-900 px-2 py-0.5 text-[11px] font-medium text-emerald-200">
-                  Effective {fiscalYear.startsOn}
+                  FY starts {fiscalYear.startsOn}
                 </span>
               )}
             </div>
@@ -291,12 +291,12 @@ export default function ContributionsLedger({
                 <tr>
                   <td colSpan={9} className="px-5 py-12 text-center">
                     <p className="text-sm font-semibold text-slate-700">
-                      {members.length ? "No members match these filters" : "No contribution records for this period"}
+                      {members.length ? "No members match these filters" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
                       {members.length
                         ? "Try a different name or payment status."
-                        : "Assign members to this fiscal year to start the weekly ledger."}
+                        : fiscalYear ? "Assign members to this fiscal year to start the weekly ledger." : "Create or select a fiscal year in Settings to view its contribution ledger."}
                     </p>
                   </td>
                 </tr>
