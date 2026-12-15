@@ -137,7 +137,7 @@ type PendingAction = {
   onCancel?: () => void;
 };
 type TierOverviewItem = {
-  tier: string;
+  tier: "bronze" | "silver" | "gold";
   displayName: string;
   enabled: boolean;
   loanEligible: boolean;
