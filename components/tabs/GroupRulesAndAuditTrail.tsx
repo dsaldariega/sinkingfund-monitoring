@@ -295,7 +295,7 @@ export default function GroupRulesAndAuditTrail({
                         details.fiscalYearName;
                       const entries = Object.entries(details).filter(
                         ([key, value]) =>
-                          !/^(memberId|loanId|contributionId|currency)$/i.test(key) &&
+                          !/^(memberId|loanId|contributionId|currency|memberName|name|borrowerName|fiscalYearName)$/i.test(key) &&
                           value !== undefined &&
                           value !== null,
                       );
@@ -319,7 +319,7 @@ export default function GroupRulesAndAuditTrail({
                       );
                     })()}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? "Fiscal year unavailable" : "Group-wide"}</td>
+                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal year unavailable") : "Group-wide"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right text-slate-500">{timestamp(log.occurredAt)}</td>
                 </tr>
               ))}
