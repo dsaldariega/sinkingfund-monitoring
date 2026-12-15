@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -98,7 +99,7 @@ function MetricCard({
   label: string;
   value: string;
   note: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   tone: "emerald" | "sky" | "amber" | "violet";
 }) {
   const tones = {
