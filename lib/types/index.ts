@@ -169,7 +169,6 @@ export type DataTableProps<T> = {
   getRowKey: (row: T) => string | number;
   pageSize?: number;
   footerContent?: ReactNode;
-  scrollAreaClassName?: string;
   showPagination?: boolean;
 };
 
