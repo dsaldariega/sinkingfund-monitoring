@@ -310,7 +310,7 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex h-full min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -373,8 +373,7 @@ export default function OverviewAndTreasury({
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
-                  <CheckCircle2 size={30} className="mb-1 text-emerald-600"   fillHeight
-            />
+                  <CheckCircle2 size={30} className="mb-1 text-emerald-600" />
                   <p className="text-sm font-semibold text-emerald-900">
                     All Members Settled for This Period!
                   </p>
@@ -388,10 +387,11 @@ export default function OverviewAndTreasury({
             tableClassName="w-full min-w-[420px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700"
+            fillHeight
           />
         </section>
 
-        <section className="flex h-full min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
