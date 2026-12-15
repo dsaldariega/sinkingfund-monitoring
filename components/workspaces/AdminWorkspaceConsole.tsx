@@ -1596,7 +1596,7 @@ export default function AdminWorkspaceConsole({
     if (years.some((item) => fiscalYearLabel(item) === fiscalYearName))
       throw new Error(
         fiscalYearName +
-          " already exists in this group. Choose a start date in a different calendar year.",
+          " already exists in this group. Choose a different FY identifier.",
       );
     const created = await createFiscalYearInDb(workspace.id, {
       name: fiscalYearName,
