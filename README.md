@@ -100,9 +100,7 @@ The setup configuration includes group member capacity, available heads, contrib
 
 Open **Settings** and create the fiscal year for the selected group. Provide the fiscal-year identifier, date range, and sinking fund distribution date.
 
-**Current behavior:** the application creates a new fiscal year as a Draft. The administrator must activate it from the fiscal-year list before member registration or financial activity can begin. Only one fiscal year can be active for a group at a time. Close the current active year before creating and activating the next one.
-
-> Product direction: fiscal-year creation is intended to activate the new year automatically, removing the separate Draft/Activate step. That behavior is not yet reflected in the current implementation; until it is changed, follow the current Draft-then-Activate workflow above.
+**Current behavior:** a newly created fiscal year is activated automatically. Only one fiscal year can be active for a group at a time, so close the current active year before creating the next one. Once a year is closed, it can be permanently deleted if needed; deletion removes its year-specific financial and assignment records.
 
 The fiscal-year date range is an administrative label and does not automatically change the dates on existing financial records. The selected fiscal year determines which year owns new member assignments and financial activity.
 
@@ -144,7 +142,7 @@ Open **Audit** to review supported group-level administrative and financial even
 | Sinking Fund Distribution | Year-end distribution | Review distribution amounts and record member payouts |
 | Members & Tiers | Member roster and tier assignments | Register, deactivate/reactivate, delete eligible inactive members, update heads |
 | Audit | Administrative and financial history | Review recorded group events |
-| Settings | Fiscal-year and group management | Create/activate/close/delete eligible fiscal years; archive or permanently delete a group |
+| Settings | Fiscal-year and group management | Create active fiscal years, close/delete eligible years; archive or permanently delete a group |
 | Demo Space | Safe sample environment | Create/open sample groups and clear sample data |
 
 ### Group management
@@ -156,7 +154,7 @@ The administrator can archive a group or permanently delete it. Permanent deleti
 ### Fiscal-year management
 
 - Only one fiscal year can be active within a group.
-- The current implementation creates new fiscal years as Draft; activate the year before starting member or financial activity.
+- New fiscal years are created as Active automatically. Close the current active year before creating the next fiscal year.
 - An active fiscal year cannot be deleted. Close it first.
 - Draft and closed fiscal years can be permanently deleted. Deletion removes the year-specific financial and assignment records associated with that year.
 - Closing a fiscal year preserves its records for review and distribution.
@@ -227,7 +225,7 @@ The group setup wizard stores a broad set of group policies. Not every setting h
 
 ### Fiscal-year activation
 
-New fiscal years currently start as Draft and require manual activation. Automatic activation at creation is a planned workflow simplification, not current behavior.
+New fiscal years are activated automatically at creation. If a group already has an active year, close it before creating the next one. Active years cannot be deleted; close a year first, then delete it if needed.
 
 ### Group settings
 
