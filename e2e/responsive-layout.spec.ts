@@ -134,12 +134,12 @@ for (const viewport of viewports) {
       }
 
       await continueButton.click();
-      await expect(dialog.getByRole("heading", { name: "Contribution rules" })).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "Contribution Rules" })).toBeVisible();
       await expect.poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
       await dialog.getByRole("button", { name: "Back" }).click();
-      await expect(dialog.getByRole("heading", { name: "Group information" })).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "Group Details" })).toBeVisible();
     });
   });
 }
