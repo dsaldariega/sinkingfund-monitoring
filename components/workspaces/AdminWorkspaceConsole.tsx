@@ -1586,7 +1586,7 @@ export default function AdminWorkspaceConsole({
     ) {
       throw new Error("Choose a valid sinking fund distribution date.");
     }
-    const fiscalYearName = "FY " + fiscalYearYear.slice(-2);
+    const fiscalYearName = "FY " + fiscalYearYear;
     if (
       years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn)
     )
