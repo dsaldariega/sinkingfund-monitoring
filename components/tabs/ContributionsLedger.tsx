@@ -119,7 +119,7 @@ export default function ContributionsLedger({
               </span>
               {fiscalYear && (
                 <span className="rounded-md border border-emerald-700 bg-emerald-900 px-2 py-0.5 text-[11px] font-medium text-emerald-200">
-                  FY starts {fiscalYear.startsOn}
+                  {fiscalYear.name} · {fiscalYear.status}
                 </span>
               )}
             </div>
@@ -131,7 +131,9 @@ export default function ContributionsLedger({
               Partial payments enabled
             </p>
             <p className="mt-1 text-xs text-emerald-300/80">
-              {fiscalYear?.name ?? "No fiscal year selected"} · {currentWeekLabel}
+              {currentWeekLabel}
+              <span className="mx-2 text-emerald-700">•</span>
+              Partial payments enabled
             </p>
           </div>
         </div>
