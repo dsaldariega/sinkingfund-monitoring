@@ -58,6 +58,7 @@ import {
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
 import ContributionsLedger from "@/components/tabs/ContributionsLedger";
+import LoansAndRepayments from "@/components/tabs/LoansAndRepayments";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -770,7 +771,7 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week, members]);
 
   useEffect(() => {
-    if (!showLoanModal || !workspaceId || !yearId || !loanMember) {
+    if ((activeSection !== "loans" && !showLoanModal) || !workspaceId || !yearId || !loanMember) {
       setLoanEligibility(null);
       setLoanEligibilityLoading(false);
       return;
@@ -797,7 +798,7 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [showLoanModal, workspaceId, yearId, loanMember]);
+  }, [activeSection, showLoanModal, workspaceId, yearId, loanMember]);
 
   const openLoanHistory = async (item: LoanRow) => {
     if (!workspace || !year) return;
@@ -2131,228 +2132,33 @@ export default function AdminWorkspaceConsole({
             )}
 
             {activeSection === "loans" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Credit and repayment management"
-                  title="Loans & Repayments"
-                  subtitle="Release eligible member loans, record repayments, and monitor outstanding balances for the selected fiscal year."
-                  actions={
-                    <button
-                      type="button"
-                      className={primary}
-                      disabled={
-                        busy ||
-                        year?.status !== "active" ||
-                        !activeMembers.length
-                      }
-                      onClick={() => {
-                        setLoanMember("");
-                        setLoanAmount("500");
-                        setTerm("1");
-                        setShowLoanModal(true);
-                      }}
-                    >
-                      <Plus size={15} /> Issue a loan
-                    </button>
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard
-                    label="Loans issued"
-                    value={String(loans.length)}
-                    note="Selected fiscal year"
-                    icon={<HandCoins size={18} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Principal released"
-                    value={money(
-                      loans.reduce(
-                        (sum, item) => sum + item.loan.principalMinor,
-                        0,
-                      ),
-                      workspace.currency,
-                    )}
-                    icon={<ArrowUpRight size={18} />}
-                    tone="violet"
-                  />
-                  <MetricCard
-                    label="Total repayments"
-                    value={money(
-                      loans.reduce((sum, item) => sum + item.paidMinor, 0),
-                      workspace.currency,
-                    )}
-                    icon={<ArrowDownRight size={18} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Outstanding balance"
-                    value={money(
-                      loans.reduce((sum, item) => sum + item.remainingMinor, 0),
-                      workspace.currency,
-                    )}
-                    note={activeLoans.length + " active loan(s)"}
-                    icon={<Wallet size={18} />}
-                    tone="amber"
-                  />
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Loan register
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Only loans belonging to{" "}
-                        {year
-                          ? fiscalYearLabel(year)
-                          : "the selected fiscal year"}{" "}
-                        are shown.
-                      </p>
-                    </div>
-                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
-                      {loans.length} record(s)
-                    </span>
-                  </div>
-                  {loans.length ? (
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[920px] text-left text-sm">
-                        <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-                          <tr>
-                            <th className="px-5 py-3 font-semibold">
-                              Borrower
-                            </th>
-                            <th className="px-4 py-3 font-semibold">
-                              Released
-                            </th>
-                            <th className="px-4 py-3 font-semibold">
-                              Total due
-                            </th>
-                            <th className="px-4 py-3 font-semibold">Repaid</th>
-                            <th className="px-4 py-3 font-semibold">Balance</th>
-                            <th className="px-4 py-3 font-semibold">Status</th>
-                            <th className="px-5 py-3 text-right font-semibold">
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {loans.map((item) => (
-                            <tr
-                              key={item.loan.id}
-                              className="hover:bg-slate-50/70"
-                            >
-                              <td className="px-5 py-4">
-                                <p className="font-semibold text-slate-900">
-                                  {item.memberName}
-                                </p>
-                                <p className="mt-1 text-[11px] text-slate-400">
-                                  {item.loan.termMonths}-month term ·{" "}
-                                  {formalDate(item.loan.createdAt.slice(0, 10))}
-                                </p>
-                              </td>
-                              <td className="px-4 py-4 tabular-nums">
-                                {money(
-                                  item.loan.principalMinor,
-                                  workspace.currency,
-                                )}
-                              </td>
-                              <td className="px-4 py-4 tabular-nums">
-                                {money(
-                                  item.loan.totalDueMinor,
-                                  workspace.currency,
-                                )}
-                              </td>
-                              <td className="px-4 py-4 tabular-nums">
-                                {money(item.paidMinor, workspace.currency)}
-                              </td>
-                              <td className="px-4 py-4 font-semibold tabular-nums">
-                                {money(item.remainingMinor, workspace.currency)}
-                              </td>
-                              <td className="px-4 py-4">
-                                <StatusPill value={item.loan.status} />
-                              </td>
-                              <td className="px-5 py-4">
-                                <div className="flex justify-end gap-2">
-                                  {item.loan.status === "active" && (
-                                    <button
-                                      type="button"
-                                      className={
-                                        secondary + " !px-3 !py-2 !text-xs"
-                                      }
-                                      disabled={
-                                        busy || year?.status !== "active"
-                                      }
-                                      onClick={() => {
-                                        setRepaymentLoanId(item.loan.id);
-                                        setRepayAmount(
-                                          (
-                                            Math.min(
-                                              item.remainingMinor,
-                                              Math.round(
-                                                item.loan.totalDueMinor /
-                                                  item.loan.termMonths,
-                                              ),
-                                            ) / 100
-                                          ).toFixed(2),
-                                        );
-                                        setPaidAt(today());
-                                      }}
-                                    >
-                                      Record repayment
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    className={
-                                      secondary + " !px-3 !py-2 !text-xs"
-                                    }
-                                    onClick={() => void openLoanHistory(item)}
-                                  >
-                                    History
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <div className="p-5">
-                      <EmptyState
-                        title="No loans recorded for this fiscal year"
-                        description={
-                          year?.status === "active"
-                            ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving."
-                            : "Activate this fiscal year before issuing loans or recording repayments."
-                        }
-                      />
-                    </div>
-                  )}
-                </section>
-                <section className={card + " p-5"}>
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                      <ShieldCheck size={17} />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        Loan controls
-                      </h3>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">
-                        Loan issuance is limited by the member’s fiscal-year
-                        tier eligibility and loan limit, the configured
-                        minimum/maximum and permitted terms, and the available
-                        sinking fund balance. Repayments cannot exceed the
-                        remaining balance or fall below the required monthly
-                        due. All financial actions are written to the audit
-                        trail.
-                      </p>
-                    </div>
-                  </div>
-                </section>
-              </div>
+              <LoansAndRepayments
+                currency={workspace.currency}
+                members={activeMembers}
+                assignments={fiscalYearAssignments}
+                loans={loans}
+                eligibility={loanEligibility}
+                eligibilityLoading={loanEligibilityLoading}
+                selectedMemberId={loanMember || activeMembers[0]?.id || ""}
+                onSelectMember={setLoanMember}
+                interestRatePercent={Number(interest) || 0}
+                fiscalYearActive={year?.status === "active"}
+                busy={busy}
+                onIssueLoan={(selectedId, principalMinor, selectedTerm) => {
+                  setLoanMember(selectedId);
+                  setLoanAmount((principalMinor / 100).toFixed(2));
+                  setTerm(String(selectedTerm));
+                  setShowLoanModal(true);
+                }}
+                onRecordRepayment={(item) => {
+                  setRepaymentLoanId(item.loan.id);
+                  setRepayAmount(
+                    (Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths)) / 100).toFixed(2),
+                  );
+                  setPaidAt(today());
+                }}
+                onViewHistory={(item) => void openLoanHistory(item)}
+              />
             )}
 
             {activeSection === "members" && (
