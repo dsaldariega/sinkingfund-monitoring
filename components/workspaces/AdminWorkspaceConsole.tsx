@@ -1690,10 +1690,10 @@ export default function AdminWorkspaceConsole({
               ? (() => {
                   const navigationOrder: Section[] = [
                     "dashboard",
-                    "members",
                     "contributions",
                     "loans",
                     "distribution",
+                    "members",
                     "audit",
                   ];
                   const navigationTabs = navigationOrder
