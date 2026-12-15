@@ -33,7 +33,7 @@ Current application areas:
 7. **Demo Space** — isolated sample data for exploring the application.
 8. **Settings** — fiscal-year management and selected-group lifecycle/data-management actions.
 
-The main navigation order is Overview, Contributions, Loans, Sinking Fund Distribution, Members & Tiers, and Audit. Demo Space is a separate destination. Settings remains accessible through the application’s Settings entry.
+The main navigation includes Overview, Contributions, Loans, Distribution, Members, Audit, and Settings. Demo Space is a highlighted workspace-management destination inside the same administrator console shell; it does not duplicate the financial screens.
 
 ## Getting started
 
@@ -196,9 +196,9 @@ CSV reports are intended for periodic reporting and spreadsheet review. They are
 
 ## Demo Space
 
-Open **Demo Space** from the main application navigation or the empty-state prompt. Demo Space is intended for product walkthroughs and testing without using real group records.
+Open **Demo Space** from the highlighted main navigation item or the empty-state prompt. It is rendered inside the existing administrator console shell and manages sample workspaces; it is not a separate financial dashboard or remote sandbox.
 
-Choose **Create Sample Group** to generate a sample group. The current seed includes:
+Choose **Create & open sample group** to create a sample workspace and switch directly into it. You can also open an existing sample workspace or reset the currently selected sample workspace with fresh seed data. The current seed includes:
 
 - A randomly named demo group marked with `isSample: true`.
 - 35 sample members.
@@ -206,9 +206,9 @@ Choose **Create Sample Group** to generate a sample group. The current seed incl
 - 12 weeks of varied contribution activity, including partial and missed payments.
 - Eight sample loans with repayment activity.
 
-The sample data is written under its own workspace ID and uses PHP amounts. Open the sample group to explore the normal dashboard, contribution, loan, repayment, distribution, and audit screens.
+The sample data is written under its own workspace ID, marked `isSample: true`, and uses integer minor-unit PHP amounts. The group switcher labels sample workspaces clearly, and the console displays a persistent sample-data warning while one is selected. Open a sample group to explore the normal Overview, Contributions, Loans, Distribution, Members & Tiers, and Audit screens using the same workspace-scoped business flows as a real group.
 
-Use **Clear Sample Data** to remove sample groups and their associated records. Cleanup checks the `isSample` marker and deletes only records belonging to those sample workspace IDs. Real groups and their financial records are not selected by the cleanup operation.
+Use **Clear Sample Data** to remove sample groups and their associated records after explicit confirmation. Cleanup checks the `isSample` marker and deletes only records belonging to those sample workspace IDs. If the active sample is cleared, the console switches to a non-sample, non-archived group or the empty state. Real groups and their financial records are not selected by the cleanup operation.
 
 Demo Space is a local demonstration environment, not a separate hosted sandbox or a live sample server.
 
