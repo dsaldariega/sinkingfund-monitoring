@@ -12,7 +12,6 @@ import {
 } from "react";
 import {
   AlertCircle,
-  FlaskConical,
   ArrowDownRight,
   ArrowUpRight,
   CheckCircle2,
@@ -1947,30 +1946,6 @@ export default function AdminWorkspaceConsole({
         )}
         {workspace && (
           <>
-            {activeSection !== "dashboard" && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">
-                  <span>Custodian Treasury</span>
-                  <span className="text-slate-300">•</span>
-                  <span>{collectionWeekHeading(week, collectionWeekNumber)}</span>
-                  {workspace.isSample === true && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold tracking-wide text-emerald-800">
-                      <FlaskConical size={11} /> Demo environment
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  {money(Math.round((Number(rate) || 0) * 100), workspace.currency)} / head
-                  <span className="mx-2 text-slate-300">•</span>
-                  Weekly (Sunday-start)
-                  <span className="mx-2 text-slate-300">•</span>
-                  {interest}% Monthly Flat/Simple
-                  <span className="mx-2 text-slate-300">•</span>
-                  {year ? fiscalYearLabel(year) + " · " + year.status : "No fiscal year selected"}
-                </p>
-              </section>
-            )}
             {activeSection !== "settings" && !hasActiveFiscalYear && (
               <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
                 <p>
@@ -2049,7 +2024,8 @@ export default function AdminWorkspaceConsole({
                 }}
                 onNavigate={(next) => navigate(next)}
               />
-            )}            {activeSection === "contributions" && (
+            )}
+            {activeSection === "contributions" && (
               <ContributionsLedger
                 workspace={workspace}
                 fiscalYear={year}
