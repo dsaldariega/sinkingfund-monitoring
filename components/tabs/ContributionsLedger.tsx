@@ -192,14 +192,14 @@ export default function ContributionsLedger({
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="font-bold text-slate-900">Weekly Contribution Ledger</h3>
+            <h3 className="font-bold text-slate-900">Weekly Contributions</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Member dues, payments, outstanding balances, and fiscal-year totals.
+              Member contributions, payments received, remaining balances, and yearly totals.
             </p>
           </div>
           <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
             <label className="text-xs font-semibold text-slate-600">
-              Collection week
+              Collection Week
               <TailwindDatePicker
                 value={weekStart}
                 onChange={onWeekChange}
@@ -227,9 +227,9 @@ export default function ContributionsLedger({
                 <th className="px-4 py-3.5">Tier</th>
                 <th className="px-4 py-3.5 text-center">Heads</th>
                 <th className="px-4 py-3.5 text-right">Period Due</th>
-                <th className="px-4 py-3.5 text-right">Paid (Period)</th>
+                <th className="px-4 py-3.5 text-right">Paid This Week</th>
                 <th className="px-4 py-3.5 text-right">Remaining</th>
-                <th className="px-4 py-3.5 text-right">Total FY Paid</th>
+                <th className="px-4 py-3.5 text-right">Total Paid This Year</th>
                 <th className="px-4 py-3.5 text-center">Status</th>
                 <th className="px-4 py-3.5 text-right">Action</th>
               </tr>
@@ -238,7 +238,7 @@ export default function ContributionsLedger({
               {loading ? (
                 <tr>
                   <td colSpan={9} className="px-5 py-12 text-center text-sm text-slate-500">
-                    Loading contribution ledger...
+                    Loading contribution records...
                   </td>
                 </tr>
               ) : filteredMembers.length ? (
@@ -291,12 +291,12 @@ export default function ContributionsLedger({
                 <tr>
                   <td colSpan={9} className="px-5 py-12 text-center">
                     <p className="text-sm font-semibold text-slate-700">
-                      {members.length ? "No members match these filters" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
+                      {members.length ? "No members match your search" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
                       {members.length
-                        ? "Try a different name or payment status."
-                        : fiscalYear ? "Assign members to this fiscal year to start the weekly ledger." : "Create or select a fiscal year in Settings to view its contribution ledger."}
+                        ? "Try another member name or payment status."
+                        : fiscalYear ? "Add members to this fiscal year to start recording weekly contributions." : "Create or select a fiscal year in Settings to view its contribution records."}
                     </p>
                   </td>
                 </tr>
