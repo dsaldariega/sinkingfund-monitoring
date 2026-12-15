@@ -61,6 +61,7 @@ import ContributionsLedger from "@/components/tabs/ContributionsLedger";
 import LoansAndRepayments from "@/components/tabs/LoansAndRepayments";
 import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
+import MembersAndTiers from "@/components/tabs/MembersAndTiers";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
   listFiscalYears,
@@ -142,6 +143,7 @@ type TierOverviewItem = {
   loanEligible: boolean;
   maxHeadsPerMember: number | null;
   memberCount: number;
+  loanLimitMode: string;
 };
 
 const tabs: {
@@ -163,13 +165,13 @@ const tabs: {
     path: "/payments",
   },
   { id: "loans", label: "Loans & Repayments", icon: HandCoins, path: "/loans" },
-  { id: "members", label: "Members & Tiers", icon: Users, path: "/members" },
   {
     id: "distribution",
     label: "Sinking Fund Distribution",
     icon: CircleDollarSign,
     path: "/distribution",
   },
+  { id: "members", label: "Members & Tiers", icon: Users, path: "/members" },
   {
     id: "audit",
     label: "Group Rules & Audit Trail",
@@ -752,6 +754,7 @@ export default function AdminWorkspaceConsole({
                   groupTier?.maxHeadsPerMember ??
                   null,
                 memberCount: assignedCount,
+                loanLimitMode: String(configTier?.settings.loanLimitMode ?? groupTier?.loanLimitMode ?? "member_contribution"),
               };
             },
           );
