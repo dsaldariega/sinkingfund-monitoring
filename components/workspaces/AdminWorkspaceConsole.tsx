@@ -4014,14 +4014,20 @@ export default function AdminWorkspaceConsole({
       )}
       {sampleSwitching && (
         <div
-          className="fixed bottom-5 right-5 z-[110] flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-xl shadow-slate-900/10"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
         >
-          <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-amber-200 border-t-amber-600" />
-          <div>
-            <p className="text-sm font-semibold text-slate-900">Opening your demo group</p>
-            <p className="mt-0.5 text-xs text-slate-500">Getting its records ready…</p>
+          <div className="w-full max-w-sm rounded-2xl border border-amber-200 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-900">
+              Opening your demo group
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Loading the group's fiscal year, members, and financial records. This will only take a moment.
+            </p>
           </div>
         </div>
       )}
