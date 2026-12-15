@@ -98,7 +98,11 @@ import {
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
-import { createSampleWorkspace, listSampleWorkspaces, clearSampleWorkspaces } from "@/lib/db/sample-workspace";
+import {
+  createSampleWorkspace,
+  listSampleWorkspaces,
+  clearSampleWorkspaces,
+} from "@/lib/db/sample-workspace";
 import type {
   WorkspaceRecord,
   FiscalYearRecord,
@@ -280,7 +284,9 @@ export default function AdminWorkspaceConsole({
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
-  const [sampleWorkspaces, setSampleWorkspaces] = useState<WorkspaceRecord[]>([]);
+  const [sampleWorkspaces, setSampleWorkspaces] = useState<WorkspaceRecord[]>(
+    [],
+  );
   const [sampleLoading, setSampleLoading] = useState(false);
   const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
@@ -661,8 +667,24 @@ export default function AdminWorkspaceConsole({
     if (activeSection !== "demo-space") return;
     let cancelled = false;
     setSampleLoading(true);
-    void listSampleWorkspaces().then((items) => { if (!cancelled) setSampleWorkspaces(items); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to load sample groups."); }).finally(() => { if (!cancelled) setSampleLoading(false); });
-    return () => { cancelled = true; };
+    void listSampleWorkspaces()
+      .then((items) => {
+        if (!cancelled) setSampleWorkspaces(items);
+      })
+      .catch((cause) => {
+        if (!cancelled)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to load sample groups.",
+          );
+      })
+      .finally(() => {
+        if (!cancelled) setSampleLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeSection, workspaces]);
 
   useEffect(() => {
@@ -1429,7 +1451,11 @@ export default function AdminWorkspaceConsole({
   const openSampleWorkspace = (sample: WorkspaceRecord) => {
     if (sample.isSample !== true || sample.isArchived) return;
     localStorage.setItem("sfm-workspace-id", sample.id);
-    window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: sample.id } }));
+    window.dispatchEvent(
+      new CustomEvent("sfm-workspace-change", {
+        detail: { workspaceId: sample.id },
+      }),
+    );
     navigate("dashboard");
   };
 
@@ -1441,9 +1467,15 @@ export default function AdminWorkspaceConsole({
       setSampleWorkspaces(groups.filter((item) => item.isSample === true));
       setWorkspaceId(sample.id);
       localStorage.setItem("sfm-workspace-id", sample.id);
-      window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: sample.id } }));
+      window.dispatchEvent(
+        new CustomEvent("sfm-workspace-change", {
+          detail: { workspaceId: sample.id },
+        }),
+      );
       navigate("dashboard");
-      setMessage("A fresh sample workspace is ready. Your real groups were not changed.");
+      setMessage(
+        "A fresh sample workspace is ready. Your real groups were not changed.",
+      );
     });
   };
 
@@ -1458,10 +1490,16 @@ export default function AdminWorkspaceConsole({
       setSampleWorkspaces(groups.filter((item) => item.isSample === true));
       setWorkspaceId(replacement.id);
       localStorage.setItem("sfm-workspace-id", replacement.id);
-      window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: replacement.id } }));
+      window.dispatchEvent(
+        new CustomEvent("sfm-workspace-change", {
+          detail: { workspaceId: replacement.id },
+        }),
+      );
       await refresh(replacement.id);
       navigate("dashboard");
-      setMessage("The sample workspace was reset with fresh walkthrough data. Real groups were not changed.");
+      setMessage(
+        "The sample workspace was reset with fresh walkthrough data. Real groups were not changed.",
+      );
     });
   };
 
@@ -1472,8 +1510,8 @@ export default function AdminWorkspaceConsole({
       const groups = await listWorkspaces();
       const next = activeWasSample
         ? groups.find((item) => !item.isArchived && item.isSample !== true)
-        : groups.find((item) => item.id === workspaceId && !item.isArchived) ??
-          groups.find((item) => !item.isArchived && item.isSample !== true);
+        : (groups.find((item) => item.id === workspaceId && !item.isArchived) ??
+          groups.find((item) => !item.isArchived && item.isSample !== true));
       setWorkspaces(groups);
       setSampleWorkspaces([]);
       setConfirmClearSamples(false);
@@ -1491,22 +1529,35 @@ export default function AdminWorkspaceConsole({
         setYearId("");
         if (next) {
           localStorage.setItem("sfm-workspace-id", next.id);
-          window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: next.id } }));
+          window.dispatchEvent(
+            new CustomEvent("sfm-workspace-change", {
+              detail: { workspaceId: next.id },
+            }),
+          );
           await refresh(next.id);
         } else {
           localStorage.removeItem("sfm-workspace-id");
-          window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: "" } }));
+          window.dispatchEvent(
+            new CustomEvent("sfm-workspace-change", {
+              detail: { workspaceId: "" },
+            }),
+          );
         }
         navigate("dashboard");
       }
-      setMessage(count + " sample workspace(s) cleared. Real groups and their records remain untouched.");
+      setMessage(
+        count +
+          " sample workspace(s) cleared. Real groups and their records remain untouched.",
+      );
     });
   };
 
   const deleteGroup = async () => {
     if (!workspace || deleteConfirmation !== workspace.name) return;
     if (workspace.isSample === true) {
-      setError("Sample workspaces are managed in Demo Space. Use its confirmed Clear Sample Data action instead.");
+      setError(
+        "Sample workspaces are managed in Demo Space. Use its confirmed Clear Sample Data action instead.",
+      );
       setDeleteDialogOpen(false);
       return;
     }
@@ -1564,7 +1615,9 @@ export default function AdminWorkspaceConsole({
         const created = await createFiscalYearRecord();
         await refresh(workspace.id, created.id);
         setShowFiscalYearModal(false);
-        setMessage("Fiscal year created and activated. You can close it later and delete it if needed.");
+        setMessage(
+          "Fiscal year created and activated. You can close it later and delete it if needed.",
+        );
       },
     });
   };
@@ -1681,7 +1734,11 @@ export default function AdminWorkspaceConsole({
                   <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
                     TREASURY CONSOLE
                   </span>
-                  {isSampleWorkspace && <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800"><FlaskConical size={11}/> SAMPLE</span>}
+                  {isSampleWorkspace && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      <FlaskConical size={11} /> SAMPLE
+                    </span>
+                  )}
                 </div>
                 <p className="whitespace-nowrap text-xs text-slate-500">
                   Custodian Treasury Console · Philippine Peso (₱ PHP) Only
@@ -1699,7 +1756,12 @@ export default function AdminWorkspaceConsole({
                       onChange={setWorkspaceId}
                       options={workspaces
                         .filter((item) => !item.isArchived)
-                        .map((item) => ({ value: item.id, label: item.isSample ? "SAMPLE · " + item.name : item.name }))}
+                        .map((item) => ({
+                          value: item.id,
+                          label: item.isSample
+                            ? "SAMPLE · " + item.name
+                            : item.name,
+                        }))}
                       className="min-w-44 max-w-56"
                     />
                   </>
@@ -1719,23 +1781,25 @@ export default function AdminWorkspaceConsole({
                 </button>
               </div>
 
-              {workspace && activeSection !== "demo-space" && years.length > 0 && (
-                <div className="flex shrink-0 items-center">
-                  {years.find((item) => item.status === "active") ? (
-                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                      {fiscalYearLabel(
-                        years.find((item) => item.status === "active")!,
-                      )}{" "}
-                      · Active
-                    </div>
-                  ) : (
-                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                      No active fiscal year
-                    </div>
-                  )}
-                </div>
-              )}
+              {workspace &&
+                activeSection !== "demo-space" &&
+                years.length > 0 && (
+                  <div className="flex shrink-0 items-center">
+                    {years.find((item) => item.status === "active") ? (
+                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                        <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                        {fiscalYearLabel(
+                          years.find((item) => item.status === "active")!,
+                        )}{" "}
+                        · Active
+                      </div>
+                    ) : (
+                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                        No active fiscal year
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {workspace && (
                 <button
@@ -1791,7 +1855,10 @@ export default function AdminWorkspaceConsole({
                             aria-label="Open Demo Space"
                             className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:px-4"
                           >
-                            <FlaskConical size={16} className="text-amber-600" />
+                            <FlaskConical
+                              size={16}
+                              className="text-amber-600"
+                            />
                             Demo Space
                           </button>
                         ),
@@ -1825,12 +1892,17 @@ export default function AdminWorkspaceConsole({
                                     type="button"
                                     onClick={() => {
                                       navigate("demo-space");
-                                      const menu = document.querySelector("details[open]");
-                                      if (menu instanceof HTMLDetailsElement) menu.open = false;
+                                      const menu =
+                                        document.querySelector("details[open]");
+                                      if (menu instanceof HTMLDetailsElement)
+                                        menu.open = false;
                                     }}
                                     className="flex min-h-10 w-full items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
                                   >
-                                    <FlaskConical size={16} className="text-amber-600" />
+                                    <FlaskConical
+                                      size={16}
+                                      className="text-amber-600"
+                                    />
                                     Demo Space
                                   </button>
                                 );
@@ -1914,65 +1986,88 @@ export default function AdminWorkspaceConsole({
       <main
         className={
           "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
-          (!workspace && activeSection !== "settings" && activeSection !== "demo-space"
+          (!workspace &&
+          activeSection !== "settings" &&
+          activeSection !== "demo-space"
             ? "flex items-center justify-center"
             : "space-y-6")
         }
       >
         {isSampleWorkspace && activeSection !== "demo-space" && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <div className="flex items-center gap-2"><FlaskConical size={17} className="shrink-0 text-amber-700" /><span><strong>SAMPLE WORKSPACE</strong> · Walkthrough data only. No real group records are being viewed.</span></div>
-            <button type="button" className="text-xs font-semibold text-amber-800 underline underline-offset-2" onClick={() => navigate("demo-space")}>Manage Demo Space</button>
+            <div className="flex items-center gap-2">
+              <FlaskConical size={17} className="shrink-0 text-amber-700" />
+              <span>
+                <strong>SAMPLE WORKSPACE</strong> · Walkthrough data only. No
+                real group records are being viewed.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="text-xs font-semibold text-amber-800 underline underline-offset-2"
+              onClick={() => navigate("demo-space")}
+            >
+              Manage Demo Space
+            </button>
           </div>
         )}
 
-        {!initialLoadComplete && activeSection !== "settings" && activeSection !== "demo-space" && (
-          <section
-            className={
-              card +
-              " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"
-            }
-            role="status"
-          >
-            <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
-            Loading your Sinking Fund Groups…
-          </section>
-        )}
+        {!initialLoadComplete &&
+          activeSection !== "settings" &&
+          activeSection !== "demo-space" && (
+            <section
+              className={
+                card +
+                " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"
+              }
+              role="status"
+            >
+              <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
+              Loading your Sinking Fund Groups…
+            </section>
+          )}
 
-        {initialLoadComplete && !workspace && activeSection !== "settings" && activeSection !== "demo-space" && (
-          <section
-            className={
-              card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
-            }
-          >
-            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-              <Landmark size={30} />
-            </div>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">
-              Your treasury starts here
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
-              Create your first Sinking Fund Group
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-              Set the group&apos;s capacity, contribution rules, loan policies,
-              and membership tiers. Your group&apos;s financial records will
-              remain in this browser.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                className={primary}
-                onClick={() => setShowGroupSetup(true)}
-              >
-                <Plus size={16} /> New Sinking Fund Group
-              </button>
-              <button type="button" className={secondary} onClick={() => navigate("demo-space")}>
-                <FlaskConical size={16} /> Explore Demo Space
-              </button>
-            </div>
-          </section>
-        )}
+        {initialLoadComplete &&
+          !workspace &&
+          activeSection !== "settings" &&
+          activeSection !== "demo-space" && (
+            <section
+              className={
+                card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
+              }
+            >
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                <Landmark size={30} />
+              </div>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">
+                Your treasury starts here
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+                Create your first Sinking Fund Group
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
+                Set the group&apos;s capacity, contribution rules, loan
+                policies, and membership tiers. Your group&apos;s financial
+                records will remain in this browser.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  className={primary}
+                  onClick={() => setShowGroupSetup(true)}
+                >
+                  <Plus size={16} /> New Sinking Fund Group
+                </button>
+                <button
+                  type="button"
+                  className={secondary}
+                  onClick={() => navigate("demo-space")}
+                >
+                  <FlaskConical size={16} /> Explore Demo Space
+                </button>
+              </div>
+            </section>
+          )}
 
         {activeSection === "demo-space" && (
           <div className="space-y-6 animate-content-enter">
@@ -1983,39 +2078,130 @@ export default function AdminWorkspaceConsole({
             />
             <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white p-5 sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><FlaskConical size={21}/></span>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                  <FlaskConical size={21} />
+                </span>
                 <div>
-                  <p className="text-sm font-bold text-amber-950">Sample data only — not real funds</p>
-                  <p className="mt-1 text-sm leading-6 text-amber-900">Demo Space creates a separate Sinking Fund Group in this browser&apos;s IndexedDB. It is not a remote sandbox server. Each sample workspace has its own ID and records, marked <code>isSample: true</code>; real groups are never merged with sample data.</p>
+                  <p className="text-sm font-bold text-amber-950">
+                    Sample data only — not real funds
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-amber-900">
+                    Demo Space creates a separate Sinking Fund Group in this
+                    browser&apos;s IndexedDB. It is not a remote sandbox server.
+                    Each sample workspace has its own ID and records, marked{" "}
+                    <code>isSample: true</code>; real groups are never merged
+                    with sample data.
+                  </p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" className={primary} disabled={busy} onClick={() => void createAndOpenSample()}><Plus size={16}/> Create &amp; open sample group</button>
-                {isSampleWorkspace && <button type="button" className={secondary} disabled={busy} onClick={() => void resetCurrentSample()}><RefreshCw size={15}/> Reset current sample</button>}
+                <button
+                  type="button"
+                  className={primary}
+                  disabled={busy}
+                  onClick={() => void createAndOpenSample()}
+                >
+                  <Plus size={16} /> Create &amp; open sample group
+                </button>
+                {isSampleWorkspace && (
+                  <button
+                    type="button"
+                    className={secondary}
+                    disabled={busy}
+                    onClick={() => void resetCurrentSample()}
+                  >
+                    <RefreshCw size={15} /> Reset current sample
+                  </button>
+                )}
               </div>
             </section>
             <section className={card + " overflow-hidden"}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                <div><h2 className="font-bold text-slate-900">Sample workspaces</h2><p className="mt-1 text-xs text-slate-500">Open any sample group to use Overview, Contributions, Loans, Distribution, Members, and Audit inside this console.</p></div>
-                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-800">SAMPLE ONLY</span>
+                <div>
+                  <h2 className="font-bold text-slate-900">
+                    Sample workspaces
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Open any sample group to use Overview, Contributions, Loans,
+                    Distribution, Members, and Audit inside this console.
+                  </p>
+                </div>
+                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-800">
+                  SAMPLE ONLY
+                </span>
               </div>
-              {sampleLoading ? <p className="px-5 py-10 text-center text-sm text-slate-500">Loading sample workspaces…</p> : sampleWorkspaces.length ? (
+              {sampleLoading ? (
+                <p className="px-5 py-10 text-center text-sm text-slate-500">
+                  Loading sample workspaces…
+                </p>
+              ) : sampleWorkspaces.length ? (
                 <div className="divide-y divide-slate-100">
                   {sampleWorkspaces.map((sample) => (
-                    <div key={sample.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                      <div className="min-w-0"><p className="font-semibold text-slate-900">{sample.name}</p><p className="mt-1 text-xs text-slate-500">PHP · Local IndexedDB sample · Created {new Date(sample.createdAt).toLocaleDateString("en-PH")}</p></div>
+                    <div
+                      key={sample.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">
+                          {sample.name}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          PHP · Local IndexedDB sample · Created{" "}
+                          {new Date(sample.createdAt).toLocaleDateString(
+                            "en-PH",
+                          )}
+                        </p>
+                      </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        {workspaceId === sample.id ? <span className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900">Currently selected</span> : <button type="button" className={secondary} onClick={() => openSampleWorkspace(sample)}>Open sample group <ArrowDownRight size={15}/></button>}
+                        {workspaceId === sample.id ? (
+                          <span className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900">
+                            Currently selected
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={secondary}
+                            onClick={() => openSampleWorkspace(sample)}
+                          >
+                            Open sample group <ArrowDownRight size={15} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
                 </div>
-              ) : <div className="px-5 py-10 text-center"><p className="font-semibold text-slate-800">No sample workspace yet</p><p className="mt-1 text-sm text-slate-500">Create one to explore the application with realistic Philippine sinking fund records.</p></div>}
+              ) : (
+                <div className="px-5 py-10 text-center">
+                  <p className="font-semibold text-slate-800">
+                    No sample workspace yet
+                  </p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Create one to explore the application with realistic
+                    Philippine sinking fund records.
+                  </p>
+                </div>
+              )}
             </section>
             {sampleWorkspaces.length > 0 && (
               <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-5">
-                <div><h3 className="font-bold text-slate-900">Clear all sample data</h3><p className="mt-1 text-sm text-slate-500">Permanently removes only workspaces marked <code>isSample: true</code> and records owned by those workspace IDs.</p></div>
-                <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50" disabled={busy} onClick={() => setConfirmClearSamples(true)}><Trash2 size={15}/> Clear sample data</button>
+                <div>
+                  <h3 className="font-bold text-slate-900">
+                    Clear all sample data
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Permanently removes only workspaces marked{" "}
+                    <code>isSample: true</code> and records owned by those
+                    workspace IDs.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                  disabled={busy}
+                  onClick={() => setConfirmClearSamples(true)}
+                >
+                  <Trash2 size={15} /> Clear sample data
+                </button>
               </section>
             )}
           </div>
@@ -2023,34 +2209,39 @@ export default function AdminWorkspaceConsole({
 
         {workspace && (
           <>
-            {activeSection !== "settings" && activeSection !== "demo-space" && !hasActiveFiscalYear && (
-              <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-                <p>
-                  <strong>Fiscal year required.</strong>{" "}
-                  {years.length
-                    ? "There is no active fiscal year. You can still select any saved year to review its records; close the current year before creating the next one."
-                    : "Create your first fiscal year. It will be activated automatically before you begin group activity."}
-                </p>
-                <button
-                  type="button"
-                  className={secondary + " shrink-0"}
-                  onClick={() =>
-                    years.length
-                      ? navigate("settings")
-                      : setShowFiscalYearModal(true)
-                  }
-                >
-                  {years.length ? "Manage fiscal years" : "Create fiscal year"}
-                </button>
-              </div>
-            )}
-            {activeSection !== "settings" && activeSection !== "demo-space" &&
+            {activeSection !== "settings" &&
+              activeSection !== "demo-space" &&
+              !hasActiveFiscalYear && (
+                <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                  <p>
+                    <strong>Fiscal year required.</strong>{" "}
+                    {years.length
+                      ? "There is no active fiscal year. You can still select any saved year to review its records; close the current year before creating the next one."
+                      : "Create your first fiscal year. It will be activated automatically before you begin group activity."}
+                  </p>
+                  <button
+                    type="button"
+                    className={secondary + " shrink-0"}
+                    onClick={() =>
+                      years.length
+                        ? navigate("settings")
+                        : setShowFiscalYearModal(true)
+                    }
+                  >
+                    {years.length
+                      ? "Manage fiscal years"
+                      : "Create fiscal year"}
+                  </button>
+                </div>
+              )}
+            {activeSection !== "settings" &&
+              activeSection !== "demo-space" &&
               hasActiveFiscalYear &&
               year?.status !== "active" && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                   The selected fiscal year is not active. This view is
-                  read-only. Select the active fiscal year in the group
-                  settings before recording contributions, loans, or repayments.
+                  read-only. Select the active fiscal year in the group settings
+                  before recording contributions, loans, or repayments.
                 </div>
               )}
             {activeSection === "dashboard" && (
@@ -2334,7 +2525,11 @@ export default function AdminWorkspaceConsole({
                 <PageHeading
                   eyebrow="Group administration"
                   title="Settings"
-                  subtitle={"Manage fiscal years, backups, and the lifecycle of " + workspace.name + "."}
+                  subtitle={
+                    "Manage fiscal years, backups, and the lifecycle of " +
+                    workspace.name +
+                    "."
+                  }
                 />
 
                 <section className={card + " space-y-4 p-5 sm:p-6"}>
@@ -2343,7 +2538,9 @@ export default function AdminWorkspaceConsole({
                       Fiscal-Year Lifecycle
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Only one fiscal year can be active per group. Closed and draft years can be removed; active years must be closed first.
+                      Only one fiscal year can be active per group. Closed and
+                      draft years can be removed; active years must be closed
+                      first.
                     </p>
                   </div>
                   <div className="space-y-2.5">
@@ -2354,17 +2551,28 @@ export default function AdminWorkspaceConsole({
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-slate-900">{fiscalYearLabel(item)}</span>
+                            <span className="font-bold text-slate-900">
+                              {fiscalYearLabel(item)}
+                            </span>
                             <StatusPill value={item.status} />
-
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
-                            {formalDate(item.startsOn)} to {formalDate(item.endsOn)} · Distribution Date: {item.distributionOn ? formalDate(item.distributionOn) : "Not set"}
+                            {formalDate(item.startsOn)} to{" "}
+                            {formalDate(item.endsOn)} · Distribution Date:{" "}
+                            {item.distributionOn
+                              ? formalDate(item.distributionOn)
+                              : "Not set"}
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           {yearId !== item.id && (
-                            <button type="button" className={secondary + " !min-h-9 !px-3 !py-1.5 text-xs"} onClick={() => setYearId(item.id)}>
+                            <button
+                              type="button"
+                              className={
+                                secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                              }
+                              onClick={() => setYearId(item.id)}
+                            >
                               View year
                             </button>
                           )}
@@ -2374,16 +2582,25 @@ export default function AdminWorkspaceConsole({
                                 type="button"
                                 className="min-h-9 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
                                 disabled={busy}
-                                onClick={() => requestConfirmation({
-                                  title: "Activate " + fiscalYearLabel(item) + "?",
-                                  description: "Make this the single active fiscal year for " + workspace.name + "? Any currently active year will be closed.",
-                                  confirmLabel: "Activate year",
-                                  execute: async () => {
-                                    await activateFiscalYear(workspace.id, item.id);
-                                    await refresh(workspace.id, item.id);
-                                    setMessage("Fiscal year activated.");
-                                  },
-                                })}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Activate " + fiscalYearLabel(item) + "?",
+                                    description:
+                                      "Make this the single active fiscal year for " +
+                                      workspace.name +
+                                      "? Any currently active year will be closed.",
+                                    confirmLabel: "Activate year",
+                                    execute: async () => {
+                                      await activateFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id, item.id);
+                                      setMessage("Fiscal year activated.");
+                                    },
+                                  })
+                                }
                               >
                                 Activate
                               </button>
@@ -2391,19 +2608,27 @@ export default function AdminWorkspaceConsole({
                                 type="button"
                                 className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
                                 disabled={busy}
-                                onClick={() => requestConfirmation({
-                                  title: "Delete " + fiscalYearLabel(item) + "?",
-                                  description: "Permanently delete this draft fiscal year and its associated financial records and assignments? This cannot be undone.",
-                                  confirmLabel: "Delete fiscal year",
-                                  destructive: true,
-                                  execute: async () => {
-                                    await deleteFiscalYear(workspace.id, item.id);
-                                    await refresh(workspace.id);
-                                    setMessage("Fiscal year deleted.");
-                                  },
-                                })}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Delete " + fiscalYearLabel(item) + "?",
+                                    description:
+                                      "Permanently delete this draft fiscal year and its associated financial records and assignments? This cannot be undone.",
+                                    confirmLabel: "Delete fiscal year",
+                                    destructive: true,
+                                    execute: async () => {
+                                      await deleteFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id);
+                                      setMessage("Fiscal year deleted.");
+                                    },
+                                  })
+                                }
                               >
-                                <Trash2 size={13} className="mr-1 inline" /> Delete
+                                <Trash2 size={13} className="mr-1 inline" />{" "}
+                                Delete
                               </button>
                             </>
                           )}
@@ -2412,16 +2637,24 @@ export default function AdminWorkspaceConsole({
                               type="button"
                               className="min-h-9 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
                               disabled={busy}
-                              onClick={() => requestConfirmation({
-                                title: "Close " + fiscalYearLabel(item) + "?",
-                                description: "Close this fiscal year? New contributions and loans will be blocked while historical financial records are preserved.",
-                                confirmLabel: "Close year",
-                                execute: async () => {
-                                  await closeFiscalYear(workspace.id, item.id);
-                                  await refresh(workspace.id);
-                                  setMessage("Fiscal year closed. Financial history was preserved.");
-                                },
-                              })}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title: "Close " + fiscalYearLabel(item) + "?",
+                                  description:
+                                    "Close this fiscal year? New contributions and loans will be blocked while historical financial records are preserved.",
+                                  confirmLabel: "Close year",
+                                  execute: async () => {
+                                    await closeFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await refresh(workspace.id);
+                                    setMessage(
+                                      "Fiscal year closed. Financial history was preserved.",
+                                    );
+                                  },
+                                })
+                              }
                             >
                               Close Year
                             </button>
@@ -2431,19 +2664,27 @@ export default function AdminWorkspaceConsole({
                               type="button"
                               className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
                               disabled={busy}
-                              onClick={() => requestConfirmation({
-                                title: "Delete " + fiscalYearLabel(item) + "?",
-                                description: "Permanently delete this closed fiscal year and its associated financial records and assignments? This cannot be undone.",
-                                confirmLabel: "Delete fiscal year",
-                                destructive: true,
-                                execute: async () => {
-                                  await deleteFiscalYear(workspace.id, item.id);
-                                  await refresh(workspace.id);
-                                  setMessage("Closed fiscal year deleted.");
-                                },
-                              })}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title:
+                                    "Delete " + fiscalYearLabel(item) + "?",
+                                  description:
+                                    "Permanently delete this closed fiscal year and its associated financial records and assignments? This cannot be undone.",
+                                  confirmLabel: "Delete fiscal year",
+                                  destructive: true,
+                                  execute: async () => {
+                                    await deleteFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await refresh(workspace.id);
+                                    setMessage("Closed fiscal year deleted.");
+                                  },
+                                })
+                              }
                             >
-                              <Trash2 size={13} className="mr-1 inline" /> Delete
+                              <Trash2 size={13} className="mr-1 inline" />{" "}
+                              Delete
                             </button>
                           )}
                         </div>
@@ -2457,7 +2698,11 @@ export default function AdminWorkspaceConsole({
                     )}
                   </div>
                   <div className="flex justify-start border-t border-slate-100 pt-4">
-                    <button type="button" className={secondary} onClick={() => setShowFiscalYearModal(true)}>
+                    <button
+                      type="button"
+                      className={secondary}
+                      onClick={() => setShowFiscalYearModal(true)}
+                    >
                       <Plus size={15} /> Create fiscal year
                     </button>
                   </div>
@@ -2466,25 +2711,54 @@ export default function AdminWorkspaceConsole({
                 <section className={card + " p-5 sm:p-6"}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-slate-900">Group Backups &amp; Reports</h3>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Group Backups &amp; Reports
+                      </h3>
                       <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
-                        Full-group JSON backups preserve the group&apos;s records for restore. Monthly CSV exports are intended for reporting.
+                        Full-group JSON backups preserve the group&apos;s
+                        records for restore. Monthly CSV exports are intended
+                        for reporting.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:justify-end">
-                      <button type="button" className={primary + " !min-h-[42px] !px-3.5 !py-2 text-xs"} disabled={busy} onClick={() => void run(downloadBackup)}>
+                      <button
+                        type="button"
+                        className={
+                          primary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                        }
+                        disabled={busy}
+                        onClick={() => void run(downloadBackup)}
+                      >
                         <Download size={15} /> JSON Backup
                       </button>
-                      <button type="button" className={secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"} disabled={busy} onClick={() => void run(exportMonthlyReport)}>
+                      <button
+                        type="button"
+                        className={
+                          secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                        }
+                        disabled={busy}
+                        onClick={() => void run(exportMonthlyReport)}
+                      >
                         <FileText size={15} /> Monthly CSV
                       </button>
                       <button
                         type="button"
-                        className={(driveAccessToken ? "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100" : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs")}
-                        disabled={busy || driveConnecting || Boolean(driveAccessToken)}
+                        className={
+                          driveAccessToken
+                            ? "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                            : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                        }
+                        disabled={
+                          busy || driveConnecting || Boolean(driveAccessToken)
+                        }
                         onClick={() => void run(connectDrive)}
                       >
-                        <Cloud size={15} /> {driveAccessToken ? "Drive Connected" : driveConnecting ? "Connecting…" : "Google Drive"}
+                        <Cloud size={15} />{" "}
+                        {driveAccessToken
+                          ? "Drive Connected"
+                          : driveConnecting
+                            ? "Connecting…"
+                            : "Google Drive"}
                       </button>
                     </div>
                   </div>
@@ -2492,23 +2766,58 @@ export default function AdminWorkspaceConsole({
                     <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/60 p-4">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="text-sm font-semibold text-sky-950">Google Drive connected</p>
-                          <p className="mt-0.5 text-xs text-sky-800">Connected as {driveEmail || "Google account"}</p>
+                          <p className="text-sm font-semibold text-sky-950">
+                            Google Drive connected
+                          </p>
+                          <p className="mt-0.5 text-xs text-sky-800">
+                            Connected as {driveEmail || "Google account"}
+                          </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" className={secondary + " !min-h-9 !px-3 !py-1.5 text-xs"} disabled={busy} onClick={() => void run(backupToDrive)}>
+                          <button
+                            type="button"
+                            className={
+                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                            }
+                            disabled={busy}
+                            onClick={() => void run(backupToDrive)}
+                          >
                             <Cloud size={14} /> Back up now
                           </button>
-                          <button type="button" className={secondary + " !min-h-9 !px-3 !py-1.5 text-xs"} disabled={busy || driveBackupsLoading} onClick={() => void refreshDriveBackups()}>
-                            <RefreshCw size={14} className={driveBackupsLoading ? "animate-spin" : ""} /> Find backups
+                          <button
+                            type="button"
+                            className={
+                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                            }
+                            disabled={busy || driveBackupsLoading}
+                            onClick={() => void refreshDriveBackups()}
+                          >
+                            <RefreshCw
+                              size={14}
+                              className={
+                                driveBackupsLoading ? "animate-spin" : ""
+                              }
+                            />{" "}
+                            Find backups
                           </button>
                         </div>
                       </div>
                       {driveBackups.length > 0 && (
                         <div className="mt-3 space-y-2 border-t border-sky-100 pt-3">
                           {driveBackups.map((backupFile) => (
-                            <button key={backupFile.id} type="button" className={secondary + " w-full justify-start truncate"} disabled={busy} onClick={() => void restoreFromDrive(backupFile)}>
-                              <FileUp size={14} /> <span className="truncate">Restore {backupFile.name}</span>
+                            <button
+                              key={backupFile.id}
+                              type="button"
+                              className={
+                                secondary + " w-full justify-start truncate"
+                              }
+                              disabled={busy}
+                              onClick={() => void restoreFromDrive(backupFile)}
+                            >
+                              <FileUp size={14} />{" "}
+                              <span className="truncate">
+                                Restore {backupFile.name}
+                              </span>
                             </button>
                           ))}
                         </div>
@@ -2520,48 +2829,78 @@ export default function AdminWorkspaceConsole({
                 <section className="space-y-4 rounded-2xl border border-rose-200 bg-white p-5 sm:p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-rose-900">Archive or Permanently Delete Group</h3>
+                      <h3 className="text-base font-bold text-rose-900">
+                        Archive or Permanently Delete Group
+                      </h3>
                       <p className="mt-1 text-xs leading-5 text-slate-500">
-                        Archive keeps this group&apos;s financial history in IndexedDB but removes it from the active group list. Permanent deletion requires an explicit backup decision and exact-name confirmation.
+                        Archive keeps this group&apos;s financial history in
+                        IndexedDB but removes it from the active group list.
+                        Permanent deletion requires an explicit backup decision
+                        and exact-name confirmation.
                       </p>
                     </div>
                     {!workspace.isSample && (
                       <button
                         type="button"
-                        className={secondary + " self-start !min-h-[42px] !px-4 !py-2 text-xs"}
+                        className={
+                          secondary +
+                          " self-start !min-h-[42px] !px-4 !py-2 text-xs"
+                        }
                         disabled={busy}
-                        onClick={() => requestConfirmation({
-                          title: "Archive " + workspace.name + "?",
-                          description: "Archive this group? Its financial records remain in this browser's IndexedDB, but the group will no longer appear in the active group switcher.",
-                          confirmLabel: "Archive group",
-                          execute: async () => {
-                            await archiveWorkspace(workspace.id);
-                            const groups = await listWorkspaces();
-                            const next = groups.find((item) => !item.isArchived && item.isSample !== true) ?? groups.find((item) => !item.isArchived);
-                            setWorkspaces(groups);
-                            setWorkspaceId(next?.id ?? "");
-                            setYears([]);
-                            setMembers([]);
-                            setSummary(null);
-                            setLoans([]);
-                            setTierOverview([]);
-                            setFiscalYearAssignments([]);
-                            setFiscalYearContributionTotals({});
-                            setAudit([]);
-                            setTreasurySnapshot(null);
-                            setYearId("");
-                            if (next) {
-                              localStorage.setItem("sfm-workspace-id", next.id);
-                              window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: next.id } }));
-                              await refresh(next.id);
-                            } else {
-                              localStorage.removeItem("sfm-workspace-id");
-                              window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: "" } }));
-                            }
-                            navigate("dashboard");
-                            setMessage("“" + workspace.name + "” was archived. Its records were preserved.");
-                          },
-                        })}
+                        onClick={() =>
+                          requestConfirmation({
+                            title: "Archive " + workspace.name + "?",
+                            description:
+                              "Archive this group? Its financial records remain in this browser's IndexedDB, but the group will no longer appear in the active group switcher.",
+                            confirmLabel: "Archive group",
+                            execute: async () => {
+                              await archiveWorkspace(workspace.id);
+                              const groups = await listWorkspaces();
+                              const next =
+                                groups.find(
+                                  (item) =>
+                                    !item.isArchived && item.isSample !== true,
+                                ) ?? groups.find((item) => !item.isArchived);
+                              setWorkspaces(groups);
+                              setWorkspaceId(next?.id ?? "");
+                              setYears([]);
+                              setMembers([]);
+                              setSummary(null);
+                              setLoans([]);
+                              setTierOverview([]);
+                              setFiscalYearAssignments([]);
+                              setFiscalYearContributionTotals({});
+                              setAudit([]);
+                              setTreasurySnapshot(null);
+                              setYearId("");
+                              if (next) {
+                                localStorage.setItem(
+                                  "sfm-workspace-id",
+                                  next.id,
+                                );
+                                window.dispatchEvent(
+                                  new CustomEvent("sfm-workspace-change", {
+                                    detail: { workspaceId: next.id },
+                                  }),
+                                );
+                                await refresh(next.id);
+                              } else {
+                                localStorage.removeItem("sfm-workspace-id");
+                                window.dispatchEvent(
+                                  new CustomEvent("sfm-workspace-change", {
+                                    detail: { workspaceId: "" },
+                                  }),
+                                );
+                              }
+                              navigate("dashboard");
+                              setMessage(
+                                "“" +
+                                  workspace.name +
+                                  "” was archived. Its records were preserved.",
+                              );
+                            },
+                          })
+                        }
                       >
                         <Landmark size={15} /> Archive Group
                       </button>
@@ -2569,12 +2908,17 @@ export default function AdminWorkspaceConsole({
                   </div>
                   {workspace.isSample ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-                      This is a sample workspace. Archive and permanent deletion are managed through Demo Space to protect real group data.
+                      This is a sample workspace. Archive and permanent deletion
+                      are managed through Demo Space to protect real group data.
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/60 p-4">
                       <p className="text-xs leading-5 text-rose-950">
-                        <strong>Permanent deletion:</strong> This removes the group and its members, fiscal years, contributions, loans, repayments, and audit history from this browser. You can download a JSON backup in the section above or in the confirmation dialog before proceeding.
+                        <strong>Permanent deletion:</strong> This removes the
+                        group and its members, fiscal years, contributions,
+                        loans, repayments, and audit history from this browser.
+                        You can download a JSON backup in the section above or
+                        in the confirmation dialog before proceeding.
                       </p>
                       <button
                         type="button"
@@ -3467,10 +3811,36 @@ export default function AdminWorkspaceConsole({
       )}
 
       {confirmClearSamples && (
-        <Modal title={"Clear " + sampleWorkspaces.length + " sample workspace(s)?"} subtitle="This action cannot be undone." onClose={() => !busy && setConfirmClearSamples(false)}>
+        <Modal
+          title={"Clear " + sampleWorkspaces.length + " sample workspace(s)?"}
+          subtitle="This action cannot be undone."
+          onClose={() => !busy && setConfirmClearSamples(false)}
+        >
           <div className="space-y-4 p-5">
-            <p className="text-sm leading-6 text-slate-600">Only workspaces explicitly marked <strong>isSample: true</strong> and their associated records will be deleted. Real groups, contributions, loans, repayments, and audit history will remain untouched.</p>
-            <div className="flex justify-end gap-2"><button type="button" className={secondary} disabled={busy} onClick={() => setConfirmClearSamples(false)}>Cancel</button><button type="button" className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50" disabled={busy} onClick={() => void clearAllSampleData()}><Trash2 size={15}/> Clear sample data</button></div>
+            <p className="text-sm leading-6 text-slate-600">
+              Only workspaces explicitly marked <strong>isSample: true</strong>{" "}
+              and their associated records will be deleted. Real groups,
+              contributions, loans, repayments, and audit history will remain
+              untouched.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className={secondary}
+                disabled={busy}
+                onClick={() => setConfirmClearSamples(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                disabled={busy}
+                onClick={() => void clearAllSampleData()}
+              >
+                <Trash2 size={15} /> Clear sample data
+              </button>
+            </div>
           </div>
         </Modal>
       )}
