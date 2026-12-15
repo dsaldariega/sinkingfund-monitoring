@@ -385,6 +385,7 @@ export default function AdminWorkspaceConsole({
   const isSampleWorkspace = workspace?.isSample === true;
   const navigationRef = useRef<HTMLElement>(null);
   const workspaceSwitchRequestRef = useRef(0);
+  const pendingSampleDashboardNavigationRef = useRef(false);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
     tabs.length,
@@ -682,6 +683,7 @@ export default function AdminWorkspaceConsole({
         setWorkspaceId(nextId);
       } catch (cause) {
         if (requestId !== workspaceSwitchRequestRef.current) return;
+        pendingSampleDashboardNavigationRef.current = false;
         setSampleSwitching(false);
         setError(
           cause instanceof Error
@@ -802,7 +804,13 @@ export default function AdminWorkspaceConsole({
             memberCapacity: groupInformation?.maxMembers ?? null,
           });
           setAudit(history.items);
-          if (sampleSwitching) navigate("dashboard");
+          if (pendingSampleDashboardNavigationRef.current) {
+            pendingSampleDashboardNavigationRef.current = false;
+            setSampleSwitching(false);
+            setActiveSection("dashboard");
+            if (window.location.pathname !== "/dashboard")
+              window.history.pushState({}, "", "/dashboard");
+          }
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
           setAllowPartialPayments(
@@ -873,6 +881,7 @@ export default function AdminWorkspaceConsole({
       )
       .catch((cause) => {
         if (!cancelled) {
+          pendingSampleDashboardNavigationRef.current = false;
           setSampleSwitching(false);
           setError(
             cause instanceof Error
@@ -1502,6 +1511,7 @@ export default function AdminWorkspaceConsole({
       navigate("dashboard");
       return;
     }
+    pendingSampleDashboardNavigationRef.current = true;
     setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
