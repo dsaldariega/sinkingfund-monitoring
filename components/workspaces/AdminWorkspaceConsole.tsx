@@ -2777,184 +2777,10 @@ export default function AdminWorkspaceConsole({
                   </div>
                 </section>
 
+                
+
+
                 <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Fiscal year management
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Create, activate, or close this group&apos;s fiscal
-                        years.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={secondary}
-                      onClick={() => setShowFiscalYearModal(true)}
-                    >
-                      <Plus size={15} /> Create fiscal year
-                    </button>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {years.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">
-                            {fiscalYearLabel(item)}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {formalDate(item.startsOn)} –{" "}
-                            {formalDate(item.endsOn)}
-                            <span className="mt-1 block text-xs font-medium text-emerald-700">
-                              Distribution:{" "}
-                              {item.distributionOn
-                                ? formalDate(item.distributionOn)
-                                : "Not set"}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {yearId === item.id ? (
-                            <span className="rounded-lg bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-700">
-                              Viewing
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className={secondary + " !px-3 !py-2 text-xs"}
-                              onClick={() => setYearId(item.id)}
-                            >
-                              View year
-                            </button>
-                          )}
-                          <StatusPill value={item.status} />
-                          {item.status === "draft" ? (
-                            <>
-                              <button
-                                type="button"
-                                className={secondary}
-                                disabled={busy}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      "Activate " + fiscalYearLabel(item) + "?",
-                                    description:
-                                      "Make " +
-                                      fiscalYearLabel(item) +
-                                      " the active fiscal year for " +
-                                      workspace.name +
-                                      "? Contributions and loans can then be recorded under it.",
-                                    confirmLabel: "Activate year",
-                                    execute: async () => {
-                                      await activateFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id, item.id);
-                                      setMessage("Fiscal year activated.");
-                                    },
-                                  })
-                                }
-                              >
-                                Activate
-                              </button>
-                              <button
-                                type="button"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                disabled={busy}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      "Delete draft " +
-                                      fiscalYearLabel(item) +
-                                      "?",
-                                    description:
-                                      "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
-                                    confirmLabel: "Delete fiscal year",
-                                    destructive: true,
-                                    execute: async () => {
-                                      await deleteFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id);
-                                      setMessage("Draft fiscal year deleted.");
-                                    },
-                                  })
-                                }
-                              >
-                                <Trash2 size={14} /> Delete
-                              </button>
-                            </>
-                          ) : item.status === "active" ? (
-                            <button
-                              type="button"
-                              className={secondary}
-                              disabled={busy}
-                              onClick={() =>
-                                requestConfirmation({
-                                  title: "Close " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.",
-                                  confirmLabel: "Close fiscal year",
-                                  execute: async () => {
-                                    await closeFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await reload();
-                                    setMessage("Fiscal year closed.");
-                                  },
-                                })
-                              }
-                            >
-                              Close year
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                              disabled={busy}
-                              onClick={() =>
-                                requestConfirmation({
-                                  title:
-                                    "Delete closed " +
-                                    fiscalYearLabel(item) +
-                                    "?",
-                                  description:
-                                    "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
-                                  confirmLabel: "Delete fiscal year",
-                                  destructive: true,
-                                  execute: async () => {
-                                    await deleteFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage("Closed fiscal year deleted.");
-                                  },
-                                })
-                              }
-                            >
-                              <Trash2 size={14} /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    {!years.length && (
-                      <EmptyState
-                        title="No fiscal years yet"
-                        description="Create the first fiscal year to begin recording contributions and loans."
-                      />
-                    )}
-                  </div>
-                </section>
-\n\n                <section className={card + " overflow-hidden"}>
                   <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="flex items-start gap-3">
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
@@ -3395,6 +3221,192 @@ export default function AdminWorkspaceConsole({
                         </button>
                       </div>
                     </div>
+                  </div>
+                </section>
+              </div>
+            )}
+            {activeSection === "settings" && (
+              <div className="space-y-6 animate-content-enter">
+                <PageHeading
+                  eyebrow="Group administration"
+                  title="Settings"
+                  subtitle={"Manage fiscal years and select which year's records to review for " + workspace.name + "."}
+                />
+                <section className={card + " overflow-hidden"}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                    <div>
+                      <h3 className="font-bold text-slate-900">
+                        Fiscal year management
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Create, activate, or close this group&apos;s fiscal
+                        years.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={secondary}
+                      onClick={() => setShowFiscalYearModal(true)}
+                    >
+                      <Plus size={15} /> Create fiscal year
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {years.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            {fiscalYearLabel(item)}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {formalDate(item.startsOn)} –{" "}
+                            {formalDate(item.endsOn)}
+                            <span className="mt-1 block text-xs font-medium text-emerald-700">
+                              Distribution:{" "}
+                              {item.distributionOn
+                                ? formalDate(item.distributionOn)
+                                : "Not set"}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {yearId === item.id ? (
+                            <span className="rounded-lg bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-700">
+                              Viewing
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className={secondary + " !px-3 !py-2 text-xs"}
+                              onClick={() => setYearId(item.id)}
+                            >
+                              View year
+                            </button>
+                          )}
+                          <StatusPill value={item.status} />
+                          {item.status === "draft" ? (
+                            <>
+                              <button
+                                type="button"
+                                className={secondary}
+                                disabled={busy}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Activate " + fiscalYearLabel(item) + "?",
+                                    description:
+                                      "Make " +
+                                      fiscalYearLabel(item) +
+                                      " the active fiscal year for " +
+                                      workspace.name +
+                                      "? Contributions and loans can then be recorded under it.",
+                                    confirmLabel: "Activate year",
+                                    execute: async () => {
+                                      await activateFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id, item.id);
+                                      setMessage("Fiscal year activated.");
+                                    },
+                                  })
+                                }
+                              >
+                                Activate
+                              </button>
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                                disabled={busy}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Delete draft " +
+                                      fiscalYearLabel(item) +
+                                      "?",
+                                    description:
+                                      "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
+                                    confirmLabel: "Delete fiscal year",
+                                    destructive: true,
+                                    execute: async () => {
+                                      await deleteFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id);
+                                      setMessage("Draft fiscal year deleted.");
+                                    },
+                                  })
+                                }
+                              >
+                                <Trash2 size={14} /> Delete
+                              </button>
+                            </>
+                          ) : item.status === "active" ? (
+                            <button
+                              type="button"
+                              className={secondary}
+                              disabled={busy}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title: "Close " + fiscalYearLabel(item) + "?",
+                                  description:
+                                    "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.",
+                                  confirmLabel: "Close fiscal year",
+                                  execute: async () => {
+                                    await closeFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await reload();
+                                    setMessage("Fiscal year closed.");
+                                  },
+                                })
+                              }
+                            >
+                              Close year
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title:
+                                    "Delete closed " +
+                                    fiscalYearLabel(item) +
+                                    "?",
+                                  description:
+                                    "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
+                                  confirmLabel: "Delete fiscal year",
+                                  destructive: true,
+                                  execute: async () => {
+                                    await deleteFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await refresh(workspace.id);
+                                    setMessage("Closed fiscal year deleted.");
+                                  },
+                                })
+                              }
+                            >
+                              <Trash2 size={14} /> Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {!years.length && (
+                      <EmptyState
+                        title="No fiscal years yet"
+                        description="Create the first fiscal year to begin recording contributions and loans."
+                      />
+                    )}
                   </div>
                 </section>
               </div>
