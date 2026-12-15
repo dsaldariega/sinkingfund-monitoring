@@ -832,11 +832,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 <Toggle
                   label="Only allow members with no overdue contributions to apply for a loan"
                   hint="When turned on, members must pay missed contributions before applying."
-                  checked={eligibility.requireCurrentContributionRules}
+                  checked={eligibility.requireCurrentContributions}
                   onChange={(v) =>
                     update("eligibility", {
                       ...eligibility,
-                      requireCurrentContributionRules: v,
+                      requireCurrentContributions: v,
                     })
                   }
                 />
