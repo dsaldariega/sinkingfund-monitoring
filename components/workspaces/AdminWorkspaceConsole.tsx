@@ -732,7 +732,10 @@ export default function AdminWorkspaceConsole({
   }, [activeSection, workspaces]);
 
   useEffect(() => {
-    if (!workspaceId || !yearId) {
+    const selectedFiscalYear = years.find(
+      (item) => item.id === yearId && item.workspaceId === workspaceId,
+    );
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
       setCollectionWeekNumber(1);
       return;
     }
@@ -747,10 +750,13 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, yearId, week]);
+  }, [workspaceId, yearId, week, years]);
 
   useEffect(() => {
-    if (!workspaceId || !yearId) {
+    const selectedFiscalYear = years.find(
+      (item) => item.id === yearId && item.workspaceId === workspaceId,
+    );
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
       setTreasurySnapshot(null);
       setFiscalYearAssignments([]);
       setFiscalYearContributionTotals({});
@@ -885,7 +891,7 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, yearId, week, members]);
+  }, [workspaceId, yearId, week, members, years]);
 
   useEffect(() => {
     if (activeSection === "loans" && !loanMember && activeMembers[0]) {
