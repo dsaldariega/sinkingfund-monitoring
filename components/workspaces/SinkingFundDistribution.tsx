@@ -12,6 +12,7 @@ import {
   type DistributionPreview,
 } from "@/lib/db/distributions";
 import type { WorkspaceRecord, FiscalYearRecord } from "@/lib/db/indexed-db";
+import DataTable from "@/components/ui/DataTable";
 const money = (minor: number, currency = "PHP") =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
