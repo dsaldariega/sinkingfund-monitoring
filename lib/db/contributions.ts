@@ -226,6 +226,29 @@ export async function getWeeklyContributionSummary(
   };
 }
 
+/** Returns the ordinal of a collection week based on distinct weeks actually present in this fiscal year's ledger. */
+export async function getCollectionWeekNumber(
+  workspaceId: string,
+  fiscalYearId: string,
+  weekStart: string,
+): Promise<number> {
+  validSunday(weekStart);
+  if (!workspaceId.trim() || !fiscalYearId.trim()) return 1;
+  const db = await openDatabase();
+  const tx = db.transaction("contributions", "readonly");
+  const request = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const records = await getAll<ContributionRecord>(request);
+  const weeks = Array.from(new Set(
+    records
+      .filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId)
+      .map((item) => item.weekStart)
+      .filter((value) => value <= weekStart),
+  )).sort();
+  if (!weeks.includes(weekStart)) weeks.push(weekStart);
+  weeks.sort();
+  return weeks.indexOf(weekStart) + 1;
+}
+
 export interface ContributionHistoryQuery {
   memberId?: string;
   fiscalYearId?: string;
