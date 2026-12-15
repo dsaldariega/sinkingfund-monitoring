@@ -12,8 +12,8 @@ export default function DataTable<T>({
   data,
   columns,
   tableClassName = "w-full min-w-175 table-auto text-left text-sm",
-  thClassName = "border-b border-slate-200 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500",
-  tdClassName = "border-b border-slate-100 px-5 py-4 text-slate-700",
+  thClassName = "border-b border-slate-200/80 bg-slate-50/90 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500",
+  tdClassName = "border-b border-slate-100 px-5 py-3.5 align-middle text-sm text-slate-700",
   loading = false,
   loadingMessage = "",
   emptyMessage = "No data available.",
@@ -24,6 +24,7 @@ export default function DataTable<T>({
   pageSize = 30,
   footerContent,
   scrollAreaClassName = "",
+  showPagination = true,
 }: DataTableProps<T>) {
   const [selectedPageSize, setSelectedPageSize] = useState(pageSize);
   const [page, setPage] = useState(1);
@@ -47,8 +48,8 @@ export default function DataTable<T>({
   return (
     <div className="w-full min-w-0">
       <div className={`h-[400px] overflow-auto overscroll-contain ${scrollAreaClassName}`}>
-        <table className={`${tableClassName} dlmsf-table dlmsf-table-striped relative`} style={{ width: "100%" }}>
-          <thead className="sticky top-0 z-10 bg-slate-50">
+        <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
+          <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
             <tr>
               {columns.map((column) => (
                 <th key={column.key} className={`${thClassName} ${column.headerClassName ?? ""}`}>
@@ -82,7 +83,7 @@ export default function DataTable<T>({
               </tr>
             ) : (
               paginatedData.map((row, index) => (
-                <tr key={getRowKey(row)} className="animate-content-enter hover:bg-slate-50">
+                <tr key={getRowKey(row)} className="transition-colors duration-150 hover:bg-slate-50/80">
                   {columns.map((column) => (
                     <td key={column.key} className={`${tdClassName} ${column.cellClassName ?? ""}`}>
                       <div>{column.render(row, (safePage - 1) * effectivePageSize + index)}</div>
@@ -97,7 +98,7 @@ export default function DataTable<T>({
 
       {footerContent && <div className="overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
 
-      {!loading && (
+      {!loading && showPagination && (
         <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs text-slate-500" aria-live="polite">
@@ -112,8 +113,8 @@ export default function DataTable<T>({
                   onClick={() => { setSelectedPageSize(size); setPage(1); }}
                   aria-pressed={effectivePageSize === size}
                   className={effectivePageSize === size
-                    ? "rounded-md bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white"
-                    : "rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"}
+                    ? "rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+                    : "rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"}
                 >
                   {size}
                 </button>
@@ -121,15 +122,15 @@ export default function DataTable<T>({
             </div>
           </div>
           <div className="flex items-center gap-1" role="navigation" aria-label="Table pagination">
-            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1} className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-9! px-2.5! disabled:cursor-not-allowed disabled:opacity-50" aria-label="Previous page">
+            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1} className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page">
               <ChevronLeft size={16} />
             </button>
             {visiblePageNumbers.map((pageNumber) => (
-              <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-current={safePage === pageNumber ? "page" : undefined} className={safePage === pageNumber ? "dlmsf-btn dlmsf-btn-primary dlmsf-btn-sm min-h-9! min-w-9! px-2!" : "dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-9! min-w-9! px-2!"}>
+              <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-current={safePage === pageNumber ? "page" : undefined} className={safePage === pageNumber ? "inline-flex size-9 items-center justify-center rounded-lg bg-emerald-700 text-xs font-semibold text-white shadow-sm" : "inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:bg-slate-50"}>
                 {pageNumber}
               </button>
             ))}
-            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage === totalPages} className="dlmsf-btn dlmsf-btn-outline dlmsf-btn-sm min-h-9! px-2.5! disabled:cursor-not-allowed disabled:opacity-50" aria-label="Next page">
+            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage === totalPages} className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">
               <ChevronRight size={16} />
             </button>
           </div>
