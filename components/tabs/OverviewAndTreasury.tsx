@@ -148,6 +148,7 @@ export default function OverviewAndTreasury({
   totalAvailableHeads,
   totalMemberCapacity,
   busy,
+  onExportMonthlyReport,
   onBulkGenerate,
   onRecordContribution,
   onNewLoan,
