@@ -649,7 +649,7 @@ export default function AdminWorkspaceConsole({
       ].join(",");
     });
     const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -1109,9 +1109,6 @@ export default function AdminWorkspaceConsole({
 
               {workspace && years.length > 0 && (
                 <div className={"flex items-center gap-1 rounded-xl border p-1 " + (year?.status === "active" ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-100")}>
-                  <span className={"hidden px-2 text-[10px] font-bold uppercase tracking-wider sm:inline " + (year?.status === "active" ? "text-emerald-700" : "text-slate-400")}>
-                    Fiscal year
-                  </span>
                   <TailwindDropdown
                     ariaLabel="Fiscal year"
                     value={yearId}
