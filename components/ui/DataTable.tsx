@@ -71,7 +71,7 @@ export default function DataTable<T>({
               )
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
+                <td colSpan={columns.length} className={`${tdClassName} text-center align-middle`}>
                   {emptyContent ?? (
                     <div className="flex flex-col items-center justify-center gap-2 py-8">
                       <Inbox size={30} className="text-slate-300" aria-hidden="true" />
