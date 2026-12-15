@@ -1519,6 +1519,11 @@ export default function AdminWorkspaceConsole({
 
   const deleteGroup = async () => {
     if (!workspace || deleteConfirmation !== workspace.name) return;
+    if (workspace.isSample === true) {
+      setError("Sample workspaces are managed in Demo Space. Use its confirmed Clear Sample Data action instead.");
+      setDeleteDialogOpen(false);
+      return;
+    }
     await run(async () => {
       const deletedName = workspace.name;
       await deleteWorkspacePermanently(workspace.id);
@@ -2732,6 +2737,7 @@ export default function AdminWorkspaceConsole({
                         Permanently delete this group and its members, fiscal years, contributions, loans, repayments, and audit history. Download a backup first if you need to retain its records.
                       </p>
                     </div>
+                    {!workspace.isSample && (
                     <button
                       type="button"
                       className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
@@ -2744,6 +2750,8 @@ export default function AdminWorkspaceConsole({
                     >
                       <Trash2 size={15} /> Delete group
                     </button>
+                    )}
+                    {workspace.isSample && <p className="text-xs font-semibold text-amber-800">Sample workspace · manage cleanup in Demo Space</p>}
                   </div>
                 </section>
               </div>
