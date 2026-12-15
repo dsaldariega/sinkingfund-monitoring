@@ -27,7 +27,7 @@ const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tier
 type Props = {
   busy: boolean;
   onClose: () => void;
-  onCreate Group: (
+  onCreate: (
     name: string,
     description: string,
     configuration: GroupConfiguration,
@@ -224,7 +224,7 @@ function TierEditor({
   );
 }
 
-export default function GroupSetupWizard({ busy, onClose, onCreate Group }: Props) {
+export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() =>
@@ -345,7 +345,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate Group }: Prop
         ...configuration,
         tiers,
       });
-      await onCreate Group(name.trim(), description.trim(), validated);
+      await onCreate(name.trim(), description.trim(), validated);
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Unable to create the group.";
@@ -926,7 +926,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate Group }: Prop
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-4">
-                  <h4 className="font-semibold">Member Member Tiers & Loan Eligibility</h4>
+                  <h4 className="font-semibold">Member Tiers & Loan Eligibility</h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
                       <div key={key} className="rounded-lg bg-slate-50 p-3">
