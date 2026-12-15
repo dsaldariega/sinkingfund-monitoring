@@ -71,17 +71,17 @@ export default function LoansAndRepayments({
   return (
     <div className="space-y-5 animate-content-enter">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Loans issued" value={String(loans.length)} note="Selected fiscal year" icon={<HandCoins size={16} />} tone="emerald" />
-        <Metric label="Total Loan Amount" value={money(totalPrincipal, currency)} note="Total amount issued" icon={<Wallet size={16} />} tone="sky" />
-        <Metric label="Total repayments" value={money(totalRepaid, currency)} note="Payments received" icon={<Receipt size={16} />} tone="amber" />
-        <Metric label="Outstanding balance" value={money(totalOutstanding, currency)} note={activeLoans.length + " active loan(s)"} icon={<ShieldCheck size={16} />} tone="violet" />
+        <Metric label="Loans Given" value={String(loans.length)} note="Selected fiscal year" icon={<HandCoins size={16} />} tone="emerald" />
+        <Metric label="Total Amount Loaned" value={money(totalPrincipal, currency)} note="Total amount issued" icon={<Wallet size={16} />} tone="sky" />
+        <Metric label="Total Loan Repayments" value={money(totalRepaid, currency)} note="Payments received" icon={<Receipt size={16} />} tone="amber" />
+        <Metric label="Total Loan Balance Due" value={money(totalOutstanding, currency)} note={activeLoans.length + " active loan(s)"} icon={<ShieldCheck size={16} />} tone="violet" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-5">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Calculator size={19} /></span>
-            <div><h3 className="font-bold text-slate-900">Loan Amount & Eligibility</h3><p className="mt-0.5 text-xs text-slate-500">Check if a member can receive a loan and see the amount available.</p></div>
+            <div><h3 className="font-bold text-slate-900">Loan Amount & Member Eligibility</h3><p className="mt-0.5 text-xs text-slate-500">Check whether a member qualifies for a loan and how much they can borrow.</p></div>
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Select Member</label>
@@ -89,25 +89,25 @@ export default function LoansAndRepayments({
           </div>
           {selectedMember && (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Assigned Tier</span><strong className="capitalize text-slate-800">{assignment?.tier ?? "Not assigned"}</strong></div>
-              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Assigned Shares</span><strong className="text-slate-800">{assignment?.allocatedHeads ?? "—"}</strong></div>
-              {eligibility && <><div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs"><span className="text-slate-500">Member's Contributions</span><strong>{money(eligibility.memberContributionMinor, currency)}</strong></div><div className="flex items-center justify-between text-xs"><span className="text-slate-500">Available Loan Limit</span><strong className="text-emerald-700">{money(eligibility.loanLimitMinor, currency)}</strong></div></>}
+              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Member Tier</span><strong className="capitalize text-slate-800">{assignment?.tier ?? "Not assigned"}</strong></div>
+              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Member Shares</span><strong className="text-slate-800">{assignment?.allocatedHeads ?? "—"}</strong></div>
+              {eligibility && <><div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs"><span className="text-slate-500">Member Contributions</span><strong>{money(eligibility.memberContributionMinor, currency)}</strong></div><div className="flex items-center justify-between text-xs"><span className="text-slate-500">Available Loan Limit</span><strong className="text-emerald-700">{money(eligibility.loanLimitMinor, currency)}</strong></div></>}
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Loan Amount (₱)
               <NumberInput className="mt-1.5 w-full" min="500" step="500" value={principal} onChange={setPrincipal} />
             </label>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Repayment Period
-              <TailwindDropdown ariaLabel="Repayment Period" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map((value) => ({ value: String(value), label: value + " months" }))} className="mt-1.5 w-full" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Repayment Term
+              <TailwindDropdown ariaLabel="Repayment Term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map((value) => ({ value: String(value), label: value + " months" }))} className="mt-1.5 w-full" />
             </label>
           </div>
           {eligibilityLoading ? <p className="text-xs text-slate-500">Checking member eligibility…</p> : null}
           {validationMessage ? <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><AlertCircle size={16} className="mt-0.5 shrink-0 text-amber-600" />{validationMessage}</div> : null}
           {quote && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm">
             <div className="flex justify-between text-xs text-slate-600"><span>Monthly Interest ({interestRatePercent}%)</span><strong className="text-slate-800">{money(quote.interestMinor, currency)}</strong></div>
-            <div className="flex justify-between text-xs text-slate-600"><span>Estimated Monthly Payment</span><strong className="text-slate-800">{money(quote.monthlyDueMinor, currency)}</strong></div>
-            <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950"><span>Total payable</span><span>{money(quote.totalDueMinor, currency)}</span></div>
+            <div className="flex justify-between text-xs text-slate-600"><span>Estimated Monthly Repayment</span><strong className="text-slate-800">{money(quote.monthlyDueMinor, currency)}</strong></div>
+            <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950"><span>Total Amount to Repay</span><span>{money(quote.totalDueMinor, currency)}</span></div>
           </div>}
           <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500"><LockKeyhole size={14} className="mt-0.5 shrink-0" /><span>Interest and repayment amounts are calculated using the current group loan policy. Existing loan records retain their saved principal, interest, and total due.</span></div>
           <button type="button" disabled={busy || !fiscalYearActive || eligibilityLoading || Boolean(validationMessage) || !quote || !selectedMember} onClick={() => selectedMember && quote && onIssueLoan(selectedMember.id, principalMinor, Number(term))} className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Issue loan · {quote ? money(quote.principalMinor, currency) : money(0, currency)}</button>
@@ -115,21 +115,21 @@ export default function LoansAndRepayments({
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loans & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans issued, outstanding balances, and repayment terms.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loan Records & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans given, remaining balances, and repayment schedules.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
           {loans.length ? <div className="divide-y divide-slate-100">{loans.map((item) => {
             const progress = item.loan.totalDueMinor > 0 ? Math.min(100, Math.round(item.paidMinor / item.loan.totalDueMinor * 100)) : 100;
             return <article key={item.loan.id} className="space-y-3 p-4 transition hover:bg-slate-50/70 sm:p-5">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-600">{item.loan.id.slice(0, 8)}</span><strong className="text-sm text-slate-900">{item.memberName}</strong><Status status={item.loan.status} /></div><p className="mt-1.5 text-xs text-slate-500">{item.loan.termMonths}-month term · Issued {new Date(item.loan.createdAt).toLocaleDateString("en-PH")}</p></div>
-                <div className="sm:text-right"><p className="text-[11px] text-slate-500">Amount Remaining</p><p className="text-lg font-bold tabular-nums text-slate-900">{money(item.remainingMinor, currency)}</p></div>
+                <div className="sm:text-right"><p className="text-[11px] text-slate-500">Balance Due</p><p className="text-lg font-bold tabular-nums text-slate-900">{money(item.remainingMinor, currency)}</p></div>
               </div>
-              <div><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500"><span>Loan amount {money(item.loan.principalMinor, currency)} · Total due {money(item.loan.totalDueMinor, currency)}</span><span>Paid {money(item.paidMinor, currency)} ({progress}%)</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: progress + "%" }} /></div></div>
-              <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => onViewHistory(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-white"><History size={14} />Payment History</button>{item.loan.status === "active" && <button type="button" disabled={busy || !fiscalYearActive} onClick={() => onRecordRepayment(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"><Receipt size={14} />Record repayment</button>}</div>
+              <div><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500"><span>Loan amount {money(item.loan.principalMinor, currency)} · Total to repay {money(item.loan.totalDueMinor, currency)}</span><span>Paid {money(item.paidMinor, currency)} ({progress}%)</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: progress + "%" }} /></div></div>
+              <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => onViewHistory(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-white"><History size={14} />Repayment History</button>{item.loan.status === "active" && <button type="button" disabled={busy || !fiscalYearActive} onClick={() => onRecordRepayment(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"><Receipt size={14} />Record Payment</button>}</div>
             </article>;
-          })}</div> : <div className="p-6"><div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><HandCoins className="mx-auto size-9 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No loans recorded yet</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Check a member's loan eligibility here before issuing the first loan for this year.</p></div></div>}
+          })}</div> : <div className="p-6"><div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><HandCoins className="mx-auto size-9 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No loans given yet</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Check whether a member qualifies before giving the first loan for this year.</p></div></div>}
         </section>
       </div>
-      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Payment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan eligibility is based on the member's tier for this year, loan limit, current loans, and available group funds. Payments are checked against the amount remaining and the required monthly payment. All financial activities are recorded.</p></div></section>
+      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Repayment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan approval depends on the member's tier, loan limit, current loans, and available group funds. Each repayment is checked against the balance due and required monthly amount. All transactions are recorded.</p></div></section>
     </div>
   );
 }
