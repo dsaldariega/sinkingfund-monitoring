@@ -1545,7 +1545,7 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace) return;
     setShowFiscalYearModal(false);
-    const fiscalYearName = "FY " + fiscalYearYear.slice(-2);
+    const fiscalYearName = "FY " + fiscalYearYear;
     requestConfirmation({
       title: "Create fiscal year " + fiscalYearName + "?",
       description:
@@ -1720,18 +1720,20 @@ export default function AdminWorkspaceConsole({
               </div>
 
               {workspace && activeSection !== "demo-space" && years.length > 0 && (
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="hidden text-xs font-semibold text-slate-500 sm:inline">Fiscal Year</span>
-                  <TailwindDropdown
-                    ariaLabel="Select fiscal year to view"
-                    value={yearId}
-                    onChange={setYearId}
-                    options={years.map((item) => ({
-                      value: item.id,
-                      label: fiscalYearLabel(item) + " · " + item.status.charAt(0).toUpperCase() + item.status.slice(1),
-                    }))}
-                    className="min-w-40"
-                  />
+                <div className="flex shrink-0 items-center">
+                  {years.find((item) => item.status === "active") ? (
+                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                      {fiscalYearLabel(
+                        years.find((item) => item.status === "active")!,
+                      )}{" "}
+                      · Active
+                    </div>
+                  ) : (
+                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                      No active fiscal year
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2540,9 +2542,7 @@ export default function AdminWorkspaceConsole({
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold text-slate-900">{fiscalYearLabel(item)}</span>
                             <StatusPill value={item.status} />
-                            {yearId === item.id && (
-                              <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">Viewing</span>
-                            )}
+
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
                             {formalDate(item.startsOn)} to {formalDate(item.endsOn)} · Distribution Date: {item.distributionOn ? formalDate(item.distributionOn) : "Not set"}
@@ -3540,8 +3540,8 @@ export default function AdminWorkspaceConsole({
                 ariaLabel="Fiscal year number"
                 value={fiscalYearYear}
                 onChange={setFiscalYearYear}
-                options={Array.from({ length: 41 }, (_, index) => {
-                  const fyYear = new Date().getFullYear() - 20 + index;
+                options={Array.from({ length: 21 }, (_, index) => {
+                  const fyYear = new Date().getFullYear() + index;
                   return { value: String(fyYear), label: String(fyYear) };
                 })}
                 placeholder="Select fiscal year"
@@ -3616,7 +3616,7 @@ export default function AdminWorkspaceConsole({
             </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">
-                Fiscal year: FY {fiscalYearYear.slice(-2)}
+                Fiscal year: FY {fiscalYearYear}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Choose a Sunday start date. The end date is suggested as one
