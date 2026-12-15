@@ -372,7 +372,7 @@ export default function OverviewAndTreasury({
                   </p>
                 </div>
               ) : (
-                <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
                   <CheckCircle2 size={30} className="mb-1 text-emerald-600" />
                   <p className="text-sm font-semibold text-emerald-900">
                     All Members Settled for This Period!
@@ -444,7 +444,7 @@ export default function OverviewAndTreasury({
             getRowKey={(log) => log.id}
             emptyMessage="No activities recorded yet."
             emptyContent={
-              <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
+              <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
                 <p className="text-sm font-semibold text-slate-700">No activities recorded yet</p>
                 <p className="text-xs text-slate-500">Recorded group actions will appear here.</p>
               </div>
@@ -452,7 +452,6 @@ export default function OverviewAndTreasury({
             tableClassName="w-full min-w-[620px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200/80 bg-slate-50/90 px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 align-top text-sm text-slate-700"
-            scrollAreaClassName="h-[320px]"
           />
         </section>
       </div>
