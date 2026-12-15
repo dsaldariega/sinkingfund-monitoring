@@ -19,10 +19,10 @@ import {
 } from "@/lib/db/group-configuration";
 
 const inputClass = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
-const buttonPrimary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
-const buttonSecondary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonPrimary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonSecondary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
-const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tiers", "Review Details", "Create Group"];
+const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tiers", "Review & Create"];
 
 type Props = {
   busy: boolean;
@@ -375,7 +375,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           Add your group details and choose how contributions and loans will work. You can review everything before saving.
         </p>
         <div
-          className="mt-4 grid grid-cols-6 gap-2"
+          className="mt-4 grid grid-cols-5 gap-2"
           aria-label="Setup Steps"
         >
           {steps.map((label, index) => (
@@ -873,7 +873,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h4 className="font-semibold text-slate-900">
-                    Group Detailsrmation
+                    Group Information
                   </h4>
                   <p className="mt-2 text-sm text-slate-700">
                     {name || "Untitled group"}
@@ -966,11 +966,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   with the group record. No members or fiscal years are created
                   automatically.
                 </p>
-              </div>
-            )}
 
-            {step === 5 && (
-              <div className="space-y-5">
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
@@ -995,6 +991,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 </p>
               </div>
             )}
+
+
 
             {errors.length > 0 && (
               <div role="alert" aria-live="polite" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
