@@ -255,7 +255,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   );
 
   const goNext = () => {
-    setError("");
+    setErrors([]);
     try {
       if (step === 0) {
         if (!name.trim()) throw new Error("Enter a Sinking Fund Group Name.");
@@ -305,12 +305,12 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Please review this step.";
-      setError(message);
+      setErrors([message]);
     }
   };
 
   const submit = async () => {
-    setError("");
+    setErrors([]);
     try {
       const defaultTierHeads =
         configuration.information.maximumHeadsPerMember ??
@@ -340,7 +340,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Unable to create the group.";
-      setError(message);
+      setErrors([message]);
     }
   };
 
@@ -374,7 +374,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               key={label}
               type="button"
               disabled={busy}
-              onClick={() => { setError(""); setStep(index); }}
+              onClick={() => { setErrors([]); setStep(index); }}
               aria-current={index === step ? "step" : undefined}
               className="min-w-0 text-left disabled:cursor-not-allowed"
             >
@@ -1004,7 +1004,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
             className={buttonSecondary}
             disabled={busy}
             onClick={() => {
-              setError("");
+              setErrors([]);
               if (step === 0) onClose();
               else setStep((v) => Math.max(0, v - 1));
             }}
