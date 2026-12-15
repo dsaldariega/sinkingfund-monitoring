@@ -378,7 +378,7 @@ export default function AdminWorkspaceConsole({
   const navigationRef = useRef<HTMLElement>(null);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
-    tabs.length + 1,
+    tabs.length,
   );
 
   useLayoutEffect(() => {
@@ -1737,120 +1737,14 @@ export default function AdminWorkspaceConsole({
                 </div>
               )}
 
-              {workspace && year && (
-                <button
-                  type="button"
-                  className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
-                  disabled={busy}
-                  onClick={() => void run(exportMonthlyReport)}
-                >
-                  <FileText size={15} /> Export Monthly Report
-                </button>
-              )}
-
-              {workspace && (
-                <details className="relative shrink-0">
-                  <summary
-                    className={`${secondary} min-h-10 w-auto whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
-                  >
-                    <Download size={15} /> Local &amp; Cloud Backup{" "}
-                    <ChevronDown size={14} />
-                  </summary>
-                  <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
-                    <button
-                      type="button"
-                      className={secondary + " w-full justify-start"}
-                      disabled={busy}
-                      onClick={() => void run(downloadBackup)}
-                    >
-                      <Download size={15} /> Download backup
-                    </button>
-                    <label
-                      className={
-                        secondary +
-                        " mt-2 flex w-full cursor-pointer justify-start"
-                      }
-                    >
-                      <FileUp size={15} /> Restore backup
-                      <input
-                        type="file"
-                        accept=".json,application/json"
-                        className="sr-only"
-                        disabled={busy}
-                        onChange={(event) => {
-                          const selectedFile = event.currentTarget.files?.[0];
-                          if (selectedFile)
-                            void restoreFromDevice(selectedFile);
-                          event.currentTarget.value = "";
-                        }}
-                      />
-                    </label>
-                    <div className="my-2 border-t border-slate-100" />
-                    {driveAccessToken ? (
-                      <>
-                        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                          <Cloud size={15} /> Google Drive connected
-                        </div>
-                        <button
-                          type="button"
-                          className={secondary + " mt-2 w-full justify-start"}
-                          disabled={busy}
-                          onClick={() => void run(backupToDrive)}
-                        >
-                          <Cloud size={15} /> Back up to Google Drive
-                        </button>
-                        <button
-                          type="button"
-                          className={secondary + " mt-2 w-full justify-start"}
-                          disabled={busy || driveBackupsLoading}
-                          onClick={() => void refreshDriveBackups()}
-                        >
-                          <RefreshCw
-                            size={15}
-                            className={
-                              driveBackupsLoading ? "animate-spin" : ""
-                            }
-                          />{" "}
-                          Find Drive backups
-                        </button>
-                        {driveBackups.map((backupFile) => (
-                          <button
-                            key={backupFile.id}
-                            type="button"
-                            className={
-                              secondary + " mt-2 w-full justify-start truncate"
-                            }
-                            disabled={busy}
-                            onClick={() => void restoreFromDrive(backupFile)}
-                          >
-                            <FileUp size={14} />{" "}
-                            <span className="truncate">{backupFile.name}</span>
-                          </button>
-                        ))}
-                        <p className="mt-2 px-1 text-[11px] text-slate-400">
-                          Connected as {driveEmail || "Google account"}
-                        </p>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className={secondary + " w-full justify-start"}
-                        disabled={busy || driveConnecting}
-                        onClick={() => void connectDrive()}
-                      >
-                        <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
-                          <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">
-                            G
-                          </span>
-                        </span>
-                        {driveConnecting
-                          ? "Connecting…"
-                          : "Connect Google Drive"}
-                      </button>
-                    )}
-                  </div>
-                </details>
-              )}
+              <button
+                type="button"
+                className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
+                onClick={() => navigate("settings")}
+                aria-label="Open Settings"
+              >
+                <Settings2 size={15} /> Settings
+              </button>
             </div>
           </div>
           <nav
@@ -1867,7 +1761,6 @@ export default function AdminWorkspaceConsole({
                     "distribution",
                     "members",
                     "audit",
-                    "settings",
                   ];
                   const navigationTabs = navigationOrder
                     .map((id) => tabs.find((tab) => tab.id === id))
@@ -2267,6 +2160,7 @@ export default function AdminWorkspaceConsole({
                 totalAvailableHeads={headPool.totalAvailable}
                 totalMemberCapacity={headPool.memberCapacity}
                 busy={busy}
+                onExportMonthlyReport={() => void run(exportMonthlyReport)}
                 onBulkGenerate={() =>
                   requestConfirmation({
                     title: "Generate remaining weekly dues?",
