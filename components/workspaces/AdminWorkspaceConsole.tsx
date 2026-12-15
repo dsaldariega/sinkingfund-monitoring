@@ -3610,8 +3610,8 @@ export default function AdminWorkspaceConsole({
                 required
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                Defaults to the first Sunday after the FY end date. You can
-                still choose a different distribution date.
+                This date is independent of the FY identifier and date range.
+                Choose the actual planned distribution date for this group.
               </span>
             </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
