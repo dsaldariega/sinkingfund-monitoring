@@ -57,6 +57,7 @@ import {
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
+import ContributionsLedger from "@/components/tabs/ContributionsLedger";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -76,6 +77,7 @@ import {
 } from "@/lib/db/members";
 import {
   getWeeklyContributionSummary,
+  getFiscalYearContributionTotals,
   recordWeeklyContribution,
   generateWeeklyContributions,
   getCollectionWeekNumber,
@@ -272,6 +274,8 @@ export default function AdminWorkspaceConsole({
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof getWeeklyContributionSummary>> | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
   const [tierOverview, setTierOverview] = useState<TierOverviewItem[]>([]);
+  const [fiscalYearAssignments, setFiscalYearAssignments] = useState<Array<{ memberId: string; tier: "bronze" | "silver" | "gold"; allocatedHeads: number }>>([]);
+  const [fiscalYearContributionTotals, setFiscalYearContributionTotals] = useState<Record<string, number>>({});
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
   const [treasurySnapshot, setTreasurySnapshot] = useState<{ availableFundMinor: number; totalContributionsMinor: number } | null>(null);
   const [headPool, setHeadPool] = useState<{ allocated: number; totalAvailable: number | null; memberCapacity: number | null }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
@@ -402,6 +406,30 @@ export default function AdminWorkspaceConsole({
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
     [members],
+  );
+  const contributionLedgerMembers = useMemo(
+    () =>
+      (summary?.members ?? []).map((line) => {
+        const assignment = fiscalYearAssignments.find(
+          (item) => item.memberId === line.memberId,
+        );
+        const tier = assignment?.tier ?? "bronze";
+        const tierLabel =
+          tierOverview.find((item) => item.tier === tier)?.displayName ??
+          tier.charAt(0).toUpperCase() + tier.slice(1);
+        return {
+          id: line.memberId,
+          name: line.memberName,
+          tier,
+          tierLabel,
+          allocatedHeads: line.allocatedHeads,
+          dueMinor: line.dueMinor,
+          paidMinor: line.paidMinor,
+          remainingMinor: line.remainingMinor,
+          fiscalYearPaidMinor: fiscalYearContributionTotals[line.memberId] ?? 0,
+        };
+      }),
+    [summary, fiscalYearAssignments, tierOverview, fiscalYearContributionTotals],
   );
   const selectedContributionMember = activeMembers.find(
     (member) => member.id === memberId,
@@ -575,6 +603,8 @@ export default function AdminWorkspaceConsole({
       setSummary(null);
       setLoans([]);
       setTierOverview([]);
+      setFiscalYearAssignments([]);
+      setFiscalYearContributionTotals({});
       setAudit([]);
       void listWorkspaces().then(setWorkspaces);
       if (nextId) void run(() => refresh(nextId));
@@ -605,12 +635,15 @@ export default function AdminWorkspaceConsole({
   useEffect(() => {
     if (!workspaceId || !yearId) {
       setTreasurySnapshot(null);
+      setFiscalYearAssignments([]);
+      setFiscalYearContributionTotals({});
       setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
       return;
     }
     let cancelled = false;
     void Promise.all([
       getWeeklyContributionSummary(workspaceId, yearId, week),
+      getFiscalYearContributionTotals(workspaceId, yearId),
       getTreasurySnapshot(workspaceId, yearId),
       getLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
@@ -620,6 +653,7 @@ export default function AdminWorkspaceConsole({
       .then(
         ([
           collectionSummary,
+          memberContributionTotals,
           treasury,
           portfolio,
           history,
@@ -628,6 +662,12 @@ export default function AdminWorkspaceConsole({
         ]) => {
           if (cancelled) return;
           setSummary(collectionSummary);
+          setFiscalYearContributionTotals(memberContributionTotals);
+          setFiscalYearAssignments(fyConfiguration.assignments.map((assignment) => ({
+            memberId: assignment.memberId,
+            tier: assignment.tier,
+            allocatedHeads: assignment.allocatedHeads,
+          })));
           setTreasurySnapshot(treasury);
           setLoans(portfolio);
           const groupInformation = fyConfiguration.groupConfiguration?.information;
@@ -1200,6 +1240,9 @@ export default function AdminWorkspaceConsole({
         setShowContributionModal(false);
         setSummary(
           await getWeeklyContributionSummary(workspace.id, year.id, week),
+        );
+        setFiscalYearContributionTotals(
+          await getFiscalYearContributionTotals(workspace.id, year.id),
         );
         setMessage("Contribution recorded successfully.");
       },
@@ -2007,205 +2050,49 @@ export default function AdminWorkspaceConsole({
                 onNavigate={(next) => navigate(next)}
               />
             )}            {activeSection === "contributions" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Collection management"
-                  title="Contributions Ledger"
-                  subtitle="Track weekly dues, partial payments, and remaining balances for the selected group."
-                  actions={
-                    <>
-                      <button
-                        type="button"
-                        className={secondary}
-                        disabled={busy || year?.status !== "active"}
-                        onClick={() =>
-                          requestConfirmation({
-                            title: "Generate remaining dues?",
-                            description:
-                              "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
-                              week +
-                              "? Existing payments will be preserved.",
-                            confirmLabel: "Generate dues",
-                            execute: async () => {
-                              const result = await generateWeeklyContributions(
-                                workspace.id,
-                                yearId,
-                                week,
-                                paidAt,
-                              );
-                              setSummary(
-                                await getWeeklyContributionSummary(
-                                  workspace.id,
-                                  yearId,
-                                  week,
-                                ),
-                              );
-                              setMessage(
-                                result.membersUpdated +
-                                  " member balances generated.",
-                              );
-                            },
-                          })
-                        }
-                      >
-                        Generate remaining dues
-                      </button>
-                      <button
-                        type="button"
-                        className={primary}
-                        disabled={
-                          !activeMembers.length || year?.status !== "active"
-                        }
-                        onClick={() => {
-                          setMemberId(activeMembers[0]?.id ?? "");
-                          setAmount("");
-                          setShowContributionModal(true);
-                        }}
-                      >
-                        <Plus size={15} /> Record contribution
-                      </button>
-                    </>
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <MetricCard
-                    label="Total due"
-                    value={
-                      summary
-                        ? money(summary.totalDueMinor, workspace.currency)
-                        : "—"
-                    }
-                    icon={<FileText size={18} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Collected"
-                    value={
-                      summary
-                        ? money(summary.totalPaidMinor, workspace.currency)
-                        : "—"
-                    }
-                    icon={<ArrowUpRight size={18} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Remaining"
-                    value={
-                      summary
-                        ? money(summary.totalRemainingMinor, workspace.currency)
-                        : "—"
-                    }
-                    icon={<ArrowDownRight size={18} />}
-                    tone="amber"
-                  />
-                </div>
-                <section className={card}>
-                  <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Collection period
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Choose the Sunday collection week and payment date.
-                      </p>
-                    </div>
-                    <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
-                      <label className="text-xs font-semibold text-slate-600">
-                        Collection week
-                        <TailwindDatePicker
-                          value={week}
-                          onChange={setSelectedWeek}
-                          className={field}
-                          sundayOnly
-                        />
-                      </label>
-                      <label className="text-xs font-semibold text-slate-600">
-                        Payment date
-                        <TailwindDatePicker
-                          value={paidAt}
-                          onChange={setPaidAt}
-                          className={field}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-170 text-left text-sm">
-                      <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-5 py-3 font-semibold">Member</th>
-                          <th className="px-5 py-3 font-semibold">
-                            Amount due
-                          </th>
-                          <th className="px-5 py-3 font-semibold">Paid</th>
-                          <th className="px-5 py-3 font-semibold">Remaining</th>
-                          <th className="px-5 py-3 font-semibold">Status</th>
-                          <th className="px-5 py-3 text-right font-semibold">
-                            Action
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {summary?.members.map((item) => (
-                          <tr
-                            key={item.memberId}
-                            className="transition hover:bg-slate-50/80"
-                          >
-                            <td className="px-5 py-3.5 font-semibold text-slate-800">
-                              {item.memberName}
-                            </td>
-                            <td className="px-5 py-3.5 tabular-nums">
-                              {money(item.dueMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5 font-medium tabular-nums text-emerald-700">
-                              {money(item.paidMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5 font-medium tabular-nums">
-                              {money(item.remainingMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <StatusPill
-                                value={
-                                  item.remainingMinor === 0
-                                    ? "paid"
-                                    : item.paidMinor > 0
-                                      ? "partial"
-                                      : "unpaid"
-                                }
-                              />
-                            </td>
-                            <td className="px-5 py-3.5 text-right">
-                              <button
-                                type="button"
-                                className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
-                                disabled={
-                                  item.remainingMinor === 0 ||
-                                  year?.status !== "active"
-                                }
-                                onClick={() => {
-                                  setMemberId(item.memberId);
-                                  setAmount(
-                                    (item.remainingMinor / 100).toFixed(2),
-                                  );
-                                  setShowContributionModal(true);
-                                }}
-                              >
-                                Record payment
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!summary?.members.length && (
-                    <EmptyState
-                      title="No collection records for this period"
-                      description="Select an active fiscal year and generate dues or record a member payment."
-                    />
-                  )}
-                </section>
-              </div>
+              <ContributionsLedger
+                workspace={workspace}
+                fiscalYear={year}
+                currentWeekLabel={collectionWeekHeading(week, collectionWeekNumber)}
+                weekStart={week}
+                paymentDate={paidAt}
+                perHeadMinor={summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)}
+                members={contributionLedgerMembers}
+                loading={!summary && Boolean(workspaceId && yearId)}
+                busy={busy}
+                onWeekChange={setSelectedWeek}
+                onPaymentDateChange={setPaidAt}
+                onBulkGenerate={() =>
+                  requestConfirmation({
+                    title: "Generate remaining dues?",
+                    description:
+                      "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
+                      week +
+                      "? Existing payments will be preserved.",
+                    confirmLabel: "Generate dues",
+                    execute: async () => {
+                      const result = await generateWeeklyContributions(
+                        workspace.id,
+                        yearId,
+                        week,
+                        paidAt,
+                      );
+                      setSummary(
+                        await getWeeklyContributionSummary(workspace.id, yearId, week),
+                      );
+                      setFiscalYearContributionTotals(
+                        await getFiscalYearContributionTotals(workspace.id, yearId),
+                      );
+                      setMessage(result.membersUpdated + " member balances generated.");
+                    },
+                  })
+                }
+                onOpenPaymentModal={(selectedMemberId, remainingMinor) => {
+                  setMemberId(selectedMemberId);
+                  setAmount((remainingMinor / 100).toFixed(2));
+                  setShowContributionModal(true);
+                }}
+              />
             )}
 
             {activeSection === "loans" && (
