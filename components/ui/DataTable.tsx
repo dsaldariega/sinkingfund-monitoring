@@ -47,7 +47,7 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className="h-[400px] shrink-0 overflow-auto overscroll-contain">
+      <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
         <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
           <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
             <tr>
@@ -95,8 +95,6 @@ export default function DataTable<T>({
           </tbody>
         </table>
       </div>
-
-      {fillHeight && <div className="min-h-0 flex-1" aria-hidden="true" />}
 
       {footerContent && <div className="shrink-0 overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
 
