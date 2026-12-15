@@ -99,7 +99,7 @@ export default function ContributionsLedger({
 
   const totalDue = members.reduce((total, member) => total + member.dueMinor, 0);
   const totalPaid = members.reduce((total, member) => total + member.paidMinor, 0);
-  const totalBalance Due = members.reduce(
+  const totalRemaining = members.reduce(
     (total, member) => total + member.remainingMinor,
     0,
   );
@@ -142,7 +142,7 @@ export default function ContributionsLedger({
           className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles size={16} />
-          Add Balance Due Weekly Dues
+          Add Remaining Weekly Contributions
         </button>
       </section>
 
@@ -312,7 +312,7 @@ export default function ContributionsLedger({
           <div className="flex flex-wrap gap-4 text-xs font-semibold tabular-nums">
             <span className="text-slate-600">Due: {money(totalDue, workspace.currency)}</span>
             <span className="text-emerald-700">Paid: {money(totalPaid, workspace.currency)}</span>
-            <span className="text-rose-600">Balance Due: {money(totalBalance Due, workspace.currency)}</span>
+            <span className="text-rose-600">Balance Due: {money(totalRemaining, workspace.currency)}</span>
           </div>
         </div>
       </section>
