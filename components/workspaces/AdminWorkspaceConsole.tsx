@@ -1803,9 +1803,7 @@ export default function AdminWorkspaceConsole({
                 </button>
               </div>
 
-              {workspace &&
-                activeSection !== "demo-space" &&
-                years.length > 0 && (
+              {workspace && years.length > 0 && (
                   <div className="flex shrink-0 items-center">
                     {years.find((item) => item.status === "active") ? (
                       <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
