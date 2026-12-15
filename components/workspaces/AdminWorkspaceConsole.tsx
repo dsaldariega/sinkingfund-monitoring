@@ -1393,8 +1393,8 @@ export default function AdminWorkspaceConsole({
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
         <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
-          <div className="flex flex-col gap-3 py-3.5 xl:grid xl:grid-cols-[minmax(18rem,1fr)_auto] xl:items-center xl:gap-8">
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="flex flex-col gap-3 py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+            <div className="flex shrink-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
                 <Image
                   src="/sf-logo.svg"
@@ -1407,21 +1407,21 @@ export default function AdminWorkspaceConsole({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="truncate text-lg font-bold tracking-tight text-slate-900">
+                  <h1 className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">
                     Sinking Fund Monitoring
                   </h1>
-                  <span className="hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
+                  <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
                     TREASURY CONSOLE
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="whitespace-nowrap text-xs text-slate-500">
                   Custodian Treasury Console · Philippine Peso (₱ PHP) Only
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-start gap-2.5 xl:justify-end">
-              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <div className="flex flex-wrap items-center justify-start gap-2 xl:flex-nowrap xl:justify-end">
+              <div className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
                 {workspaces.some((item) => !item.isArchived) && (
                   <>
                     <span className="hidden px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:inline">
@@ -1434,7 +1434,7 @@ export default function AdminWorkspaceConsole({
                       options={workspaces
                         .filter((item) => !item.isArchived)
                         .map((item) => ({ value: item.id, label: item.name }))}
-                      className="min-w-48 max-w-64"
+                      className="min-w-44 max-w-56"
                     />
                   </>
                 )}
@@ -1445,7 +1445,7 @@ export default function AdminWorkspaceConsole({
                     setMessage("");
                     setShowGroupSetup(true);
                   }}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                 >
                   <Plus size={14} />
                   <span className="hidden sm:inline">New Group</span>
@@ -1456,7 +1456,7 @@ export default function AdminWorkspaceConsole({
               {workspace && years.length > 0 && (
                 <div
                   className={
-                    "flex items-center gap-1 rounded-xl border p-1 " +
+                    "flex shrink-0 items-center gap-1 rounded-xl border p-1 " +
                     (year?.status === "active"
                       ? "border-emerald-200 bg-emerald-50"
                       : "border-slate-200 bg-slate-100")
@@ -1471,7 +1471,7 @@ export default function AdminWorkspaceConsole({
                       label: fiscalYearLabel(item) + " · " + item.status,
                     }))}
                     placeholder="Select fiscal year"
-                    className="min-w-40"
+                    className="min-w-36"
                   />
                 </div>
               )}
@@ -1479,7 +1479,7 @@ export default function AdminWorkspaceConsole({
               {workspace && year && (
                 <button
                   type="button"
-                  className={secondary + " min-h-10"}
+                  className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
                   disabled={busy}
                   onClick={() => void run(exportMonthlyReport)}
                 >
@@ -1488,9 +1488,9 @@ export default function AdminWorkspaceConsole({
               )}
 
               {workspace && (
-                <details className="relative">
+                <details className="relative shrink-0">
                   <summary
-                    className={`${secondary} min-h-10 w-64 justify-between cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                    className={`${secondary} min-h-10 w-auto whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                   >
                     <Download size={15} /> Local &amp; Cloud Backup{" "}
                     <ChevronDown size={14} />
