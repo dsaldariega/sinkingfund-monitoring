@@ -387,10 +387,11 @@ export default function OverviewAndTreasury({
             tableClassName="w-full min-w-[420px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700"
+            scrollAreaClassName="h-[320px]"
           />
         </section>
 
-        <section className="flex h-[640px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -452,6 +453,7 @@ export default function OverviewAndTreasury({
             tableClassName="w-full min-w-[620px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200/80 bg-slate-50/90 px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 align-top text-sm text-slate-700"
+            scrollAreaClassName="h-[320px]"
           />
         </section>
       </div>
