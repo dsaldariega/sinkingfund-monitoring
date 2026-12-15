@@ -8,9 +8,13 @@ const viewports = [
   // Tablet landscape and portrait.
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
-  // Common mobile sizes.
+  // Common mobile portrait sizes.
   { width: 375, height: 812 },
   { width: 390, height: 844 },
+  // Mobile landscape: narrow and wider phones after rotation.
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 932, height: 430 },
 ];
 
 const routes = [
@@ -26,6 +30,17 @@ const routes = [
 for (const viewport of viewports) {
   test.describe(`responsive layout at ${viewport.width}px`, () => {
     test.use({ viewport });
+
+    test("uses the expected viewport orientation without forcing rotation", async ({ page }) => {
+      const isLandscape = viewport.width > viewport.height;
+      await page.goto("/dashboard");
+      await expect.poll(() =>
+        page.evaluate(() => window.matchMedia("(orientation: landscape)").matches),
+      ).toBe(isLandscape);
+      await expect.poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    });
 
     test("keeps every main route within the viewport", async ({ page }) => {
       for (const route of routes) {
