@@ -310,7 +310,7 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -391,7 +391,7 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
