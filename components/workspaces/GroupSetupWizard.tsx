@@ -18,9 +18,9 @@ import {
   type GroupTierPolicy,
 } from "@/lib/db/group-configuration";
 
-const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
-const buttonPrimary = "inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
-const buttonSecondary = "inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+const inputClass = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
+const buttonPrimary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonSecondary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
 const steps = ["Group info", "Contributions", "Loan rules", "Tiers", "Review", "Create"];
 
@@ -93,7 +93,7 @@ function Toggle({
   hint?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3">
+    <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-2.5">
       <input
         className="mt-1 size-4 accent-emerald-700"
         type="checkbox"
@@ -230,7 +230,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() =>
     createDefaultGroupConfiguration(),
   );
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -254,59 +254,61 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     [loan.repaymentTermsMonths],
   );
 
-  const goNext = () => {
-    setErrors([]);
-    try {
-      if (step === 0) {
-        if (!name.trim()) throw new Error("Enter a Sinking Fund Group Name.");
-        if (
-          info.maxMembers < 1 ||
-          info.totalAvailableHeads < 1 ||
-          info.defaultHeadsPerMember < 1
-        ) {
-          throw new Error(
-            "Member capacity and head allocations must be at least 1.",
-          );
-        }
-        if (info.defaultHeadsPerMember > info.totalAvailableHeads) {
-          throw new Error(
-            "Default heads per member cannot exceed the total available heads.",
-          );
-        }
-        if (info.maximumHeadsPerMember !== null && info.maximumHeadsPerMember < 1) {
-          throw new Error("Maximum heads per member must be at least 1.");
-        }
-      }
-      if (
-        step === 1 &&
-        (contribution.amountPerHeadMinor < 1 || !contribution.effectiveFrom)
-      ) {
-        throw new Error(
-          "Enter a valid contribution amount and effective date.",
-        );
-      }
-      if (step === 2) {
-        if (loan.minimumLoanMinor < 1) {
-          throw new Error("The smallest loan amount must be greater than zero.");
-        }
-        if (
-          loan.maximumLoanMinor !== null &&
-          loan.maximumLoanMinor < loan.minimumLoanMinor
-        ) {
-          throw new Error(
-            "Maximum loan amount cannot be less than the minimum loan amount.",
-          );
-        }
-        if (!loan.repaymentTermsMonths.length) {
-          throw new Error("Select at least one repayment term.");
-        }
-      }
-      setStep((current) => Math.min(current + 1, steps.length - 1));
-    } catch (e) {
-      const message =
-        e instanceof Error ? e.message : "Please review this step.";
-      setErrors([message]);
+  const validateStep = (): string[] => {
+    const issues: string[] = [];
+    const whole = (value: number) => Number.isSafeInteger(value);
+    if (step === 0) {
+      if (!name.trim()) issues.push("Enter a Sinking Fund Group Name.");
+      if (name.trim().length > 80) issues.push("Group name must be 80 characters or fewer.");
+      if (!whole(info.maxMembers) || info.maxMembers < 1) issues.push("Maximum members must be a positive whole number.");
+      if (!whole(info.totalAvailableHeads) || info.totalAvailableHeads < 1) issues.push("Total available heads must be a positive whole number.");
+      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1) issues.push("Default heads per member must be a positive whole number.");
+      if (info.defaultHeadsPerMember > info.totalAvailableHeads) issues.push("Default heads per member cannot exceed total available heads.");
+      if (!whole(info.minimumHeadsPerMember) || info.minimumHeadsPerMember < 1) issues.push("Minimum heads per member must be at least 1.");
+      if (info.maximumHeadsPerMember !== null && (!whole(info.maximumHeadsPerMember) || info.maximumHeadsPerMember < 1)) issues.push("Maximum heads per member must be a positive whole number.");
+      if (info.maximumHeadsPerMember !== null && info.defaultHeadsPerMember > info.maximumHeadsPerMember) issues.push("Default heads cannot exceed the maximum heads per member.");
+      if (info.minimumHeadsPerMember * info.maxMembers > info.totalAvailableHeads) issues.push("Available heads must cover the minimum allocation for every member slot.");
     }
+    if (step === 1) {
+      if (!whole(contribution.amountPerHeadMinor) || contribution.amountPerHeadMinor < 1) issues.push("Contribution per head must be greater than ₱0.00.");
+      if (!contribution.effectiveFrom) issues.push("Choose a policy effective date.");
+      const maxDay = contribution.frequency === "monthly" ? 31 : 6;
+      const minDay = contribution.frequency === "monthly" ? 1 : 0;
+      if (!whole(contribution.collectionDay) || contribution.collectionDay < minDay || contribution.collectionDay > maxDay) issues.push("Choose a valid collection day for the selected frequency.");
+    }
+    if (step === 2) {
+      if (!Number.isFinite(loan.monthlyInterestRatePercent) || loan.monthlyInterestRatePercent < 0 || loan.monthlyInterestRatePercent > 100) issues.push("Monthly interest must be between 0% and 100%.");
+      if (!whole(loan.minimumLoanMinor) || loan.minimumLoanMinor < 1) issues.push("Minimum loan amount must be greater than ₱0.00.");
+      if (loan.maximumLoanMinor !== null && (!whole(loan.maximumLoanMinor) || loan.maximumLoanMinor < loan.minimumLoanMinor)) issues.push("Maximum loan amount cannot be below the minimum loan amount.");
+      if (!whole(loan.loanIncrementMinor) || loan.loanIncrementMinor < 1) issues.push("Loan increment must be greater than zero.");
+      if (!loan.repaymentTermsMonths.length) issues.push("Select at least one repayment term.");
+      if (new Set(loan.repaymentTermsMonths).size !== loan.repaymentTermsMonths.length || loan.repaymentTermsMonths.some((term) => !whole(term) || term < 1 || term > 9)) issues.push("Repayment terms must be unique values from 1 to 9 months.");
+      if (!Number.isFinite(loan.latePenaltyPercent) || loan.latePenaltyPercent < 0 || loan.latePenaltyPercent > 100) issues.push("Late payment charge must be between 0% and 100%.");
+    }
+    if (step === 3) {
+      if (!whole(eligibility.minimumMembershipDays) || eligibility.minimumMembershipDays < 0) issues.push("Minimum membership days must be zero or a positive whole number.");
+      if (!whole(eligibility.minimumPaidPeriods) || eligibility.minimumPaidPeriods < 0) issues.push("Minimum paid contributions must be zero or a positive whole number.");
+      if (!whole(eligibility.maximumOutstandingLoansPerMember) || eligibility.maximumOutstandingLoansPerMember < 1) issues.push("Maximum outstanding loans per member must be at least 1.");
+      const enabled = (["bronze", "silver", "gold"] as const).some((key) => configuration.tiers[key].enabled);
+      if (!enabled) issues.push("Enable at least one membership tier.");
+      for (const key of ["bronze", "silver", "gold"] as const) {
+        const tier = configuration.tiers[key];
+        const tierName = key[0].toUpperCase() + key.slice(1);
+        if (!tier.displayName.trim() || tier.displayName.trim().length > 30) issues.push(`${tierName} tier needs a name between 1 and 30 characters.`);
+        if (tier.maxHeadsPerMember !== null && (!whole(tier.maxHeadsPerMember) || tier.maxHeadsPerMember < 1)) issues.push(`${tierName} maximum heads must be a positive whole number.`);
+        if (tier.maxHeadsPerMember !== null && info.maximumHeadsPerMember !== null && tier.maxHeadsPerMember > info.maximumHeadsPerMember) issues.push(`${tierName} maximum heads cannot exceed the group maximum.`);
+        if (tier.maximumLoanMinor !== null && (!whole(tier.maximumLoanMinor) || tier.maximumLoanMinor < 1)) issues.push(`${tierName} loan limit must be greater than zero.`);
+        if (tier.loanLimitMode === "custom_amount" && tier.maximumLoanMinor === null) issues.push(`${tierName} needs a custom maximum loan amount.`);
+      }
+    }
+    return issues;
+  };
+
+  const goNext = () => {
+    const issues = validateStep();
+    setErrors(issues);
+    if (issues.length) return;
+    setStep((current) => Math.min(current + 1, steps.length - 1));
   };
 
   const submit = async () => {
@@ -345,8 +347,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   };
 
   return (
-    <section className="relative flex h-[min(860px,calc(100dvh-1.5rem))] max-h-[calc(100dvh-1.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-      <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-6 py-6 text-white sm:px-9 sm:py-7">
+    <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-5 py-4 text-white sm:px-7 sm:py-5">
         <button
           type="button"
           aria-label="Close group setup"
@@ -359,21 +361,21 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
         <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">
           New sinking fund group
         </p>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+        <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
           Set up your group
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50/90">
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-emerald-50/90">
           Add your group details and choose how contributions and loans will work. You can review everything before saving.
         </p>
         <div
-          className="mt-6 grid grid-cols-6 gap-2"
+          className="mt-4 grid grid-cols-6 gap-2"
           aria-label="Setup progress"
         >
           {steps.map((label, index) => (
             <button
               key={label}
               type="button"
-              disabled={busy}
+              disabled={busy || index > step}
               onClick={() => { setErrors([]); setStep(index); }}
               aria-current={index === step ? "step" : undefined}
               className="min-w-0 text-left disabled:cursor-not-allowed"
@@ -401,15 +403,15 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       >
         <div
           ref={contentRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-7"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-7 sm:py-5"
         >
           <div key={step} className="animate-content-enter">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
                   Step {step + 1} of {steps.length}
                 </p>
-                <h3 className="mt-1 text-xl font-bold text-slate-900">
+                <h3 className="mt-1 text-lg font-bold text-slate-900">
                   {steps[step]}
                 </h3>
               </div>
@@ -987,18 +989,18 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               </div>
             )}
 
-            {error && (
-              <p
-                role="alert"
-                className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
-              >
-                {error}
-              </p>
+            {errors.length > 0 && (
+              <div role="alert" aria-live="polite" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
+                <p className="font-semibold">Please review the following:</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {errors.map((issue) => <li key={issue}>{issue}</li>)}
+                </ul>
+              </div>
             )}
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3 sm:px-7">
           <button
             type="button"
             className={buttonSecondary}
