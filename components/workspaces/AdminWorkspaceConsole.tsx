@@ -1571,7 +1571,7 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". It will be saved as a draft. Activate it before registering members or starting group activity.",
+        ". It will be created as the active fiscal year. Close the current active year first if this group already has one.",
       confirmLabel: "Create fiscal year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
@@ -1581,7 +1581,7 @@ export default function AdminWorkspaceConsole({
         setMessage(
           created.status === "active"
             ? "Fiscal year created and activated."
-            : "Draft fiscal year created. Activate it before starting group activity.",
+            : "Fiscal year created and activated. You can close it later and delete it if needed.",
         );
       },
     });
@@ -1621,7 +1621,6 @@ export default function AdminWorkspaceConsole({
       startsOn,
       endsOn,
       distributionOn,
-      activate: false,
     });
     return created;
   };
@@ -2255,8 +2254,8 @@ export default function AdminWorkspaceConsole({
               year?.status !== "active" && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                   The selected fiscal year is not active. This view is
-                  read-only; activate a draft fiscal year in Settings before
-                  recording contributions, loans, or repayments.
+                  read-only. Select the active fiscal year in the group
+                  settings before recording contributions, loans, or repayments.
                 </div>
               )}
             {activeSection === "dashboard" && (
