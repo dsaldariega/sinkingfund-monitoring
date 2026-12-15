@@ -998,7 +998,6 @@ export default function AdminWorkspaceConsole({
     const escapeCsv = (value: string | number) =>
       '"' + String(value).replace(/"/g, '""') + '"';
     const headers = [
-      "Member ID",
       "Member Name",
       "Tier",
       "Allocated Heads",
@@ -1007,11 +1006,17 @@ export default function AdminWorkspaceConsole({
       "Total FY Contributions (PHP)",
     ];
     const rows = currentPeriod.members.map((line) => {
-      const member = members.find((item) => item.id === line.memberId);
+      const assignment = fiscalYearAssignments.find(
+        (item) => item.memberId === line.memberId,
+      );
+      const tier = assignment?.tier;
+      const tierLabel = tier
+        ? tierOverview.find((item) => item.tier === tier)?.displayName ??
+          tier.charAt(0).toUpperCase() + tier.slice(1)
+        : "—";
       return [
-        escapeCsv(line.memberId),
         escapeCsv(line.memberName),
-        escapeCsv(member?.tier ?? "—"),
+        escapeCsv(tierLabel),
         String(line.allocatedHeads),
         (line.dueMinor / 100).toFixed(2),
         (line.paidMinor / 100).toFixed(2),
