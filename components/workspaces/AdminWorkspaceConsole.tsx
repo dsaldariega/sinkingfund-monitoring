@@ -1941,7 +1941,7 @@ export default function AdminWorkspaceConsole({
                   className={secondary + " shrink-0"}
                   onClick={() =>
                     years.length
-                      ? navigate("dashboard")
+                      ? navigate("settings")
                       : setShowFiscalYearModal(true)
                   }
                 >
@@ -1953,9 +1953,9 @@ export default function AdminWorkspaceConsole({
               hasActiveFiscalYear &&
               year?.status !== "active" && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-                  The selected fiscal year is not active. Choose the active
-                  fiscal year from the selector above to manage contributions,
-                  loans, and repayments.
+                  The selected fiscal year is not active. This view is
+                  read-only; activate a draft fiscal year in Settings before
+                  recording contributions, loans, or repayments.
                 </div>
               )}
             {activeSection === "dashboard" && (
@@ -2818,6 +2818,19 @@ export default function AdminWorkspaceConsole({
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
+                          {yearId === item.id ? (
+                            <span className="rounded-lg bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-700">
+                              Viewing
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className={secondary + " !px-3 !py-2 text-xs"}
+                              onClick={() => setYearId(item.id)}
+                            >
+                              View year
+                            </button>
+                          )}
                           <StatusPill value={item.status} />
                           {item.status === "draft" ? (
                             <>
