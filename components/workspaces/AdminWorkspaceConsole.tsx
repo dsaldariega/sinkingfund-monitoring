@@ -367,23 +367,9 @@ export default function AdminWorkspaceConsole({
   const [fiscalYearYear, setFiscalYearYear] = useState(() =>
     String(new Date().getFullYear()),
   );
-  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState(sunday());
-  const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState(() => {
-    const [year, month, day] = sunday().split("-").map(Number);
-    const start = new Date(Date.UTC(year, month - 1, day));
-    start.setUTCFullYear(start.getUTCFullYear() + 1);
-    start.setUTCDate(start.getUTCDate() - 1);
-    return start.toISOString().slice(0, 10);
-  });
-  const [fiscalYearDistributionOn, setFiscalYearDistributionOn] = useState(
-    () => {
-      const [year, month, day] = sunday().split("-").map(Number);
-      const end = new Date(Date.UTC(year, month - 1, day));
-      end.setUTCFullYear(end.getUTCFullYear() + 1);
-      end.setUTCDate(end.getUTCDate() - 1);
-      return nextSundayAfter(end.toISOString().slice(0, 10));
-    },
-  );
+  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState("");
+  const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState("");
+  const [fiscalYearDistributionOn, setFiscalYearDistributionOn] = useState("");
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
 
@@ -1734,20 +1720,18 @@ export default function AdminWorkspaceConsole({
               </div>
 
               {workspace && activeSection !== "demo-space" && years.length > 0 && (
-                <div className="flex shrink-0 items-center">
-                  {years.find((item) => item.status === "active") ? (
-                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                      {fiscalYearLabel(
-                        years.find((item) => item.status === "active")!,
-                      )}{" "}
-                      · Active
-                    </div>
-                  ) : (
-                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                      No active fiscal year
-                    </div>
-                  )}
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="hidden text-xs font-semibold text-slate-500 sm:inline">Fiscal Year</span>
+                  <TailwindDropdown
+                    ariaLabel="Select fiscal year to view"
+                    value={yearId}
+                    onChange={setYearId}
+                    options={years.map((item) => ({
+                      value: item.id,
+                      label: fiscalYearLabel(item) + " · " + item.status.charAt(0).toUpperCase() + item.status.slice(1),
+                    }))}
+                    className="min-w-40"
+                  />
                 </div>
               )}
 
@@ -2229,7 +2213,7 @@ export default function AdminWorkspaceConsole({
                 <p>
                   <strong>Fiscal year required.</strong>{" "}
                   {years.length
-                    ? "Create a new fiscal year after closing the current active year, or select an existing active year."
+                    ? "There is no active fiscal year. You can still select any saved year to review its records; close the current year before creating the next one."
                     : "Create your first fiscal year. It will be activated automatically before you begin group activity."}
                 </p>
                 <button
