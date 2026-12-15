@@ -228,20 +228,19 @@ export default function GroupRulesAndAuditTrail({
         <div className="max-w-2xl space-y-1">
           <div className="flex items-center gap-2">
             <Database className="size-4 text-emerald-600" />
-            <h3 className="text-base font-bold text-slate-900">Administrator data ownership & backups</h3>
+            <h3 className="text-base font-bold text-slate-900">Group Records & Backups</h3>
           </div>
           <p className="text-xs leading-5 text-slate-500">
-            Financial data for <strong>{workspace.name}</strong> resides in this browser&apos;s IndexedDB.
-            Download a complete JSON snapshot for offline custody or connect an administrator-authorized Google Drive account.
+            Records for <strong>{workspace.name}</strong> are saved in this browser. Download a full backup copy or connect your Google Drive account to keep a backup.
           </p>
-          <p className="text-[11px] text-slate-400">Workspace ID: {workspace.id}</p>
+          <p className="text-[11px] text-slate-400"></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={onExportJSON} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
-            <Download className="size-3.5" /> Download full group JSON
+            <Download className="size-3.5" /> Download Group Backup
           </button>
           <button type="button" onClick={onExportCSV} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-            <FileSpreadsheet className="size-3.5" /> Export monthly CSV
+            <FileSpreadsheet className="size-3.5" /> Download Monthly Report
           </button>
           <button type="button" onClick={onToggleDrive} disabled={busy} className={"inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " + (driveConnected ? "border-sky-300 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
             <Cloud className="size-3.5 text-sky-600" /> {driveConnected ? "Google Drive linked" : "Connect Google Drive"}
@@ -254,9 +253,9 @@ export default function GroupRulesAndAuditTrail({
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-emerald-600" />
-              <h3 className="text-base font-bold text-slate-900">Complete audit history</h3>
+              <h3 className="text-base font-bold text-slate-900">Recent Audit Trail</h3>
             </div>
-            <p className="mt-1 text-xs text-slate-500">Append-only record of group actions and financial operations.</p>
+            <p className="mt-1 text-xs text-slate-500">A record of group activities and financial transactions.</p>
           </div>
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -264,7 +263,7 @@ export default function GroupRulesAndAuditTrail({
               type="search"
               value={auditSearch}
               onChange={(event) => setAuditSearch(event.target.value)}
-              placeholder="Filter audit events..."
+              placeholder="Search recorded activities..."
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
           </div>
@@ -274,10 +273,10 @@ export default function GroupRulesAndAuditTrail({
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3">Activity</th>
-                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Details</th>
                 <th className="px-4 py-3">Fiscal year</th>
-                <th className="px-4 py-3 text-right">Timestamp</th>
+                <th className="px-4 py-3 text-right">Date & Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
