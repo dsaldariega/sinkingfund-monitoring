@@ -132,8 +132,6 @@ export default function ContributionsLedger({
             </p>
             <p className="mt-1 text-xs text-emerald-300/80">
               {currentWeekLabel}
-              <span className="mx-2 text-emerald-700">•</span>
-              Partial payments enabled
             </p>
           </div>
         </div>
