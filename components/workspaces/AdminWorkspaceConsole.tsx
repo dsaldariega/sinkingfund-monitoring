@@ -771,6 +771,12 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week, members]);
 
   useEffect(() => {
+    if (activeSection === "loans" && !loanMember && activeMembers[0]) {
+      setLoanMember(activeMembers[0].id);
+    }
+  }, [activeSection, loanMember, activeMembers]);
+
+  useEffect(() => {
     if ((activeSection !== "loans" && !showLoanModal) || !workspaceId || !yearId || !loanMember) {
       setLoanEligibility(null);
       setLoanEligibilityLoading(false);
