@@ -22,7 +22,7 @@ const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px
 const buttonPrimary = "inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary = "inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9, 12, 18, 24];
-const steps = ["Group information", "Contribution rules", "Loan rules", "Tiers & eligibility", "Review"];
+const steps = ["Group info", "Contributions", "Loan rules", "Tiers", "Review", "Activate"];
 
 type Props = {
   busy: boolean;
@@ -366,38 +366,26 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           Add your group details and choose how contributions and loans will work. You can review everything before saving.
         </p>
         <div
-          className="mt-6 grid grid-cols-5 gap-2"
+          className="mt-6 grid grid-cols-6 gap-2"
           aria-label="Setup progress"
         >
           {steps.map((label, index) => (
-            <div key={label}>
-              <div
-                className={
-                  "h-1.5 rounded-full " +
-                  (index <= step ? "bg-white" : "bg-white/25")
-                }
-              />
-              <p
-                className={
-                  "mt-2 hidden text-[11px] sm:block " +
-                  (index === step
-                    ? "font-semibold text-white"
-                    : "text-emerald-100/70")
-                }
-              >
+            <button
+              key={label}
+              type="button"
+              disabled={busy}
+              onClick={() => { setError(""); setStep(index); }}
+              aria-current={index === step ? "step" : undefined}
+              className="min-w-0 text-left disabled:cursor-not-allowed"
+            >
+              <div className={"h-1.5 rounded-full transition " + (index <= step ? "bg-white" : "bg-white/25")} />
+              <p className={"mt-2 hidden truncate text-[11px] sm:block " + (index === step ? "font-semibold text-white" : index < step ? "text-emerald-100" : "text-emerald-100/70")}>
                 {index + 1}. {label}
               </p>
-              <p
-                className={
-                  "mt-2 text-[10px] sm:hidden " +
-                  (index === step
-                    ? "font-semibold text-white"
-                    : "text-emerald-100/70")
-                }
-              >
+              <p className={"mt-2 text-[10px] sm:hidden " + (index === step ? "font-semibold text-white" : "text-emerald-100/70")}>
                 {index + 1}
               </p>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -972,6 +960,33 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               </div>
             )}
 
+            {step === 5 && (
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
+                    <div>
+                      <h4 className="font-semibold text-emerald-950">Ready to create your sinking fund group</h4>
+                      <p className="mt-1 text-sm leading-6 text-emerald-900/80">
+                        Your group details, contribution policy, loan rules, eligibility requirements, and tier settings will be saved together in this browser&apos;s IndexedDB.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-200 p-4">
+                  <h4 className="font-semibold text-slate-900">Before you continue</h4>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
+                    <li>Review the configuration summary in the previous step.</li>
+                    <li>Create and activate the first fiscal year from the Fiscal Year settings after the group is created.</li>
+                    <li>Register the custodian or founding member under the active fiscal year.</li>
+                  </ul>
+                </div>
+                <p className="text-xs leading-5 text-slate-500">
+                  Group creation does not automatically create a fiscal year or member. This keeps the existing fiscal-year activation and member-assignment workflow intact.
+                </p>
+              </div>
+            )}
+
             {error && (
               <p
                 role="alert"
@@ -1016,7 +1031,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 ) : (
                   <>
                     <CheckCircle2 size={16} />
-                    Create sinking fund group
+                    Create & activate group
                   </>
                 )}
               </button>
