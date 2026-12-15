@@ -390,7 +390,7 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="flex h-[580px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -410,13 +410,13 @@ export default function OverviewAndTreasury({
           </div>
 
           {audit.length ? (
-            <div className="overflow-hidden rounded-xl border border-slate-200">
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200">
+              <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <span>Activity</span>
                 <span>Transaction Details</span>
                 <span className="text-right">Date &amp; Time</span>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
                 {audit.slice(0, 10).map((log) => (
                   <div key={log.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-start gap-3 px-3 py-3">
                     <div className="min-w-0">
@@ -430,7 +430,7 @@ export default function OverviewAndTreasury({
                   </div>
                 ))}
               </div>
-              <div className="border-t border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
+              <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
                 Showing the latest {Math.min(audit.length, 10)} of {audit.length} recorded activities.
               </div>
             </div>
