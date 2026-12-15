@@ -126,6 +126,19 @@ const money = (minor: number, currency = "PHP") =>
     currency,
     minimumFractionDigits: 2,
   }).format(minor / 100);
+const collectionWeekHeading = (value: string) => {
+  const start = new Date(value + "T12:00:00");
+  if (!value || Number.isNaN(start.getTime())) return "Collection week";
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  const isoDate = new Date(start);
+  isoDate.setDate(isoDate.getDate() + 4 - (isoDate.getDay() || 7));
+  const yearStart = new Date(isoDate.getFullYear(), 0, 1);
+  const weekNumber = Math.ceil(((isoDate.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  const startLabel = start.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
+  const endLabel = end.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
+  return "Week " + weekNumber + " (" + startLabel + " – " + endLabel + ")";
+};
 const formalDate = (value: string) =>
   new Date(value + "T12:00:00").toLocaleDateString("en-PH", {
     month: "long", day: "numeric", year: "numeric",
@@ -1309,40 +1322,76 @@ export default function AdminWorkspaceConsole({
         )}
         {workspace && (
           <>
-            <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,.035)] sm:flex-row sm:items-center">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
-                  Custodian treasury overview
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2>
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,.035)]">
+              <div className="flex flex-col gap-4 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">
+                  <span>Custodian Treasury Overview</span>
+                  <span className="text-slate-300">•</span>
+                  <span className="font-semibold tracking-normal text-slate-500">{collectionWeekHeading(week)}</span>
                   {workspace.isSample === true && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-                      <FlaskConical size={12} /> Demo environment
+                    <span className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold tracking-wide text-emerald-800">
+                      <FlaskConical size={11} /> Demo environment
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  {year
-                    ? fiscalYearLabel(year) + " · " + year.status
-                    : "No fiscal year selected"}
-                  {summary ? " · Collection week " + week : ""}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={primary}
-                  disabled={year?.status !== "active" || busy}
-                  title={
-                    year?.status === "active"
-                      ? "Register a member in " + fiscalYearLabel(year)
-                      : "Select the active fiscal year first"
-                  }
-                  onClick={() => setShowMemberModal(true)}
-                >
-                  <Plus size={15} /> Add member
-                </button>
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.7rem]">{workspace.name}</h2>
+                  <p className="mt-2 text-sm text-slate-500">
+                    {money(Math.round((Number(rate) || 0) * 100), workspace.currency)} / head
+                    <span className="mx-2 text-slate-300">•</span>
+                    Weekly (Sunday-start)
+                    <span className="mx-2 text-slate-300">•</span>
+                    {interest}% Monthly Flat/Simple
+                    <span className="mx-2 text-slate-300">•</span>
+                    {year ? fiscalYearLabel(year) + " · " + year.status : "No fiscal year selected"}
+                  </p>
+                </div>
+                {activeSection === "dashboard" && (
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                    <button
+                      type="button"
+                      className={secondary}
+                      disabled={busy || year?.status !== "active"}
+                      onClick={() => requestConfirmation({
+                        title: "Generate remaining weekly dues?",
+                        description: "Generate the outstanding weekly contribution balances for all eligible members for the week of " + week + "? Existing payments will be preserved.",
+                        confirmLabel: "Generate weekly dues",
+                        execute: async () => {
+                          const result = await generateWeeklyContributions(workspace.id, yearId, week, paidAt);
+                          setSummary(await getWeeklyContributionSummary(workspace.id, yearId, week));
+                          setMessage(result.membersUpdated + " member balances generated.");
+                        },
+                      })}
+                    >
+                      <RefreshCw size={15} /> Bulk Generate Weekly Dues
+                    </button>
+                    <button
+                      type="button"
+                      className={primary}
+                      disabled={busy || year?.status !== "active" || !activeMembers.length}
+                      onClick={() => {
+                        setMemberId(activeMembers[0]?.id ?? "");
+                        setAmount("");
+                        setShowContributionModal(true);
+                      }}
+                    >
+                      <Plus size={15} /> Record Contribution
+                    </button>
+                    <button
+                      type="button"
+                      className={secondary}
+                      disabled={busy || year?.status !== "active" || !activeMembers.length}
+                      onClick={() => {
+                        setLoanMember("");
+                        setLoanAmount("500");
+                        setTerm("1");
+                        setShowLoanModal(true);
+                      }}
+                    >
+                      <HandCoins size={15} /> New Loan Application
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
             {activeSection !== "settings" && !hasActiveFiscalYear && (
@@ -1420,18 +1469,6 @@ export default function AdminWorkspaceConsole({
                     tone="violet"
                   />
                 </div>
-                <section aria-label="Overview quick actions" className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,.025)]">
-                  <span className="mr-1 px-2 text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Quick actions</span>
-                  <button type="button" className={primary} disabled={busy || year?.status !== "active" || !activeMembers.length} onClick={() => { setMemberId(activeMembers[0]?.id ?? ""); setAmount(""); setShowContributionModal(true); }}>
-                    <Plus size={15} /> Record contribution
-                  </button>
-                  <button type="button" className={secondary} disabled={busy || year?.status !== "active" || !activeMembers.length} onClick={() => { setLoanMember(""); setLoanAmount("500"); setTerm("1"); setShowLoanModal(true); }}>
-                    <HandCoins size={15} /> Issue a loan
-                  </button>
-                  <button type="button" className={secondary} onClick={() => navigate("members")}>
-                    <Users size={15} /> View members
-                  </button>
-                </section>
                 <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
                   <section className={card + " overflow-hidden"}>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
