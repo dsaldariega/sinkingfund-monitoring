@@ -59,6 +59,7 @@ import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
 import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
 import ContributionsLedger from "@/components/tabs/ContributionsLedger";
 import LoansAndRepayments from "@/components/tabs/LoansAndRepayments";
+import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -2405,112 +2406,19 @@ export default function AdminWorkspaceConsole({
                     </button>
                   }
                 />
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">
-                      Current group rule snapshot
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Current financial defaults and tier configuration for{" "}
-                      {workspace.name}. Historical transactions retain their
-                      original values.
-                    </p>
-                  </div>
-                  <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Weekly contribution / head
-                      </p>
-                      <p className="mt-2 text-xl font-bold text-slate-950">
-                        {money(
-                          Math.round((Number(rate) || 0) * 100),
-                          workspace.currency,
-                        )}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Monthly loan interest
-                      </p>
-                      <p className="mt-2 text-xl font-bold text-slate-950">
-                        {interest}%
-                      </p>
-                    </div>
-                    {tierOverview.map((tier) => (
-                      <div
-                        key={tier.tier}
-                        className="rounded-xl border border-slate-100 p-4"
-                      >
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-bold text-slate-800">
-                            {tier.displayName}
-                          </p>
-                          <StatusPill
-                            value={tier.enabled ? "enabled" : "disabled"}
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-slate-500">
-                          {tier.memberCount} assigned member(s) ·{" "}
-                          {tier.loanEligible
-                            ? "Loan eligible"
-                            : "Not loan eligible"}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-400">
-                          {tier.maxHeadsPerMember === null
-                            ? "No separate head cap"
-                            : "Maximum " +
-                              tier.maxHeadsPerMember +
-                              " heads per member"}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">
-                      Recent activity
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Append-only audit events for {workspace.name}.
-                    </p>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {audit.map((item) => (
-                      <div key={item.id} className="flex gap-3 px-5 py-4">
-                        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                          <ShieldCheck size={16} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-slate-800">
-                              {item.action}
-                            </p>
-                            <time className="text-xs text-slate-400">
-                              {new Date(item.occurredAt).toLocaleString(
-                                "en-PH",
-                              )}
-                            </time>
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {item.entityType} ·{" "}
-                            {item.entityId ?? "Group-level event"}
-                          </p>
-                          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap wrap-break-word rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">
-                            {JSON.stringify(item.details, null, 2)}
-                          </pre>
-                        </div>
-                      </div>
-                    ))}
-                    {!audit.length && (
-                      <EmptyState
-                        title="No audit activity yet"
-                        description="Important group actions and financial operations will appear here."
-                      />
-                    )}
-                  </div>
-                </section>
-
+                <GroupRulesAndAuditTrail
+                  workspace={workspace}
+                  audit={audit}
+                  weeklyContributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
+                  monthlyLoanInterestRatePercent={Number(interest) || 0}
+                  headPool={headPool}
+                  tiers={tierOverview}
+                  driveConnected={Boolean(driveAccessToken)}
+                  busy={busy || driveConnecting}
+                  onExportJSON={() => void run(downloadBackup)}
+                  onToggleDrive={() => void run(connectDrive)}
+                  onExportCSV={() => void run(exportMonthlyReport)}
+                />
                 <section className={card + " overflow-hidden"}>
                   <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="flex items-start gap-3">
