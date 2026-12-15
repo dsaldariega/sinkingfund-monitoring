@@ -187,7 +187,7 @@ export default function OverviewAndTreasury({
             {fiscalYearLabel ? (
               <>
                 <span className="mx-2 text-slate-300">•</span>
-                {fiscalYearLabel}
+                {fiscalYearLabel} · {fiscalYear?.status ?? "unknown"}
               </>
             ) : null}
           </p>
