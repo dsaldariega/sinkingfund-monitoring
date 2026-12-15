@@ -32,6 +32,7 @@ import {
   Users,
   Wallet,
   X,
+  FlaskConical,
 } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
@@ -270,14 +271,30 @@ export default function AdminWorkspaceConsole({
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
   const [yearId, setYearId] = useState("");
   const [members, setMembers] = useState<MemberRecord[]>([]);
-  const [summary, setSummary] = useState<Awaited<ReturnType<typeof getWeeklyContributionSummary>> | null>(null);
+  const [summary, setSummary] = useState<Awaited<
+    ReturnType<typeof getWeeklyContributionSummary>
+  > | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
   const [tierOverview, setTierOverview] = useState<TierOverviewItem[]>([]);
-  const [fiscalYearAssignments, setFiscalYearAssignments] = useState<Array<{ memberId: string; tier: "bronze" | "silver" | "gold"; allocatedHeads: number }>>([]);
-  const [fiscalYearContributionTotals, setFiscalYearContributionTotals] = useState<Record<string, number>>({});
+  const [fiscalYearAssignments, setFiscalYearAssignments] = useState<
+    Array<{
+      memberId: string;
+      tier: "bronze" | "silver" | "gold";
+      allocatedHeads: number;
+    }>
+  >([]);
+  const [fiscalYearContributionTotals, setFiscalYearContributionTotals] =
+    useState<Record<string, number>>({});
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
-  const [treasurySnapshot, setTreasurySnapshot] = useState<{ availableFundMinor: number; totalContributionsMinor: number } | null>(null);
-  const [headPool, setHeadPool] = useState<{ allocated: number; totalAvailable: number | null; memberCapacity: number | null }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
+  const [treasurySnapshot, setTreasurySnapshot] = useState<{
+    availableFundMinor: number;
+    totalContributionsMinor: number;
+  } | null>(null);
+  const [headPool, setHeadPool] = useState<{
+    allocated: number;
+    totalAvailable: number | null;
+    memberCapacity: number | null;
+  }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -428,7 +445,12 @@ export default function AdminWorkspaceConsole({
           fiscalYearPaidMinor: fiscalYearContributionTotals[line.memberId] ?? 0,
         };
       }),
-    [summary, fiscalYearAssignments, tierOverview, fiscalYearContributionTotals],
+    [
+      summary,
+      fiscalYearAssignments,
+      tierOverview,
+      fiscalYearContributionTotals,
+    ],
   );
   const selectedContributionMember = activeMembers.find(
     (member) => member.id === memberId,
@@ -662,18 +684,21 @@ export default function AdminWorkspaceConsole({
           if (cancelled) return;
           setSummary(collectionSummary);
           setFiscalYearContributionTotals(memberContributionTotals);
-          setFiscalYearAssignments(fyConfiguration.assignments.map((assignment) => ({
-            memberId: assignment.memberId,
-            tier: assignment.tier,
-            allocatedHeads: assignment.allocatedHeads,
-          })));
+          setFiscalYearAssignments(
+            fyConfiguration.assignments.map((assignment) => ({
+              memberId: assignment.memberId,
+              tier: assignment.tier,
+              allocatedHeads: assignment.allocatedHeads,
+            })),
+          );
           setTreasurySnapshot(treasury);
           setLoans(portfolio);
-          const groupInformation = fyConfiguration.groupConfiguration?.information;
+          const groupInformation =
+            fyConfiguration.groupConfiguration?.information;
           const configuredHeadLimits = [
             groupInformation?.totalAvailableHeads,
             fyConfiguration.fiscalYear.headRestrictionsEnabled
-              ? fyConfiguration.fiscalYear.maxTotalHeads ?? null
+              ? (fyConfiguration.fiscalYear.maxTotalHeads ?? null)
               : null,
           ].filter((value): value is number => typeof value === "number");
           setHeadPool({
@@ -1981,7 +2006,10 @@ export default function AdminWorkspaceConsole({
                 workspace={workspace}
                 fiscalYear={year}
                 fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
-                currentWeekLabel={collectionWeekHeading(week, collectionWeekNumber)}
+                currentWeekLabel={collectionWeekHeading(
+                  week,
+                  collectionWeekNumber,
+                )}
                 contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
                 contributionFrequencyLabel="Weekly (Sunday-start)"
                 loanInterestRatePercent={Number(interest) || 0}
@@ -1990,8 +2018,12 @@ export default function AdminWorkspaceConsole({
                 members={members}
                 loans={loans}
                 audit={audit}
-                availableFundsMinor={treasurySnapshot?.availableFundMinor ?? null}
-                totalFiscalYearContributionsMinor={treasurySnapshot?.totalContributionsMinor ?? null}
+                availableFundsMinor={
+                  treasurySnapshot?.availableFundMinor ?? null
+                }
+                totalFiscalYearContributionsMinor={
+                  treasurySnapshot?.totalContributionsMinor ?? null
+                }
                 allocatedHeads={headPool.allocated}
                 totalAvailableHeads={headPool.totalAvailable}
                 totalMemberCapacity={headPool.memberCapacity}
@@ -2005,9 +2037,22 @@ export default function AdminWorkspaceConsole({
                       "? Existing payments will be preserved.",
                     confirmLabel: "Generate weekly dues",
                     execute: async () => {
-                      const result = await generateWeeklyContributions(workspace.id, yearId, week, paidAt);
-                      setSummary(await getWeeklyContributionSummary(workspace.id, yearId, week));
-                      setMessage(result.membersUpdated + " member balances generated.");
+                      const result = await generateWeeklyContributions(
+                        workspace.id,
+                        yearId,
+                        week,
+                        paidAt,
+                      );
+                      setSummary(
+                        await getWeeklyContributionSummary(
+                          workspace.id,
+                          yearId,
+                          week,
+                        ),
+                      );
+                      setMessage(
+                        result.membersUpdated + " member balances generated.",
+                      );
                     },
                   })
                 }
@@ -2029,10 +2074,15 @@ export default function AdminWorkspaceConsole({
               <ContributionsLedger
                 workspace={workspace}
                 fiscalYear={year}
-                currentWeekLabel={collectionWeekHeading(week, collectionWeekNumber)}
+                currentWeekLabel={collectionWeekHeading(
+                  week,
+                  collectionWeekNumber,
+                )}
                 weekStart={week}
                 paymentDate={paidAt}
-                perHeadMinor={summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)}
+                perHeadMinor={
+                  summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)
+                }
                 members={contributionLedgerMembers}
                 loading={!summary && Boolean(workspaceId && yearId) && !error}
                 busy={busy}
@@ -2054,12 +2104,21 @@ export default function AdminWorkspaceConsole({
                         paidAt,
                       );
                       setSummary(
-                        await getWeeklyContributionSummary(workspace.id, yearId, week),
+                        await getWeeklyContributionSummary(
+                          workspace.id,
+                          yearId,
+                          week,
+                        ),
                       );
                       setFiscalYearContributionTotals(
-                        await getFiscalYearContributionTotals(workspace.id, yearId),
+                        await getFiscalYearContributionTotals(
+                          workspace.id,
+                          yearId,
+                        ),
                       );
-                      setMessage(result.membersUpdated + " member balances generated.");
+                      setMessage(
+                        result.membersUpdated + " member balances generated.",
+                      );
                     },
                   })
                 }
@@ -2640,9 +2699,6 @@ export default function AdminWorkspaceConsole({
                   </div>
                 </section>
 
-                
-
-
                 <section className={card + " overflow-hidden"}>
                   <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="flex items-start gap-3">
@@ -3093,7 +3149,11 @@ export default function AdminWorkspaceConsole({
                 <PageHeading
                   eyebrow="Group administration"
                   title="Settings"
-                  subtitle={"Manage fiscal years and select which year's records to review for " + workspace.name + "."}
+                  subtitle={
+                    "Manage fiscal years and select which year's records to review for " +
+                    workspace.name +
+                    "."
+                  }
                 />
                 <section className={card + " overflow-hidden"}>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
