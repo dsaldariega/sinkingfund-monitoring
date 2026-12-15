@@ -50,7 +50,7 @@ Clone the repository and install dependencies:
 ```sh
 git clone https://github.com/dsaldariega/sinkingfund-monitoring.git
 cd sinkingfund-monitoring
-npm install
+npm ci
 npm run dev
 ```
 
@@ -77,6 +77,65 @@ NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID=your-google-oauth-web-client-id
 The repository includes an `.env.example` file. Restart the development server after changing environment variables.
 
 The browser client ID is public by design. Do not put a Google client secret or other private credential in a `NEXT_PUBLIC_*` variable. Google Drive access is optional; device-based JSON backup and restore remain available without it.
+
+
+## Production deployment
+
+The application can be deployed to a Next.js-compatible hosting provider. The repository is configured as a standard Next.js application; Vercel is a suitable deployment option.
+
+### Before deploying
+
+Run the release checks from the repository root:
+
+```sh
+npm ci
+npm run check
+npm run build
+```
+
+Do not deploy if typechecking, linting, automated tests, or the production build fail. Resolve the failure and rerun the complete checks.
+
+### Deploying with Vercel
+
+1. Push the reviewed, production-ready commit to the repository's production branch (normally `main`).
+2. Import `dsaldariega/sinkingfund-monitoring` into Vercel, or open the existing Vercel project connected to this repository.
+3. Confirm the project uses the Next.js framework preset and the repository root as its Root Directory.
+4. Use `npm ci` for dependency installation and `npm run build` for the build command. Keep the default Next.js output settings.
+5. Add production environment variables only when the corresponding integration is enabled. For optional Google Drive backup, set `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` to the Google OAuth **Web application client ID** and add the production site origin to the OAuth client's authorized JavaScript origins.
+6. Deploy and wait for the hosting provider to report a successful build.
+7. Open the production URL and complete the post-deployment smoke checks below.
+
+Never add a Google client secret or other private credential to a `NEXT_PUBLIC_*` variable. Google Drive is optional; the application should remain usable with device-based JSON backup and restore when Google Drive is not configured.
+
+### Important: browser data does not move with deployment
+
+The application's operational database is stored in IndexedDB in the browser. Deploying the website does not upload, migrate, or synchronize data from a development browser to the production website.
+
+Browser storage is scoped to the website origin. A production domain therefore has a separate IndexedDB database from localhost, preview deployments, and any previous production domain. Before changing domains or moving an existing group to a new production origin:
+
+1. Open the source application in the browser profile that contains the group data.
+2. Export a full-group JSON backup for every group that must be retained.
+3. Open the new production URL and confirm the application loads.
+4. Restore each backup into the intended production group and verify the restored records.
+5. Keep the original backups in a safe location. Do not clear the source browser data until the restored production data has been checked.
+
+A deployment by itself is not a backup. Keep regular off-device backups of important financial records.
+
+### Post-deployment smoke checks
+
+After every production deployment, verify at least:
+
+- The home/console page loads without a blank screen or uncaught browser-console errors.
+- A group can be created, selected, and reopened after a page refresh.
+- Fiscal-year selection and lifecycle actions behave as documented.
+- Member, contribution, loan, repayment, and distribution screens load for the selected group.
+- A full-group JSON backup can be exported and validated by restoring it in a safe test context.
+- Monthly CSV exports download and contain the expected records.
+- Demo Space sample data remains isolated from real groups.
+- Google Drive backup/restore works if it has been configured; otherwise, device JSON backup/restore remains available.
+
+Because the application has no login or server-side access control, only deploy it to an origin and device environment that the administrator can protect. Anyone who can access the deployed application in a browser may be able to use its administrative features and browser data.
+
 
 ## Administrator workflow
 
