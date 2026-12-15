@@ -126,18 +126,23 @@ const money = (minor: number, currency = "PHP") =>
     currency,
     minimumFractionDigits: 2,
   }).format(minor / 100);
-const collectionWeekHeading = (value: string) => {
+const collectionWeekHeading = (value: string, fiscalYearStart?: string) => {
   const start = new Date(value + "T12:00:00");
   if (!value || Number.isNaN(start.getTime())) return "Collection week";
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
-  const isoDate = new Date(start);
-  isoDate.setDate(isoDate.getDate() + 4 - (isoDate.getDay() || 7));
-  const yearStart = new Date(isoDate.getFullYear(), 0, 1);
-  const weekNumber = Math.ceil(((isoDate.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  let weekNumber: number | null = null;
+  if (fiscalYearStart) {
+    const [startYear, startMonth, startDay] = fiscalYearStart.split("-").map(Number);
+    const fiscalStart = new Date(Date.UTC(startYear, startMonth - 1, startDay));
+    const collectionStart = new Date(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()));
+    if (!Number.isNaN(fiscalStart.getTime()) && collectionStart >= fiscalStart) {
+      weekNumber = Math.floor((collectionStart.getTime() - fiscalStart.getTime()) / 604800000) + 1;
+    }
+  }
   const startLabel = start.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
   const endLabel = end.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
-  return "Week " + weekNumber + " (" + startLabel + " – " + endLabel + ")";
+  return (weekNumber ? "Week " + weekNumber : "Collection week") + " (" + startLabel + " – " + endLabel + ")";
 };
 const formalDate = (value: string) =>
   new Date(value + "T12:00:00").toLocaleDateString("en-PH", {
@@ -1327,7 +1332,7 @@ export default function AdminWorkspaceConsole({
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">
                   <span>Custodian Treasury Overview</span>
                   <span className="text-slate-300">•</span>
-                  <span className="font-semibold tracking-normal text-slate-500">{collectionWeekHeading(week)}</span>
+                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold tracking-normal text-emerald-800">{collectionWeekHeading(week, year?.startsOn)}</span>
                   {workspace.isSample === true && (
                     <span className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold tracking-wide text-emerald-800">
                       <FlaskConical size={11} /> Demo environment
@@ -1350,7 +1355,7 @@ export default function AdminWorkspaceConsole({
                   <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                     <button
                       type="button"
-                      className={secondary}
+                      className={secondary + " min-h-11 rounded-lg px-3.5 shadow-none"}
                       disabled={busy || year?.status !== "active"}
                       onClick={() => requestConfirmation({
                         title: "Generate remaining weekly dues?",
@@ -1367,7 +1372,7 @@ export default function AdminWorkspaceConsole({
                     </button>
                     <button
                       type="button"
-                      className={primary}
+                      className={primary + " min-h-11 rounded-lg px-3.5 shadow-none"}
                       disabled={busy || year?.status !== "active" || !activeMembers.length}
                       onClick={() => {
                         setMemberId(activeMembers[0]?.id ?? "");
@@ -1379,7 +1384,7 @@ export default function AdminWorkspaceConsole({
                     </button>
                     <button
                       type="button"
-                      className={secondary}
+                      className={secondary + " min-h-11 rounded-lg px-3.5 shadow-none"}
                       disabled={busy || year?.status !== "active" || !activeMembers.length}
                       onClick={() => {
                         setLoanMember("");
