@@ -180,7 +180,7 @@ const tabs: {
   { id: "members", label: "Members", icon: Users, path: "/members" },
   {
     id: "audit",
-    label: "Audit",
+    label: "Activity History",
     icon: ShieldCheck,
     path: "/audit",
   },
@@ -1258,7 +1258,7 @@ export default function AdminWorkspaceConsole({
         " for " +
         fiscalYearLabel(year) +
         "?",
-      confirmLabel: "Register member",
+      confirmLabel: "Add a Member",
       execute: async () => {
         const requestedHeads = Number(heads);
         if (
@@ -1267,7 +1267,7 @@ export default function AdminWorkspaceConsole({
           requestedHeads > 10000
         ) {
           throw new Error(
-            "Allocated heads must be a whole number from 1 to 10,000.",
+            "Assigned Shares must be a whole number from 1 to 10,000.",
           );
         }
         const configuration = await getFiscalYearConfiguration(
@@ -1305,7 +1305,7 @@ export default function AdminWorkspaceConsole({
           requestedHeads > effectiveMemberLimit
         ) {
           throw new Error(
-            "Allocated heads exceed the selected " +
+            "Assigned Shares exceed the selected " +
               fiscalYearLabel(year) +
               " / " +
               String(
@@ -1415,7 +1415,7 @@ export default function AdminWorkspaceConsole({
         " for the week of " +
         week +
         "?",
-      confirmLabel: "Record contribution",
+      confirmLabel: "Record a Contribution",
       execute: async () => {
         await recordWeeklyContribution(workspace.id, year.id, {
           memberId,
@@ -1464,7 +1464,7 @@ export default function AdminWorkspaceConsole({
         );
         setShowLoanModal(false);
         setMessage(
-          "Loan created. Total payable: " +
+          "Loan created. Total Amount to Repay: " +
             money(created.totalDueMinor, workspace.currency),
         );
         await reload();
@@ -1691,7 +1691,7 @@ export default function AdminWorkspaceConsole({
         await refresh(workspace.id, created.id);
         setShowFiscalYearModal(false);
         setMessage(
-          "Fiscal year created and activated. You can close it later and delete it if needed.",
+          "Fiscal year created and activated. You can close it later or delete it when allowed.",
         );
       },
     });
@@ -2757,7 +2757,7 @@ export default function AdminWorkspaceConsole({
                     {!years.length && (
                       <EmptyState
                         title="No Fiscal Years Yet"
-                        description="Create the first fiscal year to start recording contributions and loans."
+                        description="Create a fiscal year to start recording member contributions and loans."
                       />
                     )}
                   </div>
@@ -3128,7 +3128,7 @@ export default function AdminWorkspaceConsole({
 
       {showMemberModal && workspace && (
         <Modal
-          title="Register member"
+          title="Add a Member"
           subtitle={
             (year
               ? fiscalYearLabel(year) + " Assignment"
@@ -3156,9 +3156,9 @@ export default function AdminWorkspaceConsole({
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-slate-700">
-                Membership tier
+                Member Tier
                 <TailwindDropdown
-                  ariaLabel="Membership tier"
+                  ariaLabel="Member Tier"
                   value={memberTier}
                   onChange={(value) =>
                     setMemberTier(value as "bronze" | "silver" | "gold")
@@ -3191,11 +3191,11 @@ export default function AdminWorkspaceConsole({
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
               <div className="flex justify-between">
-                <span>Default shares</span>
+                <span>Default Shares</span>
                 <strong>{defaultHeadsPerMember} head(s)</strong>
               </div>
               <div className="mt-1 flex justify-between">
-                <span>Shares assigned</span>
+                <span>Shares Assigned</span>
                 <strong>
                   {headPool.allocated} / {headPool.totalAvailable ?? "Uncapped"}
                 </strong>
@@ -3238,7 +3238,7 @@ export default function AdminWorkspaceConsole({
 
       {showContributionModal && workspace && selectedContributionMember && (
         <Modal
-          title="Record contribution"
+          title="Record a Contribution"
           subtitle={
             (year ? fiscalYearLabel(year) : "No fiscal year") +
             " · Week of " +
@@ -3253,7 +3253,7 @@ export default function AdminWorkspaceConsole({
                 <strong>{selectedContributionMember.name}</strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Allocated heads</span>
+                <span className="text-slate-500">Assigned Shares</span>
                 <strong>
                   {(selectedContributionLine?.allocatedHeads ?? 0) +
                     " × " +
@@ -3261,7 +3261,7 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Period due</span>
+                <span className="text-slate-500">Amount Due</span>
                 <strong>
                   {money(
                     selectedContributionLine?.dueMinor ?? 0,
@@ -3270,7 +3270,7 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Paid this period</span>
+                <span className="text-slate-500">Paid This Period</span>
                 <strong>
                   {money(
                     selectedContributionLine?.paidMinor ?? 0,
@@ -3279,7 +3279,7 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
-                <span className="text-slate-500">Remaining period due</span>
+                <span className="text-slate-500">Balance Due</span>
                 <strong className="text-rose-700">
                   {money(remainingContributionMinor, workspace.currency)}
                 </strong>
@@ -3345,7 +3345,7 @@ export default function AdminWorkspaceConsole({
               </p>
             )}
             <label className="block text-sm font-semibold text-slate-700">
-              Payment date
+              Payment Date
               <TailwindDatePicker
                 value={paidAt}
                 onChange={setPaidAt}
@@ -3382,8 +3382,8 @@ export default function AdminWorkspaceConsole({
 
       {showLoanModal && workspace && (
         <Modal
-          title="Create a loan"
-          subtitle={"Create a loan for " + workspace.name}
+          title="Give a Loan"
+          subtitle={"Give a Loan for " + workspace.name}
           onClose={() => setShowLoanModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
@@ -3414,9 +3414,9 @@ export default function AdminWorkspaceConsole({
                 />
               </label>
               <label className="block text-sm font-semibold text-slate-700">
-                Repayment Period
+                Repayment Term
                 <TailwindDropdown
-                  ariaLabel="Repayment Period"
+                  ariaLabel="Repayment Term"
                   value={term}
                   onChange={setTerm}
                   options={SUPPORTED_LOAN_TERMS.map((value) => ({
@@ -3499,7 +3499,7 @@ export default function AdminWorkspaceConsole({
                   <strong className="text-right">
                     {money(loanQuote.interestMinor, workspace.currency)}
                   </strong>
-                  <span>Total payable</span>
+                  <span>Total Amount to Repay</span>
                   <strong className="text-right">
                     {money(loanQuote.totalDueMinor, workspace.currency)}
                   </strong>
@@ -3537,7 +3537,7 @@ export default function AdminWorkspaceConsole({
 
       {repaymentLoanId && selectedRepaymentLoan && workspace && (
         <Modal
-          title="Record loan repayment"
+          title="Record a Loan Payment"
           subtitle={
             selectedRepaymentLoan.memberName +
             " · " +
@@ -3548,7 +3548,7 @@ export default function AdminWorkspaceConsole({
           <form className="space-y-4 p-5" onSubmit={recordRepayment}>
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Total payable</span>
+                <span className="text-slate-500">Total Amount to Repay</span>
                 <strong>
                   {money(
                     selectedRepaymentLoan.loan.totalDueMinor,
@@ -3557,13 +3557,13 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Amount paid</span>
+                <span className="text-slate-500">Amount Paid</span>
                 <strong>
                   {money(selectedRepaymentLoan.paidMinor, workspace.currency)}
                 </strong>
               </div>
               <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
-                <span className="text-slate-500">Remaining balance</span>
+                <span className="text-slate-500">Balance Due</span>
                 <strong className="text-amber-700">
                   {money(
                     selectedRepaymentLoan.remainingMinor,
@@ -3637,7 +3637,7 @@ export default function AdminWorkspaceConsole({
               </button>
             </div>
             <label className="block text-sm font-semibold text-slate-700">
-              Payment date
+              Payment Date
               <TailwindDatePicker
                 value={paidAt}
                 onChange={setPaidAt}
@@ -3669,7 +3669,7 @@ export default function AdminWorkspaceConsole({
 
       {historyLoan && workspace && (
         <Modal
-          title="Repayment history"
+          title="Repayment History"
           subtitle={
             historyLoan.memberName +
             " · " +
@@ -3687,19 +3687,19 @@ export default function AdminWorkspaceConsole({
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Total payable</p>
+                <p className="text-xs text-slate-500">Total Amount to Repay</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.loan.totalDueMinor, workspace.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Total repaid</p>
+                <p className="text-xs text-slate-500">Total Repaid</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.paidMinor, workspace.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Remaining</p>
+                <p className="text-xs text-slate-500">Balance Due</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.remainingMinor, workspace.currency)}
                 </p>
@@ -3710,8 +3710,8 @@ export default function AdminWorkspaceConsole({
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
                     <tr>
-                      <th className="px-4 py-3">Payment date</th>
-                      <th className="px-4 py-3">Reference</th>
+                      <th className="px-4 py-3">Payment Date</th>
+                      <th className="px-4 py-3">Payment Reference</th>
                       <th className="px-4 py-3 text-right">Amount</th>
                     </tr>
                   </thead>
@@ -3766,7 +3766,7 @@ export default function AdminWorkspaceConsole({
                   const fyYear = new Date().getFullYear() + index;
                   return { value: String(fyYear), label: String(fyYear) };
                 })}
-                placeholder="Select fiscal year"
+                placeholder="Select a Fiscal Year"
                 className="mt-1.5 w-full"
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
@@ -3911,7 +3911,7 @@ export default function AdminWorkspaceConsole({
       {deleteDialogOpen && workspace && (
         <Modal
           title={"Delete “" + workspace.name + "”?"}
-          subtitle="This permanently removes the group and all of its records from this browser."
+          subtitle="This permanently deletes the group and all its records from this browser."
           onClose={() => !busy && setDeleteDialogOpen(false)}
         >
           <div className="space-y-4 p-5">
@@ -3970,7 +3970,7 @@ export default function AdminWorkspaceConsole({
                     onChange={(event) =>
                       setDeleteConfirmation(event.target.value)
                     }
-                    placeholder="Enter group name exactly"
+                    placeholder="Enter the group name exactly"
                   />
                 </label>
                 <p className="text-xs text-slate-500">
