@@ -56,6 +56,7 @@ import {
   type GoogleDriveBackupFile,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
+import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
@@ -88,6 +89,7 @@ import {
   calculateLoanQuote,
   SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
+  getTreasurySnapshot,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
@@ -267,21 +269,12 @@ export default function AdminWorkspaceConsole({
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
   const [yearId, setYearId] = useState("");
   const [members, setMembers] = useState<MemberRecord[]>([]);
-  const [summary, setSummary] = useState<{
-    totalDueMinor: number;
-    totalPaidMinor: number;
-    totalRemainingMinor: number;
-    members: Array<{
-      memberId: string;
-      memberName: string;
-      dueMinor: number;
-      paidMinor: number;
-      remainingMinor: number;
-    }>;
-  } | null>(null);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof getWeeklyContributionSummary>> | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
   const [tierOverview, setTierOverview] = useState<TierOverviewItem[]>([]);
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
+  const [treasurySnapshot, setTreasurySnapshot] = useState<{ availableFundMinor: number; totalContributionsMinor: number } | null>(null);
+  const [headPool, setHeadPool] = useState<{ allocated: number; totalAvailable: number | null; memberCapacity: number | null }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -610,10 +603,15 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week]);
 
   useEffect(() => {
-    if (!workspaceId || !yearId) return;
+    if (!workspaceId || !yearId) {
+      setTreasurySnapshot(null);
+      setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
+      return;
+    }
     let cancelled = false;
     void Promise.all([
       getWeeklyContributionSummary(workspaceId, yearId, week),
+      getTreasurySnapshot(workspaceId, yearId),
       getLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
       getWorkspaceFinancialSettings(workspaceId),
@@ -622,6 +620,7 @@ export default function AdminWorkspaceConsole({
       .then(
         ([
           collectionSummary,
+          treasury,
           portfolio,
           history,
           settings,
@@ -629,7 +628,24 @@ export default function AdminWorkspaceConsole({
         ]) => {
           if (cancelled) return;
           setSummary(collectionSummary);
+          setTreasurySnapshot(treasury);
           setLoans(portfolio);
+          const groupInformation = fyConfiguration.groupConfiguration?.information;
+          const configuredHeadLimits = [
+            groupInformation?.totalAvailableHeads,
+            fyConfiguration.fiscalYear.headRestrictionsEnabled
+              ? fyConfiguration.fiscalYear.maxTotalHeads ?? null
+              : null,
+          ].filter((value): value is number => typeof value === "number");
+          setHeadPool({
+            allocated: fyConfiguration.assignments
+              .filter((item) => item.memberStatus !== "inactive")
+              .reduce((total, item) => total + item.allocatedHeads, 0),
+            totalAvailable: configuredHeadLimits.length
+              ? Math.min(...configuredHeadLimits)
+              : null,
+            memberCapacity: groupInformation?.maxMembers ?? null,
+          });
           setAudit(history.items);
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
@@ -1888,121 +1904,30 @@ export default function AdminWorkspaceConsole({
         )}
         {workspace && (
           <>
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,.035)]">
-              <div className="flex flex-col gap-4 p-5 sm:p-6">
+            {activeSection !== "dashboard" && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">
-                  <span>Custodian Treasury Overview</span>
+                  <span>Custodian Treasury</span>
                   <span className="text-slate-300">•</span>
-                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold tracking-normal text-emerald-800">
-                    {collectionWeekHeading(week, collectionWeekNumber)}
-                  </span>
+                  <span>{collectionWeekHeading(week, collectionWeekNumber)}</span>
                   {workspace.isSample === true && (
-                    <span className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold tracking-wide text-emerald-800">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold tracking-wide text-emerald-800">
                       <FlaskConical size={11} /> Demo environment
                     </span>
                   )}
                 </div>
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.7rem]">
-                    {workspace.name}
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-500">
-                    {money(
-                      Math.round((Number(rate) || 0) * 100),
-                      workspace.currency,
-                    )}{" "}
-                    / head
-                    <span className="mx-2 text-slate-300">•</span>
-                    Weekly (Sunday-start)
-                    <span className="mx-2 text-slate-300">•</span>
-                    {interest}% Monthly Flat/Simple
-                    <span className="mx-2 text-slate-300">•</span>
-                    {year
-                      ? fiscalYearLabel(year) + " · " + year.status
-                      : "No fiscal year selected"}
-                  </p>
-                </div>
-                {activeSection === "dashboard" && (
-                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-                    <button
-                      type="button"
-                      className={
-                        primary + " min-h-11 rounded-lg px-3.5 shadow-none"
-                      }
-                      disabled={busy || year?.status !== "active"}
-                      onClick={() =>
-                        requestConfirmation({
-                          title: "Generate remaining weekly dues?",
-                          description:
-                            "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
-                            week +
-                            "? Existing payments will be preserved.",
-                          confirmLabel: "Generate weekly dues",
-                          execute: async () => {
-                            const result = await generateWeeklyContributions(
-                              workspace.id,
-                              yearId,
-                              week,
-                              paidAt,
-                            );
-                            setSummary(
-                              await getWeeklyContributionSummary(
-                                workspace.id,
-                                yearId,
-                                week,
-                              ),
-                            );
-                            setMessage(
-                              result.membersUpdated +
-                                " member balances generated.",
-                            );
-                          },
-                        })
-                      }
-                    >
-                      <RefreshCw size={15} /> Bulk Generate Weekly Dues
-                    </button>
-                    <button
-                      type="button"
-                      className={
-                        secondary + " min-h-11 rounded-lg px-3.5 shadow-none"
-                      }
-                      disabled={
-                        busy ||
-                        year?.status !== "active" ||
-                        !activeMembers.length
-                      }
-                      onClick={() => {
-                        setMemberId(activeMembers[0]?.id ?? "");
-                        setAmount("");
-                        setShowContributionModal(true);
-                      }}
-                    >
-                      <Plus size={15} /> Record Contribution
-                    </button>
-                    <button
-                      type="button"
-                      className={
-                        secondary + " min-h-11 rounded-lg px-3.5 shadow-none"
-                      }
-                      disabled={
-                        busy ||
-                        year?.status !== "active" ||
-                        !activeMembers.length
-                      }
-                      onClick={() => {
-                        setLoanMember("");
-                        setLoanAmount("500");
-                        setTerm("1");
-                        setShowLoanModal(true);
-                      }}
-                    >
-                      <HandCoins size={15} /> New Loan Application
-                    </button>
-                  </div>
-                )}
-              </div>
-            </section>
+                <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {money(Math.round((Number(rate) || 0) * 100), workspace.currency)} / head
+                  <span className="mx-2 text-slate-300">•</span>
+                  Weekly (Sunday-start)
+                  <span className="mx-2 text-slate-300">•</span>
+                  {interest}% Monthly Flat/Simple
+                  <span className="mx-2 text-slate-300">•</span>
+                  {year ? fiscalYearLabel(year) + " · " + year.status : "No fiscal year selected"}
+                </p>
+              </section>
+            )}
             {activeSection !== "settings" && !hasActiveFiscalYear && (
               <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
                 <p>
@@ -2034,422 +1959,54 @@ export default function AdminWorkspaceConsole({
                 </div>
               )}
             {activeSection === "dashboard" && (
-              <div className="space-y-5 animate-content-enter">
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard
-                    label="Active members"
-                    value={String(activeMembers.length)}
-                    note={members.length + " registered in this group"}
-                    icon={<Users size={19} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Collected this period"
-                    value={
-                      summary
-                        ? money(summary.totalPaidMinor, workspace.currency)
-                        : "—"
-                    }
-                    note={
-                      summary
-                        ? money(summary.totalDueMinor, workspace.currency) +
-                          " due this period"
-                        : "Select an active fiscal year"
-                    }
-                    icon={<Wallet size={19} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Remaining collection"
-                    value={
-                      summary
-                        ? money(summary.totalRemainingMinor, workspace.currency)
-                        : "—"
-                    }
-                    note={
-                      summary
-                        ? collectionProgress + "% collected so far"
-                        : "No collection summary"
-                    }
-                    icon={<ArrowDownRight size={19} />}
-                    tone="amber"
-                  />
-                  <MetricCard
-                    label="Outstanding loans"
-                    value={money(outstandingLoanMinor, workspace.currency)}
-                    note={activeLoans.length + " active loan(s)"}
-                    icon={<HandCoins size={19} />}
-                    tone="violet"
-                  />
-                </div>
-                <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
-                  <section className={card + " overflow-hidden"}>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                      <div>
-                        <h3 className="font-bold text-slate-900">
-                          Weekly collection progress
-                        </h3>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Payments recorded against the selected collection
-                          period.
-                        </p>
-                      </div>
-                      <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                        {collectionProgress}% collected
-                      </span>
-                    </div>
-                    <div className="p-5">
-                      <div className="flex items-end justify-between gap-3">
-                        <div>
-                          <p className="text-xs text-slate-500">Collected</p>
-                          <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-                            {summary
-                              ? money(
-                                  summary.totalPaidMinor,
-                                  workspace.currency,
-                                )
-                              : "—"}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs text-slate-500">Total due</p>
-                          <p className="mt-1 text-lg font-semibold text-slate-700">
-                            {summary
-                              ? money(summary.totalDueMinor, workspace.currency)
-                              : "—"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
-                          style={{ width: collectionProgress + "%" }}
-                        />
-                      </div>
-                      <div className="mt-4 grid grid-cols-2 gap-3">
-                        <div className="rounded-xl bg-slate-50 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            Paid members
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-slate-900">
-                            {summary?.members.filter(
-                              (item) => item.remainingMinor === 0,
-                            ).length ?? 0}
-                          </p>
-                        </div>
-                        <div className="rounded-xl bg-slate-50 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            With balance
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-slate-900">
-                            {summary?.members.filter(
-                              (item) => item.remainingMinor > 0,
-                            ).length ?? 0}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className={primary + " mt-5"}
-                        onClick={() => navigate("contributions")}
-                      >
-                        Open contributions ledger <ArrowUpRight size={15} />
-                      </button>
-                    </div>
-                  </section>
-                  <section className={card + " overflow-hidden"}>
-                    <div className="border-b border-slate-100 px-5 py-4">
-                      <h3 className="font-bold text-slate-900">
-                        Treasury snapshot
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Live figures from this group&apos;s records.
-                      </p>
-                    </div>
-                    <div className="divide-y divide-slate-100">
-                      <SnapshotRow
-                        label="Active loans"
-                        value={String(activeLoans.length)}
-                      />
-                      <SnapshotRow
-                        label="Outstanding loan balance"
-                        value={money(outstandingLoanMinor, workspace.currency)}
-                      />
-                      <SnapshotRow
-                        label="Members with collection balance"
-                        value={String(
-                          summary?.members.filter(
-                            (item) => item.remainingMinor > 0,
-                          ).length ?? 0,
-                        )}
-                      />
-                      <SnapshotRow
-                        label="Total registered members"
-                        value={String(members.length)}
-                      />
-                    </div>
-                    <div className="m-4 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
-                      <p className="text-xs font-semibold text-emerald-900">
-                        Financial data stays group-specific
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-emerald-800">
-                        Switching groups changes the records shown here; it does
-                        not combine their balances.
-                      </p>
-                    </div>
-                  </section>
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Collection follow-up
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Members with the largest remaining balance for the
-                        selected collection week.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={secondary}
-                      onClick={() => navigate("contributions")}
-                    >
-                      Open full ledger <ArrowUpRight size={14} />
-                    </button>
-                  </div>
-                  {summary?.members.filter((item) => item.remainingMinor > 0)
-                    .length ? (
-                    <div className="divide-y divide-slate-100">
-                      {[...summary.members]
-                        .filter((item) => item.remainingMinor > 0)
-                        .sort((a, b) => b.remainingMinor - a.remainingMinor)
-                        .slice(0, 5)
-                        .map((item) => (
-                          <div
-                            key={item.memberId}
-                            className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-slate-800">
-                                {item.memberName}
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                Paid {money(item.paidMinor, workspace.currency)}{" "}
-                                of {money(item.dueMinor, workspace.currency)}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <div className="text-right">
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                                  Remaining
-                                </p>
-                                <p className="mt-0.5 text-sm font-bold tabular-nums text-amber-700">
-                                  {money(
-                                    item.remainingMinor,
-                                    workspace.currency,
-                                  )}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                className={secondary + " !px-3 !py-2 text-xs"}
-                                disabled={busy || year?.status !== "active"}
-                                onClick={() => {
-                                  setMemberId(item.memberId);
-                                  setAmount("");
-                                  setShowContributionModal(true);
-                                }}
-                              >
-                                Record
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  ) : (
-                    <EmptyState
-                      title={
-                        summary
-                          ? "All caught up"
-                          : "Collection data unavailable"
-                      }
-                      description={
-                        summary
-                          ? "There are no outstanding member balances for this collection week."
-                          : "Select a fiscal year to view collection follow-ups."
-                      }
-                    />
-                  )}
-                </section>
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Fiscal year management
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Create, activate, or close this group&apos;s fiscal
-                        years.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={secondary}
-                      onClick={() => setShowFiscalYearModal(true)}
-                    >
-                      <Plus size={15} /> Create fiscal year
-                    </button>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {years.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">
-                            {fiscalYearLabel(item)}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {formalDate(item.startsOn)} –{" "}
-                            {formalDate(item.endsOn)}
-                            <span className="mt-1 block text-xs font-medium text-emerald-700">
-                              Distribution:{" "}
-                              {item.distributionOn
-                                ? formalDate(item.distributionOn)
-                                : "Not set"}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <StatusPill value={item.status} />
-                          {item.status === "draft" ? (
-                            <>
-                              <button
-                                type="button"
-                                className={secondary}
-                                disabled={busy}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      "Activate " + fiscalYearLabel(item) + "?",
-                                    description:
-                                      "Make " +
-                                      fiscalYearLabel(item) +
-                                      " the active fiscal year for " +
-                                      workspace.name +
-                                      "? Contributions and loans can then be recorded under it.",
-                                    confirmLabel: "Activate year",
-                                    execute: async () => {
-                                      await activateFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id, item.id);
-                                      setMessage("Fiscal year activated.");
-                                    },
-                                  })
-                                }
-                              >
-                                Activate
-                              </button>
-                              <button
-                                type="button"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                disabled={busy}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      "Delete draft " +
-                                      fiscalYearLabel(item) +
-                                      "?",
-                                    description:
-                                      "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
-                                    confirmLabel: "Delete fiscal year",
-                                    destructive: true,
-                                    execute: async () => {
-                                      await deleteFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id);
-                                      setMessage("Draft fiscal year deleted.");
-                                    },
-                                  })
-                                }
-                              >
-                                <Trash2 size={14} /> Delete
-                              </button>
-                            </>
-                          ) : item.status === "active" ? (
-                            <button
-                              type="button"
-                              className={secondary}
-                              disabled={busy}
-                              onClick={() =>
-                                requestConfirmation({
-                                  title: "Close " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.",
-                                  confirmLabel: "Close fiscal year",
-                                  execute: async () => {
-                                    await closeFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await reload();
-                                    setMessage("Fiscal year closed.");
-                                  },
-                                })
-                              }
-                            >
-                              Close year
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                              disabled={busy}
-                              onClick={() =>
-                                requestConfirmation({
-                                  title:
-                                    "Delete closed " +
-                                    fiscalYearLabel(item) +
-                                    "?",
-                                  description:
-                                    "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
-                                  confirmLabel: "Delete fiscal year",
-                                  destructive: true,
-                                  execute: async () => {
-                                    await deleteFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage("Closed fiscal year deleted.");
-                                  },
-                                })
-                              }
-                            >
-                              <Trash2 size={14} /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    {!years.length && (
-                      <EmptyState
-                        title="No fiscal years yet"
-                        description="Create the first fiscal year to begin recording contributions and loans."
-                      />
-                    )}
-                  </div>
-                </section>
-              </div>
-            )}
-
-            {activeSection === "contributions" && (
+              <OverviewAndTreasury
+                workspace={workspace}
+                fiscalYear={year}
+                fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
+                currentWeekLabel={collectionWeekHeading(week, collectionWeekNumber)}
+                contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
+                contributionFrequencyLabel="Weekly (Sunday-start)"
+                loanInterestRatePercent={Number(interest) || 0}
+                loanCalculationLabel="Flat/Simple"
+                summary={summary}
+                members={members}
+                loans={loans}
+                audit={audit}
+                availableFundsMinor={treasurySnapshot?.availableFundMinor ?? null}
+                totalFiscalYearContributionsMinor={treasurySnapshot?.totalContributionsMinor ?? null}
+                allocatedHeads={headPool.allocated}
+                totalAvailableHeads={headPool.totalAvailable}
+                totalMemberCapacity={headPool.memberCapacity}
+                busy={busy}
+                onBulkGenerate={() =>
+                  requestConfirmation({
+                    title: "Generate remaining weekly dues?",
+                    description:
+                      "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
+                      week +
+                      "? Existing payments will be preserved.",
+                    confirmLabel: "Generate weekly dues",
+                    execute: async () => {
+                      const result = await generateWeeklyContributions(workspace.id, yearId, week, paidAt);
+                      setSummary(await getWeeklyContributionSummary(workspace.id, yearId, week));
+                      setMessage(result.membersUpdated + " member balances generated.");
+                    },
+                  })
+                }
+                onRecordContribution={(selectedMemberId) => {
+                  setMemberId(selectedMemberId ?? activeMembers[0]?.id ?? "");
+                  setAmount("");
+                  setShowContributionModal(true);
+                }}
+                onNewLoan={() => {
+                  setLoanMember("");
+                  setLoanAmount("500");
+                  setTerm("1");
+                  setShowLoanModal(true);
+                }}
+                onNavigate={(next) => navigate(next)}
+              />
+            )}            {activeSection === "contributions" && (
               <div className="space-y-5 animate-content-enter">
                 <PageHeading
                   eyebrow="Collection management"
@@ -3221,6 +2778,170 @@ export default function AdminWorkspaceConsole({
                 </section>
 
                 <section className={card + " overflow-hidden"}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                    <div>
+                      <h3 className="font-bold text-slate-900">
+                        Fiscal year management
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Create, activate, or close this group&apos;s fiscal
+                        years.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={secondary}
+                      onClick={() => setShowFiscalYearModal(true)}
+                    >
+                      <Plus size={15} /> Create fiscal year
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {years.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            {fiscalYearLabel(item)}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {formalDate(item.startsOn)} –{" "}
+                            {formalDate(item.endsOn)}
+                            <span className="mt-1 block text-xs font-medium text-emerald-700">
+                              Distribution:{" "}
+                              {item.distributionOn
+                                ? formalDate(item.distributionOn)
+                                : "Not set"}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <StatusPill value={item.status} />
+                          {item.status === "draft" ? (
+                            <>
+                              <button
+                                type="button"
+                                className={secondary}
+                                disabled={busy}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Activate " + fiscalYearLabel(item) + "?",
+                                    description:
+                                      "Make " +
+                                      fiscalYearLabel(item) +
+                                      " the active fiscal year for " +
+                                      workspace.name +
+                                      "? Contributions and loans can then be recorded under it.",
+                                    confirmLabel: "Activate year",
+                                    execute: async () => {
+                                      await activateFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id, item.id);
+                                      setMessage("Fiscal year activated.");
+                                    },
+                                  })
+                                }
+                              >
+                                Activate
+                              </button>
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                                disabled={busy}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Delete draft " +
+                                      fiscalYearLabel(item) +
+                                      "?",
+                                    description:
+                                      "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
+                                    confirmLabel: "Delete fiscal year",
+                                    destructive: true,
+                                    execute: async () => {
+                                      await deleteFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id);
+                                      setMessage("Draft fiscal year deleted.");
+                                    },
+                                  })
+                                }
+                              >
+                                <Trash2 size={14} /> Delete
+                              </button>
+                            </>
+                          ) : item.status === "active" ? (
+                            <button
+                              type="button"
+                              className={secondary}
+                              disabled={busy}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title: "Close " + fiscalYearLabel(item) + "?",
+                                  description:
+                                    "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.",
+                                  confirmLabel: "Close fiscal year",
+                                  execute: async () => {
+                                    await closeFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await reload();
+                                    setMessage("Fiscal year closed.");
+                                  },
+                                })
+                              }
+                            >
+                              Close year
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title:
+                                    "Delete closed " +
+                                    fiscalYearLabel(item) +
+                                    "?",
+                                  description:
+                                    "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
+                                  confirmLabel: "Delete fiscal year",
+                                  destructive: true,
+                                  execute: async () => {
+                                    await deleteFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await refresh(workspace.id);
+                                    setMessage("Closed fiscal year deleted.");
+                                  },
+                                })
+                              }
+                            >
+                              <Trash2 size={14} /> Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {!years.length && (
+                      <EmptyState
+                        title="No fiscal years yet"
+                        description="Create the first fiscal year to begin recording contributions and loans."
+                      />
+                    )}
+                  </div>
+                </section>
+\n\n                <section className={card + " overflow-hidden"}>
                   <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="flex items-start gap-3">
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
