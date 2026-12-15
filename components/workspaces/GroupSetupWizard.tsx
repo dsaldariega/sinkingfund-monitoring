@@ -271,7 +271,14 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     }
     if (step === 1) {
       if (!whole(contribution.amountPerHeadMinor) || contribution.amountPerHeadMinor < 1) issues.push("Contribution per head must be greater than ₱0.00.");
-      if (!contribution.effectiveFrom) issues.push("Choose a policy effective date.");
+      if (!contribution.effectiveFrom) {
+        issues.push("Choose a policy effective date.");
+      } else {
+        const date = new Date(contribution.effectiveFrom + "T00:00:00.000Z");
+        if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== contribution.effectiveFrom) {
+          issues.push("Enter a valid policy effective date.");
+        }
+      }
       const maxDay = contribution.frequency === "monthly" ? 31 : 6;
       const minDay = contribution.frequency === "monthly" ? 1 : 0;
       if (!whole(contribution.collectionDay) || contribution.collectionDay < minDay || contribution.collectionDay > maxDay) issues.push("Choose a valid collection day for the selected frequency.");
@@ -347,7 +354,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   };
 
   return (
-    <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+    <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
       <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-5 py-4 text-white sm:px-7 sm:py-5">
         <button
           type="button"
