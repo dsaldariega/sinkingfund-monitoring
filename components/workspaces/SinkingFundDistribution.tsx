@@ -7,9 +7,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  getSinkingFundFund DistributionPreview,
-  recordMemberSinkingFundFund Distribution,
-  type Fund DistributionPreview,
+  getSinkingFundDistributionPreview,
+  recordMemberSinkingFundDistribution,
+  type DistributionPreview,
 } from "@/lib/db/distributions";
 import type { WorkspaceRecord, FiscalYearRecord } from "@/lib/db/indexed-db";
 const money = (minor: number, currency = "PHP") =>
@@ -24,7 +24,7 @@ const dateLabel = (value: string) =>
     day: "numeric",
     year: "numeric",
   });
-export default function SinkingFundFund Distribution({
+export default function SinkingFundDistribution({
   workspace,
   fiscalYear,
   onMessage,
@@ -35,7 +35,7 @@ export default function SinkingFundFund Distribution({
   onMessage: (value: string) => void;
   onError: (value: string) => void;
 }) {
-  const [preview, setPreview] = useState<Fund DistributionPreview | null>(null);
+  const [preview, setPreview] = useState<DistributionPreview | null>(null);
   const [loadFailedRequest, setLoadFailedRequest] = useState<string | null>(
     null,
   );
@@ -54,7 +54,7 @@ export default function SinkingFundFund Distribution({
         cancelled = true;
       };
     }
-    getSinkingFundFund DistributionPreview(workspace.id, fiscalYearId)
+    getSinkingFundDistributionPreview(workspace.id, fiscalYearId)
       .then((result) => {
         if (!cancelled) setPreview(result);
       })
@@ -78,7 +78,7 @@ export default function SinkingFundFund Distribution({
     onError("");
     try {
       setPreview(
-        await recordMemberSinkingFundFund Distribution(
+        await recordMemberSinkingFundDistribution(
           workspace.id,
           fiscalYear.id,
           memberId,
@@ -134,7 +134,7 @@ export default function SinkingFundFund Distribution({
             />
             <Metric
               label="Total member distribution"
-              value={money(preview.totalFund DistributionMinor, workspace.currency)}
+              value={money(preview.totalDistributionMinor, workspace.currency)}
               note="Contributions plus collected interest"
               icon={<CheckCircle2 size={16} />}
               tone="amber"
@@ -267,7 +267,7 @@ export default function SinkingFundFund Distribution({
                     </td>
                     <td className="px-5 py-3 text-right tabular-nums">
                       {money(
-                        preview.totalFund DistributionMinor,
+                        preview.totalDistributionMinor,
                         workspace.currency,
                       )}
                     </td>
