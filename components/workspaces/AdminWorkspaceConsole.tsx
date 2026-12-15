@@ -1465,8 +1465,8 @@ export default function AdminWorkspaceConsole({
     if (!workspace || workspace.isSample !== true) return;
     await run(async () => {
       const oldId = workspace.id;
-      await deleteWorkspacePermanently(oldId);
       const replacement = await createSampleWorkspace();
+      await deleteWorkspacePermanently(oldId);
       const groups = await listWorkspaces();
       setWorkspaces(groups);
       setSampleWorkspaces(groups.filter((item) => item.isSample === true));
@@ -1733,7 +1733,7 @@ export default function AdminWorkspaceConsole({
                 </button>
               </div>
 
-              {workspace && years.length > 0 && (
+              {workspace && activeSection !== "demo-space" && years.length > 0 && (
                 <div className="flex shrink-0 items-center">
                   {years.find((item) => item.status === "active") ? (
                     <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
@@ -2224,7 +2224,7 @@ export default function AdminWorkspaceConsole({
 
         {workspace && (
           <>
-            {activeSection !== "settings" && !hasActiveFiscalYear && (
+            {activeSection !== "settings" && activeSection !== "demo-space" && !hasActiveFiscalYear && (
               <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
                 <p>
                   <strong>Fiscal year required.</strong>{" "}
