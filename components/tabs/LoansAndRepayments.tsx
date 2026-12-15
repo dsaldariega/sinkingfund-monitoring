@@ -72,7 +72,7 @@ export default function LoansAndRepayments({
     <div className="space-y-5 animate-content-enter">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Loans issued" value={String(loans.length)} note="Selected fiscal year" icon={<HandCoins size={16} />} tone="emerald" />
-        <Metric label="Principal released" value={money(totalPrincipal, currency)} note="Total disbursed" icon={<Wallet size={16} />} tone="sky" />
+        <Metric label="Total Loan Amount" value={money(totalPrincipal, currency)} note="Total amount issued" icon={<Wallet size={16} />} tone="sky" />
         <Metric label="Total repayments" value={money(totalRepaid, currency)} note="Payments received" icon={<Receipt size={16} />} tone="amber" />
         <Metric label="Outstanding balance" value={money(totalOutstanding, currency)} note={activeLoans.length + " active loan(s)"} icon={<ShieldCheck size={16} />} tone="violet" />
       </div>
@@ -89,9 +89,9 @@ export default function LoansAndRepayments({
           </div>
           {selectedMember && (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Assigned FY tier</span><strong className="capitalize text-slate-800">{assignment?.tier ?? "Not assigned"}</strong></div>
-              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Allocated heads</span><strong className="text-slate-800">{assignment?.allocatedHeads ?? "—"}</strong></div>
-              {eligibility && <><div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs"><span className="text-slate-500">Member contribution basis</span><strong>{money(eligibility.memberContributionMinor, currency)}</strong></div><div className="flex items-center justify-between text-xs"><span className="text-slate-500">Calculated loan limit</span><strong className="text-emerald-700">{money(eligibility.loanLimitMinor, currency)}</strong></div></>}
+              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Assigned Tier</span><strong className="capitalize text-slate-800">{assignment?.tier ?? "Not assigned"}</strong></div>
+              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Assigned Shares</span><strong className="text-slate-800">{assignment?.allocatedHeads ?? "—"}</strong></div>
+              {eligibility && <><div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs"><span className="text-slate-500">Member's Contributions</span><strong>{money(eligibility.memberContributionMinor, currency)}</strong></div><div className="flex items-center justify-between text-xs"><span className="text-slate-500">Available Loan Limit</span><strong className="text-emerald-700">{money(eligibility.loanLimitMinor, currency)}</strong></div></>}
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -105,8 +105,8 @@ export default function LoansAndRepayments({
           {eligibilityLoading ? <p className="text-xs text-slate-500">Checking member eligibility…</p> : null}
           {validationMessage ? <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><AlertCircle size={16} className="mt-0.5 shrink-0 text-amber-600" />{validationMessage}</div> : null}
           {quote && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm">
-            <div className="flex justify-between text-xs text-slate-600"><span>Interest ({interestRatePercent}% / month · Flat/Simple)</span><strong className="text-slate-800">{money(quote.interestMinor, currency)}</strong></div>
-            <div className="flex justify-between text-xs text-slate-600"><span>Estimated monthly installment</span><strong className="text-slate-800">{money(quote.monthlyDueMinor, currency)}</strong></div>
+            <div className="flex justify-between text-xs text-slate-600"><span>Monthly Interest ({interestRatePercent}%)</span><strong className="text-slate-800">{money(quote.interestMinor, currency)}</strong></div>
+            <div className="flex justify-between text-xs text-slate-600"><span>Estimated Monthly Payment</span><strong className="text-slate-800">{money(quote.monthlyDueMinor, currency)}</strong></div>
             <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950"><span>Total payable</span><span>{money(quote.totalDueMinor, currency)}</span></div>
           </div>}
           <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500"><LockKeyhole size={14} className="mt-0.5 shrink-0" /><span>Interest and repayment amounts are calculated using the current group loan policy. Existing loan records retain their saved principal, interest, and total due.</span></div>
@@ -123,13 +123,13 @@ export default function LoansAndRepayments({
                 <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-600">{item.loan.id.slice(0, 8)}</span><strong className="text-sm text-slate-900">{item.memberName}</strong><Status status={item.loan.status} /></div><p className="mt-1.5 text-xs text-slate-500">{item.loan.termMonths}-month term · Issued {new Date(item.loan.createdAt).toLocaleDateString("en-PH")}</p></div>
                 <div className="sm:text-right"><p className="text-[11px] text-slate-500">Amount Remaining</p><p className="text-lg font-bold tabular-nums text-slate-900">{money(item.remainingMinor, currency)}</p></div>
               </div>
-              <div><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500"><span>Principal {money(item.loan.principalMinor, currency)} · Total due {money(item.loan.totalDueMinor, currency)}</span><span>Paid {money(item.paidMinor, currency)} ({progress}%)</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: progress + "%" }} /></div></div>
+              <div><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500"><span>Loan amount {money(item.loan.principalMinor, currency)} · Total due {money(item.loan.totalDueMinor, currency)}</span><span>Paid {money(item.paidMinor, currency)} ({progress}%)</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: progress + "%" }} /></div></div>
               <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => onViewHistory(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-white"><History size={14} />Payment History</button>{item.loan.status === "active" && <button type="button" disabled={busy || !fiscalYearActive} onClick={() => onRecordRepayment(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"><Receipt size={14} />Record repayment</button>}</div>
             </article>;
-          })}</div> : <div className="p-6"><div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><HandCoins className="mx-auto size-9 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No loans recorded yet</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Use the eligibility simulator to review an applicant and issue the first loan for this fiscal year.</p></div></div>}
+          })}</div> : <div className="p-6"><div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><HandCoins className="mx-auto size-9 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-700">No loans recorded yet</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Check a member's loan eligibility here before issuing the first loan for this year.</p></div></div>}
         </section>
       </div>
-      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Payment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-500">Eligibility is checked against the member’s fiscal-year tier, loan limit, existing debt, and available treasury. Repayments are validated against the remaining balance and required monthly due. Every financial action is recorded in the audit trail.</p></div></section>
+      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Payment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan eligibility is based on the member's tier for this year, loan limit, current loans, and available group funds. Payments are checked against the amount remaining and the required monthly payment. All financial activities are recorded.</p></div></section>
     </div>
   );
 }
