@@ -14,7 +14,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   );
   await expect(page.getByLabel("Currency code")).toHaveCount(0);
 
-  await page.getByLabel("Sinking Fund Group Name").fill("Community Test Group");
+  await page.getByRole("textbox", { name: "Group Name" }).fill("Community Test Group");
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
