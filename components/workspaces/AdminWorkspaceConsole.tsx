@@ -1420,6 +1420,18 @@ export default function AdminWorkspaceConsole({
                     tone="violet"
                   />
                 </div>
+                <section aria-label="Overview quick actions" className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,.025)]">
+                  <span className="mr-1 px-2 text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Quick actions</span>
+                  <button type="button" className={primary} disabled={busy || year?.status !== "active" || !activeMembers.length} onClick={() => { setMemberId(activeMembers[0]?.id ?? ""); setAmount(""); setShowContributionModal(true); }}>
+                    <Plus size={15} /> Record contribution
+                  </button>
+                  <button type="button" className={secondary} disabled={busy || year?.status !== "active" || !activeMembers.length} onClick={() => { setLoanMember(""); setLoanAmount("500"); setTerm("1"); setShowLoanModal(true); }}>
+                    <HandCoins size={15} /> Issue a loan
+                  </button>
+                  <button type="button" className={secondary} onClick={() => navigate("members")}>
+                    <Users size={15} /> View members
+                  </button>
+                </section>
                 <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
                   <section className={card + " overflow-hidden"}>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -1537,6 +1549,36 @@ export default function AdminWorkspaceConsole({
                     </div>
                   </section>
                 </div>
+                <section className={card + " overflow-hidden"}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                    <div>
+                      <h3 className="font-bold text-slate-900">Collection follow-up</h3>
+                      <p className="mt-1 text-xs text-slate-500">Members with the largest remaining balance for the selected collection week.</p>
+                    </div>
+                    <button type="button" className={secondary} onClick={() => navigate("contributions")}>Open full ledger <ArrowUpRight size={14} /></button>
+                  </div>
+                  {summary?.members.filter((item) => item.remainingMinor > 0).length ? (
+                    <div className="divide-y divide-slate-100">
+                      {[...summary.members].filter((item) => item.remainingMinor > 0).sort((a, b) => b.remainingMinor - a.remainingMinor).slice(0, 5).map((item) => (
+                        <div key={item.memberId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-slate-800">{item.memberName}</p>
+                            <p className="mt-1 text-xs text-slate-500">Paid {money(item.paidMinor, workspace.currency)} of {money(item.dueMinor, workspace.currency)}</p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <div className="text-right">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Remaining</p>
+                              <p className="mt-0.5 text-sm font-bold tabular-nums text-amber-700">{money(item.remainingMinor, workspace.currency)}</p>
+                            </div>
+                            <button type="button" className={secondary + " !px-3 !py-2 text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setMemberId(item.memberId); setAmount(""); setShowContributionModal(true); }}>Record</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptyState title={summary ? "All caught up" : "Collection data unavailable"} description={summary ? "There are no outstanding member balances for this collection week." : "Select a fiscal year to view collection follow-ups."} />
+                  )}
+                </section>
                 <section className={card + " overflow-hidden"}>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                     <div>
