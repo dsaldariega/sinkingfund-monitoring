@@ -381,7 +381,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     entityId: workspaceId,
     details: {
       isSample: true,
-      description: "Created an isolated demo dataset with 45 members, 30 weeks of contributions, 75 loans, and repayment activity.",
+      description: "Created an isolated demo dataset with 120 members, 30 weeks of contributions, 75 loans, and repayment activity.",
       members: members.length,
       contributions: contributions.length,
       loans: loans.length,
