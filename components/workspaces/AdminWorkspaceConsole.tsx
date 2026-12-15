@@ -2171,216 +2171,54 @@ export default function AdminWorkspaceConsole({
               />
             )}
 
-            {activeSection === "members" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Member administration"
-                  title="Members & Tiers"
-                  subtitle="Manage the group roster, member status, and allocated heads."
-                  actions={
-                    <button
-                      type="button"
-                      className={primary}
-                      disabled={year?.status !== "active" || busy}
-                      title={
-                        year?.status === "active"
-                          ? "Register a member in " + fiscalYearLabel(year)
-                          : "Select the active fiscal year first"
-                      }
-                      onClick={() => setShowMemberModal(true)}
-                    >
-                      <Plus size={15} /> Register member
-                    </button>
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <MetricCard
-                    label="Registered members"
-                    value={String(members.length)}
-                    icon={<Users size={18} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Active members"
-                    value={String(activeMembers.length)}
-                    icon={<CheckCircle2 size={18} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Allocated heads"
-                    value={String(
-                      members.reduce((sum, item) => sum + item.heads, 0),
-                    )}
-                    note="Across all registered members"
-                    icon={<Landmark size={18} />}
-                    tone="violet"
-                  />
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">
-                      Member register
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Members are scoped to {workspace.name}.
-                    </p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-155 text-left text-sm">
-                      <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-5 py-3">Member</th>
-                          <th className="px-5 py-3">Allocated heads</th>
-                          <th className="px-5 py-3">Status</th>
-                          <th className="px-5 py-3 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {members.map((item) => (
-                          <tr
-                            key={item.id}
-                            className="transition hover:bg-slate-50/80"
-                          >
-                            <td className="px-5 py-3.5">
-                              <p className="font-semibold text-slate-800">
-                                {item.name}
-                              </p>
-                              <p className="mt-0.5 text-xs text-slate-400">
-                                {item.id}
-                              </p>
-                            </td>
-                            <td className="px-5 py-3.5 font-semibold tabular-nums">
-                              {item.heads}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <StatusPill value={item.status} />
-                            </td>
-                            <td className="px-5 py-3.5 text-right">
-                              <div className="flex flex-wrap justify-end gap-2">
-                                <button
-                                  type="button"
-                                  className={secondary}
-                                  disabled={busy || year?.status !== "active"}
-                                  onClick={() =>
-                                    requestConfirmation({
-                                      title:
-                                        (item.status === "active"
-                                          ? "Deactivate "
-                                          : "Reactivate ") +
-                                        item.name +
-                                        "?",
-                                      description:
-                                        item.status === "active"
-                                          ? "This member will no longer be included in active contribution and loan workflows."
-                                          : "Restore this member to active group workflows.",
-                                      confirmLabel:
-                                        item.status === "active"
-                                          ? "Deactivate member"
-                                          : "Reactivate member",
-                                      execute: async () => {
-                                        await updateMember(
-                                          workspace.id,
-                                          item.id,
-                                          {
-                                            status:
-                                              item.status === "active"
-                                                ? "inactive"
-                                                : "active",
-                                          },
-                                        );
-                                        await reload();
-                                        setMessage("Member status updated.");
-                                      },
-                                    })
-                                  }
-                                >
-                                  {item.status === "active"
-                                    ? "Deactivate"
-                                    : "Reactivate"}
-                                </button>
-                                {item.status === "inactive" && (
-                                  <button
-                                    type="button"
-                                    className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      requestConfirmation({
-                                        title:
-                                          "Permanently delete " +
-                                          item.name +
-                                          "?",
-                                        description:
-                                          "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
-                                        confirmLabel: "Delete member",
-                                        destructive: true,
-                                        execute: async () => {
-                                          await deleteInactiveMember(
-                                            workspace.id,
-                                            item.id,
-                                          );
-                                          await reload();
-                                          setMessage(
-                                            "Inactive member deleted.",
-                                          );
-                                        },
-                                      })
-                                    }
-                                  >
-                                    <Trash2 size={14} /> Delete
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!members.length && (
-                    <EmptyState
-                      title="No members registered"
-                      description="Register your first member to begin building the group roster."
-                    />
-                  )}
-                </section>
-                <div className="grid gap-4 md:grid-cols-3">
-                  {tierOverview.map((tier, index) => (
-                    <div key={tier.tier} className={card + " p-5"}>
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-bold text-slate-900">
-                          {tier.displayName} tier
-                        </p>
-                        <span
-                          className={
-                            "size-2.5 rounded-full " +
-                            (index === 0
-                              ? "bg-amber-700"
-                              : index === 1
-                                ? "bg-slate-400"
-                                : "bg-amber-400")
-                          }
-                        />
-                      </div>
-                      <p className="mt-2 text-2xl font-bold text-slate-950">
-                        {tier.memberCount}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {tier.enabled ? "Enabled" : "Disabled"} ·{" "}
-                        {tier.loanEligible
-                          ? "Loan eligible"
-                          : "Not loan eligible"}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        {tier.maxHeadsPerMember === null
-                          ? "No separate head cap"
-                          : "Up to " +
-                            tier.maxHeadsPerMember +
-                            " heads per member"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            {activeSection === "members" && workspace && (
+              <MembersAndTiers
+                workspace={workspace}
+                fiscalYear={year}
+                members={members}
+                assignments={fiscalYearAssignments}
+                tiers={tierOverview}
+                weeklyContributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
+                contributionTotals={fiscalYearContributionTotals}
+                headPool={headPool}
+                busy={busy}
+                onOpenNewMember={() => setShowMemberModal(true)}
+                onUpdateHeads={(selectedMemberId, selectedTier, nextHeads) => {
+                  if (!year || year.status !== "active") return;
+                  void run(async () => {
+                    await assignMemberToFiscalYear(workspace.id, year.id, selectedMemberId, selectedTier, nextHeads);
+                    await reload();
+                    setMessage("Fiscal-year head allocation updated.");
+                  });
+                }}
+                onToggleStatus={(item) =>
+                  requestConfirmation({
+                    title: (item.status === "active" ? "Deactivate " : "Reactivate ") + item.name + "?",
+                    description: item.status === "active"
+                      ? "This member will no longer be included in active contribution and loan workflows."
+                      : "Restore this member to active group workflows.",
+                    confirmLabel: item.status === "active" ? "Deactivate member" : "Reactivate member",
+                    execute: async () => {
+                      await updateMember(workspace.id, item.id, { status: item.status === "active" ? "inactive" : "active" });
+                      await reload();
+                      setMessage("Member status updated.");
+                    },
+                  })
+                }
+                onDeleteMember={(item) =>
+                  requestConfirmation({
+                    title: "Permanently delete " + item.name + "?",
+                    description: "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
+                    confirmLabel: "Delete member",
+                    destructive: true,
+                    execute: async () => {
+                      await deleteInactiveMember(workspace.id, item.id);
+                      await reload();
+                      setMessage("Inactive member deleted.");
+                    },
+                  })
+                }
+              />
             )}
 
             {activeSection === "distribution" && (
