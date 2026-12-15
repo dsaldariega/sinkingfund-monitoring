@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, MoreHorizontal, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
@@ -159,9 +159,6 @@ export default function AdminWorkspaceConsole({
   section?: Section;
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
-  const navigationRef = useRef<HTMLElement>(null);
-  const navigationMeasureRef = useRef<HTMLDivElement>(null);
-  const [visibleNavigationCount, setVisibleNavigationCount] = useState(tabs.length + 1);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -251,38 +248,6 @@ export default function AdminWorkspaceConsole({
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
 
-  useLayoutEffect(() => {
-    const container = navigationRef.current;
-    const measurement = navigationMeasureRef.current;
-    if (!container || !measurement || !workspace) return;
-    const updateVisibleItems = () => {
-      const availableWidth = container.clientWidth;
-      const measuredItems = Array.from(measurement.querySelectorAll<HTMLElement>("[data-nav-measure]"));
-      const moreElement = measurement.querySelector<HTMLElement>("[data-nav-more-measure]");
-      if (!measuredItems.length || !moreElement || availableWidth <= 0) return;
-      const gap = 4;
-      const widths = measuredItems.map((item) => item.getBoundingClientRect().width);
-      const allItemsWidth = widths.reduce((total, width) => total + width, 0) + gap * (widths.length - 1);
-      if (allItemsWidth <= availableWidth) {
-        setVisibleNavigationCount(widths.length);
-        return;
-      }
-      let usedWidth = moreElement.getBoundingClientRect().width + gap;
-      let count = 0;
-      for (const width of widths) {
-        const nextWidth = width + (count > 0 ? gap : 0);
-        if (usedWidth + nextWidth > availableWidth) break;
-        usedWidth += nextWidth;
-        count += 1;
-      }
-      setVisibleNavigationCount(Math.max(1, count));
-    };
-    updateVisibleItems();
-    const observer = new ResizeObserver(updateVisibleItems);
-    observer.observe(container);
-    observer.observe(measurement);
-    return () => observer.disconnect();
-  }, [workspace, activeSection]);
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
@@ -972,7 +937,7 @@ export default function AdminWorkspaceConsole({
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="w-full px-4 sm:px-6 xl:px-8">
+        <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
@@ -1054,46 +1019,54 @@ export default function AdminWorkspaceConsole({
             </div>
           </div>
           <nav
-            ref={navigationRef}
             aria-label="Main navigation"
-            className="-mb-px relative flex min-w-0 items-center gap-1 overflow-visible"
+            className="-mb-px flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 overflow-visible"
           >
             {workspace ? (() => {
-              const navigationOrder: Section[] = ["dashboard", "members", "contributions", "loans", "distribution", "audit", "settings"];
-              const navigationTabs = navigationOrder.map((id) => tabs.find((tab) => tab.id === id)!).filter(Boolean);
-              const items = [
-                ...navigationTabs.map((tab) => ({ id: tab.id, tab })),
-                { id: "demo-space", tab: null },
-              ];
-              const visibleItems = items.slice(0, visibleNavigationCount);
-              const overflowItems = items.slice(visibleNavigationCount);
+              const navigationOrder: Section[] = ["dashboard", "members", "contributions", "loans", "distribution"];
+              const navigationTabs = navigationOrder
+                .map((id) => tabs.find((tab) => tab.id === id))
+                .filter((tab): tab is (typeof tabs)[number] => Boolean(tab));
+              const secondaryTabs = tabs.filter((tab) => tab.id === "audit" || tab.id === "settings");
               return (
                 <>
-                  {visibleItems.map((item) =>
-                    item.tab ? navButton(item.tab) : (
-                      <a key="demo-space" href="/demo-space" aria-current="page" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent bg-emerald-50 px-3 py-3.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100 sm:px-4"><FlaskConical size={16} className="text-emerald-600" />Demo Space</a>
-                    ),
-                  )}
-                  {overflowItems.length > 0 && (
-                    <details className="group relative shrink-0">
-                      <summary className={"inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " + (overflowItems.some((item) => item.id === activeSection) ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
-                        <MoreHorizontal size={16} className="text-slate-400" />More<ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
-                      </summary>
-                      <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-                        {overflowItems.map((item) => {
-                          if (!item.tab) return <a key="demo-space" href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"><FlaskConical size={16} className="text-slate-400" />Demo Space</a>;
-                          const Icon = item.tab.icon;
-                          const active = activeSection === item.tab.id;
-                          return <button key={item.tab.id} type="button" onClick={(event) => { navigate(item.tab!.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{item.tab.label}</button>;
-                        })}
-                      </div>
-                    </details>
-                  )}
-                  <div ref={navigationMeasureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap">
-                    {navigationTabs.map((tab) => <span key={tab.id} data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"><tab.icon size={16} />{tab.label}</span>)}
-                    <span data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold">Demo Space</span>
-                    <span data-nav-more-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"><MoreHorizontal size={16} />More<ChevronDown size={14} /></span>
-                  </div>
+                  {navigationTabs.map((tab) => navButton(tab))}
+                  <details className="group relative shrink-0">
+                    <summary className="inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 py-3.5 text-sm font-medium text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-800 [&::-webkit-details-marker]:hidden">
+                      <MoreHorizontal size={16} className="text-slate-400" />
+                      More
+                      <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                      {secondaryTabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = activeSection === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={(event) => {
+                              navigate(tab.id);
+                              const menu = event.currentTarget.closest("details");
+                              if (menu) menu.open = false;
+                            }}
+                            aria-current={active ? "page" : undefined}
+                            className={"flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}
+                          >
+                            <Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                      <a
+                        href="/demo-space"
+                        className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                      >
+                        <FlaskConical size={16} className="text-slate-400" />
+                        Demo Space
+                      </a>
+                    </div>
+                  </details>
                 </>
               );
             })() : tabs.filter((tab) => tab.id === "settings").map((tab) => navButton(tab))}
@@ -2967,8 +2940,8 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      <footer className="mt-auto border-t border-slate-200 bg-white/80 py-3 sm:py-5">
-        <div className="flex w-full flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left px-4 sm:px-6 xl:px-8">
+      <footer className="mt-auto border-t border-slate-200 bg-white py-4 sm:py-5">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
           <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
           <nav aria-label="Legal information" className="flex items-center gap-4">
             <a href="/privacy-policy" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
