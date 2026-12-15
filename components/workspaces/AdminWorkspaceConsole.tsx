@@ -25,6 +25,7 @@ import {
   getWeeklyContributionSummary,
   recordWeeklyContribution,
   generateWeeklyContributions,
+  getCollectionWeekNumber,
 } from "@/lib/db/contributions";
 import {
   createLoan,
@@ -93,7 +94,6 @@ const tabs: {
     icon: ShieldCheck,
     path: "/audit",
   },
-  { id: "settings", label: "Settings", icon: Settings2, path: "/settings" },
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => {
@@ -126,23 +126,14 @@ const money = (minor: number, currency = "PHP") =>
     currency,
     minimumFractionDigits: 2,
   }).format(minor / 100);
-const collectionWeekHeading = (value: string, fiscalYearStart?: string) => {
+const collectionWeekHeading = (value: string, weekNumber: number) => {
   const start = new Date(value + "T12:00:00");
   if (!value || Number.isNaN(start.getTime())) return "Collection week";
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
-  let weekNumber: number | null = null;
-  if (fiscalYearStart) {
-    const [startYear, startMonth, startDay] = fiscalYearStart.split("-").map(Number);
-    const fiscalStart = new Date(Date.UTC(startYear, startMonth - 1, startDay));
-    const collectionStart = new Date(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()));
-    if (!Number.isNaN(fiscalStart.getTime()) && collectionStart >= fiscalStart) {
-      weekNumber = Math.floor((collectionStart.getTime() - fiscalStart.getTime()) / 604800000) + 1;
-    }
-  }
   const startLabel = start.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
   const endLabel = end.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
-  return (weekNumber ? "Week " + weekNumber : "Collection week") + " (" + startLabel + " – " + endLabel + ")";
+  return "Week " + weekNumber + " (" + startLabel + " – " + endLabel + ")";
 };
 const formalDate = (value: string) =>
   new Date(value + "T12:00:00").toLocaleDateString("en-PH", {
@@ -238,6 +229,7 @@ export default function AdminWorkspaceConsole({
     "bronze",
   );
   const [selectedWeek, setSelectedWeek] = useState(sunday());
+  const [collectionWeekNumber, setCollectionWeekNumber] = useState(1);
   const [paidAt, setPaidAt] = useState(today());
   const [memberId, setMemberId] = useState("");
   const [amount, setAmount] = useState("");
@@ -1094,7 +1086,6 @@ export default function AdminWorkspaceConsole({
                 "loans",
                 "distribution",
                 "audit",
-                "settings",
               ];
               const navigationTabs = navigationOrder
                 .map((id) => tabs.find((tab) => tab.id === id))
@@ -1332,7 +1323,7 @@ export default function AdminWorkspaceConsole({
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">
                   <span>Custodian Treasury Overview</span>
                   <span className="text-slate-300">•</span>
-                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold tracking-normal text-emerald-800">{collectionWeekHeading(week, year?.startsOn)}</span>
+                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold tracking-normal text-emerald-800">{collectionWeekHeading(week, collectionWeekNumber)}</span>
                   {workspace.isSample === true && (
                     <span className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold tracking-wide text-emerald-800">
                       <FlaskConical size={11} /> Demo environment
@@ -1355,7 +1346,7 @@ export default function AdminWorkspaceConsole({
                   <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                     <button
                       type="button"
-                      className={secondary + " min-h-11 rounded-lg px-3.5 shadow-none"}
+                      className={primary + " min-h-11 rounded-lg px-3.5 shadow-none"}
                       disabled={busy || year?.status !== "active"}
                       onClick={() => requestConfirmation({
                         title: "Generate remaining weekly dues?",
@@ -1372,7 +1363,7 @@ export default function AdminWorkspaceConsole({
                     </button>
                     <button
                       type="button"
-                      className={primary + " min-h-11 rounded-lg px-3.5 shadow-none"}
+                      className={secondary + " min-h-11 rounded-lg px-3.5 shadow-none"}
                       disabled={busy || year?.status !== "active" || !activeMembers.length}
                       onClick={() => {
                         setMemberId(activeMembers[0]?.id ?? "");
@@ -2328,9 +2319,9 @@ export default function AdminWorkspaceConsole({
             {activeSection === "settings" && (
               <div className="space-y-6 animate-content-enter">
                 <PageHeading
-                  eyebrow="Control center"
-                  title="Settings"
-                  subtitle="Application preferences are kept separate from the financial rules of each Sinking Fund Group."
+                  eyebrow="Group configuration"
+                  title="Group Rules & Audit Trail"
+                  subtitle="Review group contribution rules, loan policies, membership tiers, backups, and the audit history for this group."
                 />
 
                 <section className={card + " overflow-hidden"}>
@@ -3150,6 +3141,24 @@ export default function AdminWorkspaceConsole({
 
 
 function Modal({ title, subtitle, onClose, children, layer = "normal" }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; layer?: "normal" | "confirmation" }) {
+  useEffect(() => {
+    if (!workspaceId || !yearId) {
+      setCollectionWeekNumber(1);
+      return;
+    }
+    let cancelled = false;
+    void getCollectionWeekNumber(workspaceId, yearId, week)
+      .then((number) => {
+        if (!cancelled) setCollectionWeekNumber(number);
+      })
+      .catch(() => {
+        if (!cancelled) setCollectionWeekNumber(1);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId, yearId, week]);
+
   useEffect(() => { const onKey = (event: KeyboardEvent) => {if (event.key === "Escape") onClose();}; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
   return <div className={"animate-modal-backdrop fixed inset-0 " + (layer === "confirmation" ? "z-[100]" : "z-[80]") + " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"} onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"><header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
 }
