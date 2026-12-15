@@ -1,0 +1,380 @@
+"use client";
+
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  HandCoins,
+  Landmark,
+  RefreshCw,
+  Users,
+  Wallet,
+} from "lucide-react";
+import type {
+  AuditLogRecord,
+  FiscalYearRecord,
+  WorkspaceRecord,
+} from "@/lib/db/indexed-db";
+
+type ContributionLine = {
+  memberId: string;
+  memberName: string;
+  allocatedHeads: number;
+  dueMinor: number;
+  paidMinor: number;
+  remainingMinor: number;
+};
+
+type ContributionSummary = {
+  totalDueMinor: number;
+  totalPaidMinor: number;
+  totalRemainingMinor: number;
+  members: ContributionLine[];
+} | null;
+
+type LoanSummary = {
+  loan: { id: string; status: string };
+  memberName: string;
+  remainingMinor: number;
+};
+
+type Props = {
+  workspace: WorkspaceRecord;
+  fiscalYear: FiscalYearRecord | undefined;
+  fiscalYearLabel: string;
+  currentWeekLabel: string;
+  contributionPerHeadMinor: number;
+  contributionFrequencyLabel: string;
+  loanInterestRatePercent: number;
+  loanCalculationLabel: string;
+  summary: ContributionSummary;
+  members: Array<{ id: string; name: string; status: "active" | "inactive" }>;
+  loans: LoanSummary[];
+  audit: AuditLogRecord[];
+  availableFundsMinor: number | null;
+  totalFiscalYearContributionsMinor: number | null;
+  allocatedHeads: number;
+  totalAvailableHeads: number | null;
+  totalMemberCapacity: number | null;
+  busy: boolean;
+  onBulkGenerate: () => void;
+  onRecordContribution: (memberId?: string) => void;
+  onNewLoan: () => void;
+  onNavigate: (section: "contributions" | "loans" | "audit") => void;
+};
+
+const money = (minor: number, currency: string) =>
+  new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+  }).format((Number.isFinite(minor) ? minor : 0) / 100);
+
+const dateTime = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : date.toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+};
+
+const actionLabel = (action: string) =>
+  action
+    .replaceAll(".", " · ")
+    .replaceAll("_", " ")
+    .replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+
+function MetricCard({
+  label,
+  value,
+  note,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  icon: React.ReactNode;
+  tone: "emerald" | "sky" | "amber" | "violet";
+}) {
+  const tones = {
+    emerald: "bg-emerald-50 text-emerald-600",
+    sky: "bg-sky-50 text-sky-600",
+    amber: "bg-amber-50 text-amber-600",
+    violet: "bg-violet-50 text-violet-600",
+  };
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          {label}
+        </span>
+        <span className={"flex size-8 shrink-0 items-center justify-center rounded-lg " + tones[tone]}>
+          {icon}
+        </span>
+      </div>
+      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
+        {value}
+      </p>
+      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+    </section>
+  );
+}
+
+export default function OverviewAndTreasury({
+  workspace,
+  fiscalYear,
+  fiscalYearLabel,
+  currentWeekLabel,
+  contributionPerHeadMinor,
+  contributionFrequencyLabel,
+  loanInterestRatePercent,
+  loanCalculationLabel,
+  summary,
+  members,
+  loans,
+  audit,
+  availableFundsMinor,
+  totalFiscalYearContributionsMinor,
+  allocatedHeads,
+  totalAvailableHeads,
+  totalMemberCapacity,
+  busy,
+  onBulkGenerate,
+  onRecordContribution,
+  onNewLoan,
+  onNavigate,
+}: Props) {
+  const activeMembers = members.filter((member) => member.status === "active");
+  const activeLoans = loans.filter((item) => item.loan.status === "active");
+  const activeLoanBalance = activeLoans.reduce(
+    (total, item) => total + item.remainingMinor,
+    0,
+  );
+  const pendingMembers = (summary?.members ?? []).filter(
+    (member) => member.remainingMinor > 0,
+  );
+  const headUtilizationPct =
+    totalAvailableHeads && totalAvailableHeads > 0
+      ? Math.min(100, Math.round((allocatedHeads / totalAvailableHeads) * 100))
+      : 0;
+  const canTransact = fiscalYear?.status === "active";
+
+  return (
+    <div className="space-y-6">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:flex-row md:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
+            <span>Custodian Treasury Overview</span>
+            <span aria-hidden="true">•</span>
+            <span>{currentWeekLabel}</span>
+          </div>
+          <h2 className="mt-1 text-xl font-bold text-slate-900">
+            {workspace.name}
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            {money(contributionPerHeadMinor, workspace.currency)} / head
+            <span className="mx-2 text-slate-300">•</span>
+            {contributionFrequencyLabel}
+            <span className="mx-2 text-slate-300">•</span>
+            {loanInterestRatePercent}% Monthly {loanCalculationLabel}
+            {fiscalYearLabel ? (
+              <>
+                <span className="mx-2 text-slate-300">•</span>
+                {fiscalYearLabel}
+              </>
+            ) : null}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onBulkGenerate}
+            disabled={busy || !canTransact}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw size={16} />
+            Bulk Generate Dues
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("contributions")}
+            disabled={!canTransact}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Wallet size={16} className="text-emerald-600" />
+            Record Contribution
+          </button>
+          <button
+            type="button"
+            onClick={onNewLoan}
+            disabled={busy || !canTransact || activeMembers.length === 0}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <HandCoins size={16} className="text-amber-400" />
+            New Loan Application
+          </button>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Total Available Funds"
+          value={availableFundsMinor === null ? "—" : money(availableFundsMinor, workspace.currency)}
+          note="Contributions + repayments − disbursed principal"
+          icon={<Landmark size={16} />}
+          tone="emerald"
+        />
+        <MetricCard
+          label={fiscalYearLabel ? fiscalYearLabel + " Contributions" : "Fiscal Year Contributions"}
+          value={totalFiscalYearContributionsMinor === null ? "—" : money(totalFiscalYearContributionsMinor, workspace.currency)}
+          note="Basis for Gold-tier group loan limits"
+          icon={<ArrowUpRight size={16} />}
+          tone="sky"
+        />
+        <MetricCard
+          label="Active Loan Receivables"
+          value={money(activeLoanBalance, workspace.currency)}
+          note={"Across " + activeLoans.length + " active loan(s)"}
+          icon={<HandCoins size={16} />}
+          tone="amber"
+        />
+        <MetricCard
+          label="Head Pool Utilization"
+          value={
+            totalAvailableHeads === null
+              ? allocatedHeads + " allocated"
+              : allocatedHeads + " / " + totalAvailableHeads + " Heads"
+          }
+          note={
+            totalMemberCapacity === null
+              ? activeMembers.length + " active members"
+              : activeMembers.length + " / " + totalMemberCapacity + " Members registered"
+          }
+          icon={<Users size={16} />}
+          tone="violet"
+        />
+      </div>
+
+      {totalAvailableHeads !== null && (
+        <div className="-mt-3 rounded-full bg-slate-100">
+          <div
+            className="h-1.5 rounded-full bg-emerald-600 transition-[width] duration-500"
+            style={{ width: headUtilizationPct + "%" }}
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Current Period Balances
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">{currentWeekLabel}</p>
+            </div>
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+              {pendingMembers.length} Pending
+            </span>
+          </div>
+
+          {pendingMembers.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-8 text-center">
+              <CheckCircle2 size={30} className="mb-2 text-emerald-600" />
+              <p className="text-sm font-semibold text-emerald-900">
+                All Members Settled for This Period!
+              </p>
+              <p className="mt-1 text-xs text-emerald-700">
+                Every active head has been paid in full.
+              </p>
+            </div>
+          ) : (
+            <div className="flex-1 space-y-2.5">
+              {pendingMembers.map((member) => (
+                <div
+                  key={member.memberId}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition hover:border-emerald-300"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {member.memberName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {member.allocatedHeads} head(s) · Remaining:{" "}
+                      <span className="font-semibold text-rose-600">
+                        {money(member.remainingMinor, workspace.currency)}
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRecordContribution(member.memberId)}
+                    disabled={busy || !canTransact}
+                    className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Collect
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Recent Audit Trail (Append-Only)
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Traceable IndexedDB events scoped to {workspace.name}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("audit")}
+              className="shrink-0 text-xs font-semibold text-emerald-700 transition hover:text-emerald-800"
+            >
+              View Full History <ArrowUpRight size={13} className="inline" />
+            </button>
+          </div>
+
+          {audit.length ? (
+            <div className="divide-y divide-slate-100">
+              {audit.slice(0, 6).map((log) => (
+                <div key={log.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="mt-0.5 shrink-0 rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                      {log.entityType}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm text-slate-800">
+                        {actionLabel(log.action)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {log.fiscalYearId === fiscalYear?.id ? fiscalYearLabel : "Other fiscal year"} · {dateTime(log.occurredAt)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
+              <p className="text-sm font-semibold text-slate-700">No audit activity yet</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Recorded group actions will appear here.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
