@@ -1440,6 +1440,83 @@ export default function AdminWorkspaceConsole({
     });
   };
 
+  const openSampleWorkspace = (sample: WorkspaceRecord) => {
+    if (sample.isSample !== true || sample.isArchived) return;
+    localStorage.setItem("sfm-workspace-id", sample.id);
+    window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: sample.id } }));
+    navigate("dashboard");
+  };
+
+  const createAndOpenSample = async () => {
+    await run(async () => {
+      const sample = await createSampleWorkspace();
+      const groups = await listWorkspaces();
+      setWorkspaces(groups);
+      setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+      setWorkspaceId(sample.id);
+      localStorage.setItem("sfm-workspace-id", sample.id);
+      window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: sample.id } }));
+      navigate("dashboard");
+      setMessage("A fresh sample workspace is ready. Your real groups were not changed.");
+    });
+  };
+
+  const resetCurrentSample = async () => {
+    if (!workspace || workspace.isSample !== true) return;
+    await run(async () => {
+      const oldId = workspace.id;
+      await deleteWorkspacePermanently(oldId);
+      const replacement = await createSampleWorkspace();
+      const groups = await listWorkspaces();
+      setWorkspaces(groups);
+      setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+      setWorkspaceId(replacement.id);
+      localStorage.setItem("sfm-workspace-id", replacement.id);
+      window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: replacement.id } }));
+      await refresh(replacement.id);
+      navigate("dashboard");
+      setMessage("The sample workspace was reset with fresh walkthrough data. Real groups were not changed.");
+    });
+  };
+
+  const clearAllSampleData = async () => {
+    await run(async () => {
+      const activeWasSample = workspace?.isSample === true;
+      const count = await clearSampleWorkspaces();
+      const groups = await listWorkspaces();
+      const next = activeWasSample
+        ? groups.find((item) => !item.isArchived && item.isSample !== true)
+        : groups.find((item) => item.id === workspaceId && !item.isArchived) ??
+          groups.find((item) => !item.isArchived && item.isSample !== true);
+      setWorkspaces(groups);
+      setSampleWorkspaces([]);
+      setConfirmClearSamples(false);
+      if (activeWasSample || !next) {
+        setWorkspaceId(next?.id ?? "");
+        setYears([]);
+        setMembers([]);
+        setSummary(null);
+        setLoans([]);
+        setTierOverview([]);
+        setFiscalYearAssignments([]);
+        setFiscalYearContributionTotals({});
+        setAudit([]);
+        setTreasurySnapshot(null);
+        setYearId("");
+        if (next) {
+          localStorage.setItem("sfm-workspace-id", next.id);
+          window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: next.id } }));
+          await refresh(next.id);
+        } else {
+          localStorage.removeItem("sfm-workspace-id");
+          window.dispatchEvent(new CustomEvent("sfm-workspace-change", { detail: { workspaceId: "" } }));
+        }
+        navigate("dashboard");
+      }
+      setMessage(count + " sample workspace(s) cleared. Real groups and their records remain untouched.");
+    });
+  };
+
   const deleteGroup = async () => {
     if (!workspace || deleteConfirmation !== workspace.name) return;
     await run(async () => {
@@ -1956,7 +2033,7 @@ export default function AdminWorkspaceConsole({
       <main
         className={
           "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
-          (!workspace && activeSection !== "settings"
+          (!workspace && activeSection !== "settings" && activeSection !== "demo-space"
             ? "flex items-center justify-center"
             : "space-y-6")
         }
@@ -1968,7 +2045,7 @@ export default function AdminWorkspaceConsole({
           </div>
         )}
 
-        {!initialLoadComplete && activeSection !== "settings" && (
+        {!initialLoadComplete && activeSection !== "settings" && activeSection !== "demo-space" && (
           <section
             className={
               card +
@@ -1981,7 +2058,7 @@ export default function AdminWorkspaceConsole({
           </section>
         )}
 
-        {initialLoadComplete && !workspace && activeSection !== "settings" && (
+        {initialLoadComplete && !workspace && activeSection !== "settings" && activeSection !== "demo-space" && (
           <section
             className={
               card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
@@ -2098,6 +2175,53 @@ export default function AdminWorkspaceConsole({
             </section>
           </div>
         )}
+        {activeSection === "demo-space" && (
+          <div className="space-y-6 animate-content-enter">
+            <PageHeading
+              eyebrow="Safe product walkthrough"
+              title="Demo Space"
+              subtitle="Explore the real console screens using an isolated sample workspace."
+            />
+            <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><FlaskConical size={21}/></span>
+                <div>
+                  <p className="text-sm font-bold text-amber-950">Sample data only — not real funds</p>
+                  <p className="mt-1 text-sm leading-6 text-amber-900">Demo Space creates a separate Sinking Fund Group in this browser&apos;s IndexedDB. It is not a remote sandbox server. Each sample workspace has its own ID and records, marked <code>isSample: true</code>; real groups are never merged with sample data.</p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" className={primary} disabled={busy} onClick={() => void createAndOpenSample()}><Plus size={16}/> Create &amp; open sample group</button>
+                {isSampleWorkspace && <button type="button" className={secondary} disabled={busy} onClick={() => void resetCurrentSample()}><RefreshCw size={15}/> Reset current sample</button>}
+              </div>
+            </section>
+            <section className={card + " overflow-hidden"}>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div><h2 className="font-bold text-slate-900">Sample workspaces</h2><p className="mt-1 text-xs text-slate-500">Open any sample group to use Overview, Contributions, Loans, Distribution, Members, and Audit inside this console.</p></div>
+                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-800">SAMPLE ONLY</span>
+              </div>
+              {sampleLoading ? <p className="px-5 py-10 text-center text-sm text-slate-500">Loading sample workspaces…</p> : sampleWorkspaces.length ? (
+                <div className="divide-y divide-slate-100">
+                  {sampleWorkspaces.map((sample) => (
+                    <div key={sample.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                      <div className="min-w-0"><p className="font-semibold text-slate-900">{sample.name}</p><p className="mt-1 text-xs text-slate-500">PHP · Local IndexedDB sample · Created {new Date(sample.createdAt).toLocaleDateString("en-PH")}</p></div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {workspaceId === sample.id ? <span className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900">Currently selected</span> : <button type="button" className={secondary} onClick={() => openSampleWorkspace(sample)}>Open sample group <ArrowDownRight size={15}/></button>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : <div className="px-5 py-10 text-center"><p className="font-semibold text-slate-800">No sample workspace yet</p><p className="mt-1 text-sm text-slate-500">Create one to explore the application with realistic Philippine sinking fund records.</p></div>}
+            </section>
+            {sampleWorkspaces.length > 0 && (
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-5">
+                <div><h3 className="font-bold text-slate-900">Clear all sample data</h3><p className="mt-1 text-sm text-slate-500">Permanently removes only workspaces marked <code>isSample: true</code> and records owned by those workspace IDs.</p></div>
+                <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50" disabled={busy} onClick={() => setConfirmClearSamples(true)}><Trash2 size={15}/> Clear sample data</button>
+              </section>
+            )}
+          </div>
+        )}
+
         {workspace && (
           <>
             {activeSection !== "settings" && !hasActiveFiscalYear && (
@@ -3494,6 +3618,15 @@ export default function AdminWorkspaceConsole({
               </button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {confirmClearSamples && (
+        <Modal title={"Clear " + sampleWorkspaces.length + " sample workspace(s)?"} subtitle="This action cannot be undone." onClose={() => !busy && setConfirmClearSamples(false)}>
+          <div className="space-y-4 p-5">
+            <p className="text-sm leading-6 text-slate-600">Only workspaces explicitly marked <strong>isSample: true</strong> and their associated records will be deleted. Real groups, contributions, loans, repayments, and audit history will remain untouched.</p>
+            <div className="flex justify-end gap-2"><button type="button" className={secondary} disabled={busy} onClick={() => setConfirmClearSamples(false)}>Cancel</button><button type="button" className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50" disabled={busy} onClick={() => void clearAllSampleData()}><Trash2 size={15}/> Clear sample data</button></div>
+          </div>
         </Modal>
       )}
 
