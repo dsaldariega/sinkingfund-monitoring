@@ -223,6 +223,7 @@ export default function LoansAndRepayments({
             tableClassName="w-full min-w-[850px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700 align-middle"
+            scrollAreaClassName="h-[320px]"
           />
         </section>
       </div>
