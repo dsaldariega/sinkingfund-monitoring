@@ -2688,7 +2688,7 @@ export default function AdminWorkspaceConsole({
                       <button
                         type="button"
                         className={(driveAccessToken ? "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100" : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs")}
-                        disabled={busy || driveConnecting}
+                        disabled={busy || driveConnecting || Boolean(driveAccessToken)}
                         onClick={() => void run(connectDrive)}
                       >
                         <Cloud size={15} /> {driveAccessToken ? "Drive Connected" : driveConnecting ? "Connecting…" : "Google Drive"}
