@@ -47,8 +47,8 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className={fillHeight ? "min-h-[400px] flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
-        <table className={`${tableClassName} relative border-separate border-spacing-0 ${fillHeight ? "h-full" : ""}`} style={{ width: "100%" }}>
+      <div className="h-[400px] shrink-0 overflow-auto overscroll-contain">
+        <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
           <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
             <tr>
               {columns.map((column) => (
@@ -96,7 +96,9 @@ export default function DataTable<T>({
         </table>
       </div>
 
-      {footerContent && <div className="overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
+      {fillHeight && <div className="min-h-0 flex-1" aria-hidden="true" />}
+
+      {footerContent && <div className="shrink-0 overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
 
       {!loading && showPagination && (
         <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
