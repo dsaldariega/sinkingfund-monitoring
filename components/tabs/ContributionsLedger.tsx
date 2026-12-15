@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, Search, Sparkles } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
+import DataTable from "@/components/ui/DataTable";
 import type { FiscalYearRecord, WorkspaceRecord } from "@/lib/db/indexed-db";
 
 type LedgerMember = {
@@ -219,92 +220,37 @@ export default function ContributionsLedger({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-3.5">Member</th>
-                <th className="px-4 py-3.5">Tier</th>
-                <th className="px-4 py-3.5 text-center">Heads</th>
-                <th className="px-4 py-3.5 text-right">Amount Due</th>
-                <th className="px-4 py-3.5 text-right">Paid This Week</th>
-                <th className="px-4 py-3.5 text-right">Balance Due</th>
-                <th className="px-4 py-3.5 text-right">Total Paid This Year</th>
-                <th className="px-4 py-3.5 text-center">Status</th>
-                <th className="px-4 py-3.5 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="px-5 py-12 text-center text-sm text-slate-500">
-                    Loading contribution records...
-                  </td>
-                </tr>
-              ) : filteredMembers.length ? (
-                filteredMembers.map((member) => {
-                  const status = statusFor(member);
-                  return (
-                    <tr key={member.id} className="transition hover:bg-slate-50/80">
-                      <td className="px-4 py-3.5 font-semibold text-slate-900">
-                        {member.name}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">
-                          {member.tierLabel}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-center font-medium text-slate-700 tabular-nums">
-                        {member.allocatedHeads}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-medium text-slate-800 tabular-nums">
-                        {money(member.dueMinor, workspace.currency)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-emerald-700 tabular-nums">
-                        {money(member.paidMinor, workspace.currency)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-rose-600 tabular-nums">
-                        {money(member.remainingMinor, workspace.currency)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-medium text-slate-600 tabular-nums">
-                        {money(member.fiscalYearPaidMinor, workspace.currency)}
-                      </td>
-                      <td className="px-4 py-3.5 text-center">
-                        <span className={"inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>
-                          {status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : "Unpaid"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          disabled={member.remainingMinor <= 0 || !canRecord || busy}
-                          onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)}
-                          className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
-                        >
-                          {member.remainingMinor <= 0 ? "Settled" : "Record Payment"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={9} className="px-5 py-12 text-center">
-                    <p className="text-sm font-semibold text-slate-700">
-                      {members.length ? "No members match your search" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {members.length
-                        ? "Try another member name or payment status."
-                        : fiscalYear ? "Add members to this fiscal year to start recording weekly contributions." : "Create or select a fiscal year in Settings to view its contribution records."}
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
+        <DataTable
+          data={filteredMembers}
+          getRowKey={(member) => member.id}
+          loading={loading}
+          loadingMessage="Loading contribution records..."
+          emptyMessage={members.length ? "No members match your search" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
+          tableClassName="w-full min-w-[1120px] border-collapse text-left text-sm"
+          thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          tdClassName="border-b border-slate-100 px-4 py-3.5"
+          columns={[
+            { key: "member", header: "Member", render: (member) => <span className="font-semibold text-slate-900">{member.name}</span> },
+            { key: "tier", header: "Tier", render: (member) => <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">{member.tierLabel}</span> },
+            { key: "heads", header: "Heads", headerClassName: "text-center", cellClassName: "text-center font-medium text-slate-700 tabular-nums", render: (member) => member.allocatedHeads },
+            { key: "due", header: "Amount Due", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-800 tabular-nums", render: (member) => money(member.dueMinor, workspace.currency) },
+            { key: "paid", header: "Paid This Week", headerClassName: "text-right", cellClassName: "text-right font-semibold text-emerald-700 tabular-nums", render: (member) => money(member.paidMinor, workspace.currency) },
+            { key: "balance", header: "Balance Due", headerClassName: "text-right", cellClassName: "text-right font-semibold text-rose-600 tabular-nums", render: (member) => money(member.remainingMinor, workspace.currency) },
+            { key: "yearPaid", header: "Total Paid This Year", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-600 tabular-nums", render: (member) => money(member.fiscalYearPaidMinor, workspace.currency) },
+            { key: "status", header: "Status", headerClassName: "text-center", cellClassName: "text-center", render: (member) => { const status = statusFor(member); return <span className={"inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>{status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : "Unpaid"}</span>; } },
+            { key: "action", header: "Action", headerClassName: "text-right", cellClassName: "text-right", render: (member) => <button type="button" disabled={member.remainingMinor <= 0 || !canRecord || busy} onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">{member.remainingMinor <= 0 ? "Settled" : "Record Payment"}</button> },
+          ]}
+          footerContent={
+            <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-slate-500">Showing {filteredMembers.length} of {members.length} assigned member(s)</p>
+              <div className="flex flex-wrap gap-4 text-xs font-semibold tabular-nums">
+                <span className="text-slate-600">Due: {money(totalDue, workspace.currency)}</span>
+                <span className="text-emerald-700">Paid: {money(totalPaid, workspace.currency)}</span>
+                <span className="text-rose-600">Balance Due: {money(totalRemaining, workspace.currency)}</span>
+              </div>
+            </div>
+          }
+        />
         <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">
             Showing {filteredMembers.length} of {members.length} assigned member(s)
