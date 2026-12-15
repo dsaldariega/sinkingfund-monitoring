@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type {
   AuditLogRecord,
+  FiscalYearRecord,
   WorkspaceRecord,
 } from "@/lib/db/indexed-db";
 
@@ -26,6 +27,7 @@ type TierOverviewItem = {
 type Props = {
   workspace: WorkspaceRecord;
   audit: AuditLogRecord[];
+  fiscalYears: FiscalYearRecord[];
   weeklyContributionPerHeadMinor: number;
   monthlyLoanInterestRatePercent: number;
   headPool: {
@@ -48,6 +50,50 @@ const money = (minor: number, currency: string) =>
     minimumFractionDigits: 2,
   }).format(minor / 100);
 
+const actionLabel = (value: string) =>
+  value
+    .split(/[._]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+
+const detailLabel = (value: string) =>
+  value
+    .replace(/([A-Z])/g, " $1")
+    .replace(/[_-]/g, " ")
+    .replace(/^./, (character) => character.toUpperCase());
+
+const detailValue = (key: string, value: unknown, currency: string): string => {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") {
+    if (/amountMinor|principalMinor|interestMinor|totalDueMinor/i.test(key)) {
+      return money(value, currency);
+    }
+    return new Intl.NumberFormat("en-PH").format(value);
+  }
+  if (typeof value === "string") {
+    if (/^(weekStart|paidAt|startsOn|endsOn|distributionOn)$/i.test(key)) {
+      const date = new Date(value.length === 10 ? value + "T00:00:00" : value);
+      if (!Number.isNaN(date.getTime())) {
+        return date.toLocaleDateString("en-PH", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      }
+    }
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(String).join(", ");
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([childKey, childValue]) => detailLabel(childKey) + ": " + String(childValue))
+      .join(" · ");
+  }
+  return String(value);
+};
+
 const timestamp = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -61,6 +107,7 @@ const timestamp = (value: string) => {
 export default function GroupRulesAndAuditTrail({
   workspace,
   audit,
+  fiscalYears,
   weeklyContributionPerHeadMinor,
   monthlyLoanInterestRatePercent,
   headPool,
@@ -72,16 +119,27 @@ export default function GroupRulesAndAuditTrail({
   onToggleDrive,
 }: Props) {
   const [auditSearch, setAuditSearch] = useState("");
+  const fiscalYearNames = useMemo(
+    () => new Map(fiscalYears.map((year) => [year.id, year.name])),
+    [fiscalYears],
+  );
   const filteredLogs = useMemo(() => {
     const query = auditSearch.trim().toLowerCase();
     if (!query) return audit;
     return audit.filter((log) =>
-      [log.action, log.entityType, log.entityId ?? "", log.fiscalYearId ?? ""]
+      [
+        log.action,
+        log.entityType,
+        log.entityId ?? "",
+        log.fiscalYearId ?? "",
+        fiscalYearNames.get(log.fiscalYearId ?? "") ?? "",
+        JSON.stringify(log.details ?? {}),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query),
     );
-  }, [audit, auditSearch]);
+  }, [audit, auditSearch, fiscalYearNames]);
 
 
 
@@ -215,9 +273,9 @@ export default function GroupRulesAndAuditTrail({
           <table className="w-full min-w-[760px] text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-3">Event ID</th>
+                <th className="px-4 py-3">Activity</th>
                 <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Description</th>
+                <th className="px-4 py-3">Details</th>
                 <th className="px-4 py-3">Fiscal year</th>
                 <th className="px-4 py-3 text-right">Timestamp</th>
               </tr>
@@ -225,13 +283,43 @@ export default function GroupRulesAndAuditTrail({
             <tbody className="divide-y divide-slate-100 text-xs">
               {filteredLogs.map((log) => (
                 <tr key={log.id} className="transition hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-slate-500">{log.id}</td>
-                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{log.entityType}</span></td>
-                  <td className="max-w-[28rem] px-4 py-3 font-medium text-slate-800">
-                    <p>{log.action}</p>
-                    {log.entityId && <p className="mt-1 text-[11px] font-normal text-slate-400">Record: {log.entityId}</p>}
+                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{actionLabel(log.action)}</td>
+                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span></td>
+                  <td className="max-w-[32rem] px-4 py-3 text-slate-700">
+                    {(() => {
+                      const details = log.details ?? {};
+                      const primaryName =
+                        details.memberName ??
+                        details.name ??
+                        details.borrowerName ??
+                        details.fiscalYearName;
+                      const entries = Object.entries(details).filter(
+                        ([key, value]) =>
+                          !/^(memberId|loanId|contributionId|currency)$/i.test(key) &&
+                          value !== undefined &&
+                          value !== null,
+                      );
+                      return (
+                        <div className="space-y-1.5">
+                          {typeof primaryName === "string" && (
+                            <p className="font-semibold text-slate-900">{primaryName}</p>
+                          )}
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-5 text-slate-600">
+                            {entries.map(([key, value]) => (
+                              <span key={key}>
+                                <span className="text-slate-400">{detailLabel(key)}:</span>{" "}
+                                <span className="font-medium">{detailValue(key, value, workspace.currency)}</span>
+                              </span>
+                            ))}
+                            {!entries.length && typeof primaryName !== "string" && (
+                              <span className="text-slate-400">No additional details were saved for this event.</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ?? "Group-wide"}</td>
+                  <td className="px-4 py-3 text-slate-600">{log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? "Fiscal year unavailable" : "Group-wide"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right text-slate-500">{timestamp(log.occurredAt)}</td>
                 </tr>
               ))}
