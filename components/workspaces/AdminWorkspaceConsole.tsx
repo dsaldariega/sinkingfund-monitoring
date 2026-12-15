@@ -2409,6 +2409,7 @@ export default function AdminWorkspaceConsole({
                 <GroupRulesAndAuditTrail
                   workspace={workspace}
                   audit={audit}
+                  fiscalYears={years}
                   weeklyContributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
                   monthlyLoanInterestRatePercent={Number(interest) || 0}
                   headPool={headPool}
