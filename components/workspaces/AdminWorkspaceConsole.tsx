@@ -96,6 +96,7 @@ import {
   SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
   getTreasurySnapshot,
+  type LoanPortfolioItem,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
@@ -120,21 +121,7 @@ type Section =
   | "audit"
   | "settings"
   | "demo-space";
-type LoanRow = {
-  loan: {
-    id: string;
-    memberId: string;
-    status: string;
-    principalMinor: number;
-    interestMinor: number;
-    totalDueMinor: number;
-    termMonths: number;
-    createdAt: string;
-  };
-  memberName: string;
-  paidMinor: number;
-  remainingMinor: number;
-};
+type LoanRow = LoanPortfolioItem;
 type PendingAction = {
   title: string;
   description: string;
@@ -856,18 +843,21 @@ export default function AdminWorkspaceConsole({
                 tier,
                 displayName:
                   groupTier?.displayName ??
-                  configTier?.settings.displayName ??
-                  displayName,
+                  (typeof configTier?.settings.displayName === "string"
+                    ? configTier.settings.displayName
+                    : displayName),
                 enabled:
-                  configTier?.settings.enabled ?? groupTier?.enabled ?? true,
+                  typeof configTier?.settings.enabled === "boolean"
+                    ? configTier.settings.enabled
+                    : groupTier?.enabled ?? true,
                 loanEligible:
-                  configTier?.settings.loanEligible ??
-                  groupTier?.loanEligible ??
-                  true,
+                  typeof configTier?.settings.loanEligible === "boolean"
+                    ? configTier.settings.loanEligible
+                    : groupTier?.loanEligible ?? true,
                 maxHeadsPerMember:
-                  configTier?.settings.maxHeadsPerMember ??
-                  groupTier?.maxHeadsPerMember ??
-                  null,
+                  typeof configTier?.settings.maxHeadsPerMember === "number"
+                    ? configTier.settings.maxHeadsPerMember
+                    : groupTier?.maxHeadsPerMember ?? null,
                 memberCount: assignedCount,
                 loanLimitMode: String(
                   configTier?.settings.loanLimitMode ??
