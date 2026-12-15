@@ -82,7 +82,7 @@ export default function MembersAndTiers({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center">
           <div>
             <h3 className="text-base font-bold text-slate-900">Member Roster & Fiscal-Year Head Allocations</h3>
