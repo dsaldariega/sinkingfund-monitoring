@@ -465,7 +465,10 @@ export default function AdminWorkspaceConsole({
   const selectedContributionLine = summary?.members.find(
     (item) => item.memberId === memberId,
   );
-  const remainingContributionMinor = Math.max(0, selectedContributionLine?.remainingMinor ?? 0);
+  const remainingContributionMinor = Math.max(
+    0,
+    selectedContributionLine?.remainingMinor ?? 0,
+  );
   const selectedRepaymentLoan = loans.find(
     (item) => item.loan.id === repaymentLoanId,
   );
@@ -725,14 +728,16 @@ export default function AdminWorkspaceConsole({
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
           setAllowPartialPayments(
-            fyConfiguration.groupConfiguration?.contributions.allowPartialPayments ?? true,
+            fyConfiguration.groupConfiguration?.contributions
+              .allowPartialPayments ?? true,
           );
           setContributionPerHeadMinor(
-            fyConfiguration.groupConfiguration?.contributions.amountPerHeadMinor ??
-              settings.weeklyContributionPerHeadMinor,
+            fyConfiguration.groupConfiguration?.contributions
+              .amountPerHeadMinor ?? settings.weeklyContributionPerHeadMinor,
           );
           setDefaultHeadsPerMember(
-            fyConfiguration.groupConfiguration?.information.defaultHeadsPerMember ?? 1,
+            fyConfiguration.groupConfiguration?.information
+              .defaultHeadsPerMember ?? 1,
           );
 
           const defaultTiers: Array<{
@@ -771,7 +776,11 @@ export default function AdminWorkspaceConsole({
                   groupTier?.maxHeadsPerMember ??
                   null,
                 memberCount: assignedCount,
-                loanLimitMode: String(configTier?.settings.loanLimitMode ?? groupTier?.loanLimitMode ?? "member_contribution"),
+                loanLimitMode: String(
+                  configTier?.settings.loanLimitMode ??
+                    groupTier?.loanLimitMode ??
+                    "member_contribution",
+                ),
               };
             },
           );
@@ -803,7 +812,12 @@ export default function AdminWorkspaceConsole({
   }, [activeSection, loanMember, activeMembers]);
 
   useEffect(() => {
-    if ((activeSection !== "loans" && !showLoanModal) || !workspaceId || !yearId || !loanMember) {
+    if (
+      (activeSection !== "loans" && !showLoanModal) ||
+      !workspaceId ||
+      !yearId ||
+      !loanMember
+    ) {
       setLoanEligibility(null);
       setLoanEligibilityLoading(false);
       return;
@@ -1276,11 +1290,17 @@ export default function AdminWorkspaceConsole({
       return;
     }
     if (!allowPartialPayments && amountMinor < remainingContributionMinor) {
-      setError("Partial contributions are disabled for this Sinking Fund Group.");
+      setError(
+        "Partial contributions are disabled for this Sinking Fund Group.",
+      );
       return;
     }
     if (amountMinor > remainingContributionMinor) {
-      setError("Amount exceeds remaining period due of " + money(remainingContributionMinor, workspace.currency) + ".");
+      setError(
+        "Amount exceeds remaining period due of " +
+          money(remainingContributionMinor, workspace.currency) +
+          ".",
+      );
       return;
     }
     requestConfirmation({
@@ -1358,7 +1378,11 @@ export default function AdminWorkspaceConsole({
       return;
     }
     if (repayMinor > selectedRepaymentLoan.remainingMinor) {
-      setError("Overpayment prevented: Remaining balance is " + money(selectedRepaymentLoan.remainingMinor, workspace.currency) + ".");
+      setError(
+        "Overpayment prevented: Remaining balance is " +
+          money(selectedRepaymentLoan.remainingMinor, workspace.currency) +
+          ".",
+      );
       return;
     }
     requestConfirmation({
@@ -2199,7 +2223,14 @@ export default function AdminWorkspaceConsole({
                 onRecordRepayment={(item) => {
                   setRepaymentLoanId(item.loan.id);
                   setRepayAmount(
-                    (Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths)) / 100).toFixed(2),
+                    (
+                      Math.min(
+                        item.remainingMinor,
+                        Math.round(
+                          item.loan.totalDueMinor / item.loan.termMonths,
+                        ),
+                      ) / 100
+                    ).toFixed(2),
                   );
                   setPaidAt(today());
                   setError("");
@@ -2215,7 +2246,9 @@ export default function AdminWorkspaceConsole({
                 members={members}
                 assignments={fiscalYearAssignments}
                 tiers={tierOverview}
-                weeklyContributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
+                weeklyContributionPerHeadMinor={Math.round(
+                  (Number(rate) || 0) * 100,
+                )}
                 contributionTotals={fiscalYearContributionTotals}
                 headPool={headPool}
                 busy={busy}
@@ -2228,20 +2261,38 @@ export default function AdminWorkspaceConsole({
                 onUpdateHeads={(selectedMemberId, selectedTier, nextHeads) => {
                   if (!year || year.status !== "active") return;
                   void run(async () => {
-                    await assignMemberToFiscalYear(workspace.id, year.id, selectedMemberId, selectedTier, nextHeads);
+                    await assignMemberToFiscalYear(
+                      workspace.id,
+                      year.id,
+                      selectedMemberId,
+                      selectedTier,
+                      nextHeads,
+                    );
                     await reload();
                     setMessage("Fiscal-year head allocation updated.");
                   });
                 }}
                 onToggleStatus={(item) =>
                   requestConfirmation({
-                    title: (item.status === "active" ? "Deactivate " : "Reactivate ") + item.name + "?",
-                    description: item.status === "active"
-                      ? "This member will no longer be included in active contribution and loan workflows."
-                      : "Restore this member to active group workflows.",
-                    confirmLabel: item.status === "active" ? "Deactivate member" : "Reactivate member",
+                    title:
+                      (item.status === "active"
+                        ? "Deactivate "
+                        : "Reactivate ") +
+                      item.name +
+                      "?",
+                    description:
+                      item.status === "active"
+                        ? "This member will no longer be included in active contribution and loan workflows."
+                        : "Restore this member to active group workflows.",
+                    confirmLabel:
+                      item.status === "active"
+                        ? "Deactivate member"
+                        : "Reactivate member",
                     execute: async () => {
-                      await updateMember(workspace.id, item.id, { status: item.status === "active" ? "inactive" : "active" });
+                      await updateMember(workspace.id, item.id, {
+                        status:
+                          item.status === "active" ? "inactive" : "active",
+                      });
                       await reload();
                       setMessage("Member status updated.");
                     },
@@ -2250,7 +2301,8 @@ export default function AdminWorkspaceConsole({
                 onDeleteMember={(item) =>
                   requestConfirmation({
                     title: "Permanently delete " + item.name + "?",
-                    description: "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
+                    description:
+                      "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
                     confirmLabel: "Delete member",
                     destructive: true,
                     execute: async () => {
@@ -2275,25 +2327,13 @@ export default function AdminWorkspaceConsole({
 
             {activeSection === "audit" && (
               <div className="space-y-6 animate-content-enter">
-                <PageHeading
-                  eyebrow="Traceability and governance"
-                  title="Group Rules & Audit Trail"
-                  subtitle="Review the activity recorded for the selected Sinking Fund Group."
-                  actions={
-                    <button
-                      type="button"
-                      className={secondary}
-                      onClick={() => void run(downloadBackup)}
-                    >
-                      <Download size={15} /> Download
-                    </button>
-                  }
-                />
                 <GroupRulesAndAuditTrail
                   workspace={workspace}
                   audit={audit}
                   fiscalYears={years}
-                  weeklyContributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
+                  weeklyContributionPerHeadMinor={Math.round(
+                    (Number(rate) || 0) * 100,
+                  )}
                   monthlyLoanInterestRatePercent={Number(interest) || 0}
                   headPool={headPool}
                   tiers={tierOverview}
@@ -2303,7 +2343,6 @@ export default function AdminWorkspaceConsole({
                   onToggleDrive={() => void run(connectDrive)}
                   onExportCSV={() => void run(exportMonthlyReport)}
                 />
-
               </div>
             )}
             {activeSection === "settings" && (
@@ -2624,76 +2663,252 @@ export default function AdminWorkspaceConsole({
       {showMemberModal && workspace && (
         <Modal
           title="Register member"
-          subtitle={(year ? fiscalYearLabel(year) + " Assignment" : "No active fiscal year") + " · " +
-            (headPool.totalAvailable === null ? "Uncapped" : Math.max(0, headPool.totalAvailable - headPool.allocated) + " head(s) available")}
+          subtitle={
+            (year
+              ? fiscalYearLabel(year) + " Assignment"
+              : "No active fiscal year") +
+            " · " +
+            (headPool.totalAvailable === null
+              ? "Uncapped"
+              : Math.max(0, headPool.totalAvailable - headPool.allocated) +
+                " head(s) available")
+          }
           onClose={() => setShowMemberModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-slate-700">
               Full name
-              <input className={field} autoFocus required maxLength={120} value={memberName}
-                onChange={(event) => setMemberName(event.target.value)} placeholder="Enter member full name" />
+              <input
+                className={field}
+                autoFocus
+                required
+                maxLength={120}
+                value={memberName}
+                onChange={(event) => setMemberName(event.target.value)}
+                placeholder="Enter member full name"
+              />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-slate-700">
                 Membership tier
-                <TailwindDropdown ariaLabel="Membership tier" value={memberTier}
-                  onChange={(value) => setMemberTier(value as "bronze" | "silver" | "gold")}
-                  options={tierOverview.filter((item) => item.enabled).map((item) => ({ value: item.tier, label: item.displayName }))}
-                  className="mt-1.5 w-full" />
+                <TailwindDropdown
+                  ariaLabel="Membership tier"
+                  value={memberTier}
+                  onChange={(value) =>
+                    setMemberTier(value as "bronze" | "silver" | "gold")
+                  }
+                  options={tierOverview
+                    .filter((item) => item.enabled)
+                    .map((item) => ({
+                      value: item.tier,
+                      label: item.displayName,
+                    }))}
+                  className="mt-1.5 w-full"
+                />
               </label>
               <label className="block text-sm font-semibold text-slate-700">
                 Initial heads
-                <NumberInput className={field} min="1"
-                  max={String(Math.max(1, (headPool.totalAvailable ?? 10000) - headPool.allocated))}
-                  required value={heads} onChange={setHeads} />
+                <NumberInput
+                  className={field}
+                  min="1"
+                  max={String(
+                    Math.max(
+                      1,
+                      (headPool.totalAvailable ?? 10000) - headPool.allocated,
+                    ),
+                  )}
+                  required
+                  value={heads}
+                  onChange={setHeads}
+                />
               </label>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-              <div className="flex justify-between"><span>Default allocation</span><strong>{defaultHeadsPerMember} head(s)</strong></div>
-              <div className="mt-1 flex justify-between"><span>Head pool allocated</span><strong>{headPool.allocated} / {headPool.totalAvailable ?? "Uncapped"}</strong></div>
+              <div className="flex justify-between">
+                <span>Default allocation</span>
+                <strong>{defaultHeadsPerMember} head(s)</strong>
+              </div>
+              <div className="mt-1 flex justify-between">
+                <span>Head pool allocated</span>
+                <strong>
+                  {headPool.allocated} / {headPool.totalAvailable ?? "Uncapped"}
+                </strong>
+              </div>
             </div>
-            {(!year || year.status !== "active") && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Activate a fiscal year before registering a member and assigning a tier.</p>}
-            {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+            {(!year || year.status !== "active") && (
+              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+                Activate a fiscal year before registering a member and assigning
+                a tier.
+              </p>
+            )}
+            {error && (
+              <p className="text-xs font-medium text-rose-600">{error}</p>
+            )}
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button>
-              <button type="submit" className={primary} disabled={busy || year?.status !== "active" || !tierOverview.some((item) => item.enabled) || (headPool.totalAvailable !== null && headPool.totalAvailable - headPool.allocated <= 0)}>Add member</button>
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setShowMemberModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={
+                  busy ||
+                  year?.status !== "active" ||
+                  !tierOverview.some((item) => item.enabled) ||
+                  (headPool.totalAvailable !== null &&
+                    headPool.totalAvailable - headPool.allocated <= 0)
+                }
+              >
+                Add member
+              </button>
             </div>
           </form>
         </Modal>
       )}
 
       {showContributionModal && workspace && selectedContributionMember && (
-        <Modal title="Record contribution"
-          subtitle={(year ? fiscalYearLabel(year) : "No fiscal year") + " · Week of " + week}
-          onClose={() => setShowContributionModal(false)}>
+        <Modal
+          title="Record contribution"
+          subtitle={
+            (year ? fiscalYearLabel(year) : "No fiscal year") +
+            " · Week of " +
+            week
+          }
+          onClose={() => setShowContributionModal(false)}
+        >
           <form className="space-y-4 p-5" onSubmit={recordContribution}>
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Member</span><strong>{selectedContributionMember.name}</strong></div>
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Allocated heads</span><strong>{(selectedContributionLine?.allocatedHeads ?? 0) + " × " + money(contributionPerHeadMinor, workspace.currency)}</strong></div>
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Period due</span><strong>{money(selectedContributionLine?.dueMinor ?? 0, workspace.currency)}</strong></div>
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Paid this period</span><strong>{money(selectedContributionLine?.paidMinor ?? 0, workspace.currency)}</strong></div>
-              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2"><span className="text-slate-500">Remaining period due</span><strong className="text-rose-700">{money(remainingContributionMinor, workspace.currency)}</strong></div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Member</span>
+                <strong>{selectedContributionMember.name}</strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Allocated heads</span>
+                <strong>
+                  {(selectedContributionLine?.allocatedHeads ?? 0) +
+                    " × " +
+                    money(contributionPerHeadMinor, workspace.currency)}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Period due</span>
+                <strong>
+                  {money(
+                    selectedContributionLine?.dueMinor ?? 0,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Paid this period</span>
+                <strong>
+                  {money(
+                    selectedContributionLine?.paidMinor ?? 0,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
+                <span className="text-slate-500">Remaining period due</span>
+                <strong className="text-rose-700">
+                  {money(remainingContributionMinor, workspace.currency)}
+                </strong>
+              </div>
             </div>
             <label className="block text-sm font-semibold text-slate-700">
               Payment amount (₱ PHP)
-              <NumberInput className={field} min=".01" max={(remainingContributionMinor / 100).toFixed(2)} step=".01" required autoFocus value={amount}
-                onChange={(value) => { setAmount(value); setError(""); }} placeholder="0.00" />
+              <NumberInput
+                className={field}
+                min=".01"
+                max={(remainingContributionMinor / 100).toFixed(2)}
+                step=".01"
+                required
+                autoFocus
+                value={amount}
+                onChange={(value) => {
+                  setAmount(value);
+                  setError("");
+                }}
+                placeholder="0.00"
+              />
             </label>
-            {allowPartialPayments && remainingContributionMinor > 0 && <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => { setAmount((remainingContributionMinor / 100).toFixed(2)); setError(""); }}
-                className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Full remaining ({money(remainingContributionMinor, workspace.currency)})</button>
-              {remainingContributionMinor >= 10000 && <button type="button" onClick={() => { setAmount((Math.round(remainingContributionMinor / 2) / 100).toFixed(2)); setError(""); }}
-                className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">50% partial ({money(Math.round(remainingContributionMinor / 2), workspace.currency)})</button>}
-            </div>}
-            {!allowPartialPayments && <p className="text-xs text-slate-500">Partial contributions are disabled. Pay the full remaining period due.</p>}
-            <label className="block text-sm font-semibold text-slate-700">Payment date
-              <TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} required />
+            {allowPartialPayments && remainingContributionMinor > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmount((remainingContributionMinor / 100).toFixed(2));
+                    setError("");
+                  }}
+                  className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  Full remaining (
+                  {money(remainingContributionMinor, workspace.currency)})
+                </button>
+                {remainingContributionMinor >= 10000 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAmount(
+                        (
+                          Math.round(remainingContributionMinor / 2) / 100
+                        ).toFixed(2),
+                      );
+                      setError("");
+                    }}
+                    className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                  >
+                    50% partial (
+                    {money(
+                      Math.round(remainingContributionMinor / 2),
+                      workspace.currency,
+                    )}
+                    )
+                  </button>
+                )}
+              </div>
+            )}
+            {!allowPartialPayments && (
+              <p className="text-xs text-slate-500">
+                Partial contributions are disabled. Pay the full remaining
+                period due.
+              </p>
+            )}
+            <label className="block text-sm font-semibold text-slate-700">
+              Payment date
+              <TailwindDatePicker
+                value={paidAt}
+                onChange={setPaidAt}
+                className={field}
+                required
+              />
             </label>
-            {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+            {error && (
+              <p className="text-xs font-medium text-rose-600">{error}</p>
+            )}
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button type="button" className={secondary} onClick={() => setShowContributionModal(false)}>Cancel</button>
-              <button type="submit" className={primary} disabled={busy || year?.status !== "active" || remainingContributionMinor <= 0}>Save payment</button>
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setShowContributionModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={
+                  busy ||
+                  year?.status !== "active" ||
+                  remainingContributionMinor <= 0
+                }
+              >
+                Save payment
+              </button>
             </div>
           </form>
         </Modal>
@@ -2855,38 +3070,132 @@ export default function AdminWorkspaceConsole({
       )}
 
       {repaymentLoanId && selectedRepaymentLoan && workspace && (
-        <Modal title="Record loan repayment"
-          subtitle={selectedRepaymentLoan.memberName + " · " + selectedRepaymentLoan.loan.id}
-          onClose={() => setRepaymentLoanId("")}>
+        <Modal
+          title="Record loan repayment"
+          subtitle={
+            selectedRepaymentLoan.memberName +
+            " · " +
+            selectedRepaymentLoan.loan.id
+          }
+          onClose={() => setRepaymentLoanId("")}
+        >
           <form className="space-y-4 p-5" onSubmit={recordRepayment}>
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Total payable</span><strong>{money(selectedRepaymentLoan.loan.totalDueMinor, workspace.currency)}</strong></div>
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Amount paid</span><strong>{money(selectedRepaymentLoan.paidMinor, workspace.currency)}</strong></div>
-              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2"><span className="text-slate-500">Remaining balance</span><strong className="text-amber-700">{money(selectedRepaymentLoan.remainingMinor, workspace.currency)}</strong></div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Total payable</span>
+                <strong>
+                  {money(
+                    selectedRepaymentLoan.loan.totalDueMinor,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Amount paid</span>
+                <strong>
+                  {money(selectedRepaymentLoan.paidMinor, workspace.currency)}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
+                <span className="text-slate-500">Remaining balance</span>
+                <strong className="text-amber-700">
+                  {money(
+                    selectedRepaymentLoan.remainingMinor,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">Repayment amount (₱ PHP)
-              <NumberInput className={field} min=".01" max={(selectedRepaymentLoan.remainingMinor / 100).toFixed(2)} step=".01" required autoFocus value={repayAmount}
-                onChange={(value) => { setRepayAmount(value); setError(""); }} placeholder="0.00" />
+            <label className="block text-sm font-semibold text-slate-700">
+              Repayment amount (₱ PHP)
+              <NumberInput
+                className={field}
+                min=".01"
+                max={(selectedRepaymentLoan.remainingMinor / 100).toFixed(2)}
+                step=".01"
+                required
+                autoFocus
+                value={repayAmount}
+                onChange={(value) => {
+                  setRepayAmount(value);
+                  setError("");
+                }}
+                placeholder="0.00"
+              />
             </label>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => {
-                const installment = Math.min(selectedRepaymentLoan.remainingMinor, Math.round(selectedRepaymentLoan.loan.totalDueMinor / selectedRepaymentLoan.loan.termMonths));
-                setRepayAmount((installment / 100).toFixed(2)); setError("");
-              }} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">
-                1 installment ({money(Math.min(selectedRepaymentLoan.remainingMinor, Math.round(selectedRepaymentLoan.loan.totalDueMinor / selectedRepaymentLoan.loan.termMonths)), workspace.currency)})
+              <button
+                type="button"
+                onClick={() => {
+                  const installment = Math.min(
+                    selectedRepaymentLoan.remainingMinor,
+                    Math.round(
+                      selectedRepaymentLoan.loan.totalDueMinor /
+                        selectedRepaymentLoan.loan.termMonths,
+                    ),
+                  );
+                  setRepayAmount((installment / 100).toFixed(2));
+                  setError("");
+                }}
+                className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                1 installment (
+                {money(
+                  Math.min(
+                    selectedRepaymentLoan.remainingMinor,
+                    Math.round(
+                      selectedRepaymentLoan.loan.totalDueMinor /
+                        selectedRepaymentLoan.loan.termMonths,
+                    ),
+                  ),
+                  workspace.currency,
+                )}
+                )
               </button>
-              <button type="button" onClick={() => { setRepayAmount((selectedRepaymentLoan.remainingMinor / 100).toFixed(2)); setError(""); }}
-                className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
-                Full settlement ({money(selectedRepaymentLoan.remainingMinor, workspace.currency)})
+              <button
+                type="button"
+                onClick={() => {
+                  setRepayAmount(
+                    (selectedRepaymentLoan.remainingMinor / 100).toFixed(2),
+                  );
+                  setError("");
+                }}
+                className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+              >
+                Full settlement (
+                {money(
+                  selectedRepaymentLoan.remainingMinor,
+                  workspace.currency,
+                )}
+                )
               </button>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">Payment date
-              <TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} />
+            <label className="block text-sm font-semibold text-slate-700">
+              Payment date
+              <TailwindDatePicker
+                value={paidAt}
+                onChange={setPaidAt}
+                className={field}
+              />
             </label>
-            {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+            {error && (
+              <p className="text-xs font-medium text-rose-600">{error}</p>
+            )}
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button type="button" className={secondary} onClick={() => setRepaymentLoanId("")}>Cancel</button>
-              <button type="submit" className={primary} disabled={busy || selectedRepaymentLoan.remainingMinor <= 0}>Confirm repayment</button>
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setRepaymentLoanId("")}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={busy || selectedRepaymentLoan.remainingMinor <= 0}
+              >
+                Confirm repayment
+              </button>
             </div>
           </form>
         </Modal>
