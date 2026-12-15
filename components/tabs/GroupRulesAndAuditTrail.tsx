@@ -144,7 +144,7 @@ export default function GroupRulesAndAuditTrail({
 
 
   const ruleCard =
-    "rounded-2xl border border-slate-200 bg-white p-5 shadow-xs";
+    "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
   const rowClass = "flex items-start justify-between gap-3 text-sm";
 
   return (
@@ -224,7 +224,7 @@ export default function GroupRulesAndAuditTrail({
         </section>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+      <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl space-y-1">
           <div className="flex items-center gap-2">
             <Database className="size-4 text-emerald-600" />
@@ -249,7 +249,7 @@ export default function GroupRulesAndAuditTrail({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
