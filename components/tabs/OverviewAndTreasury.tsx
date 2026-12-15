@@ -110,19 +110,17 @@ function MetricCard({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          {label}
-        </span>
-        <span className={"flex size-8 shrink-0 items-center justify-center rounded-lg " + tones[tone]}>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center gap-2 text-slate-500">
+        <span className={"flex shrink-0 items-center justify-center " + tones[tone]}>
           {icon}
         </span>
+        <span className="text-xs font-semibold">{label}</span>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
+      <p className="mt-3 text-xl font-bold tabular-nums text-slate-950">
         {value}
       </p>
-      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+      <p className="mt-1 text-xs text-slate-500">{note}</p>
     </section>
   );
 }
@@ -223,7 +221,7 @@ export default function OverviewAndTreasury({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Total Available Funds"
           value={availableFundsMinor === null ? "—" : money(availableFundsMinor, workspace.currency)}
