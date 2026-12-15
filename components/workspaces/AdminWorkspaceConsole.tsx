@@ -1848,11 +1848,11 @@ export default function AdminWorkspaceConsole({
                                   <a
                                     key="demo-space"
                                     href="/demo-space"
-                                    className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                                    className="flex min-h-10 items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
                                   >
                                     <FlaskConical
                                       size={16}
-                                      className="text-slate-400"
+                                      className="text-amber-600"
                                     />
                                     Demo Space
                                   </a>
