@@ -1510,6 +1510,10 @@ export default function AdminWorkspaceConsole({
 
   const openSampleWorkspace = (sample: WorkspaceRecord) => {
     if (sample.isSample !== true || sample.isArchived) return;
+    if (sample.id === workspaceId) {
+      navigate("dashboard");
+      return;
+    }
     setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
