@@ -129,7 +129,7 @@ export default function GroupRulesAndAuditTrail({
     return audit.filter((log) =>
       [
         log.action,
-        log.entityRecord Type,
+        log.entityType,
         log.entityId ?? "",
         log.fiscalYearId ?? "",
         fiscalYearNames.get(log.fiscalYearId ?? "") ?? "",
@@ -282,7 +282,7 @@ export default function GroupRulesAndAuditTrail({
               {filteredLogs.map((log) => (
                 <tr key={log.id} className="transition hover:bg-slate-50/70">
                   <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{actionLabel(log.action)}</td>
-                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityRecord Type)}</span></td>
+                  <td className="px-4 py-3"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span></td>
                   <td className="max-w-[32rem] px-4 py-3 text-slate-700">
                     {(() => {
                       const details = log.details ?? {};
