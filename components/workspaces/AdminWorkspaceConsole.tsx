@@ -98,6 +98,7 @@ import {
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
+import { createSampleWorkspace, listSampleWorkspaces, clearSampleWorkspaces } from "@/lib/db/sample-workspace";
 import type {
   WorkspaceRecord,
   FiscalYearRecord,
@@ -112,7 +113,8 @@ type Section =
   | "loans"
   | "distribution"
   | "audit"
-  | "settings";
+  | "settings"
+  | "demo-space";
 type LoanRow = {
   loan: {
     id: string;
@@ -267,7 +269,9 @@ const pathToSection = (path: string): Section =>
             ? "audit"
             : path.startsWith("/settings")
               ? "settings"
-              : "dashboard";
+              : path.startsWith("/demo-space")
+                ? "demo-space"
+                : "dashboard";
 
 export default function AdminWorkspaceConsole({
   section = "dashboard",
@@ -276,6 +280,9 @@ export default function AdminWorkspaceConsole({
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
+  const [sampleWorkspaces, setSampleWorkspaces] = useState<WorkspaceRecord[]>([]);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
@@ -381,6 +388,7 @@ export default function AdminWorkspaceConsole({
   const [interest, setInterest] = useState("5");
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
+  const isSampleWorkspace = workspace?.isSample === true;
   const navigationRef = useRef<HTMLElement>(null);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
@@ -589,7 +597,9 @@ export default function AdminWorkspaceConsole({
     const target =
       next === "settings"
         ? "/settings"
-        : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
+        : next === "demo-space"
+          ? "/demo-space"
+          : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
     if (window.location.pathname !== target)
       window.history.pushState({}, "", target);
   };
@@ -660,6 +670,14 @@ export default function AdminWorkspaceConsole({
     return () =>
       window.removeEventListener("sfm-workspace-change", handleWorkspaceChange);
   }, [workspaceId, refresh, run]);
+
+  useEffect(() => {
+    if (activeSection !== "demo-space") return;
+    let cancelled = false;
+    setSampleLoading(true);
+    void listSampleWorkspaces().then((items) => { if (!cancelled) setSampleWorkspaces(items); }).catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to load sample groups."); }).finally(() => { if (!cancelled) setSampleLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeSection, workspaces]);
 
   useEffect(() => {
     if (!workspaceId || !yearId) {
@@ -1600,6 +1618,7 @@ export default function AdminWorkspaceConsole({
                   <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
                     TREASURY CONSOLE
                   </span>
+                  {isSampleWorkspace && <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800"><FlaskConical size={11}/> SAMPLE</span>}
                 </div>
                 <p className="whitespace-nowrap text-xs text-slate-500">
                   Custodian Treasury Console · Philippine Peso (₱ PHP) Only
@@ -1617,7 +1636,7 @@ export default function AdminWorkspaceConsole({
                       onChange={setWorkspaceId}
                       options={workspaces
                         .filter((item) => !item.isArchived)
-                        .map((item) => ({ value: item.id, label: item.name }))}
+                        .map((item) => ({ value: item.id, label: item.isSample ? "SAMPLE · " + item.name : item.name }))}
                       className="min-w-44 max-w-56"
                     />
                   </>
@@ -1942,6 +1961,13 @@ export default function AdminWorkspaceConsole({
             : "space-y-6")
         }
       >
+        {isSampleWorkspace && activeSection !== "demo-space" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <div className="flex items-center gap-2"><FlaskConical size={17} className="shrink-0 text-amber-700" /><span><strong>SAMPLE WORKSPACE</strong> · Walkthrough data only. No real group records are being viewed.</span></div>
+            <button type="button" className="text-xs font-semibold text-amber-800 underline underline-offset-2" onClick={() => navigate("demo-space")}>Manage Demo Space</button>
+          </div>
+        )}
+
         {!initialLoadComplete && activeSection !== "settings" && (
           <section
             className={
@@ -1983,9 +2009,9 @@ export default function AdminWorkspaceConsole({
               >
                 <Plus size={16} /> New Sinking Fund Group
               </button>
-              <a href="/demo-space" className={secondary}>
+              <button type="button" className={secondary} onClick={() => navigate("demo-space")}>
                 <FlaskConical size={16} /> Explore Demo Space
-              </a>
+              </button>
             </div>
           </section>
         )}
@@ -2045,12 +2071,13 @@ export default function AdminWorkspaceConsole({
                     <span className="inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
                       All-groups backup/restore planned
                     </span>
-                    <a
-                      href="/demo-space"
+                    <button
+                      type="button"
+                      onClick={() => navigate("demo-space")}
                       className="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100"
                     >
                       Manage Demo Space
-                    </a>
+                    </button>
                   </div>
                 </div>
               </div>
