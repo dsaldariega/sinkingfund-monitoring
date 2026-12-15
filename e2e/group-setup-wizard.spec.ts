@@ -20,7 +20,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await expect(
     page.getByRole("heading", { name: "Contribution Rules" }),
   ).toBeVisible();
-  await page.getByRole("textbox", { name: "Contribution per Share" }).fill("75");
+  await page.getByLabel("Contribution per Share").fill("75");
   await page.getByRole("button", { name: "Open calendar" }).click();
   await expect(
     page.getByRole("dialog", { name: "Choose a date" }),
