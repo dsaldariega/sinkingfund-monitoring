@@ -102,7 +102,7 @@ Open **Settings** and create the fiscal year for the selected group. Provide the
 
 **Current behavior:** a newly created fiscal year is activated automatically. Only one fiscal year can be active for a group at a time, so close the current active year before creating the next one. Once a year is closed, it can be permanently deleted if needed; deletion removes its year-specific financial and assignment records.
 
-The fiscal-year date range is an administrative label and does not automatically change the dates on existing financial records. The selected fiscal year determines which year owns new member assignments and financial activity.
+The FY identifier, fiscal-year date range, and sinking fund distribution date are separate settings. The identifier does not calculate or constrain the date range, and the distribution date is entered independently. Choose the actual period and planned distribution date for the group; the creation form does not prefill these dates from today's date. The date range does not automatically change dates on existing financial records. The selected fiscal year determines which year owns member assignments and financial activity. Any saved fiscal year—including a closed historical year—can be selected for review. Closed years are view-only; selecting one does not reactivate it or permit new financial transactions.
 
 ### 3. Register members and assign tiers/heads
 
@@ -157,7 +157,8 @@ The administrator can archive a group or permanently delete it. Permanent deleti
 - New fiscal years are created as Active automatically. Close the current active year before creating the next fiscal year.
 - An active fiscal year cannot be deleted. Close it first.
 - Draft and closed fiscal years can be permanently deleted. Deletion removes the year-specific financial and assignment records associated with that year.
-- Closing a fiscal year preserves its records for review and distribution.
+- Closing a fiscal year preserves its records for historical review and distribution.
+- Any saved fiscal year, including closed years, remains selectable for review. Closed years are view-only and cannot be reactivated by selecting them.
 - Fiscal-year-specific tier settings are locked after activation.
 
 ## Backups and data safety
