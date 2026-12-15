@@ -79,7 +79,7 @@ export default function LoansAndRepayments({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-5">
+        <section className="flex h-[620px] min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-4">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Calculator size={19} /></span>
             <div><h3 className="font-bold text-slate-900">Loan Amount & Member Eligibility</h3><p className="mt-0.5 text-xs text-slate-500">Check whether a member qualifies for a loan and how much they can borrow.</p></div>
@@ -97,7 +97,7 @@ export default function LoansAndRepayments({
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Loan Amount (₱)
-              <NumberInput className="mt-1.5 w-full" min="500" step="500" value={principal} onChange={setPrincipal} />
+              <NumberInput className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50" min="500" step="500" value={principal} onChange={setPrincipal} ariaLabel="Loan amount in pesos" />
             </label>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Repayment Term
               <TailwindDropdown ariaLabel="Repayment Term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map((value) => ({ value: String(value), label: value + " months" }))} className="mt-1.5 w-full" />
@@ -115,7 +115,7 @@ export default function LoansAndRepayments({
           {!fiscalYearActive && <p className="text-xs text-amber-700">Start this fiscal year before issuing loans or recording payments.</p>}
         </section>
 
-        <section className="flex h-[620px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
+        <section className="flex h-[620px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-8">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loan Records & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans given, remaining balances, and repayment schedules.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
           <DataTable
             data={loans}
