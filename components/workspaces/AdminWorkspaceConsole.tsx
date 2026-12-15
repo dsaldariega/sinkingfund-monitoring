@@ -1,15 +1,68 @@
 "use client";
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, FlaskConical, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleDollarSign, Download, FileText, FileUp, RefreshCw, HandCoins, Landmark, MoreHorizontal, Plus, Settings2, ShieldCheck, Trash2, Users, Wallet, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  AlertCircle,
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronDown,
+  CircleDollarSign,
+  Cloud,
+  Download,
+  FileText,
+  FileUp,
+  RefreshCw,
+  HandCoins,
+  Landmark,
+  MoreHorizontal,
+  Plus,
+  Settings2,
+  ShieldCheck,
+  Trash2,
+  Users,
+  Wallet,
+  X,
+  FlaskConical,
+} from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
-import { listWorkspaces, createConfiguredWorkspace, archiveWorkspace, deleteWorkspacePermanently } from "@/lib/db/workspaces";
-import { exportWorkspaceBackup, restoreWorkspaceBackup, validateWorkspaceBackup } from "@/lib/db/workspace-backup";
-import { connectGoogleDrive, uploadWorkspaceBackupToDrive, listWorkspaceBackupsFromDrive, downloadWorkspaceBackupFromDrive, type GoogleDriveBackupFile } from "@/lib/google-drive";
+import DataTable from "@/components/ui/DataTable";
+import {
+  listWorkspaces,
+  createConfiguredWorkspace,
+  archiveWorkspace,
+  deleteWorkspacePermanently,
+} from "@/lib/db/workspaces";
+import {
+  exportWorkspaceBackup,
+  restoreWorkspaceBackup,
+  validateWorkspaceBackup,
+} from "@/lib/db/workspace-backup";
+import {
+  connectGoogleDrive,
+  uploadWorkspaceBackupToDrive,
+  listWorkspaceBackupsFromDrive,
+  downloadWorkspaceBackupFromDrive,
+  type GoogleDriveBackupFile,
+} from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
+import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
+import ContributionsLedger from "@/components/tabs/ContributionsLedger";
+import LoansAndRepayments from "@/components/tabs/LoansAndRepayments";
+import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
+import MembersAndTiers from "@/components/tabs/MembersAndTiers";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import {
   listFiscalYears,
@@ -20,11 +73,19 @@ import {
   assignMemberToFiscalYear,
   getFiscalYearConfiguration,
 } from "@/lib/db/fiscal-years";
-import { listMembers, createMember, updateMember, deleteInactiveMember } from "@/lib/db/members";
+import {
+  listMembers,
+  createMember,
+  updateMember,
+  deleteInactiveMember,
+} from "@/lib/db/members";
 import {
   getWeeklyContributionSummary,
+  getFiscalYearContributionTotals,
   recordWeeklyContribution,
   generateWeeklyContributions,
+  getCollectionWeekNumber,
+  getContributionHistory,
 } from "@/lib/db/contributions";
 import {
   createLoan,
@@ -34,9 +95,16 @@ import {
   calculateLoanQuote,
   SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
+  getTreasurySnapshot,
+  type LoanPortfolioItem,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
+import {
+  createSampleWorkspace,
+  listSampleWorkspaces,
+  clearSampleWorkspaces,
+} from "@/lib/db/sample-workspace";
 import type {
   WorkspaceRecord,
   FiscalYearRecord,
@@ -51,13 +119,9 @@ type Section =
   | "loans"
   | "distribution"
   | "audit"
-  | "settings";
-type LoanRow = {
-  loan: { id: string; memberId: string; status: string; principalMinor: number; interestMinor: number; totalDueMinor: number; termMonths: number; createdAt: string };
-  memberName: string;
-  paidMinor: number;
-  remainingMinor: number;
-};
+  | "settings"
+  | "demo-space";
+type LoanRow = LoanPortfolioItem;
 type PendingAction = {
   title: string;
   description: string;
@@ -66,6 +130,16 @@ type PendingAction = {
   execute: () => Promise<void>;
   onCancel?: () => void;
 };
+type TierOverviewItem = {
+  tier: "bronze" | "silver" | "gold";
+  displayName: string;
+  enabled: boolean;
+  loanEligible: boolean;
+  maxHeadsPerMember: number | null;
+  memberCount: number;
+  loanLimitMode: string;
+};
+
 const tabs: {
   id: Section;
   label: string;
@@ -74,27 +148,38 @@ const tabs: {
 }[] = [
   {
     id: "dashboard",
-    label: "Overview & Treasury",
+    label: "Overview",
     icon: Landmark,
     path: "/dashboard",
   },
   {
     id: "contributions",
-    label: "Contributions Ledger",
+    label: "Contributions",
     icon: Wallet,
     path: "/payments",
   },
-  { id: "loans", label: "Loans & Repayments", icon: HandCoins, path: "/loans" },
-  { id: "members", label: "Members & Tiers", icon: Users, path: "/members" },
-  { id: "distribution", label: "Sinking Fund Distribution", icon: CircleDollarSign, path: "/distribution" },
+  { id: "loans", label: "Loans", icon: HandCoins, path: "/loans" },
+  {
+    id: "distribution",
+    label: "Distribution",
+    icon: CircleDollarSign,
+    path: "/distribution",
+  },
+  { id: "members", label: "Members", icon: Users, path: "/members" },
   {
     id: "audit",
-    label: "Group Rules & Audit Trail",
+    label: "Activity History",
     icon: ShieldCheck,
     path: "/audit",
   },
-  { id: "settings", label: "Settings", icon: Settings2, path: "/settings" },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: Settings2,
+    path: "/settings",
+  },
 ];
+const SAMPLE_GROUP_LIST_EFFECT_KEY = "sample-group-list";
 const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => {
   const date = new Date();
@@ -111,8 +196,11 @@ const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
 const fiscalYearLabel = (fiscalYear: FiscalYearRecord) => {
   const storedName = fiscalYear.name.trim();
   const namedYear = storedName.match(/^(?:FY\s*)?(\d{2}|\d{4})$/i)?.[1];
-  if (namedYear) return "FY " + namedYear.slice(-2);
-  return "FY " + fiscalYear.startsOn.slice(2, 4);
+  if (namedYear) {
+    const year = Number(namedYear);
+    return "FY " + String(year < 100 ? 2000 + year : year);
+  }
+  return "FY " + fiscalYear.startsOn.slice(0, 4);
 };
 const nextSundayAfter = (value: string) => {
   const date = new Date(value + "T00:00:00.000Z");
@@ -120,15 +208,38 @@ const nextSundayAfter = (value: string) => {
   date.setUTCDate(date.getUTCDate() + (7 - date.getUTCDay()));
   return date.toISOString().slice(0, 10);
 };
+const parseMinorAmount = (raw: string) => {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return Number.NaN;
+  return Math.round(parsed * 100);
+};
 const money = (minor: number, currency = "PHP") =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(minor / 100);
+  }).format((Number.isFinite(minor) ? minor : 0) / 100);
+const collectionWeekHeading = (value: string, weekNumber: number) => {
+  const start = new Date(value + "T12:00:00");
+  if (!value || Number.isNaN(start.getTime())) return "Collection week";
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  const startLabel = start.toLocaleDateString("en-PH", {
+    month: "short",
+    day: "numeric",
+  });
+  const endLabel = end.toLocaleDateString("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return "Week " + weekNumber + " (" + startLabel + " – " + endLabel + ")";
+};
 const formalDate = (value: string) =>
   new Date(value + "T12:00:00").toLocaleDateString("en-PH", {
-    month: "long", day: "numeric", year: "numeric",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
   });
 const field =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
@@ -148,10 +259,12 @@ const pathToSection = (path: string): Section =>
         : path.startsWith("/distribution")
           ? "distribution"
           : path.startsWith("/audit")
-          ? "audit"
-          : path.startsWith("/settings")
-            ? "settings"
-            : "dashboard";
+            ? "audit"
+            : path.startsWith("/settings")
+              ? "settings"
+              : path.startsWith("/demo-space")
+                ? "demo-space"
+                : "dashboard";
 
 export default function AdminWorkspaceConsole({
   section = "dashboard",
@@ -159,41 +272,51 @@ export default function AdminWorkspaceConsole({
   section?: Section;
 }) {
   const [activeSection, setActiveSection] = useState<Section>(section);
-  const navigationRef = useRef<HTMLElement>(null);
-  const navigationMeasureRef = useRef<HTMLDivElement>(null);
-  const [visibleNavigationCount, setVisibleNavigationCount] = useState(tabs.length + 1);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
+  const [sampleWorkspaces, setSampleWorkspaces] = useState<WorkspaceRecord[]>(
+    [],
+  );
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [sampleCreating, setSampleCreating] = useState(false);
+  const [sampleSwitching, setSampleSwitching] = useState(false);
+  const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
   const [yearId, setYearId] = useState("");
   const [members, setMembers] = useState<MemberRecord[]>([]);
-  const [summary, setSummary] = useState<{
-    totalDueMinor: number;
-    totalPaidMinor: number;
-    totalRemainingMinor: number;
-    members: Array<{
-      memberId: string;
-      memberName: string;
-      dueMinor: number;
-      paidMinor: number;
-      remainingMinor: number;
-    }>;
-  } | null>(null);
+  const [summary, setSummary] = useState<Awaited<
+    ReturnType<typeof getWeeklyContributionSummary>
+  > | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
-  const [tierOverview] = useState<
+  const [tierOverview, setTierOverview] = useState<TierOverviewItem[]>([]);
+  const [fiscalYearAssignments, setFiscalYearAssignments] = useState<
     Array<{
-      tier: string;
-      displayName: string;
-      enabled: boolean;
-      loanEligible: boolean;
-      maxHeadsPerMember: number | null;
-      memberCount: number;
+      memberId: string;
+      tier: "bronze" | "silver" | "gold";
+      allocatedHeads: number;
     }>
   >([]);
+  const [fiscalYearContributionTotals, setFiscalYearContributionTotals] =
+    useState<Record<string, number>>({});
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
+  const [treasurySnapshot, setTreasurySnapshot] = useState<{
+    availableFundMinor: number;
+    totalContributionsMinor: number;
+  } | null>(null);
+  const [headPool, setHeadPool] = useState<{
+    allocated: number;
+    totalAvailable: number | null;
+    memberCapacity: number | null;
+  }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!message) return;
+    const timeout = window.setTimeout(() => setMessage(""), 4200);
+    return () => window.clearTimeout(timeout);
+  }, [message]);
   const [busy, setBusy] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
@@ -213,16 +336,24 @@ export default function AdminWorkspaceConsole({
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
-  const [loanEligibility, setLoanEligibility] = useState<Awaited<ReturnType<typeof checkLoanEligibility>> | null>(null);
+  const [loanEligibility, setLoanEligibility] = useState<Awaited<
+    ReturnType<typeof checkLoanEligibility>
+  > | null>(null);
   const [loanEligibilityLoading, setLoanEligibilityLoading] = useState(false);
-  const [loanHistory, setLoanHistory] = useState<Awaited<ReturnType<typeof getLoanRepaymentHistory>>>([]);
+  const [loanHistory, setLoanHistory] = useState<
+    Awaited<ReturnType<typeof getLoanRepaymentHistory>>
+  >([]);
   const [historyLoan, setHistoryLoan] = useState<LoanRow | null>(null);
   const [memberName, setMemberName] = useState("");
   const [heads, setHeads] = useState("1");
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
     "bronze",
   );
+  const [allowPartialPayments, setAllowPartialPayments] = useState(true);
+  const [contributionPerHeadMinor, setContributionPerHeadMinor] = useState(0);
+  const [defaultHeadsPerMember, setDefaultHeadsPerMember] = useState(1);
   const [selectedWeek, setSelectedWeek] = useState(sunday());
+  const [collectionWeekNumber, setCollectionWeekNumber] = useState(1);
   const [paidAt, setPaidAt] = useState(today());
   const [memberId, setMemberId] = useState("");
   const [amount, setAmount] = useState("");
@@ -230,44 +361,56 @@ export default function AdminWorkspaceConsole({
   const [loanAmount, setLoanAmount] = useState("500");
   const [term, setTerm] = useState("1");
   const [repayAmount, setRepayAmount] = useState("");
-  const [fiscalYearYear, setFiscalYearYear] = useState(() => String(new Date().getFullYear()));
-  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState(sunday());
-  const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState(() => {
-    const [year, month, day] = sunday().split("-").map(Number);
-    const start = new Date(Date.UTC(year, month - 1, day));
-    start.setUTCFullYear(start.getUTCFullYear() + 1);
-    start.setUTCDate(start.getUTCDate() - 1);
-    return start.toISOString().slice(0, 10);
-  });
-  const [fiscalYearDistributionOn, setFiscalYearDistributionOn] = useState(() => {
-    const [year, month, day] = sunday().split("-").map(Number);
-    const end = new Date(Date.UTC(year, month - 1, day));
-    end.setUTCFullYear(end.getUTCFullYear() + 1);
-    end.setUTCDate(end.getUTCDate() - 1);
-    return nextSundayAfter(end.toISOString().slice(0, 10));
-  });
+  const [fiscalYearYear, setFiscalYearYear] = useState(() =>
+    String(new Date().getFullYear()),
+  );
+  const [fiscalYearStartsOn, setFiscalYearStartsOn] = useState("");
+  const [fiscalYearEndsOn, setFiscalYearEndsOn] = useState("");
+  const [fiscalYearDistributionOn, setFiscalYearDistributionOn] = useState("");
   const [rate, setRate] = useState("50");
   const [interest, setInterest] = useState("5");
 
   const workspace = workspaces.find((item) => item.id === workspaceId);
+  const isSampleWorkspace = workspace?.isSample === true;
+  const navigationRef = useRef<HTMLElement>(null);
+  const workspaceSwitchRequestRef = useRef(0);
+  const pendingSampleDashboardNavigationRef = useRef(false);
+  const sampleSwitchStartedAtRef = useRef(0);
+  const navigationMeasureRef = useRef<HTMLDivElement>(null);
+  const [visibleNavigationCount, setVisibleNavigationCount] = useState(
+    tabs.length,
+  );
 
   useLayoutEffect(() => {
     const container = navigationRef.current;
     const measurement = navigationMeasureRef.current;
     if (!container || !measurement || !workspace) return;
+
     const updateVisibleItems = () => {
       const availableWidth = container.clientWidth;
-      const measuredItems = Array.from(measurement.querySelectorAll<HTMLElement>("[data-nav-measure]"));
-      const moreElement = measurement.querySelector<HTMLElement>("[data-nav-more-measure]");
+      const measuredItems = Array.from(
+        measurement.querySelectorAll<HTMLElement>("[data-nav-measure]"),
+      );
+      const moreElement = measurement.querySelector<HTMLElement>(
+        "[data-nav-more-measure]",
+      );
       if (!measuredItems.length || !moreElement || availableWidth <= 0) return;
+
       const gap = 4;
-      const widths = measuredItems.map((item) => item.getBoundingClientRect().width);
-      const allItemsWidth = widths.reduce((total, width) => total + width, 0) + gap * (widths.length - 1);
+      const widths = measuredItems.map(
+        (item) => item.getBoundingClientRect().width,
+      );
+      const allItemsWidth =
+        widths.reduce((total, width) => total + width, 0) +
+        gap * (widths.length - 1);
+
       if (allItemsWidth <= availableWidth) {
         setVisibleNavigationCount(widths.length);
         return;
       }
-      let usedWidth = moreElement.getBoundingClientRect().width + gap;
+
+      const moreWidth = moreElement.getBoundingClientRect().width;
+      let usedWidth = moreWidth + gap;
       let count = 0;
       for (const width of widths) {
         const nextWidth = width + (count > 0 ? gap : 0);
@@ -275,14 +418,16 @@ export default function AdminWorkspaceConsole({
         usedWidth += nextWidth;
         count += 1;
       }
-      setVisibleNavigationCount(Math.max(1, count));
+      setVisibleNavigationCount(count);
     };
+
     updateVisibleItems();
     const observer = new ResizeObserver(updateVisibleItems);
     observer.observe(container);
     observer.observe(measurement);
     return () => observer.disconnect();
   }, [workspace, activeSection]);
+
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
@@ -291,20 +436,69 @@ export default function AdminWorkspaceConsole({
     () => members.filter((member) => member.status === "active"),
     [members],
   );
+  const contributionLedgerMembers = useMemo(
+    () =>
+      (summary?.members ?? []).map((line) => {
+        const assignment = fiscalYearAssignments.find(
+          (item) => item.memberId === line.memberId,
+        );
+        const tier = assignment?.tier ?? "bronze";
+        const tierLabel =
+          tierOverview.find((item) => item.tier === tier)?.displayName ??
+          tier.charAt(0).toUpperCase() + tier.slice(1);
+        return {
+          id: line.memberId,
+          name: line.memberName,
+          tier,
+          tierLabel,
+          allocatedHeads: line.allocatedHeads,
+          dueMinor: line.dueMinor,
+          paidMinor: line.paidMinor,
+          remainingMinor: line.remainingMinor,
+          fiscalYearPaidMinor: fiscalYearContributionTotals[line.memberId] ?? 0,
+        };
+      }),
+    [
+      summary,
+      fiscalYearAssignments,
+      tierOverview,
+      fiscalYearContributionTotals,
+    ],
+  );
   const selectedContributionMember = activeMembers.find(
     (member) => member.id === memberId,
+  );
+  const selectedContributionLine = summary?.members.find(
+    (item) => item.memberId === memberId,
+  );
+  const remainingContributionMinor = Math.max(
+    0,
+    selectedContributionLine?.remainingMinor ?? 0,
   );
   const selectedRepaymentLoan = loans.find(
     (item) => item.loan.id === repaymentLoanId,
   );
+  const requestedLoanMinor = parseMinorAmount(loanAmount);
   const loanQuote = useMemo(() => {
-    const principal = Math.round(Number(loanAmount) * 100);
-    if (!Number.isSafeInteger(principal) || principal <= 0) return null;
-    try { return calculateLoanQuote(principal, Number(term), Number(interest)); }
-    catch { return null; }
-  }, [loanAmount, term, interest]);
-  const requestedLoanMinor = Math.round(Number(loanAmount) * 100);
-  const loanAmountAllowed = Boolean(loanEligibility?.eligible && loanQuote && requestedLoanMinor <= loanEligibility.loanLimitMinor && requestedLoanMinor <= loanEligibility.availableFundMinor);
+    if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
+      return null;
+    }
+    try {
+      return calculateLoanQuote(
+        requestedLoanMinor,
+        Number(term),
+        Number(interest),
+      );
+    } catch {
+      return null;
+    }
+  }, [requestedLoanMinor, term, interest]);
+  const loanAmountAllowed = Boolean(
+    loanEligibility?.eligible &&
+    loanQuote &&
+    requestedLoanMinor <= loanEligibility.loanLimitMinor &&
+    requestedLoanMinor <= loanEligibility.availableFundMinor,
+  );
   const activeLoans = loans.filter((item) => item.loan.status === "active");
   const outstandingLoanMinor = activeLoans.reduce(
     (total, item) => total + item.remainingMinor,
@@ -384,9 +578,22 @@ export default function AdminWorkspaceConsole({
     window.addEventListener("popstate", syncPath);
     return () => window.removeEventListener("popstate", syncPath);
   }, []);
+
+  useEffect(() => {
+    if (!initialLoadComplete || activeSection !== "settings" || workspace) return;
+
+    setActiveSection("dashboard");
+    window.history.replaceState({}, "", "/dashboard");
+    setShowGroupSetup(true);
+  }, [initialLoadComplete, activeSection, workspace]);
   const navigate = (next: Section) => {
     setActiveSection(next);
-    const target = tabs.find((item) => item.id === next)?.path ?? "/dashboard";
+    const target =
+      next === "settings"
+        ? "/settings"
+        : next === "demo-space"
+          ? "/demo-space"
+          : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
     if (window.location.pathname !== target)
       window.history.pushState({}, "", target);
   };
@@ -438,60 +645,273 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId]);
 
   useEffect(() => {
-    const handleWorkspaceChange = () => {
+    const handleWorkspaceChange = async () => {
       const nextId = localStorage.getItem("sfm-workspace-id") ?? "";
       if (nextId === workspaceId) return;
-      setWorkspaceId(nextId);
-      setYears([]);
-      setMembers([]);
-      setSummary(null);
-      setLoans([]);
-      setAudit([]);
-      void listWorkspaces().then(setWorkspaces);
-      if (nextId) void run(() => refresh(nextId));
+
+      const requestId = ++workspaceSwitchRequestRef.current;
+      if (!nextId) return;
+
+      try {
+        const [groups, fiscalYears, groupMembers] = await Promise.all([
+          listWorkspaces(),
+          listFiscalYears(nextId),
+          listMembers(nextId),
+        ]);
+
+        if (
+          requestId !== workspaceSwitchRequestRef.current ||
+          (localStorage.getItem("sfm-workspace-id") ?? "") !== nextId
+        ) {
+          return;
+        }
+
+        setWorkspaces(groups);
+        setYears(fiscalYears);
+        setMembers(groupMembers);
+        setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
+        setWorkspaceId(nextId);
+      } catch (cause) {
+        if (requestId !== workspaceSwitchRequestRef.current) return;
+        pendingSampleDashboardNavigationRef.current = false;
+        setSampleSwitching(false);
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to load the selected group.",
+        );
+      }
     };
+
     window.addEventListener("sfm-workspace-change", handleWorkspaceChange);
     return () =>
       window.removeEventListener("sfm-workspace-change", handleWorkspaceChange);
-  }, [workspaceId, refresh, run]);
+  }, [workspaceId]);
 
   useEffect(() => {
-    if (!workspaceId || !yearId) return;
+    if (activeSection !== "demo-space") return;
     let cancelled = false;
-    void Promise.all([
-      getWeeklyContributionSummary(
-        workspaceId,
-        yearId,
-        week,
-      ),
-      getLoanPortfolio(workspaceId, yearId),
-      getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
-      getWorkspaceFinancialSettings(workspaceId),
-    ])
-      .then(([collectionSummary, portfolio, history, settings]) => {
-        if (cancelled) return;
-        setSummary(collectionSummary);
-        setLoans(portfolio);
-        setAudit(history.items);
-        setRate(String(settings.weeklyContributionPerHeadMinor / 100));
-        setInterest(String(settings.loanMonthlyInterestRatePercent));
+    setSampleLoading(true);
+    void listSampleWorkspaces()
+      .then((items) => {
+        if (!cancelled) setSampleWorkspaces(items);
       })
       .catch((cause) => {
         if (!cancelled)
           setError(
             cause instanceof Error
               ? cause.message
-              : "Unable to load group records.",
+              : "Unable to load sample groups.",
           );
+      })
+      .finally(() => {
+        if (!cancelled) setSampleLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, yearId, week, members]);
+  }, [activeSection, SAMPLE_GROUP_LIST_EFFECT_KEY]);
 
   useEffect(() => {
-    if (!showLoanModal || !workspaceId || !yearId || !loanMember) return;
+    const selectedFiscalYear = years.find(
+      (item) => item.id === yearId && item.workspaceId === workspaceId,
+    );
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
+      setCollectionWeekNumber(1);
+      return;
+    }
     let cancelled = false;
+    void getCollectionWeekNumber(workspaceId, yearId, week)
+      .then((number) => {
+        if (!cancelled) setCollectionWeekNumber(number);
+      })
+      .catch(() => {
+        if (!cancelled) setCollectionWeekNumber(1);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId, yearId, week, years]);
+
+  useEffect(() => {
+    const selectedFiscalYear = years.find(
+      (item) => item.id === yearId && item.workspaceId === workspaceId,
+    );
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
+      setTreasurySnapshot(null);
+      setFiscalYearAssignments([]);
+      setFiscalYearContributionTotals({});
+      setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
+      return;
+    }
+    let cancelled = false;
+    void Promise.all([
+      getWeeklyContributionSummary(workspaceId, yearId, week),
+      getFiscalYearContributionTotals(workspaceId, yearId),
+      getTreasurySnapshot(workspaceId, yearId),
+      getLoanPortfolio(workspaceId, yearId),
+      getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
+      getWorkspaceFinancialSettings(workspaceId),
+      getFiscalYearConfiguration(workspaceId, yearId),
+    ])
+      .then(
+        ([
+          collectionSummary,
+          memberContributionTotals,
+          treasury,
+          portfolio,
+          history,
+          settings,
+          fyConfiguration,
+        ]) => {
+          if (cancelled) return;
+          setSummary(collectionSummary);
+          setFiscalYearContributionTotals(memberContributionTotals);
+          setFiscalYearAssignments(
+            fyConfiguration.assignments.map((assignment) => ({
+              memberId: assignment.memberId,
+              tier: assignment.tier,
+              allocatedHeads: assignment.allocatedHeads,
+            })),
+          );
+          setTreasurySnapshot(treasury);
+          setLoans(portfolio);
+          const groupInformation =
+            fyConfiguration.groupConfiguration?.information;
+          const configuredHeadLimits = [
+            groupInformation?.totalAvailableHeads,
+            fyConfiguration.fiscalYear.headRestrictionsEnabled
+              ? (fyConfiguration.fiscalYear.maxTotalHeads ?? null)
+              : null,
+          ].filter((value): value is number => typeof value === "number");
+          setHeadPool({
+            allocated: fyConfiguration.assignments
+              .filter((item) => item.memberStatus !== "inactive")
+              .reduce((total, item) => total + item.allocatedHeads, 0),
+            totalAvailable: configuredHeadLimits.length
+              ? Math.min(...configuredHeadLimits)
+              : null,
+            memberCapacity: groupInformation?.maxMembers ?? null,
+          });
+          setAudit(history.items);
+          if (pendingSampleDashboardNavigationRef.current) {
+            const minimumLoadingMs = 1100;
+            const elapsed = Date.now() - sampleSwitchStartedAtRef.current;
+            window.setTimeout(() => {
+              pendingSampleDashboardNavigationRef.current = false;
+              setSampleSwitching(false);
+              setActiveSection("dashboard");
+              if (window.location.pathname !== "/dashboard")
+                window.history.pushState({}, "", "/dashboard");
+            }, Math.max(0, minimumLoadingMs - elapsed));
+          }
+          setRate(String(settings.weeklyContributionPerHeadMinor / 100));
+          setInterest(String(settings.loanMonthlyInterestRatePercent));
+          setAllowPartialPayments(
+            fyConfiguration.groupConfiguration?.contributions
+              .allowPartialPayments ?? true,
+          );
+          setContributionPerHeadMinor(
+            fyConfiguration.groupConfiguration?.contributions
+              .amountPerHeadMinor ?? settings.weeklyContributionPerHeadMinor,
+          );
+          setDefaultHeadsPerMember(
+            fyConfiguration.groupConfiguration?.information
+              .defaultHeadsPerMember ?? 1,
+          );
+
+          const defaultTiers: Array<{
+            tier: "bronze" | "silver" | "gold";
+            displayName: string;
+          }> = [
+            { tier: "bronze", displayName: "Bronze" },
+            { tier: "silver", displayName: "Silver" },
+            { tier: "gold", displayName: "Gold" },
+          ];
+          const computedTiers: TierOverviewItem[] = defaultTiers.map(
+            ({ tier, displayName }) => {
+              const configTier = fyConfiguration.tiers.find(
+                (item) => item.tier === tier,
+              );
+              const groupTier = fyConfiguration.groupConfiguration?.tiers[tier];
+              const assignedCount = fyConfiguration.assignments.filter(
+                (assignment) =>
+                  assignment.tier === tier &&
+                  assignment.memberStatus !== "inactive",
+              ).length;
+              return {
+                tier,
+                displayName:
+                  groupTier?.displayName ??
+                  (typeof configTier?.settings.displayName === "string"
+                    ? configTier.settings.displayName
+                    : displayName),
+                enabled:
+                  typeof configTier?.settings.enabled === "boolean"
+                    ? configTier.settings.enabled
+                    : groupTier?.enabled ?? true,
+                loanEligible:
+                  typeof configTier?.settings.loanEligible === "boolean"
+                    ? configTier.settings.loanEligible
+                    : groupTier?.loanEligible ?? true,
+                maxHeadsPerMember:
+                  typeof configTier?.settings.maxHeadsPerMember === "number"
+                    ? configTier.settings.maxHeadsPerMember
+                    : groupTier?.maxHeadsPerMember ?? null,
+                memberCount: assignedCount,
+                loanLimitMode: String(
+                  configTier?.settings.loanLimitMode ??
+                    groupTier?.loanLimitMode ??
+                    "member_contribution",
+                ),
+              };
+            },
+          );
+          setTierOverview(computedTiers);
+          setMemberTier((current) =>
+            computedTiers.some((item) => item.tier === current && item.enabled)
+              ? current
+              : (computedTiers.find((item) => item.enabled)?.tier ?? "bronze"),
+          );
+          if (!pendingSampleDashboardNavigationRef.current)
+            setSampleSwitching(false);
+        },
+      )
+      .catch((cause) => {
+        if (!cancelled) {
+          pendingSampleDashboardNavigationRef.current = false;
+          setSampleSwitching(false);
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to load group records.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId, yearId, week, members, years]);
+
+  useEffect(() => {
+    if (activeSection === "loans" && !loanMember && activeMembers[0]) {
+      setLoanMember(activeMembers[0].id);
+    }
+  }, [activeSection, loanMember, activeMembers]);
+
+  useEffect(() => {
+    if (
+      (activeSection !== "loans" && !showLoanModal) ||
+      !workspaceId ||
+      !yearId ||
+      !loanMember
+    ) {
+      setLoanEligibility(null);
+      setLoanEligibilityLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoanEligibilityLoading(true);
     void checkLoanEligibility(workspaceId, yearId, loanMember)
       .then((result) => {
         if (!cancelled) {
@@ -512,16 +932,24 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [showLoanModal, workspaceId, yearId, loanMember]);
+  }, [activeSection, showLoanModal, workspaceId, yearId, loanMember]);
 
   const openLoanHistory = async (item: LoanRow) => {
     if (!workspace || !year) return;
     try {
-      const history = await getLoanRepaymentHistory(workspace.id, year.id, item.loan.id);
+      const history = await getLoanRepaymentHistory(
+        workspace.id,
+        year.id,
+        item.loan.id,
+      );
       setLoanHistory(history);
       setHistoryLoan(item);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load repayment history.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to load repayment history.",
+      );
     }
   };
 
@@ -581,6 +1009,81 @@ export default function AdminWorkspaceConsole({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("A complete group backup was downloaded.");
   };
+  const exportMonthlyReport = async () => {
+    if (!workspace || !year) return;
+    const currentPeriod = await getWeeklyContributionSummary(
+      workspace.id,
+      year.id,
+      week,
+    );
+    const history: Awaited<ReturnType<typeof getContributionHistory>>["items"] =
+      [];
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const page = await getContributionHistory(workspace.id, {
+        fiscalYearId: year.id,
+        limit: 200,
+        offset,
+      });
+      history.push(...page.items);
+      offset += page.items.length;
+      hasMore = page.hasMore;
+    }
+    const fiscalYearTotals = new Map<string, number>();
+    for (const record of history) {
+      fiscalYearTotals.set(
+        record.memberId,
+        (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
+      );
+    }
+    const escapeCsv = (value: string | number) =>
+      '"' + String(value).replace(/"/g, '""') + '"';
+    const headers = [
+      "Member Name",
+      "Tier",
+      "Allocated Heads",
+      "Period Due (PHP)",
+      "Period Paid (PHP)",
+      "Total FY Contributions (PHP)",
+    ];
+    const rows = currentPeriod.members.map((line) => {
+      const assignment = fiscalYearAssignments.find(
+        (item) => item.memberId === line.memberId,
+      );
+      const tier = assignment?.tier;
+      const tierLabel = tier
+        ? tierOverview.find((item) => item.tier === tier)?.displayName ??
+          tier.charAt(0).toUpperCase() + tier.slice(1)
+        : "—";
+      return [
+        escapeCsv(line.memberName),
+        escapeCsv(tierLabel),
+        String(line.allocatedHeads),
+        (line.dueMinor / 100).toFixed(2),
+        (line.paidMinor / 100).toFixed(2),
+        ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
+      ].join(",");
+    });
+    const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download =
+      workspace.name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-") +
+      "-monthly-report-" +
+      new Date().toISOString().slice(0, 7) +
+      ".csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("Monthly report downloaded.");
+  };
   const connectDrive = async () => {
     setDriveConnecting(true);
     setError("");
@@ -590,7 +1093,11 @@ export default function AdminWorkspaceConsole({
       setDriveEmail(connection.email);
       setMessage("Google Drive connected successfully.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to connect to Google Drive.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to connect to Google Drive.",
+      );
     } finally {
       setDriveConnecting(false);
     }
@@ -602,19 +1109,35 @@ export default function AdminWorkspaceConsole({
       return;
     }
     const snapshot = await exportWorkspaceBackup(workspace.id);
-    await uploadWorkspaceBackupToDrive(driveAccessToken, snapshot, workspace.name);
-    setMessage("A complete backup of " + workspace.name + " was saved to Google Drive.");
+    await uploadWorkspaceBackupToDrive(
+      driveAccessToken,
+      snapshot,
+      workspace.name,
+    );
+    setMessage(
+      "A complete backup of " + workspace.name + " was saved to Google Drive.",
+    );
   };
   const confirmBackupRestore = (value: unknown, source: string) => {
     const snapshot = validateWorkspaceBackup(value);
-    const existingGroup = workspaces.find((item) => item.id === snapshot.workspace.id);
+    const existingGroup = workspaces.find(
+      (item) => item.id === snapshot.workspace.id,
+    );
     requestConfirmation({
       title: existingGroup
         ? "Replace this group's data?"
         : "Restore this Sinking Fund Group?",
       description: existingGroup
-        ? "The backup from " + source + " will replace all current records for “" + snapshot.workspace.name + "” in this browser. This includes members, fiscal years, contributions, loans, repayments, settings, and audit history. Other groups will not be changed. This cannot be undone."
-        : "Restore “" + snapshot.workspace.name + "” from " + source + "? The group and all records in this backup will be added to this browser. No existing group records will be merged or overwritten.",
+        ? "The backup from " +
+          source +
+          " will replace all current records for “" +
+          snapshot.workspace.name +
+          "” in this browser. This includes members, fiscal years, contributions, loans, repayments, settings, and audit history. Other groups will not be changed. This cannot be undone."
+        : "Restore “" +
+          snapshot.workspace.name +
+          "” from " +
+          source +
+          "? The group and all records in this backup will be added to this browser. No existing group records will be merged or overwritten.",
       confirmLabel: existingGroup ? "Replace group data" : "Restore group",
       destructive: Boolean(existingGroup),
       execute: async () => {
@@ -624,7 +1147,13 @@ export default function AdminWorkspaceConsole({
         setWorkspaceId(restored.id);
         await refresh(restored.id);
         navigate("dashboard");
-        setMessage("“" + restored.name + "” was restored successfully from " + source + ".");
+        setMessage(
+          "“" +
+            restored.name +
+            "” was restored successfully from " +
+            source +
+            ".",
+        );
       },
     });
   };
@@ -633,7 +1162,11 @@ export default function AdminWorkspaceConsole({
       const parsed = JSON.parse(await file.text()) as unknown;
       confirmBackupRestore(parsed, "the selected device file");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The selected backup file could not be read.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "The selected backup file could not be read.",
+      );
     }
   };
   const refreshDriveBackups = async () => {
@@ -646,11 +1179,17 @@ export default function AdminWorkspaceConsole({
     try {
       const files = await listWorkspaceBackupsFromDrive(driveAccessToken);
       setDriveBackups(files);
-      setMessage(files.length
-        ? files.length + " Google Drive backup file(s) found."
-        : "No Sinking Fund Monitoring backups were found in this Google Drive account.");
+      setMessage(
+        files.length
+          ? files.length + " Google Drive backup file(s) found."
+          : "No Sinking Fund Monitoring backups were found in this Google Drive account.",
+      );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Google Drive backups could not be loaded.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Google Drive backups could not be loaded.",
+      );
     } finally {
       setDriveBackupsLoading(false);
     }
@@ -661,10 +1200,17 @@ export default function AdminWorkspaceConsole({
       return;
     }
     try {
-      const snapshot = await downloadWorkspaceBackupFromDrive(driveAccessToken, file.id);
+      const snapshot = await downloadWorkspaceBackupFromDrive(
+        driveAccessToken,
+        file.id,
+      );
       confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The Google Drive backup could not be restored.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "The Google Drive backup could not be restored.",
+      );
     }
   };
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
@@ -673,8 +1219,21 @@ export default function AdminWorkspaceConsole({
       setError("Select the active fiscal year before registering members.");
       return;
     }
-    const normalizedName = memberName.normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
-    if (members.some((item) => item.name.normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase() === normalizedName)) {
+    const normalizedName = memberName
+      .normalize("NFKC")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLocaleLowerCase();
+    if (
+      members.some(
+        (item) =>
+          item.name
+            .normalize("NFKC")
+            .trim()
+            .replace(/\s+/g, " ")
+            .toLocaleLowerCase() === normalizedName,
+      )
+    ) {
       setError("A member with this name already exists in the group.");
       return;
     }
@@ -690,23 +1249,37 @@ export default function AdminWorkspaceConsole({
         " for " +
         fiscalYearLabel(year) +
         "?",
-      confirmLabel: "Register member",
+      confirmLabel: "Add a Member",
       execute: async () => {
         const requestedHeads = Number(heads);
-        if (!Number.isSafeInteger(requestedHeads) || requestedHeads < 1 || requestedHeads > 10000) {
-          throw new Error("Allocated heads must be a whole number from 1 to 10,000.");
+        if (
+          !Number.isSafeInteger(requestedHeads) ||
+          requestedHeads < 1 ||
+          requestedHeads > 10000
+        ) {
+          throw new Error(
+            "Assigned Shares must be a whole number from 1 to 10,000.",
+          );
         }
-        const configuration = await getFiscalYearConfiguration(workspace.id, year.id);
-        const selectedTier = configuration.tiers.find((item) => item.tier === memberTier);
+        const configuration = await getFiscalYearConfiguration(
+          workspace.id,
+          year.id,
+        );
+        const selectedTier = configuration.tiers.find(
+          (item) => item.tier === memberTier,
+        );
         if (!selectedTier || selectedTier.settings.enabled === false) {
-          throw new Error("The selected membership tier is unavailable for this fiscal year.");
+          throw new Error(
+            "The selected membership tier is unavailable for this fiscal year.",
+          );
         }
         const fiscalYearLimits = year as FiscalYearRecord & {
           maxHeadsPerMember?: number | null;
           maxTotalHeads?: number | null;
           headRestrictionsEnabled?: boolean;
         };
-        const restrictionsEnabled = fiscalYearLimits.headRestrictionsEnabled !== false;
+        const restrictionsEnabled =
+          fiscalYearLimits.headRestrictionsEnabled !== false;
         const groupInformation = configuration.groupConfiguration?.information;
         const groupTier = configuration.groupConfiguration?.tiers[memberTier];
         const headLimits = [
@@ -715,22 +1288,62 @@ export default function AdminWorkspaceConsole({
           groupInformation?.maximumHeadsPerMember,
           groupTier?.maxHeadsPerMember,
         ].filter((value): value is number => typeof value === "number");
-        const effectiveMemberLimit = headLimits.length ? Math.min(...headLimits) : null;
-        if (effectiveMemberLimit !== null && requestedHeads > effectiveMemberLimit) {
-          throw new Error("Allocated heads exceed the selected " + fiscalYearLabel(year) + " / " + String(groupTier?.displayName ?? selectedTier.settings.displayName ?? memberTier) + " limit of " + effectiveMemberLimit + " per member.");
+        const effectiveMemberLimit = headLimits.length
+          ? Math.min(...headLimits)
+          : null;
+        if (
+          effectiveMemberLimit !== null &&
+          requestedHeads > effectiveMemberLimit
+        ) {
+          throw new Error(
+            "Assigned Shares exceed the selected " +
+              fiscalYearLabel(year) +
+              " / " +
+              String(
+                groupTier?.displayName ??
+                  selectedTier.settings.displayName ??
+                  memberTier,
+              ) +
+              " limit of " +
+              effectiveMemberLimit +
+              " per member.",
+          );
         }
         const totalHeadLimits = [
           restrictionsEnabled ? fiscalYearLimits.maxTotalHeads : null,
           groupInformation?.totalAvailableHeads,
         ].filter((value): value is number => typeof value === "number");
-        const effectiveTotalLimit = totalHeadLimits.length ? Math.min(...totalHeadLimits) : null;
-        const alreadyAllocated = configuration.assignments.reduce((sum, item) => sum + item.allocatedHeads, 0);
-        if (effectiveTotalLimit !== null && alreadyAllocated + requestedHeads > effectiveTotalLimit) {
-          throw new Error("Total allocated heads would exceed the group / " + fiscalYearLabel(year) + " limit of " + effectiveTotalLimit + ".");
+        const effectiveTotalLimit = totalHeadLimits.length
+          ? Math.min(...totalHeadLimits)
+          : null;
+        const alreadyAllocated = configuration.assignments.reduce(
+          (sum, item) => sum + item.allocatedHeads,
+          0,
+        );
+        if (
+          effectiveTotalLimit !== null &&
+          alreadyAllocated + requestedHeads > effectiveTotalLimit
+        ) {
+          throw new Error(
+            "Total allocated heads would exceed the group / " +
+              fiscalYearLabel(year) +
+              " limit of " +
+              effectiveTotalLimit +
+              ".",
+          );
         }
-        const activeAssignedMembers = configuration.assignments.filter((item) => item.memberStatus !== "inactive").length;
-        if (groupInformation && activeAssignedMembers + 1 > groupInformation.maxMembers) {
-          throw new Error("The group has reached its maximum of " + groupInformation.maxMembers + " members.");
+        const activeAssignedMembers = configuration.assignments.filter(
+          (item) => item.memberStatus !== "inactive",
+        ).length;
+        if (
+          groupInformation &&
+          activeAssignedMembers + 1 > groupInformation.maxMembers
+        ) {
+          throw new Error(
+            "The group has reached its maximum of " +
+              groupInformation.maxMembers +
+              " members.",
+          );
         }
         const created = await createMember(workspace.id, {
           name: memberName,
@@ -747,7 +1360,7 @@ export default function AdminWorkspaceConsole({
         } catch (cause) {
           await reload();
           throw new Error(
-            "Member saved, but the fiscal-year tier/head assignment failed: " +
+            "Member saved, but the member's tier and share could not be updated: " +
               (cause instanceof Error
                 ? cause.message
                 : "review the group rules."),
@@ -764,28 +1377,50 @@ export default function AdminWorkspaceConsole({
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedContributionMember) return;
+    const amountMinor = parseMinorAmount(amount);
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+      setError("Please enter a valid PHP amount greater than ₱0.00.");
+      return;
+    }
+    if (!allowPartialPayments && amountMinor < remainingContributionMinor) {
+      setError(
+        "Partial contributions are disabled for this Sinking Fund Group.",
+      );
+      return;
+    }
+    if (amountMinor > remainingContributionMinor) {
+      setError(
+        "Amount exceeds remaining period due of " +
+          money(remainingContributionMinor, workspace.currency) +
+          ".",
+      );
+      return;
+    }
     requestConfirmation({
       title: "Record this contribution?",
       description:
         "Record ₱" +
-        Number(amount).toFixed(2) +
+        (amountMinor / 100).toFixed(2) +
         " from " +
         selectedContributionMember.name +
         " for the week of " +
         week +
         "?",
-      confirmLabel: "Record contribution",
+      confirmLabel: "Record a Contribution",
       execute: async () => {
         await recordWeeklyContribution(workspace.id, year.id, {
           memberId,
           weekStart: week,
-          amountMinor: Math.round(Number(amount) * 100),
+          amountMinor,
           paidAt,
         });
         setAmount("");
         setShowContributionModal(false);
         setSummary(
           await getWeeklyContributionSummary(workspace.id, year.id, week),
+        );
+        setFiscalYearContributionTotals(
+          await getFiscalYearContributionTotals(workspace.id, year.id),
         );
         setMessage("Contribution recorded successfully.");
       },
@@ -794,11 +1429,15 @@ export default function AdminWorkspaceConsole({
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
+    if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
+      setError("Enter a valid principal amount.");
+      return;
+    }
     requestConfirmation({
       title: "Create this loan?",
       description:
         "Issue a loan of ₱" +
-        Number(loanAmount).toFixed(2) +
+        (requestedLoanMinor / 100).toFixed(2) +
         " for " +
         (activeMembers.find((item) => item.id === loanMember)?.name ??
           "the selected member") +
@@ -811,12 +1450,12 @@ export default function AdminWorkspaceConsole({
           workspace.id,
           year.id,
           loanMember,
-          Math.round(Number(loanAmount) * 100),
+          requestedLoanMinor,
           Number(term),
         );
         setShowLoanModal(false);
         setMessage(
-          "Loan created. Total payable: " +
+          "Loan created. Total Amount to Repay: " +
             money(created.totalDueMinor, workspace.currency),
         );
         await reload();
@@ -826,11 +1465,24 @@ export default function AdminWorkspaceConsole({
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedRepaymentLoan) return;
+    const repayMinor = parseMinorAmount(repayAmount);
+    if (!Number.isSafeInteger(repayMinor) || repayMinor <= 0) {
+      setError("Repayment must be greater than ₱0.00.");
+      return;
+    }
+    if (repayMinor > selectedRepaymentLoan.remainingMinor) {
+      setError(
+        "Payment is more than the remaining balance. Amount remaining: " +
+          money(selectedRepaymentLoan.remainingMinor, workspace.currency) +
+          ".",
+      );
+      return;
+    }
     requestConfirmation({
       title: "Record this loan repayment?",
       description:
         "Record a repayment of ₱" +
-        Number(repayAmount).toFixed(2) +
+        (repayMinor / 100).toFixed(2) +
         " from " +
         selectedRepaymentLoan.memberName +
         "?",
@@ -840,7 +1492,7 @@ export default function AdminWorkspaceConsole({
           workspace.id,
           year.id,
           selectedRepaymentLoan.loan.id,
-          Math.round(Number(repayAmount) * 100),
+          repayMinor,
           paidAt,
         );
         setRepayAmount("");
@@ -851,8 +1503,130 @@ export default function AdminWorkspaceConsole({
     });
   };
 
+  const openSampleWorkspace = (sample: WorkspaceRecord) => {
+    if (sample.isSample !== true || sample.isArchived) return;
+    if (sample.id === workspaceId) {
+      navigate("dashboard");
+      return;
+    }
+    pendingSampleDashboardNavigationRef.current = true;
+    sampleSwitchStartedAtRef.current = Date.now();
+    setSampleSwitching(true);
+    localStorage.setItem("sfm-workspace-id", sample.id);
+    window.dispatchEvent(
+      new CustomEvent("sfm-workspace-change", {
+        detail: { workspaceId: sample.id },
+      }),
+    );
+  };
+
+  const createAndOpenSample = async () => {
+    setSampleCreating(true);
+    try {
+      await run(async () => {
+        const [sample] = await Promise.all([
+          createSampleWorkspace(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
+        ]);
+        const groups = await listWorkspaces();
+        setWorkspaces(groups);
+        setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+        localStorage.setItem("sfm-workspace-id", sample.id);
+        window.dispatchEvent(
+          new CustomEvent("sfm-workspace-change", {
+            detail: { workspaceId: sample.id },
+          }),
+        );
+        navigate("dashboard");
+        setMessage(
+          "A fresh sample group is ready. Your actual groups were not changed.",
+        );
+      });
+    } finally {
+      setSampleCreating(false);
+    }
+  };
+
+  const resetCurrentSample = async () => {
+    if (!workspace || workspace.isSample !== true) return;
+    await run(async () => {
+      const oldId = workspace.id;
+      const replacement = await createSampleWorkspace();
+      await deleteWorkspacePermanently(oldId);
+      const groups = await listWorkspaces();
+      setWorkspaces(groups);
+      setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+      localStorage.setItem("sfm-workspace-id", replacement.id);
+      window.dispatchEvent(
+        new CustomEvent("sfm-workspace-change", {
+          detail: { workspaceId: replacement.id },
+        }),
+      );
+      navigate("dashboard");
+      setMessage(
+        "The sample group was reset with fresh example records. Your actual groups were not changed.",
+      );
+    });
+  };
+
+  const clearAllSampleData = async () => {
+    await run(async () => {
+      const activeWasSample = workspace?.isSample === true;
+      const count = await clearSampleWorkspaces();
+      const groups = await listWorkspaces();
+      const next = activeWasSample
+        ? groups.find((item) => !item.isArchived && item.isSample !== true)
+        : (groups.find((item) => item.id === workspaceId && !item.isArchived) ??
+          groups.find((item) => !item.isArchived && item.isSample !== true));
+      setWorkspaces(groups);
+      setSampleWorkspaces([]);
+      setConfirmClearSamples(false);
+      if (activeWasSample || !next) {
+        setWorkspaceId(next?.id ?? "");
+        setYears([]);
+        setMembers([]);
+        setSummary(null);
+        setLoans([]);
+        setTierOverview([]);
+        setFiscalYearAssignments([]);
+        setFiscalYearContributionTotals({});
+        setAudit([]);
+        setTreasurySnapshot(null);
+        setYearId("");
+        if (next) {
+          localStorage.setItem("sfm-workspace-id", next.id);
+          window.dispatchEvent(
+            new CustomEvent("sfm-workspace-change", {
+              detail: { workspaceId: next.id },
+            }),
+          );
+          await refresh(next.id);
+        } else {
+          localStorage.removeItem("sfm-workspace-id");
+          window.dispatchEvent(
+            new CustomEvent("sfm-workspace-change", {
+              detail: { workspaceId: "" },
+            }),
+          );
+        }
+        navigate("dashboard");
+      }
+      setMessage(
+        count +
+          " sample group(s) cleared. Your actual groups and their records remain untouched.",
+      );
+    });
+  };
+
   const deleteGroup = async () => {
     if (!workspace || deleteConfirmation !== workspace.name) return;
+    if (workspace.isSample === true) {
+      setError(
+        "Sample groups are managed in Demo Space. Use the Clear Sample Groups option there.",
+      );
+      setDeleteDialogOpen(false);
+      return;
+    }
     await run(async () => {
       const deletedName = workspace.name;
       await deleteWorkspacePermanently(workspace.id);
@@ -864,6 +1638,7 @@ export default function AdminWorkspaceConsole({
       setMembers([]);
       setSummary(null);
       setLoans([]);
+      setTierOverview([]);
       setAudit([]);
       setDeleteDialogOpen(false);
       setDeleteConfirmation("");
@@ -887,9 +1662,9 @@ export default function AdminWorkspaceConsole({
     event.preventDefault();
     if (!workspace) return;
     setShowFiscalYearModal(false);
-    const fiscalYearName = "FY " + fiscalYearYear.slice(-2);
+    const fiscalYearName = "FY " + fiscalYearYear;
     requestConfirmation({
-      title: "Create fiscal year " + fiscalYearName + "?",
+      title: "Create Fiscal Year " + fiscalYearName + "?",
       description:
         "Create a fiscal year from " +
         fiscalYearStartsOn +
@@ -899,17 +1674,15 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". It will be saved as a draft. Activate it before registering members or starting group activity.",
-      confirmLabel: "Create fiscal year",
+        ". It will be created as the active fiscal year. Close the current active year first if this group already has one.",
+      confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
         const created = await createFiscalYearRecord();
         await refresh(workspace.id, created.id);
         setShowFiscalYearModal(false);
         setMessage(
-          created.status === "active"
-            ? "Fiscal year created and activated."
-            : "Draft fiscal year created. Activate it before starting group activity.",
+          "Fiscal year created and activated. You can close it later or delete it when allowed.",
         );
       },
     });
@@ -919,23 +1692,36 @@ export default function AdminWorkspaceConsole({
     const startsOn = fiscalYearStartsOn;
     const endsOn = fiscalYearEndsOn;
     const distributionOn = fiscalYearDistributionOn;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) ||
+      startsOn > endsOn
+    ) {
       throw new Error("Choose a valid fiscal-year date range.");
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(distributionOn) || Number.isNaN(new Date(distributionOn + "T00:00:00").getTime())) {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(distributionOn) ||
+      Number.isNaN(new Date(distributionOn + "T00:00:00.000Z").getTime())
+    ) {
       throw new Error("Choose a valid sinking fund distribution date.");
     }
-    const fiscalYearName = "FY " + fiscalYearYear.slice(-2);
-    if (years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn))
-      throw new Error("A fiscal year with these dates already exists in this group.");
+    const fiscalYearName = "FY " + fiscalYearYear;
+    if (
+      years.some((item) => item.startsOn === startsOn && item.endsOn === endsOn)
+    )
+      throw new Error(
+        "A fiscal year with these dates already exists for this group.",
+      );
     if (years.some((item) => fiscalYearLabel(item) === fiscalYearName))
-      throw new Error(fiscalYearName + " already exists in this group. Choose a start date in a different calendar year.");
+      throw new Error(
+        fiscalYearName +
+          " already exists in this group. Choose a different FY identifier.",
+      );
     const created = await createFiscalYearInDb(workspace.id, {
       name: fiscalYearName,
       startsOn,
       endsOn,
       distributionOn,
-      activate: false,
     });
     return created;
   };
@@ -950,7 +1736,8 @@ export default function AdminWorkspaceConsole({
         onClick={() => navigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " + responsiveClass +
+          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " +
+          responsiveClass +
           (active
             ? "border-emerald-600 text-emerald-700"
             : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
@@ -971,85 +1758,131 @@ export default function AdminWorkspaceConsole({
 
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
+      {message && (
+        <div className="fixed bottom-5 right-5 z-[90] w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-start gap-3 rounded-xl border border-emerald-800 bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-50 shadow-xl shadow-slate-900/15"
+          >
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" />
+            <p className="min-w-0 flex-1 leading-5">{message}</p>
+            <button
+              type="button"
+              onClick={() => setMessage("")}
+              aria-label="Dismiss notification"
+              className="shrink-0 text-emerald-200/70 transition hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="w-full px-4 sm:px-6 xl:px-8">
-          <div className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
+          <div className="flex flex-col gap-3 py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+            <div className="flex shrink-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
-                <Image src="/sf-logo.svg" alt="Sinking Fund Monitoring" width={40} height={40} priority className="size-full object-cover" />
+                <Image
+                  src="/sf-logo.svg"
+                  alt="Sinking Fund Monitoring"
+                  width={40}
+                  height={40}
+                  priority
+                  className="size-full object-cover"
+                />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="truncate text-lg font-bold tracking-tight text-slate-900">
+                  <h1 className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">
                     Sinking Fund Monitoring
                   </h1>
-                  <span className="hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
-                    TREASURY CONSOLE
+                  <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
+                    GROUP FUND MANAGER
                   </span>
+                  {isSampleWorkspace && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      <FlaskConical size={11} /> SAMPLE
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-slate-500">
-                  Custodian Treasury Console · Philippine Peso (₱ PHP)
+                <p className="whitespace-nowrap text-xs text-slate-500">
+                  Group Fund Management · Philippine Peso (₱ PHP) Only
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+
+            <div className="flex flex-wrap items-center justify-start gap-2 xl:flex-nowrap xl:justify-end">
               {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Group
-                  </span>
+                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
-                    createLabel="Create group"
                     value={workspaceId}
                     onChange={setWorkspaceId}
                     options={workspaces
                       .filter((item) => !item.isArchived)
-                      .map((item) => ({ value: item.id, label: item.name }))}
-                    onCreate={() => {
+                      .map((item) => ({
+                        value: item.id,
+                        label: item.isSample
+                          ? "SAMPLE · " + item.name
+                          : item.name,
+                      }))}
+                    className="min-w-44 max-w-56"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
                       setError("");
                       setMessage("");
                       setShowGroupSetup(true);
                     }}
-                    className="max-w-57.5"
-                  />
-                  <a href="/demo-space" aria-label="Open Demo Space" title="Open Demo Space" className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50">
-                    <FlaskConical size={16} />
-                  </a>
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    <Plus size={14} />
+                    <span className="hidden sm:inline">New Group</span>
+                    <span className="sm:hidden">New</span>
+                  </button>
                 </div>
               )}
+
+              {workspace && years.length > 0 && (
+                  <div className="flex shrink-0 items-center">
+                    {years.find((item) => item.status === "active") ? (
+                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                        <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                        {fiscalYearLabel(
+                          years.find((item) => item.status === "active")!,
+                        )}{" "}
+                        · Active
+                      </div>
+                    ) : (
+                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                        No current fiscal year
+                      </div>
+                    )}
+                  </div>
+                )}
+
               {workspace && (
-                <div className="flex items-center gap-2">
-                  <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Fiscal year
-                  </span>
-                  <TailwindDropdown
-                    ariaLabel="Fiscal year"
-                    value={yearId}
-                    onChange={setYearId}
-                    options={years.map((item) => ({
-                      value: item.id,
-                      label: fiscalYearLabel(item) + " · " + item.status,
-                    }))}
-                    onCreate={() => {
-                      setError("");
-                      setMessage("");
-                      setShowFiscalYearModal(true);
-                    }}
-                    placeholder="Select fiscal year"
-                    className="min-w-41"
-                  />
-                </div>
-              )}
-              {workspace && (
-                <button
-                  type="button"
-                  onClick={() => void run(downloadBackup)}
-                  className={secondary + " hidden sm:inline-flex"}
-                  disabled={busy}
-                >
-                  <Download size={15} /> Download
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigate("demo-space")}
+                    aria-label="Open Demo Space"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
+                  >
+                    <FlaskConical size={15} className="text-amber-600" />
+                    Demo Space
+                  </button>
+                  <button
+                    type="button"
+                    className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
+                    onClick={() => navigate("settings")}
+                    aria-label="Open Settings"
+                  >
+                    <Settings2 size={15} /> Settings
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -1058,970 +1891,657 @@ export default function AdminWorkspaceConsole({
             aria-label="Main navigation"
             className="-mb-px relative flex min-w-0 items-center gap-1 overflow-visible"
           >
-            {workspace ? (() => {
-              const navigationOrder: Section[] = ["dashboard", "members", "contributions", "loans", "distribution", "audit", "settings"];
-              const navigationTabs = navigationOrder.map((id) => tabs.find((tab) => tab.id === id)!).filter(Boolean);
-              const items = [
-                ...navigationTabs.map((tab) => ({ id: tab.id, tab })),
-                { id: "demo-space", tab: null },
-              ];
-              const visibleItems = items.slice(0, visibleNavigationCount);
-              const overflowItems = items.slice(visibleNavigationCount);
-              return (
-                <>
-                  {visibleItems.map((item) =>
-                    item.tab ? navButton(item.tab) : (
-                      <a key="demo-space" href="/demo-space" aria-current="page" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent bg-emerald-50 px-3 py-3.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100 sm:px-4"><FlaskConical size={16} className="text-emerald-600" />Demo Space</a>
-                    ),
-                  )}
-                  {overflowItems.length > 0 && (
-                    <details className="group relative shrink-0">
-                      <summary className={"inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " + (overflowItems.some((item) => item.id === activeSection) ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")}>
-                        <MoreHorizontal size={16} className="text-slate-400" />More<ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
-                      </summary>
-                      <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-                        {overflowItems.map((item) => {
-                          if (!item.tab) return <a key="demo-space" href="/demo-space" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"><FlaskConical size={16} className="text-slate-400" />Demo Space</a>;
-                          const Icon = item.tab.icon;
-                          const active = activeSection === item.tab.id;
-                          return <button key={item.tab.id} type="button" onClick={(event) => { navigate(item.tab!.id); const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; }} aria-current={active ? "page" : undefined} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " + (active ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} className={active ? "text-emerald-600" : "text-slate-400"} />{item.tab.label}</button>;
-                        })}
+            {workspace
+              ? (() => {
+                  const navigationOrder: Section[] = [
+                    "dashboard",
+                    "contributions",
+                    "loans",
+                    "distribution",
+                    "members",
+                    "audit",
+                  ];
+                  const navigationTabs = navigationOrder
+                    .map((id) => tabs.find((tab) => tab.id === id))
+                    .filter((tab): tab is (typeof tabs)[number] =>
+                      Boolean(tab),
+                    );
+                  const items = navigationTabs.map((tab) => ({ id: tab.id, tab }));
+                  const visibleItems = items.slice(0, visibleNavigationCount);
+                  const overflowItems = items.slice(visibleNavigationCount);
+                  const moreActive = overflowItems.some(
+                    (item) => item.id === activeSection,
+                  );
+                  return (
+                    <>
+                      {visibleItems.map((item) =>
+                        item.tab ? (
+                          navButton(item.tab)
+                        ) : (
+                          <button
+                            key="demo-space"
+                            type="button"
+                            onClick={() => navigate("demo-space")}
+                            aria-label="Open Demo Space"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:px-4"
+                          >
+                            <FlaskConical
+                              size={16}
+                              className="text-amber-600"
+                            />
+                            Demo Space
+                          </button>
+                        ),
+                      )}
+                      {overflowItems.length > 0 && (
+                        <details className="group relative shrink-0">
+                          <summary
+                            className={
+                              "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
+                              (moreActive
+                                ? "border-emerald-600 text-emerald-700"
+                                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
+                            }
+                          >
+                            <MoreHorizontal
+                              size={16}
+                              className="text-slate-400"
+                            />
+                            More
+                            <ChevronDown
+                              size={14}
+                              className="text-slate-400 transition-transform group-open:rotate-180"
+                            />
+                          </summary>
+                          <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                            {overflowItems.map((item) => {
+                              if (!item.tab) {
+                                return (
+                                  <button
+                                    key="demo-space"
+                                    type="button"
+                                    onClick={() => {
+                                      navigate("demo-space");
+                                      const menu =
+                                        document.querySelector("details[open]");
+                                      if (menu instanceof HTMLDetailsElement)
+                                        menu.open = false;
+                                    }}
+                                    className="flex min-h-10 w-full items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
+                                  >
+                                    <FlaskConical
+                                      size={16}
+                                      className="text-amber-600"
+                                    />
+                                    Demo Space
+                                  </button>
+                                );
+                              }
+                              const Icon = item.tab.icon;
+                              const active = activeSection === item.tab.id;
+                              return (
+                                <button
+                                  key={item.tab.id}
+                                  type="button"
+                                  onClick={(event) => {
+                                    navigate(item.tab!.id);
+                                    const menu =
+                                      event.currentTarget.closest("details");
+                                    if (menu) menu.open = false;
+                                  }}
+                                  aria-current={active ? "page" : undefined}
+                                  className={
+                                    "flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
+                                    (active
+                                      ? "bg-emerald-50 text-emerald-800"
+                                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
+                                  }
+                                >
+                                  <Icon
+                                    size={16}
+                                    className={
+                                      active
+                                        ? "text-emerald-600"
+                                        : "text-slate-400"
+                                    }
+                                  />
+                                  {item.tab.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </details>
+                      )}
+                      <div
+                        ref={navigationMeasureRef}
+                        aria-hidden="true"
+                        className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap"
+                      >
+                        {navigationTabs.map((tab) => (
+                          <span
+                            key={tab.id}
+                            data-nav-measure
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"
+                          >
+                            <tab.icon size={16} />
+                            {tab.label}
+                          </span>
+                        ))}
+                        <span
+                          data-nav-more-measure
+                          className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"
+                        >
+                          <MoreHorizontal size={16} />
+                          More
+                          <ChevronDown size={14} />
+                        </span>
                       </div>
-                    </details>
-                  )}
-                  <div ref={navigationMeasureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap">
-                    {navigationTabs.map((tab) => <span key={tab.id} data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"><tab.icon size={16} />{tab.label}</span>)}
-                    <span data-nav-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold">Demo Space</span>
-                    <span data-nav-more-measure className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"><MoreHorizontal size={16} />More<ChevronDown size={14} /></span>
-                  </div>
-                </>
-              );
-            })() : tabs.filter((tab) => tab.id === "settings").map((tab) => navButton(tab))}
+                    </>
+                  );
+                })()
+              : null}
           </nav>
         </div>
       </header>
 
-      <main className={"sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " + (!workspace && activeSection !== "settings" ? "flex items-center justify-center" : "space-y-6")}>
-        {/* Notifications are rendered once as a fixed toast below the main content. */}
-
-        {!initialLoadComplete && activeSection !== "settings" && (
-          <section className={card + " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"} role="status">
-            <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
-            Loading your Sinking Fund Groups…
-          </section>
-        )}
-
-        {initialLoadComplete && !workspace && activeSection !== "settings" && (
-          <section
-            className={
-              card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
-            }
-          >
-            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-              <Landmark size={30} />
+      <main
+        className={
+          "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
+          (activeSection === "dashboard" && isSampleWorkspace
+            ? "sfm-dashboard-enter "
+            : "") +
+          (!workspace &&
+          activeSection !== "settings" &&
+          activeSection !== "demo-space"
+            ? "flex items-center justify-center"
+            : "space-y-6")
+        }
+      >
+        {isSampleWorkspace && activeSection !== "demo-space" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <div className="flex items-center gap-2">
+              <FlaskConical size={17} className="shrink-0 text-amber-700" />
+              <span>
+                <strong>SAMPLE GROUP</strong> · Practice data only. Your actual group records are not affected.
+              </span>
             </div>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">
-              Your treasury starts here
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
-              Create your first Sinking Fund Group
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-              Set the group&apos;s capacity, contribution rules, loan policies, and
-              membership tiers. Your group&apos;s financial records will remain in
-              this browser.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                className={primary}
-                onClick={() => setShowGroupSetup(true)}
-              >
-                <Plus size={16} /> New Sinking Fund Group
-              </button>
-              <a href="/demo-space" className={secondary}>
-                <FlaskConical size={16} /> Explore Demo Space
-              </a>
-            </div>
-          </section>
-        )}
-
-        {!workspace && activeSection === "settings" && (
-          <div className="space-y-6 animate-content-enter">
-            <PageHeading
-              eyebrow="Control center"
-              title="Settings"
-              subtitle="Application-wide preferences are separate from the rules of each Sinking Fund Group."
-            />
-            <section className={card + " overflow-hidden"}>
-              <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-5 sm:px-6">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                  <Settings2 size={20} />
-                </span>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.16em] text-sky-700">
-                    Application-wide
-                  </p>
-                  <h3 className="mt-1 text-lg font-bold text-slate-950">
-                    App Settings
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Preferences for this installation in the current browser.
-                  </p>
-                </div>
-              </div>
-              <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
-                <div className="rounded-xl border border-slate-100 p-4">
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <Landmark size={16} />
-                    <p className="text-sm font-bold">Application preferences</p>
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
-                    General display preferences and shared application behavior
-                    belong here. Group contribution and loan policies remain
-                    separate.
-                  </p>
-                  <span className="mt-3 inline-flex rounded-lg bg-slate-100 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600">
-                    Preference controls planned
-                  </span>
-                </div>
-                <div className="rounded-xl border border-slate-100 p-4">
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <Download size={16} />
-                    <p className="text-sm font-bold">
-                      Browser data & global backup
-                    </p>
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
-                    Group records are stored in this browser. All-groups backup
-                    and restore are planned; create a group to access its
-                    individual backup.
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
-                      All-groups backup/restore planned
-                    </span>
-                    <a href="/demo-space" className="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100">
-                      Manage Demo Space
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
-                <p className="text-xs leading-5 text-sky-950">
-                  <strong>Data ownership:</strong> Financial records stay in
-                  this browser&apos;s IndexedDB. There is no hosted financial
-                  database or application login. Anyone with access to this
-                  browser profile may be able to access its data.
-                </p>
-              </div>
-            </section>
-            <section className={card + " p-5 sm:p-6"}>
-              <EmptyState
-                title="No Sinking Fund Group selected"
-                description="Create a group to access its contribution, loan, membership tier, backup, archive, and deletion settings."
-              />
-            </section>
+            <button
+              type="button"
+              className="text-xs font-semibold text-amber-800 underline underline-offset-2"
+              onClick={() => navigate("demo-space")}
+            >
+              Manage Demo Space
+            </button>
           </div>
         )}
-        {workspace && (
-          <>
-            <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,.035)] sm:flex-row sm:items-center">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
-                  Custodian treasury overview
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-bold tracking-tight text-slate-950">{workspace.name}</h2>
-                  {workspace.isSample === true && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-                      <FlaskConical size={12} /> Demo environment
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  {year
-                    ? fiscalYearLabel(year) + " · " + year.status
-                    : "No fiscal year selected"}
-                  {summary ? " · Collection week " + week : ""}
-                </p>
+
+        {!initialLoadComplete &&
+          activeSection !== "settings" &&
+          activeSection !== "demo-space" && (
+            <section
+              className={
+                card +
+                " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"
+              }
+              role="status"
+            >
+              <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
+              Loading your groups…
+            </section>
+          )}
+
+        {initialLoadComplete &&
+          !workspace &&
+          activeSection !== "settings" &&
+          activeSection !== "demo-space" && (
+            <section
+              className={
+                card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
+              }
+            >
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                <Landmark size={30} />
               </div>
-              <div className="flex flex-wrap gap-2">
+              <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">
+                Start Managing Your Group Fund
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+                Create your first Sinking Fund Group
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
+                Set your group size, contribution rules, loan terms, and member tiers. Your group&apos;s financial records are saved in this browser.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
                   className={primary}
-                  disabled={year?.status !== "active" || busy}
-                  title={
-                    year?.status === "active"
-                      ? "Register a member in " + fiscalYearLabel(year)
-                      : "Select the active fiscal year first"
-                  }
-                  onClick={() => setShowMemberModal(true)}
+                  onClick={() => setShowGroupSetup(true)}
                 >
-                  <Plus size={15} /> Add member
+                  <Plus size={16} /> New Sinking Fund Group
+                </button>
+                <button
+                  type="button"
+                  className={secondary}
+                  onClick={() => navigate("demo-space")}
+                >
+                  <FlaskConical size={16} /> Explore Demo Space
                 </button>
               </div>
             </section>
-            {activeSection !== "settings" && !hasActiveFiscalYear && (
-              <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-                <p>
-                  <strong>Fiscal year required.</strong>{" "}
-                  {years.length
-                    ? "Activate a fiscal year before registering members or managing contributions, loans, and repayments."
-                    : "Create and activate your first fiscal year before registering members or managing contributions, loans, and repayments."}
-                </p>
+          )}
+
+        {activeSection === "demo-space" && (
+          <div className="space-y-6 animate-content-enter">
+            <PageHeading
+              eyebrow="Safe product walkthrough"
+              title="Demo Space"
+              subtitle="Explore the app using a separate sample group."
+            />
+            <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                  <FlaskConical size={21} />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-amber-950">
+                    Sample data only — not real funds
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-amber-900">
+                    Demo Space creates a separate sample group in this browser. It stays separate from your actual groups and uses sample records only.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className={secondary + " shrink-0"}
-                  onClick={() =>
-                    years.length
-                      ? navigate("dashboard")
-                      : setShowFiscalYearModal(true)
-                  }
+                  className={primary}
+                  disabled={busy}
+                  onClick={() => void createAndOpenSample()}
                 >
-                  {years.length ? "Manage fiscal years" : "Create fiscal year"}
+                  <Plus size={16} /> Create &amp; open sample group
                 </button>
+                {isSampleWorkspace && (
+                  <button
+                    type="button"
+                    className={secondary}
+                    disabled={busy}
+                    onClick={() => void resetCurrentSample()}
+                  >
+                    <RefreshCw size={15} /> Reset current sample
+                  </button>
+                )}
               </div>
-            )}
-            {activeSection !== "settings" && hasActiveFiscalYear && year?.status !== "active" && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-                The selected fiscal year is not active. Choose the active fiscal year from the selector above to manage contributions, loans, and repayments.
-              </div>
-            )}
-            {activeSection === "dashboard" && (
-              <div className="space-y-5 animate-content-enter">
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard
-                    label="Active members"
-                    value={String(activeMembers.length)}
-                    note={members.length + " registered in this group"}
-                    icon={<Users size={19} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Collected this period"
-                    value={
-                      summary
-                        ? money(summary.totalPaidMinor, workspace.currency)
-                        : "—"
-                    }
-                    note={
-                      summary
-                        ? money(summary.totalDueMinor, workspace.currency) +
-                          " due this period"
-                        : "Select an active fiscal year"
-                    }
-                    icon={<Wallet size={19} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Remaining collection"
-                    value={
-                      summary
-                        ? money(summary.totalRemainingMinor, workspace.currency)
-                        : "—"
-                    }
-                    note={
-                      summary
-                        ? collectionProgress + "% collected so far"
-                        : "No collection summary"
-                    }
-                    icon={<ArrowDownRight size={19} />}
-                    tone="amber"
-                  />
-                  <MetricCard
-                    label="Outstanding loans"
-                    value={money(outstandingLoanMinor, workspace.currency)}
-                    note={activeLoans.length + " active loan(s)"}
-                    icon={<HandCoins size={19} />}
-                    tone="violet"
-                  />
+            </section>
+            <section className={card + " overflow-hidden"}>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div>
+                  <h2 className="font-bold text-slate-900">
+                    Sample Groups
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Open any sample group to use Overview, Contributions, Loans,
+                    Distribution, Members, and Audit inside this console.
+                  </p>
                 </div>
-                <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
-                  <section className={card + " overflow-hidden"}>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                      <div>
-                        <h3 className="font-bold text-slate-900">
-                          Weekly collection progress
-                        </h3>
+                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-800">
+                  SAMPLE ONLY
+                </span>
+              </div>
+              {sampleLoading ? (
+                <p className="px-5 py-10 text-center text-sm text-slate-500">
+                  Loading sample groups…
+                </p>
+              ) : sampleWorkspaces.length ? (
+                <div className="divide-y divide-slate-100">
+                  {sampleWorkspaces.map((sample) => (
+                    <div
+                      key={sample.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">
+                          {sample.name}
+                        </p>
                         <p className="mt-1 text-xs text-slate-500">
-                          Payments recorded against the selected collection
-                          period.
-                        </p>
-                      </div>
-                      <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                        {collectionProgress}% collected
-                      </span>
-                    </div>
-                    <div className="p-5">
-                      <div className="flex items-end justify-between gap-3">
-                        <div>
-                          <p className="text-xs text-slate-500">Collected</p>
-                          <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-                            {summary
-                              ? money(
-                                  summary.totalPaidMinor,
-                                  workspace.currency,
-                                )
-                              : "—"}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs text-slate-500">Total due</p>
-                          <p className="mt-1 text-lg font-semibold text-slate-700">
-                            {summary
-                              ? money(summary.totalDueMinor, workspace.currency)
-                              : "—"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
-                          style={{ width: collectionProgress + "%" }}
-                        />
-                      </div>
-                      <div className="mt-4 grid grid-cols-2 gap-3">
-                        <div className="rounded-xl bg-slate-50 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            Paid members
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-slate-900">
-                            {summary?.members.filter(
-                              (item) => item.remainingMinor === 0,
-                            ).length ?? 0}
-                          </p>
-                        </div>
-                        <div className="rounded-xl bg-slate-50 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            With balance
-                          </p>
-                          <p className="mt-1 text-lg font-bold text-slate-900">
-                            {summary?.members.filter(
-                              (item) => item.remainingMinor > 0,
-                            ).length ?? 0}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className={primary + " mt-5"}
-                        onClick={() => navigate("contributions")}
-                      >
-                        Open contributions ledger <ArrowUpRight size={15} />
-                      </button>
-                    </div>
-                  </section>
-                  <section className={card + " overflow-hidden"}>
-                    <div className="border-b border-slate-100 px-5 py-4">
-                      <h3 className="font-bold text-slate-900">
-                        Treasury snapshot
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Live figures from this group&apos;s records.
-                      </p>
-                    </div>
-                    <div className="divide-y divide-slate-100">
-                      <SnapshotRow
-                        label="Active loans"
-                        value={String(activeLoans.length)}
-                      />
-                      <SnapshotRow
-                        label="Outstanding loan balance"
-                        value={money(outstandingLoanMinor, workspace.currency)}
-                      />
-                      <SnapshotRow
-                        label="Members with collection balance"
-                        value={String(
-                          summary?.members.filter(
-                            (item) => item.remainingMinor > 0,
-                          ).length ?? 0,
-                        )}
-                      />
-                      <SnapshotRow
-                        label="Total registered members"
-                        value={String(members.length)}
-                      />
-                    </div>
-                    <div className="m-4 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
-                      <p className="text-xs font-semibold text-emerald-900">
-                        Financial data stays group-specific
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-emerald-800">
-                        Switching groups changes the records shown here; it does
-                        not combine their balances.
-                      </p>
-                    </div>
-                  </section>
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Fiscal year management
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Create, activate, or close this group&apos;s fiscal years.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={secondary}
-                      onClick={() => setShowFiscalYearModal(true)}
-                    >
-                      <Plus size={15} /> Create fiscal year
-                    </button>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {years.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">
-                            {fiscalYearLabel(item)}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {formalDate(item.startsOn)} – {formalDate(item.endsOn)}
-                            <span className="mt-1 block text-xs font-medium text-emerald-700">
-                              Distribution: {item.distributionOn ? formalDate(item.distributionOn) : "Not set"}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <StatusPill value={item.status} />
-                          {item.status === "draft" ? (
-                            <>
-                              <button
-                                type="button"
-                                className={secondary}
-                                disabled={busy}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title: "Activate " + fiscalYearLabel(item) + "?",
-                                    description:
-                                      "Make " +
-                                      fiscalYearLabel(item) +
-                                      " the active fiscal year for " +
-                                      workspace.name +
-                                      "? Contributions and loans can then be recorded under it.",
-                                    confirmLabel: "Activate year",
-                                    execute: async () => {
-                                      await activateFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id, item.id);
-                                      setMessage("Fiscal year activated.");
-                                    },
-                                  })
-                                }
-                              >
-                                Activate
-                              </button>
-                              <button
-                                type="button"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                disabled={busy}
-                                onClick={() =>
-                                  requestConfirmation({
-                                    title: "Delete draft " + fiscalYearLabel(item) + "?",
-                                    description:
-                                      "Permanently delete this fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
-                                    confirmLabel: "Delete fiscal year",
-                                    destructive: true,
-                                    execute: async () => {
-                                      await deleteFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id);
-                                      setMessage("Draft fiscal year deleted.");
-                                    },
-                                  })
-                                }
-                              >
-                                <Trash2 size={14} /> Delete
-                              </button>
-                            </>
-                          ) : item.status === "active" ? (
-                            <button
-                              type="button"
-                              className={secondary}
-                              disabled={busy}
-                              onClick={() =>
-                                requestConfirmation({
-                                  title: "Close " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Close this fiscal year? New contributions and loans will be blocked, while its financial history will be retained.",
-                                  confirmLabel: "Close fiscal year",
-                                  execute: async () => {
-                                    await closeFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await reload();
-                                    setMessage("Fiscal year closed.");
-                                  },
-                                })
-                              }
-                            >
-                              Close year
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                              disabled={busy}
-                              onClick={() =>
-                                requestConfirmation({
-                                  title: "Delete closed " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Permanently delete this closed fiscal year and its contributions, loans, repayments, tier settings, and member assignments? This cannot be undone.",
-                                  confirmLabel: "Delete fiscal year",
-                                  destructive: true,
-                                  execute: async () => {
-                                    await deleteFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage("Closed fiscal year deleted.");
-                                  },
-                                })
-                              }
-                            >
-                              <Trash2 size={14} /> Delete
-                            </button>
+                          PHP · Sample Group · Created{" "}
+                          {new Date(sample.createdAt).toLocaleDateString(
+                            "en-PH",
                           )}
-                        </div>
-                      </div>
-                    ))}
-                    {!years.length && (
-                      <EmptyState
-                        title="No fiscal years yet"
-                        description="Create the first fiscal year to begin recording contributions and loans."
-                      />
-                    )}
-                  </div>
-                </section>
-              </div>
-            )}
-
-            {activeSection === "contributions" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Collection management"
-                  title="Contributions Ledger"
-                  subtitle="Track weekly dues, partial payments, and remaining balances for the selected group."
-                  actions={
-                    <>
-                      <button
-                        type="button"
-                        className={secondary}
-                        disabled={busy || year?.status !== "active"}
-                        onClick={() =>
-                          requestConfirmation({
-                            title: "Generate remaining dues?",
-                            description:
-                              "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
-                              week +
-                              "? Existing payments will be preserved.",
-                            confirmLabel: "Generate dues",
-                            execute: async () => {
-                              const result = await generateWeeklyContributions(
-                                workspace.id,
-                                yearId,
-                                week,
-                                paidAt,
-                              );
-                              setSummary(
-                                await getWeeklyContributionSummary(
-                                  workspace.id,
-                                  yearId,
-                                  week,
-                                ),
-                              );
-                              setMessage(
-                                result.membersUpdated +
-                                  " member balances generated.",
-                              );
-                            },
-                          })
-                        }
-                      >
-                        Generate remaining dues
-                      </button>
-                      <button
-                        type="button"
-                        className={primary}
-                        disabled={
-                          !activeMembers.length || year?.status !== "active"
-                        }
-                        onClick={() => {
-                          setMemberId(activeMembers[0]?.id ?? "");
-                          setAmount("");
-                          setShowContributionModal(true);
-                        }}
-                      >
-                        <Plus size={15} /> Record contribution
-                      </button>
-                    </>
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <MetricCard
-                    label="Total due"
-                    value={
-                      summary
-                        ? money(summary.totalDueMinor, workspace.currency)
-                        : "—"
-                    }
-                    icon={<FileText size={18} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Collected"
-                    value={
-                      summary
-                        ? money(summary.totalPaidMinor, workspace.currency)
-                        : "—"
-                    }
-                    icon={<ArrowUpRight size={18} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Remaining"
-                    value={
-                      summary
-                        ? money(summary.totalRemainingMinor, workspace.currency)
-                        : "—"
-                    }
-                    icon={<ArrowDownRight size={18} />}
-                    tone="amber"
-                  />
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-bold text-slate-900">
-                        Collection period
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Choose the Sunday collection week and payment date.
-                      </p>
-                    </div>
-                    <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
-                      <label className="text-xs font-semibold text-slate-600">
-                        Collection week
-                        <TailwindDatePicker
-                          value={week}
-                          onChange={setSelectedWeek}
-                          className={field}
-                          sundayOnly
-                        />
-                      </label>
-                      <label className="text-xs font-semibold text-slate-600">
-                        Payment date
-                        <TailwindDatePicker
-                          value={paidAt}
-                          onChange={setPaidAt}
-                          className={field}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-170 text-left text-sm">
-                      <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-5 py-3 font-semibold">Member</th>
-                          <th className="px-5 py-3 font-semibold">
-                            Amount due
-                          </th>
-                          <th className="px-5 py-3 font-semibold">Paid</th>
-                          <th className="px-5 py-3 font-semibold">Remaining</th>
-                          <th className="px-5 py-3 font-semibold">Status</th>
-                          <th className="px-5 py-3 text-right font-semibold">
-                            Action
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {summary?.members.map((item) => (
-                          <tr
-                            key={item.memberId}
-                            className="transition hover:bg-slate-50/80"
-                          >
-                            <td className="px-5 py-3.5 font-semibold text-slate-800">
-                              {item.memberName}
-                            </td>
-                            <td className="px-5 py-3.5 tabular-nums">
-                              {money(item.dueMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5 font-medium tabular-nums text-emerald-700">
-                              {money(item.paidMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5 font-medium tabular-nums">
-                              {money(item.remainingMinor, workspace.currency)}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <StatusPill
-                                value={
-                                  item.remainingMinor === 0
-                                    ? "paid"
-                                    : item.paidMinor > 0
-                                      ? "partial"
-                                      : "unpaid"
-                                }
-                              />
-                            </td>
-                            <td className="px-5 py-3.5 text-right">
-                              <button
-                                type="button"
-                                className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
-                                disabled={
-                                  item.remainingMinor === 0 ||
-                                  year?.status !== "active"
-                                }
-                                onClick={() => {
-                                  setMemberId(item.memberId);
-                                  setAmount(
-                                    (item.remainingMinor / 100).toFixed(2),
-                                  );
-                                  setShowContributionModal(true);
-                                }}
-                              >
-                                Record payment
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!summary?.members.length && (
-                    <EmptyState
-                      title="No collection records for this period"
-                      description="Select an active fiscal year and generate dues or record a member payment."
-                    />
-                  )}
-                </section>
-              </div>
-            )}
-
-            {activeSection === "loans" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Credit and repayment management"
-                  title="Loans & Repayments"
-                  subtitle="Release eligible member loans, record repayments, and monitor outstanding balances for the selected fiscal year."
-                  actions={<button type="button" className={primary} disabled={busy || year?.status !== "active" || !activeMembers.length} onClick={() => { setLoanMember(""); setLoanAmount("500"); setTerm("1"); setShowLoanModal(true); }}><Plus size={15} /> Issue a loan</button>}
-                />
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard label="Loans issued" value={String(loans.length)} note="Selected fiscal year" icon={<HandCoins size={18} />} tone="blue" />
-                  <MetricCard label="Principal released" value={money(loans.reduce((sum, item) => sum + item.loan.principalMinor, 0), workspace.currency)} icon={<ArrowUpRight size={18} />} tone="violet" />
-                  <MetricCard label="Total repayments" value={money(loans.reduce((sum, item) => sum + item.paidMinor, 0), workspace.currency)} icon={<ArrowDownRight size={18} />} tone="emerald" />
-                  <MetricCard label="Outstanding balance" value={money(loans.reduce((sum, item) => sum + item.remainingMinor, 0), workspace.currency)} note={activeLoans.length + " active loan(s)"} icon={<Wallet size={18} />} tone="amber" />
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                    <div><h3 className="font-bold text-slate-900">Loan register</h3><p className="mt-1 text-xs text-slate-500">Only loans belonging to {year ? fiscalYearLabel(year) : "the selected fiscal year"} are shown.</p></div>
-                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span>
-                  </div>
-                  {loans.length ? <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Borrower</th><th className="px-4 py-3 font-semibold">Released</th><th className="px-4 py-3 font-semibold">Total due</th><th className="px-4 py-3 font-semibold">Repaid</th><th className="px-4 py-3 font-semibold">Balance</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{loans.map((item) => <tr key={item.loan.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{item.memberName}</p><p className="mt-1 text-[11px] text-slate-400">{item.loan.termMonths}-month term · {formalDate(item.loan.createdAt.slice(0,10))}</p></td><td className="px-4 py-4 tabular-nums">{money(item.loan.principalMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.loan.totalDueMinor, workspace.currency)}</td><td className="px-4 py-4 tabular-nums">{money(item.paidMinor, workspace.currency)}</td><td className="px-4 py-4 font-semibold tabular-nums">{money(item.remainingMinor, workspace.currency)}</td><td className="px-4 py-4"><StatusPill value={item.loan.status} /></td><td className="px-5 py-4"><div className="flex justify-end gap-2">{item.loan.status === "active" && <button type="button" className={secondary + " !px-3 !py-2 !text-xs"} disabled={busy || year?.status !== "active"} onClick={() => { setRepaymentLoanId(item.loan.id); setRepayAmount((Math.min(item.remainingMinor, Math.round(item.loan.totalDueMinor / item.loan.termMonths))/100).toFixed(2)); setPaidAt(today()); }}>Record repayment</button>}<button type="button" className={secondary + " !px-3 !py-2 !text-xs"} onClick={() => void openLoanHistory(item)}>History</button></div></td></tr>)}</tbody></table></div> : <div className="p-5"><EmptyState title="No loans recorded for this fiscal year" description={year?.status === "active" ? "Issue a loan to an eligible member. Eligibility, tier limits, available funds, and repayment terms are checked before saving." : "Activate this fiscal year before issuing loans or recording repayments."} /></div>}
-                </section>
-                <section className={card + " p-5"}><div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><ShieldCheck size={17}/></span><div><h3 className="text-sm font-bold text-slate-900">Loan controls</h3><p className="mt-1 text-xs leading-5 text-slate-500">Loan issuance is limited by the member’s fiscal-year tier eligibility and loan limit, the configured minimum/maximum and permitted terms, and the available sinking fund balance. Repayments cannot exceed the remaining balance or fall below the required monthly due. All financial actions are written to the audit trail.</p></div></div></section>
-              </div>
-            )}
-
-            {activeSection === "members" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Member administration"
-                  title="Members & Tiers"
-                  subtitle="Manage the group roster, member status, and allocated heads."
-                  actions={
-                    <button
-                      type="button"
-                      className={primary}
-                      disabled={year?.status !== "active" || busy}
-                      title={
-                        year?.status === "active"
-                          ? "Register a member in " + fiscalYearLabel(year)
-                          : "Select the active fiscal year first"
-                      }
-                      onClick={() => setShowMemberModal(true)}
-                    >
-                      <Plus size={15} /> Register member
-                    </button>
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <MetricCard
-                    label="Registered members"
-                    value={String(members.length)}
-                    icon={<Users size={18} />}
-                    tone="blue"
-                  />
-                  <MetricCard
-                    label="Active members"
-                    value={String(activeMembers.length)}
-                    icon={<CheckCircle2 size={18} />}
-                    tone="emerald"
-                  />
-                  <MetricCard
-                    label="Allocated heads"
-                    value={String(
-                      members.reduce((sum, item) => sum + item.heads, 0),
-                    )}
-                    note="Across all registered members"
-                    icon={<Landmark size={18} />}
-                    tone="violet"
-                  />
-                </div>
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">
-                      Member register
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Members are scoped to {workspace.name}.
-                    </p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-155 text-left text-sm">
-                      <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-5 py-3">Member</th>
-                          <th className="px-5 py-3">Allocated heads</th>
-                          <th className="px-5 py-3">Status</th>
-                          <th className="px-5 py-3 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {members.map((item) => (
-                          <tr
-                            key={item.id}
-                            className="transition hover:bg-slate-50/80"
-                          >
-                            <td className="px-5 py-3.5">
-                              <p className="font-semibold text-slate-800">
-                                {item.name}
-                              </p>
-                              <p className="mt-0.5 text-xs text-slate-400">
-                                {item.id}
-                              </p>
-                            </td>
-                            <td className="px-5 py-3.5 font-semibold tabular-nums">
-                              {item.heads}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <StatusPill value={item.status} />
-                            </td>
-                            <td className="px-5 py-3.5 text-right">
-                              <div className="flex flex-wrap justify-end gap-2">
-                                <button
-                                  type="button"
-                                  className={secondary}
-                                  disabled={busy || year?.status !== "active"}
-                                  onClick={() =>
-                                    requestConfirmation({
-                                      title:
-                                        (item.status === "active" ? "Deactivate " : "Reactivate ") +
-                                        item.name + "?",
-                                      description:
-                                        item.status === "active"
-                                          ? "This member will no longer be included in active contribution and loan workflows."
-                                          : "Restore this member to active group workflows.",
-                                      confirmLabel: item.status === "active" ? "Deactivate member" : "Reactivate member",
-                                      execute: async () => {
-                                        await updateMember(workspace.id, item.id, {
-                                          status: item.status === "active" ? "inactive" : "active",
-                                        });
-                                        await reload();
-                                        setMessage("Member status updated.");
-                                      },
-                                    })
-                                  }
-                                >
-                                  {item.status === "active" ? "Deactivate" : "Reactivate"}
-                                </button>
-                                {item.status === "inactive" && (
-                                  <button
-                                    type="button"
-                                    className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      requestConfirmation({
-                                        title: "Permanently delete " + item.name + "?",
-                                        description: "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
-                                        confirmLabel: "Delete member",
-                                        destructive: true,
-                                        execute: async () => {
-                                          await deleteInactiveMember(workspace.id, item.id);
-                                          await reload();
-                                          setMessage("Inactive member deleted.");
-                                        },
-                                      })
-                                    }
-                                  >
-                                    <Trash2 size={14} /> Delete
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!members.length && (
-                    <EmptyState
-                      title="No members registered"
-                      description="Register your first member to begin building the group roster."
-                    />
-                  )}
-                </section>
-                <div className="grid gap-4 md:grid-cols-3">
-                  {tierOverview.map((tier, index) => (
-                    <div key={tier.tier} className={card + " p-5"}>
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-bold text-slate-900">
-                          {tier.displayName} tier
                         </p>
-                        <span
-                          className={
-                            "size-2.5 rounded-full " +
-                            (index === 0
-                              ? "bg-amber-700"
-                              : index === 1
-                                ? "bg-slate-400"
-                                : "bg-amber-400")
-                          }
-                        />
                       </div>
-                      <p className="mt-2 text-2xl font-bold text-slate-950">
-                        {tier.memberCount}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {tier.enabled ? "Enabled" : "Disabled"} ·{" "}
-                        {tier.loanEligible
-                          ? "Loan eligible"
-                          : "Not loan eligible"}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        {tier.maxHeadsPerMember === null
-                          ? "No separate head cap"
-                          : "Up to " +
-                            tier.maxHeadsPerMember +
-                            " heads per member"}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {workspaceId === sample.id ? (
+                          <span className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900">
+                            Currently selected
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={secondary}
+                            onClick={() => openSampleWorkspace(sample)}
+                          >
+                            Select Group <ArrowDownRight size={15} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              ) : (
+                <div className="px-5 py-10 text-center">
+                  <p className="font-semibold text-slate-800">
+                    No sample group yet
+                  </p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Create a sample group to explore the app with example Philippine sinking fund records.
+                  </p>
+                </div>
+              )}
+            </section>
+            {sampleWorkspaces.length > 0 && (
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-5">
+                <div>
+                  <h3 className="font-bold text-slate-900">
+                    Clear All Sample Groups
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Removes only sample groups and their records. Your actual groups and financial records will not be affected.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                  disabled={busy}
+                  onClick={() => setConfirmClearSamples(true)}
+                >
+                  <Trash2 size={15} /> Clear Sample Groups
+                </button>
+              </section>
+            )}
+          </div>
+        )}
+
+        {workspace && (
+          <>
+            {activeSection !== "settings" &&
+              activeSection !== "demo-space" &&
+              !hasActiveFiscalYear && (
+                <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                  <p>
+                    <strong>Fiscal year required.</strong>{" "}
+                    {years.length
+                      ? "There is no current fiscal year. You can still review past records. Close the current year before starting another one."
+                      : "Create your first fiscal year. It will start automatically so you can begin recording group activity."}
+                  </p>
+                  <button
+                    type="button"
+                    className={secondary + " shrink-0"}
+                    onClick={() =>
+                      years.length
+                        ? navigate("settings")
+                        : setShowFiscalYearModal(true)
+                    }
+                  >
+                    {years.length
+                      ? "Manage fiscal years"
+                      : "Create Fiscal Year"}
+                  </button>
+                </div>
+              )}
+            {activeSection !== "settings" &&
+              activeSection !== "demo-space" &&
+              hasActiveFiscalYear &&
+              year?.status !== "active" && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                  The selected fiscal year is not active. This view is
+                  read-only. Select the active fiscal year in the group settings
+                  before recording contributions, loans, or repayments.
+                </div>
+              )}
+            {activeSection === "dashboard" && (
+              <OverviewAndTreasury
+                workspace={workspace}
+                fiscalYear={year}
+                fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
+                currentWeekLabel={collectionWeekHeading(
+                  week,
+                  collectionWeekNumber,
+                )}
+                contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
+                contributionFrequencyLabel="Weekly (Sunday-start)"
+                loanInterestRatePercent={Number(interest) || 0}
+                loanCalculationLabel="Flat/Simple"
+                summary={summary}
+                members={members}
+                loans={loans}
+                audit={audit}
+                availableFundsMinor={
+                  treasurySnapshot?.availableFundMinor ?? null
+                }
+                totalFiscalYearContributionsMinor={
+                  treasurySnapshot?.totalContributionsMinor ?? null
+                }
+                allocatedHeads={headPool.allocated}
+                totalAvailableHeads={headPool.totalAvailable}
+                totalMemberCapacity={headPool.memberCapacity}
+                busy={busy}
+                onExportMonthlyReport={() => void run(exportMonthlyReport)}
+                onBulkGenerate={() =>
+                  requestConfirmation({
+                    title: "Generate remaining weekly dues?",
+                    description:
+                      "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
+                      week +
+                      "? Existing payments will be preserved.",
+                    confirmLabel: "Generate weekly dues",
+                    execute: async () => {
+                      const result = await generateWeeklyContributions(
+                        workspace.id,
+                        yearId,
+                        week,
+                        paidAt,
+                      );
+                      setSummary(
+                        await getWeeklyContributionSummary(
+                          workspace.id,
+                          yearId,
+                          week,
+                        ),
+                      );
+                      setMessage(
+                        result.membersUpdated + " member balances generated.",
+                      );
+                    },
+                  })
+                }
+                onRecordContribution={(selectedMemberId) => {
+                  setMemberId(selectedMemberId ?? activeMembers[0]?.id ?? "");
+                  setAmount("");
+                  setError("");
+                  setShowContributionModal(true);
+                }}
+                onNewLoan={() => {
+                  setLoanMember("");
+                  setLoanAmount("500");
+                  setTerm("1");
+                  setShowLoanModal(true);
+                }}
+                onNavigate={(next) => navigate(next)}
+              />
+            )}
+            {activeSection === "contributions" && (
+              <ContributionsLedger
+                workspace={workspace}
+                fiscalYear={year}
+                currentWeekLabel={collectionWeekHeading(
+                  week,
+                  collectionWeekNumber,
+                )}
+                weekStart={week}
+                paymentDate={paidAt}
+                perHeadMinor={
+                  summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)
+                }
+                members={contributionLedgerMembers}
+                loading={!summary && Boolean(workspaceId && yearId) && !error}
+                busy={busy}
+                onWeekChange={setSelectedWeek}
+                onPaymentDateChange={setPaidAt}
+                onBulkGenerate={() =>
+                  requestConfirmation({
+                    title: "Generate remaining dues?",
+                    description:
+                      "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
+                      week +
+                      "? Existing payments will be preserved.",
+                    confirmLabel: "Generate dues",
+                    execute: async () => {
+                      const result = await generateWeeklyContributions(
+                        workspace.id,
+                        yearId,
+                        week,
+                        paidAt,
+                      );
+                      setSummary(
+                        await getWeeklyContributionSummary(
+                          workspace.id,
+                          yearId,
+                          week,
+                        ),
+                      );
+                      setFiscalYearContributionTotals(
+                        await getFiscalYearContributionTotals(
+                          workspace.id,
+                          yearId,
+                        ),
+                      );
+                      setMessage(
+                        result.membersUpdated + " member balances generated.",
+                      );
+                    },
+                  })
+                }
+                onOpenPaymentModal={(selectedMemberId, remainingMinor) => {
+                  setMemberId(selectedMemberId);
+                  setAmount((remainingMinor / 100).toFixed(2));
+                  setError("");
+                  setShowContributionModal(true);
+                }}
+              />
+            )}
+
+            {activeSection === "loans" && (
+              <LoansAndRepayments
+                currency={workspace.currency}
+                members={activeMembers}
+                assignments={fiscalYearAssignments}
+                loans={loans}
+                eligibility={loanEligibility}
+                eligibilityLoading={loanEligibilityLoading}
+                selectedMemberId={loanMember || activeMembers[0]?.id || ""}
+                onSelectMember={setLoanMember}
+                interestRatePercent={Number(interest) || 0}
+                fiscalYearActive={year?.status === "active"}
+                busy={busy}
+                onIssueLoan={(selectedId, principalMinor, selectedTerm) => {
+                  setLoanMember(selectedId);
+                  setLoanAmount((principalMinor / 100).toFixed(2));
+                  setTerm(String(selectedTerm));
+                  setShowLoanModal(true);
+                }}
+                onRecordRepayment={(item) => {
+                  setRepaymentLoanId(item.loan.id);
+                  setRepayAmount(
+                    (
+                      Math.min(
+                        item.remainingMinor,
+                        Math.round(
+                          item.loan.totalDueMinor / item.loan.termMonths,
+                        ),
+                      ) / 100
+                    ).toFixed(2),
+                  );
+                  setPaidAt(today());
+                  setError("");
+                }}
+                onViewHistory={(item) => void openLoanHistory(item)}
+              />
+            )}
+
+            {activeSection === "members" && workspace && (
+              <MembersAndTiers
+                workspace={workspace}
+                fiscalYear={year}
+                members={members}
+                assignments={fiscalYearAssignments}
+                tiers={tierOverview}
+                weeklyContributionPerHeadMinor={Math.round(
+                  (Number(rate) || 0) * 100,
+                )}
+                contributionTotals={fiscalYearContributionTotals}
+                headPool={headPool}
+                busy={busy}
+                onOpenNewMember={() => {
+                  setMemberName("");
+                  setHeads(String(defaultHeadsPerMember));
+                  setError("");
+                  setShowMemberModal(true);
+                }}
+                onUpdateHeads={(selectedMemberId, selectedTier, nextHeads) => {
+                  if (!year || year.status !== "active") return;
+                  void run(async () => {
+                    await assignMemberToFiscalYear(
+                      workspace.id,
+                      year.id,
+                      selectedMemberId,
+                      selectedTier,
+                      nextHeads,
+                    );
+                    await reload();
+                    setMessage("Member share updated.");
+                  });
+                }}
+                onToggleStatus={(item) =>
+                  requestConfirmation({
+                    title:
+                      (item.status === "active"
+                        ? "Deactivate "
+                        : "Reactivate ") +
+                      item.name +
+                      "?",
+                    description:
+                      item.status === "active"
+                        ? "This member will no longer be included in active contribution and loan workflows."
+                        : "Restore this member to active group workflows.",
+                    confirmLabel:
+                      item.status === "active"
+                        ? "Deactivate member"
+                        : "Reactivate member",
+                    execute: async () => {
+                      await updateMember(workspace.id, item.id, {
+                        status:
+                          item.status === "active" ? "inactive" : "active",
+                      });
+                      await reload();
+                      setMessage("Member status updated.");
+                    },
+                  })
+                }
+                onDeleteMember={(item) =>
+                  requestConfirmation({
+                    title: "Permanently delete " + item.name + "?",
+                    description:
+                      "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
+                    confirmLabel: "Delete member",
+                    destructive: true,
+                    execute: async () => {
+                      await deleteInactiveMember(workspace.id, item.id);
+                      await reload();
+                      setMessage("Inactive member deleted.");
+                    },
+                  })
+                }
+              />
             )}
 
             {activeSection === "distribution" && (
@@ -2035,590 +2555,434 @@ export default function AdminWorkspaceConsole({
             )}
 
             {activeSection === "audit" && (
-              <div className="space-y-5 animate-content-enter">
-                <PageHeading
-                  eyebrow="Traceability and governance"
-                  title="Group Rules & Audit Trail"
-                  subtitle="Review the activity recorded for the selected Sinking Fund Group."
-                  actions={
-                    <button
-                      type="button"
-                      className={secondary}
-                      onClick={() => void run(downloadBackup)}
-                    >
-                      <Download size={15} /> Download
-                    </button>
-                  }
+              <div className="space-y-6 animate-content-enter">
+                <GroupRulesAndAuditTrail
+                  workspace={workspace}
+                  audit={audit}
+                  fiscalYears={years}
+                  weeklyContributionPerHeadMinor={Math.round(
+                    (Number(rate) || 0) * 100,
+                  )}
+                  monthlyLoanInterestRatePercent={Number(interest) || 0}
+                  headPool={headPool}
+                  tiers={tierOverview}
+                  driveConnected={Boolean(driveAccessToken)}
+                  busy={busy || driveConnecting}
+                  onExportJSON={() => void run(downloadBackup)}
+                  onToggleDrive={() => void run(connectDrive)}
+                  onExportCSV={() => void run(exportMonthlyReport)}
                 />
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">
-                      Current group rule snapshot
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Current financial defaults and tier configuration for{" "}
-                      {workspace.name}. Historical transactions retain their
-                      original values.
-                    </p>
-                  </div>
-                  <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Weekly contribution / head
-                      </p>
-                      <p className="mt-2 text-xl font-bold text-slate-950">
-                        {money(
-                          Math.round(Number(rate) * 100),
-                          workspace.currency,
-                        )}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Monthly loan interest
-                      </p>
-                      <p className="mt-2 text-xl font-bold text-slate-950">
-                        {interest}%
-                      </p>
-                    </div>
-                    {tierOverview.map((tier) => (
-                      <div
-                        key={tier.tier}
-                        className="rounded-xl border border-slate-100 p-4"
-                      >
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-bold text-slate-800">
-                            {tier.displayName}
-                          </p>
-                          <StatusPill
-                            value={tier.enabled ? "enabled" : "disabled"}
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-slate-500">
-                          {tier.memberCount} assigned member(s) ·{" "}
-                          {tier.loanEligible
-                            ? "Loan eligible"
-                            : "Not loan eligible"}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-400">
-                          {tier.maxHeadsPerMember === null
-                            ? "No separate head cap"
-                            : "Maximum " +
-                              tier.maxHeadsPerMember +
-                              " heads per member"}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-                <section className={card + " overflow-hidden"}>
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="font-bold text-slate-900">
-                      Recent activity
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Append-only audit events for {workspace.name}.
-                    </p>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {audit.map((item) => (
-                      <div key={item.id} className="flex gap-3 px-5 py-4">
-                        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                          <ShieldCheck size={16} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-slate-800">
-                              {item.action}
-                            </p>
-                            <time className="text-xs text-slate-400">
-                              {new Date(item.occurredAt).toLocaleString(
-                                "en-PH",
-                              )}
-                            </time>
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {item.entityType} ·{" "}
-                            {item.entityId ?? "Group-level event"}
-                          </p>
-                          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap wrap-break-word rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">
-                            {JSON.stringify(item.details, null, 2)}
-                          </pre>
-                        </div>
-                      </div>
-                    ))}
-                    {!audit.length && (
-                      <EmptyState
-                        title="No audit activity yet"
-                        description="Important group actions and financial operations will appear here."
-                      />
-                    )}
-                  </div>
-                </section>
               </div>
             )}
-
             {activeSection === "settings" && (
               <div className="space-y-6 animate-content-enter">
                 <PageHeading
-                  eyebrow="Control center"
+                  eyebrow="Group administration"
                   title="Settings"
-                  subtitle="Application preferences are kept separate from the financial rules of each Sinking Fund Group."
+                  subtitle={
+                    "Manage fiscal years and backup copies for " +
+                    workspace.name +
+                    "."
+                  }
                 />
 
-                <section className={card + " overflow-hidden"}>
-                  <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-slate-50 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <div className="flex items-start gap-3">
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                        <Settings2 size={20} />
-                      </span>
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-sky-700">
-                          Application-wide · independent of group selection
-                        </p>
-                        <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-950">
-                          App Settings
-                        </h3>
-                        <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-500">
-                          Preferences for this Sinking Fund Monitoring
-                          installation in the current browser.
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-800 ring-1 ring-inset ring-sky-700/10">
-                      <ShieldCheck size={13} /> Applies to all groups
-                    </span>
-                  </div>
-                  <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
-                    <div className="rounded-xl border border-slate-100 bg-white p-4">
-                      <div className="flex items-center gap-2 text-slate-700">
-                        <Landmark size={16} />
-                        <p className="text-sm font-bold">
-                          Application preferences
-                        </p>
-                      </div>
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        General display preferences and shared application
-                        behavior belong here. Group contribution and loan
-                        policies are never stored in this area.
-                      </p>
-                      <p className="mt-3 inline-flex rounded-lg bg-slate-100 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600">
-                        Preference controls planned
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-100 bg-white p-4">
-                      <div className="flex items-center gap-2 text-slate-700">
-                        <Download size={16} />
-                        <p className="text-sm font-bold">
-                          Browser data & global backup
-                        </p>
-                      </div>
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        IndexedDB stores the administrator&apos;s group records in
-                        this browser. Future global backup/restore will cover
-                        all groups; individual group backup remains available in
-                        Group Settings.
-                      </p>
-                      <p className="mt-3 inline-flex rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-800">
-                        All-groups backup/restore planned
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mx-5 mb-5 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 sm:mx-6 sm:mb-6">
-                    <p className="text-xs leading-5 text-sky-950">
-                      <strong>Data ownership:</strong> Your financial records
-                      remain in this browser&apos;s IndexedDB. There is no hosted
-                      financial database or application login. Anyone with
-                      access to this browser profile may be able to access its
-                      data.
+                <section className={card + " space-y-4 p-5 sm:p-6"}>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      Fiscal Year Management
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Only one fiscal year can be active at a time. Close an active year before deleting it. Closed years can be deleted when they are no longer needed.
                     </p>
+                  </div>
+                  <div className="space-y-2.5">
+                    {years.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-slate-900">
+                              {fiscalYearLabel(item)}
+                            </span>
+                            <StatusPill value={item.status} />
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {formalDate(item.startsOn)} to{" "}
+                            {formalDate(item.endsOn)} · Distribution Date:{" "}
+                            {item.distributionOn
+                              ? formalDate(item.distributionOn)
+                              : "Not set"}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {yearId !== item.id && (
+                            <button
+                              type="button"
+                              className={
+                                secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                              }
+                              onClick={() => setYearId(item.id)}
+                            >
+                              View Fiscal Year
+                            </button>
+                          )}
+                          {item.status === "draft" && (
+                            <>
+                              <button
+                                type="button"
+                                className="min-h-9 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                                disabled={busy}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Start Year " + fiscalYearLabel(item) + "?",
+                                    description:
+                                      "Make this the single active fiscal year for " +
+                                      workspace.name +
+                                      "? Any currently active year will be closed.",
+                                    confirmLabel: "Start Fiscal Year",
+                                    execute: async () => {
+                                      await activateFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id, item.id);
+                                      setMessage("Fiscal year started.");
+                                    },
+                                  })
+                                }
+                              >
+                                Start Year
+                              </button>
+                              <button
+                                type="button"
+                                className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                                disabled={busy}
+                                onClick={() =>
+                                  requestConfirmation({
+                                    title:
+                                      "Delete " + fiscalYearLabel(item) + "?",
+                                    description:
+                                      "Permanently delete this draft fiscal year and its associated financial records and assignments? This cannot be undone.",
+                                    confirmLabel: "Delete fiscal year",
+                                    destructive: true,
+                                    execute: async () => {
+                                      await deleteFiscalYear(
+                                        workspace.id,
+                                        item.id,
+                                      );
+                                      await refresh(workspace.id);
+                                      setMessage("Fiscal year deleted.");
+                                    },
+                                  })
+                                }
+                              >
+                                <Trash2 size={13} className="mr-1 inline" />{" "}
+                                Delete
+                              </button>
+                            </>
+                          )}
+                          {item.status === "active" && (
+                            <button
+                              type="button"
+                              className="min-h-9 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title: "Close " + fiscalYearLabel(item) + "?",
+                                  description:
+                                    "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept.",
+                                  confirmLabel: "Close Fiscal Year",
+                                  execute: async () => {
+                                    await closeFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await refresh(workspace.id);
+                                    setMessage(
+                                      "Fiscal year closed. All financial records were kept.",
+                                    );
+                                  },
+                                })
+                              }
+                            >
+                              Close Year
+                            </button>
+                          )}
+                          {item.status === "closed" && (
+                            <button
+                              type="button"
+                              className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() =>
+                                requestConfirmation({
+                                  title:
+                                    "Delete " + fiscalYearLabel(item) + "?",
+                                  description:
+                                    "Permanently delete this closed fiscal year and its associated financial records and assignments? This cannot be undone.",
+                                  confirmLabel: "Delete fiscal year",
+                                  destructive: true,
+                                  execute: async () => {
+                                    await deleteFiscalYear(
+                                      workspace.id,
+                                      item.id,
+                                    );
+                                    await refresh(workspace.id);
+                                    setMessage("Closed fiscal year deleted.");
+                                  },
+                                })
+                              }
+                            >
+                              <Trash2 size={13} className="mr-1 inline" />{" "}
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {!years.length && (
+                      <EmptyState
+                        title="No Fiscal Years Yet"
+                        description="Create a fiscal year to start recording member contributions and loans."
+                      />
+                    )}
+                  </div>
+                  <div className="flex justify-start border-t border-slate-100 pt-4">
+                    <button
+                      type="button"
+                      className={secondary}
+                      onClick={() => setShowFiscalYearModal(true)}
+                    >
+                      <Plus size={15} /> Create Fiscal Year
+                    </button>
                   </div>
                 </section>
 
-                {workspace ? (
-                  <section className={card + " overflow-hidden"}>
-                    <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                      <div className="flex items-start gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                          <Wallet size={20} />
-                        </span>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">
-                            Selected group only
-                          </p>
-                          <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-950">
-                            Group Settings
-                          </h3>
-                          <p className="mt-1 text-sm text-slate-500">
-                            Financial rules and data management for this Sinking
-                            Fund Group.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-emerald-100 bg-white px-3.5 py-2.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                          Currently editing
-                        </p>
-                        <p className="mt-0.5 max-w-65 truncate text-sm font-bold text-slate-900">
-                          {workspace.name}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-3 sm:p-6">
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                          Currency
-                        </p>
-                        <p className="mt-2 text-lg font-bold text-slate-900">
-                          PHP · ₱
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Fixed for every group
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                          Weekly contribution / head
-                        </p>
-                        <p className="mt-2 text-lg font-bold tabular-nums text-slate-900">
-                          {money(
-                            Math.round(Number(rate) * 100),
-                            workspace.currency,
-                          )}
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Current saved financial default
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                          Monthly loan interest
-                        </p>
-                        <p className="mt-2 text-lg font-bold tabular-nums text-slate-900">
-                          {interest}%
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Current saved financial default
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-5 sm:p-6">
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900">
-                            Financial rules
-                          </h4>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">
-                            These approved defaults belong to {workspace.name}
-                            and are displayed for reference.
-                          </p>
-                        </div>
-                        <span className={financialPolicyLocked
-                          ? "inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800"
-                          : "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800"}>
-                          {financialPolicyLocked ? <ShieldCheck size={13} /> : <CheckCircle2 size={13} />}
-                          {financialPolicyLocked ? "Locked after FY activation" : "Editable until first FY activation"}
-                        </span>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                          <p className="text-xs font-semibold text-slate-500">
-                            Weekly contribution per head
-                          </p>
-                          <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
-                            {money(Math.round(Number(rate) * 100), workspace.currency)}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                          <p className="text-xs font-semibold text-slate-500">
-                            Monthly loan interest
-                          </p>
-                          <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
-                            {interest}%
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                        <p className="text-xs leading-5 text-slate-600">
-                          {financialPolicyLocked
-                            ? "These financial rules are read-only because a fiscal year has already been activated. Closing or deleting a fiscal year does not unlock them. This protects contribution and loan consistency."
-                            : "These rules can be finalized while all fiscal years are still drafts. Once any fiscal year is activated, the values become permanently read-only for this group."}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-slate-100 p-5 sm:p-6">
-                      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900">
-                            Membership tier policies
-                          </h4>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Current tier configuration and assignments for the
-                            selected fiscal year.
-                          </p>
-                        </div>
-                        <span className="text-[10px] font-semibold text-slate-400">
-                          {year?.name ?? "No fiscal year selected"}
-                        </span>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        {tierOverview.map((tier) => (
-                          <div
-                            key={tier.tier}
-                            className="rounded-xl border border-slate-200 p-4"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-sm font-bold text-slate-900">
-                                {tier.displayName}
-                              </p>
-                              <StatusPill
-                                value={tier.enabled ? "enabled" : "disabled"}
-                              />
-                            </div>
-                            <p className="mt-3 text-2xl font-bold tabular-nums text-slate-950">
-                              {tier.memberCount}
-                            </p>
-                            <p className="text-[11px] text-slate-500">
-                              Assigned members
-                            </p>
-                            <div className="mt-3 border-t border-slate-100 pt-3">
-                              <p className="text-xs font-semibold text-slate-700">
-                                {tier.loanEligible
-                                  ? "Loan eligible"
-                                  : "Not loan eligible"}
-                              </p>
-                              <p className="mt-1 text-[11px] text-slate-500">
-                                {tier.maxHeadsPerMember === null
-                                  ? "No separate head cap"
-                                  : "Maximum " +
-                                    tier.maxHeadsPerMember +
-                                    " heads per member"}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                        {!tierOverview.length && (
-                          <div className="sm:col-span-3">
-                            <EmptyState
-                              title="Tier details are not available"
-                              description="Select an active fiscal year to load this group's tier configuration."
-                            />
-                          </div>
-                        )}
-                      </div>
-                      <p className="mt-4 rounded-lg bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-900">
-                        The full editor for contribution frequency,
-                        head-allocation limits, loan calculation options,
-                        repayment policies, and tier eligibility is not yet
-                        available after group creation. These rules are captured
-                        during group setup; editing and enforcing every saved
-                        policy is a follow-up implementation phase.
+                <section className={card + " p-5 sm:p-6"}>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-slate-900">
+                        Group Backups &amp; Reports
+                      </h3>
+                      <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
+                        Full-group JSON backups preserve the group&apos;s
+                        records for restore. Monthly CSV exports are intended
+                        for reporting.
                       </p>
                     </div>
-
-                    <div className="border-t border-slate-100 bg-slate-50/70 p-5 sm:p-6">
-                      <div className="mb-4">
-                        <h4 className="text-sm font-bold text-slate-900">
-                          Group data management
-                        </h4>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Export, archive, or permanently remove only this
-                          group.
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-slate-200 bg-white p-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex items-start gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                              <Download size={16} />
-                            </span>
-                            <div>
-                              <p className="text-sm font-bold text-slate-800">
-                                Device backup
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                Download a complete group backup or restore from a JSON backup file on this device.
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              className={secondary}
-                              disabled={busy}
-                              onClick={() => void run(downloadBackup)}
-                            >
-                              <Download size={15} /> Download
-                            </button>
-                            <label className={secondary + " cursor-pointer"}>
-                              <FileUp size={15} /> Restore
-                              <input
-                                type="file"
-                                accept=".json,application/json"
-                                className="sr-only"
-                                disabled={busy}
-                                onChange={(event) => {
-                                  const selectedFile = event.currentTarget.files?.[0];
-                                  if (selectedFile) void restoreFromDevice(selectedFile);
-                                  event.currentTarget.value = "";
-                                }}
-                              />
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex items-start gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-                              <Download size={16} />
-                            </span>
-                            <div>
-                              <p className="text-sm font-bold text-slate-800">Google Drive backup</p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {driveEmail
-                                  ? "Connected as " + driveEmail + ". Backups are visible JSON files in your Google Drive."
-                                  : "Connect Google Drive to upload or restore this group's backups. Device backup remains available independently."}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {driveAccessToken ? (
-                              <>
-                                <button type="button" className={primary} disabled={busy} onClick={() => void run(backupToDrive)}>
-                                  <Download size={15} /> Back up to Drive
-                                </button>
-                                <button type="button" className={secondary} disabled={busy || driveBackupsLoading} onClick={() => void refreshDriveBackups()}>
-                                  <RefreshCw size={15} className={driveBackupsLoading ? "animate-spin" : ""} /> Find backups
-                                </button>
-                                <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => {
-                                  setDriveAccessToken("");
-                                  setDriveEmail("");
-                                  setDriveBackups([]);
-                                  setMessage("Google Drive disconnected from this browser session.");
-                                }}>
-                                  Disconnect
-                                </button>
-                              </>
-                            ) : (
-                              <button type="button" className={secondary} disabled={busy || driveConnecting} onClick={() => void connectDrive()}>
-                                {driveConnecting ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
-                                Connect Google Drive
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        {driveAccessToken && (
-                          <div className="mt-4 border-t border-slate-100 pt-3">
-                            <p className="text-xs font-semibold text-slate-700">Available Drive backups</p>
-                            {driveBackups.length ? (
-                              <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-100">
-                                {driveBackups.map((backupFile) => (
-                                  <div key={backupFile.id} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="min-w-0">
-                                      <p className="break-all text-xs font-semibold text-slate-800">{backupFile.name}</p>
-                                      <p className="mt-1 text-[11px] text-slate-400">
-                                        {backupFile.modifiedTime ? "Modified " + new Date(backupFile.modifiedTime).toLocaleString("en-PH") : "Google Drive backup"}
-                                      </p>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      className={secondary}
-                                      disabled={busy}
-                                      onClick={() => void restoreFromDrive(backupFile)}
-                                    >
-                                      <FileUp size={14} /> Restore
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="mt-2 rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500">
-                                {driveBackupsLoading ? "Loading backups…" : "Choose Find backups to list files saved by Sinking Fund Monitoring."}
-                              </p>
-                            )}
-                            <p className="mt-2 text-[11px] leading-5 text-slate-400">
-                              Restore replaces the matching group in this browser after confirmation. It never merges financial records.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
-                            <Trash2 size={16} />
-                          </span>
-                          <div>
-                            <p className="text-sm font-bold text-slate-800">
-                              Danger zone
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              Permanent deletion requires a backup decision and
-                              exact group-name confirmation.
-                            </p>
-                          </div>
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      <button
+                        type="button"
+                        className={
+                          primary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                        }
+                        disabled={busy}
+                        onClick={() => void run(downloadBackup)}
+                      >
+                        <Download size={15} /> JSON Backup
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                        }
+                        disabled={busy}
+                        onClick={() => void run(exportMonthlyReport)}
+                      >
+                        <FileText size={15} /> Monthly CSV
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          driveAccessToken
+                            ? "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                            : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                        }
+                        disabled={
+                          busy || driveConnecting || Boolean(driveAccessToken)
+                        }
+                        onClick={() => void run(connectDrive)}
+                      >
+                        <Cloud size={15} />{" "}
+                        {driveAccessToken
+                          ? "Drive Connected"
+                          : driveConnecting
+                            ? "Connecting…"
+                            : "Google Drive"}
+                      </button>
+                    </div>
+                  </div>
+                  {driveAccessToken && (
+                    <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/60 p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-sky-950">
+                            Google Drive connected
+                          </p>
+                          <p className="mt-0.5 text-xs text-sky-800">
+                            Connected as {driveEmail || "Google account"}
+                          </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            className={secondary}
-                            onClick={() =>
-                              requestConfirmation({
-                                title: "Archive " + workspace.name + "?",
-                                description:
-                                  "Archive this group? Its data will remain stored in this browser, but it will no longer appear as an active group.",
-                                confirmLabel: "Archive group",
-                                execute: async () => {
-                                  await archiveWorkspace(workspace.id);
-                                  const groups = await listWorkspaces();
-                                  const next = groups.find(
-                                    (item) => !item.isArchived,
-                                  );
-                                  setWorkspaces(groups);
-                                  setWorkspaceId(next?.id ?? "");
-                                  setYears([]);
-                                  setMembers([]);
-                                  setSummary(null);
-                                  setLoans([]);
-                                  setAudit([]);
-                                  navigate("dashboard");
-                                  if (next) await refresh(next.id);
-                                  else
-                                    localStorage.removeItem("sfm-workspace-id");
-                                  setMessage("Group archived successfully.");
-                                },
-                              })
+                            className={
+                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
                             }
+                            disabled={busy}
+                            onClick={() => void run(backupToDrive)}
                           >
-                            Archive group
+                            <Cloud size={14} /> Back up now
                           </button>
                           <button
                             type="button"
-                            className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
-                            onClick={() => {
-                              setDeleteConfirmation("");
-                              setBackupPrepared(false);
-                              setBackupDownloaded(false);
-                              setDeleteDialogOpen(true);
-                            }}
+                            className={
+                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                            }
+                            disabled={busy || driveBackupsLoading}
+                            onClick={() => void refreshDriveBackups()}
                           >
-                            <Trash2 size={15} /> Delete group
+                            <RefreshCw
+                              size={14}
+                              className={
+                                driveBackupsLoading ? "animate-spin" : ""
+                              }
+                            />{" "}
+                            View Backups
                           </button>
                         </div>
                       </div>
+                      {driveBackups.length > 0 && (
+                        <div className="mt-3 space-y-2 border-t border-sky-100 pt-3">
+                          {driveBackups.map((backupFile) => (
+                            <button
+                              key={backupFile.id}
+                              type="button"
+                              className={
+                                secondary + " w-full justify-start truncate"
+                              }
+                              disabled={busy}
+                              onClick={() => void restoreFromDrive(backupFile)}
+                            >
+                              <FileUp size={14} />{" "}
+                              <span className="truncate">
+                                Restore {backupFile.name}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  </section>
-                ) : (
-                  <section className={card + " p-6"}>
-                    <EmptyState
-                      title="No Sinking Fund Group selected"
-                      description="App Settings are available without a group. Create or select a group to view its Group Settings."
-                    />
-                  </section>
-                )}
+                  )}
+                </section>
+
+                <section className="space-y-4 rounded-2xl border border-rose-200 bg-white p-5 sm:p-6">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 className="text-base font-bold text-rose-900">
+                        Archive or Delete Group
+                      </h3>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        Archiving keeps this group&apos;s financial records in this browser but removes it from your active group list. Permanent deletion requires a backup decision and confirmation of the group name.
+                      </p>
+                    </div>
+                    {!workspace.isSample && (
+                      <button
+                        type="button"
+                        className={
+                          secondary +
+                          " self-start !min-h-[42px] !px-4 !py-2 text-xs"
+                        }
+                        disabled={busy}
+                        onClick={() =>
+                          requestConfirmation({
+                            title: "Archive " + workspace.name + "?",
+                            description:
+                              "Archive this group? Its financial records will be kept, but the group will no longer appear in your active group list.",
+                            confirmLabel: "Archive Group",
+                            execute: async () => {
+                              await archiveWorkspace(workspace.id);
+                              const groups = await listWorkspaces();
+                              const next =
+                                groups.find(
+                                  (item) =>
+                                    !item.isArchived && item.isSample !== true,
+                                ) ?? groups.find((item) => !item.isArchived);
+                              setWorkspaces(groups);
+                              setWorkspaceId(next?.id ?? "");
+                              setYears([]);
+                              setMembers([]);
+                              setSummary(null);
+                              setLoans([]);
+                              setTierOverview([]);
+                              setFiscalYearAssignments([]);
+                              setFiscalYearContributionTotals({});
+                              setAudit([]);
+                              setTreasurySnapshot(null);
+                              setYearId("");
+                              if (next) {
+                                localStorage.setItem(
+                                  "sfm-workspace-id",
+                                  next.id,
+                                );
+                                window.dispatchEvent(
+                                  new CustomEvent("sfm-workspace-change", {
+                                    detail: { workspaceId: next.id },
+                                  }),
+                                );
+                                await refresh(next.id);
+                              } else {
+                                localStorage.removeItem("sfm-workspace-id");
+                                window.dispatchEvent(
+                                  new CustomEvent("sfm-workspace-change", {
+                                    detail: { workspaceId: "" },
+                                  }),
+                                );
+                              }
+                              navigate("dashboard");
+                              setMessage(
+                                "“" +
+                                  workspace.name +
+                                  "” was archived. Its records were preserved.",
+                              );
+                            },
+                          })
+                        }
+                      >
+                        <Landmark size={15} /> Archive Group
+                      </button>
+                    )}
+                  </div>
+                  {workspace.isSample ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
+                      This is a sample group. Manage archiving and deletion through Demo Space to protect your actual group data.
+                    </div>
+                  ) : (
+                    <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/60 p-4">
+                      <p className="text-xs leading-5 text-rose-950">
+                        <strong>Delete Group:</strong> This permanently removes the
+                        group and its members, fiscal years, contributions,
+                        loans, repayments, and audit history from this browser.
+                        You can download a JSON backup in the section above or
+                        in the confirmation dialog before proceeding.
+                      </p>
+                      <button
+                        type="button"
+                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        onClick={() => {
+                          setDeleteConfirmation("");
+                          setBackupPrepared(false);
+                          setBackupDownloaded(false);
+                          setDeleteDialogOpen(true);
+                        }}
+                      >
+                        <Trash2 size={15} /> Permanently Delete Group
+                      </button>
+                    </div>
+                  )}
+                </section>
               </div>
             )}
           </>
@@ -2689,7 +3053,10 @@ export default function AdminWorkspaceConsole({
                 {pendingAction.description}
               </p>
               <p className="mt-2 text-xs font-semibold text-emerald-700">
-                Distribution date: {fiscalYearDistributionOn ? formalDate(fiscalYearDistributionOn) : "Select a date"}
+                Distribution date:{" "}
+                {fiscalYearDistributionOn
+                  ? formalDate(fiscalYearDistributionOn)
+                  : "Select a date"}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
@@ -2743,27 +3110,620 @@ export default function AdminWorkspaceConsole({
         </div>
       )}
 
-          {showMemberModal && workspace && <Modal title="Register a member" subtitle={"Add a member to " + workspace.name} onClose={() => setShowMemberModal(false)}><form className="space-y-4 p-5" onSubmit={createMemberRecord}><label className="block text-sm font-semibold text-slate-700">Member full name<input className={field} autoFocus required maxLength={120} value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="Enter member name"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Allocated heads<NumberInput className={field} min="1" max="10000" required value={heads} onChange={setHeads}/></label><label className="block text-sm font-semibold text-slate-700">Membership tier<TailwindDropdown ariaLabel="Membership tier" value={memberTier} onChange={value => setMemberTier(value as "bronze" | "silver" | "gold")} options={[{value:"bronze",label:"Bronze"},{value:"silver",label:"Silver"},{value:"gold",label:"Gold"}]} className="mt-1.5 w-full"/></label></div>{!year && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">No fiscal year is selected. The member can be registered, but a tier assignment will need an open fiscal year.</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy}>Register member</button></div></form></Modal>}
+      {showMemberModal && workspace && (
+        <Modal
+          title="Add a Member"
+          subtitle={
+            (year
+              ? fiscalYearLabel(year) + " Assignment"
+              : "No current fiscal year") +
+            " · " +
+            (headPool.totalAvailable === null
+              ? "Uncapped"
+              : Math.max(0, headPool.totalAvailable - headPool.allocated) +
+                " head(s) available")
+          }
+          onClose={() => setShowMemberModal(false)}
+        >
+          <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
+            <label className="block text-sm font-semibold text-slate-700">
+              Full name
+              <input
+                className={field}
+                autoFocus
+                required
+                maxLength={120}
+                value={memberName}
+                onChange={(event) => setMemberName(event.target.value)}
+                placeholder="Enter member full name"
+              />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold text-slate-700">
+                Member Tier
+                <TailwindDropdown
+                  ariaLabel="Member Tier"
+                  value={memberTier}
+                  onChange={(value) =>
+                    setMemberTier(value as "bronze" | "silver" | "gold")
+                  }
+                  options={tierOverview
+                    .filter((item) => item.enabled)
+                    .map((item) => ({
+                      value: item.tier,
+                      label: item.displayName,
+                    }))}
+                  className="mt-1.5 w-full"
+                />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                Initial heads
+                <NumberInput
+                  className={field}
+                  min="1"
+                  max={String(
+                    Math.max(
+                      1,
+                      (headPool.totalAvailable ?? 10000) - headPool.allocated,
+                    ),
+                  )}
+                  required
+                  value={heads}
+                  onChange={setHeads}
+                />
+              </label>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+              <div className="flex justify-between">
+                <span>Default Shares</span>
+                <strong>{defaultHeadsPerMember} head(s)</strong>
+              </div>
+              <div className="mt-1 flex justify-between">
+                <span>Shares Assigned</span>
+                <strong>
+                  {headPool.allocated} / {headPool.totalAvailable ?? "Uncapped"}
+                </strong>
+              </div>
+            </div>
+            {(!year || year.status !== "active") && (
+              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+                Start Year a fiscal year before registering a member and assigning
+                a tier.
+              </p>
+            )}
+            {error && (
+              <p className="text-xs font-medium text-rose-600">{error}</p>
+            )}
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setShowMemberModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={
+                  busy ||
+                  year?.status !== "active" ||
+                  !tierOverview.some((item) => item.enabled) ||
+                  (headPool.totalAvailable !== null &&
+                    headPool.totalAvailable - headPool.allocated <= 0)
+                }
+              >
+                Add member
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
-    {showContributionModal && workspace && selectedContributionMember && <Modal title="Record contribution" subtitle={selectedContributionMember.name + " · " + workspace.name} onClose={() => setShowContributionModal(false)}><form className="space-y-4 p-5" onSubmit={recordContribution}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Outstanding for selected period</p><p className="mt-1 text-lg font-bold text-slate-900">{summary ? money(summary.members.find(item => item.memberId === memberId)?.remainingMinor ?? 0, workspace.currency) : "—"}</p></div><label className="block text-sm font-semibold text-slate-700">Payment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={amount} onChange={setAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field} required/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowContributionModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active"}>Save contribution</button></div></form></Modal>}
+      {showContributionModal && workspace && selectedContributionMember && (
+        <Modal
+          title="Record a Contribution"
+          subtitle={
+            (year ? fiscalYearLabel(year) : "No fiscal year") +
+            " · Week of " +
+            week
+          }
+          onClose={() => setShowContributionModal(false)}
+        >
+          <form className="space-y-4 p-5" onSubmit={recordContribution}>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Member</span>
+                <strong>{selectedContributionMember.name}</strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Assigned Shares</span>
+                <strong>
+                  {(selectedContributionLine?.allocatedHeads ?? 0) +
+                    " × " +
+                    money(contributionPerHeadMinor, workspace.currency)}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Amount Due</span>
+                <strong>
+                  {money(
+                    selectedContributionLine?.dueMinor ?? 0,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Paid This Period</span>
+                <strong>
+                  {money(
+                    selectedContributionLine?.paidMinor ?? 0,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
+                <span className="text-slate-500">Balance Due</span>
+                <strong className="text-rose-700">
+                  {money(remainingContributionMinor, workspace.currency)}
+                </strong>
+              </div>
+            </div>
+            <label className="block text-sm font-semibold text-slate-700">
+              Payment amount (₱ PHP)
+              <NumberInput
+                className={field}
+                min=".01"
+                max={(remainingContributionMinor / 100).toFixed(2)}
+                step=".01"
+                required
+                autoFocus
+                value={amount}
+                onChange={(value) => {
+                  setAmount(value);
+                  setError("");
+                }}
+                placeholder="0.00"
+              />
+            </label>
+            {allowPartialPayments && remainingContributionMinor > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmount((remainingContributionMinor / 100).toFixed(2));
+                    setError("");
+                  }}
+                  className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  Full remaining (
+                  {money(remainingContributionMinor, workspace.currency)})
+                </button>
+                {remainingContributionMinor >= 10000 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAmount(
+                        (
+                          Math.round(remainingContributionMinor / 2) / 100
+                        ).toFixed(2),
+                      );
+                      setError("");
+                    }}
+                    className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                  >
+                    50% partial (
+                    {money(
+                      Math.round(remainingContributionMinor / 2),
+                      workspace.currency,
+                    )}
+                    )
+                  </button>
+                )}
+              </div>
+            )}
+            {!allowPartialPayments && (
+              <p className="text-xs text-slate-500">
+                Partial contributions are disabled. Pay the full remaining
+                period due.
+              </p>
+            )}
+            <label className="block text-sm font-semibold text-slate-700">
+              Payment Date
+              <TailwindDatePicker
+                value={paidAt}
+                onChange={setPaidAt}
+                className={field}
+                required
+              />
+            </label>
+            {error && (
+              <p className="text-xs font-medium text-rose-600">{error}</p>
+            )}
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setShowContributionModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={
+                  busy ||
+                  year?.status !== "active" ||
+                  remainingContributionMinor <= 0
+                }
+              >
+                Save payment
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
-    {showLoanModal && workspace && <Modal title="Create a loan" subtitle={"Issue a loan from " + workspace.name} onClose={() => setShowLoanModal(false)}><form className="space-y-4 p-5" onSubmit={createLoanRecord}><label className="block text-sm font-semibold text-slate-700">Borrower<TailwindDropdown ariaLabel="Borrower" value={loanMember} onChange={setLoanMember} options={activeMembers.map(item => ({value:item.id,label:item.name}))} placeholder="Select borrower" className="mt-1.5 w-full"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-700">Principal amount (₱)<NumberInput className={field} min="500" step="500" required value={loanAmount} onChange={setLoanAmount}/></label><label className="block text-sm font-semibold text-slate-700">Repayment term<TailwindDropdown ariaLabel="Repayment term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map(value => ({value:String(value),label:value + " months"}))} className="mt-1.5 w-full"/></label></div><div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">{loanEligibilityLoading ? "Checking borrower eligibility…" : loanEligibility ? <><p className={loanEligibility.eligible ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>{loanEligibility.eligible ? "Eligible to apply" : loanEligibility.reason}</p>{loanEligibility.eligible && requestedLoanMinor > loanEligibility.loanLimitMinor && <p className="mt-1 font-semibold text-rose-700">The requested amount exceeds this member’s loan limit.</p>}{loanEligibility.eligible && requestedLoanMinor > loanEligibility.availableFundMinor && <p className="mt-1 font-semibold text-rose-700">The requested amount exceeds the available group fund.</p>}<div className="mt-2 grid grid-cols-2 gap-2"><span>Member contributions: <strong>{money(loanEligibility.memberContributionMinor, workspace.currency)}</strong></span><span>Loan limit: <strong>{money(loanEligibility.loanLimitMinor, workspace.currency)}</strong></span><span>Available group fund: <strong>{money(loanEligibility.availableFundMinor, workspace.currency)}</strong></span></div></> : "Select a borrower to check their tier eligibility, contribution-based limit, and available group funds."}</div>{loanQuote && <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs"><p className="font-semibold text-emerald-900">Estimated repayment summary</p><div className="mt-2 grid grid-cols-2 gap-2 text-emerald-950"><span>Interest ({interest}% monthly)</span><strong className="text-right">{money(loanQuote.interestMinor, workspace.currency)}</strong><span>Total payable</span><strong className="text-right">{money(loanQuote.totalDueMinor, workspace.currency)}</strong><span>Monthly due</span><strong className="text-right">{money(loanQuote.monthlyDueMinor, workspace.currency)}</strong></div></div>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setShowLoanModal(false)}>Cancel</button><button type="submit" className={primary} disabled={busy || year?.status !== "active" || loanEligibilityLoading || !loanAmountAllowed}>Create loan</button></div></form></Modal>}
+      {showLoanModal && workspace && (
+        <Modal
+          title="Give a Loan"
+          subtitle={"Give a Loan for " + workspace.name}
+          onClose={() => setShowLoanModal(false)}
+        >
+          <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
+            <label className="block text-sm font-semibold text-slate-700">
+              Borrower
+              <TailwindDropdown
+                ariaLabel="Borrower"
+                value={loanMember}
+                onChange={setLoanMember}
+                options={activeMembers.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                }))}
+                placeholder="Select borrower"
+                className="mt-1.5 w-full"
+              />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold text-slate-700">
+                Loan Amount (₱)
+                <NumberInput
+                  className={field}
+                  min="500"
+                  step="500"
+                  required
+                  value={loanAmount}
+                  onChange={setLoanAmount}
+                />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                Repayment Term
+                <TailwindDropdown
+                  ariaLabel="Repayment Term"
+                  value={term}
+                  onChange={setTerm}
+                  options={SUPPORTED_LOAN_TERMS.map((value) => ({
+                    value: String(value),
+                    label: value + " months",
+                  }))}
+                  className="mt-1.5 w-full"
+                />
+              </label>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">
+              {loanEligibilityLoading ? (
+                "Checking borrower eligibility…"
+              ) : loanEligibility ? (
+                <>
+                  <p
+                    className={
+                      loanEligibility.eligible
+                        ? "font-semibold text-emerald-700"
+                        : "font-semibold text-rose-700"
+                    }
+                  >
+                    {loanEligibility.eligible
+                      ? "Eligible to apply"
+                      : loanEligibility.reason}
+                  </p>
+                  {loanEligibility.eligible &&
+                    requestedLoanMinor > loanEligibility.loanLimitMinor && (
+                      <p className="mt-1 font-semibold text-rose-700">
+                        The requested amount exceeds this member’s loan limit.
+                      </p>
+                    )}
+                  {loanEligibility.eligible &&
+                    requestedLoanMinor > loanEligibility.availableFundMinor && (
+                      <p className="mt-1 font-semibold text-rose-700">
+                        The requested amount exceeds the available group fund.
+                      </p>
+                    )}
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <span>
+                      Member contributions:{" "}
+                      <strong>
+                        {money(
+                          loanEligibility.memberContributionMinor,
+                          workspace.currency,
+                        )}
+                      </strong>
+                    </span>
+                    <span>
+                      Loan limit:{" "}
+                      <strong>
+                        {money(
+                          loanEligibility.loanLimitMinor,
+                          workspace.currency,
+                        )}
+                      </strong>
+                    </span>
+                    <span>
+                      Available group fund:{" "}
+                      <strong>
+                        {money(
+                          loanEligibility.availableFundMinor,
+                          workspace.currency,
+                        )}
+                      </strong>
+                    </span>
+                  </div>
+                </>
+              ) : (
+                "Select a borrower to check their tier eligibility, contribution-based limit, and available group funds."
+              )}
+            </div>
+            {loanQuote && (
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs">
+                <p className="font-semibold text-emerald-900">
+                  Estimated repayment summary
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-emerald-950">
+                  <span>Interest ({interest}% monthly)</span>
+                  <strong className="text-right">
+                    {money(loanQuote.interestMinor, workspace.currency)}
+                  </strong>
+                  <span>Total Amount to Repay</span>
+                  <strong className="text-right">
+                    {money(loanQuote.totalDueMinor, workspace.currency)}
+                  </strong>
+                  <span>Monthly due</span>
+                  <strong className="text-right">
+                    {money(loanQuote.monthlyDueMinor, workspace.currency)}
+                  </strong>
+                </div>
+              </div>
+            )}
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setShowLoanModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={
+                  busy ||
+                  year?.status !== "active" ||
+                  loanEligibilityLoading ||
+                  !loanAmountAllowed
+                }
+              >
+                Create loan
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
-    {repaymentLoanId && selectedRepaymentLoan && workspace && <Modal title="Record loan repayment" subtitle={selectedRepaymentLoan.memberName + " · " + selectedRepaymentLoan.loan.id} onClose={() => setRepaymentLoanId("")}><form className="space-y-4 p-5" onSubmit={recordRepayment}><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Remaining balance</p><p className="mt-1 text-xl font-bold text-slate-900">{money(selectedRepaymentLoan.remainingMinor, workspace.currency)}</p></div><label className="block text-sm font-semibold text-slate-700">Repayment amount (₱)<NumberInput className={field} min=".01" step=".01" required autoFocus value={repayAmount} onChange={setRepayAmount} placeholder="0.00"/></label><label className="block text-sm font-semibold text-slate-700">Payment date<TailwindDatePicker value={paidAt} onChange={setPaidAt} className={field}/></label><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} onClick={() => setRepaymentLoanId("")}>Cancel</button><button type="submit" className={primary} disabled={busy}>Save repayment</button></div></form></Modal>}
+      {repaymentLoanId && selectedRepaymentLoan && workspace && (
+        <Modal
+          title="Record a Loan Payment"
+          subtitle={
+            selectedRepaymentLoan.memberName +
+            " · " +
+            selectedRepaymentLoan.loan.id
+          }
+          onClose={() => setRepaymentLoanId("")}
+        >
+          <form className="space-y-4 p-5" onSubmit={recordRepayment}>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Total Amount to Repay</span>
+                <strong>
+                  {money(
+                    selectedRepaymentLoan.loan.totalDueMinor,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Amount Paid</span>
+                <strong>
+                  {money(selectedRepaymentLoan.paidMinor, workspace.currency)}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
+                <span className="text-slate-500">Balance Due</span>
+                <strong className="text-amber-700">
+                  {money(
+                    selectedRepaymentLoan.remainingMinor,
+                    workspace.currency,
+                  )}
+                </strong>
+              </div>
+            </div>
+            <label className="block text-sm font-semibold text-slate-700">
+              Repayment amount (₱ PHP)
+              <NumberInput
+                className={field}
+                min=".01"
+                max={(selectedRepaymentLoan.remainingMinor / 100).toFixed(2)}
+                step=".01"
+                required
+                autoFocus
+                value={repayAmount}
+                onChange={(value) => {
+                  setRepayAmount(value);
+                  setError("");
+                }}
+                placeholder="0.00"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const installment = Math.min(
+                    selectedRepaymentLoan.remainingMinor,
+                    Math.round(
+                      selectedRepaymentLoan.loan.totalDueMinor /
+                        selectedRepaymentLoan.loan.termMonths,
+                    ),
+                  );
+                  setRepayAmount((installment / 100).toFixed(2));
+                  setError("");
+                }}
+                className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                1 installment (
+                {money(
+                  Math.min(
+                    selectedRepaymentLoan.remainingMinor,
+                    Math.round(
+                      selectedRepaymentLoan.loan.totalDueMinor /
+                        selectedRepaymentLoan.loan.termMonths,
+                    ),
+                  ),
+                  workspace.currency,
+                )}
+                )
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRepayAmount(
+                    (selectedRepaymentLoan.remainingMinor / 100).toFixed(2),
+                  );
+                  setError("");
+                }}
+                className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+              >
+                Full settlement (
+                {money(
+                  selectedRepaymentLoan.remainingMinor,
+                  workspace.currency,
+                )}
+                )
+              </button>
+            </div>
+            <label className="block text-sm font-semibold text-slate-700">
+              Payment Date
+              <TailwindDatePicker
+                value={paidAt}
+                onChange={setPaidAt}
+                className={field}
+              />
+            </label>
+            {error && (
+              <p className="text-xs font-medium text-rose-600">{error}</p>
+            )}
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setRepaymentLoanId("")}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={primary}
+                disabled={busy || selectedRepaymentLoan.remainingMinor <= 0}
+              >
+                Confirm repayment
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {historyLoan && workspace && (
-        <Modal title="Repayment history" subtitle={historyLoan.memberName + " · " + historyLoan.loan.termMonths + "-month loan"} onClose={() => setHistoryLoan(null)}>
+        <Modal
+          title="Repayment History"
+          subtitle={
+            historyLoan.memberName +
+            " · " +
+            historyLoan.loan.termMonths +
+            "-month loan"
+          }
+          onClose={() => setHistoryLoan(null)}
+        >
           <div className="space-y-4 p-5">
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm"><div><p className="text-xs text-slate-500">Original principal</p><p className="mt-1 font-bold">{money(historyLoan.loan.principalMinor, workspace.currency)}</p></div><div><p className="text-xs text-slate-500">Total payable</p><p className="mt-1 font-bold">{money(historyLoan.loan.totalDueMinor, workspace.currency)}</p></div><div><p className="text-xs text-slate-500">Total repaid</p><p className="mt-1 font-bold">{money(historyLoan.paidMinor, workspace.currency)}</p></div><div><p className="text-xs text-slate-500">Remaining</p><p className="mt-1 font-bold">{money(historyLoan.remainingMinor, workspace.currency)}</p></div></div>
-            {loanHistory.length ? <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-slate-50 text-xs text-slate-500"><tr><th className="px-4 py-3">Payment date</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-slate-100">{loanHistory.map((item) => <tr key={item.id}><td className="px-4 py-3">{formalDate(item.paidAt)}</td><td className="px-4 py-3 text-slate-500">{item.reference || "—"}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(item.amountMinor, workspace.currency)}</td></tr>)}</tbody></table></div> : <EmptyState title="No repayments yet" description="Repayments recorded against this loan will appear here." />}
-            <div className="flex justify-end border-t border-slate-100 pt-3"><button type="button" className={secondary} onClick={() => setHistoryLoan(null)}>Close</button></div>
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">Original Loan Amount</p>
+                <p className="mt-1 font-bold">
+                  {money(historyLoan.loan.principalMinor, workspace.currency)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Total Amount to Repay</p>
+                <p className="mt-1 font-bold">
+                  {money(historyLoan.loan.totalDueMinor, workspace.currency)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Total Repaid</p>
+                <p className="mt-1 font-bold">
+                  {money(historyLoan.paidMinor, workspace.currency)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Balance Due</p>
+                <p className="mt-1 font-bold">
+                  {money(historyLoan.remainingMinor, workspace.currency)}
+                </p>
+              </div>
+            </div>
+            {loanHistory.length ? (
+              <DataTable
+                data={loanHistory}
+                getRowKey={(item) => item.id}
+                tableClassName="w-full text-left text-sm"
+                thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500"
+                tdClassName="border-b border-slate-100 px-4 py-3"
+                columns={[
+                  { key: "date", header: "Payment Date", render: (item) => formalDate(item.paidAt) },
+                  { key: "reference", header: "Payment Reference", cellClassName: "text-slate-500", render: (item) => item.reference || "—" },
+                  { key: "amount", header: "Amount", headerClassName: "text-right", cellClassName: "text-right font-semibold tabular-nums", render: (item) => money(item.amountMinor, workspace.currency) },
+                ]}
+              />
+            ) : (
+              <EmptyState
+                title="No repayments yet"
+                description="Repayments recorded against this loan will appear here."
+              />
+            )}
+            <div className="flex justify-end border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setHistoryLoan(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </Modal>
       )}
 
       {showFiscalYearModal && workspace && (
         <Modal
-          title="Create fiscal year"
+          title="Create Fiscal Year"
           subtitle={"Choose the date range for " + workspace.name}
           onClose={() => setShowFiscalYearModal(false)}
         >
@@ -2774,11 +3734,11 @@ export default function AdminWorkspaceConsole({
                 ariaLabel="Fiscal year number"
                 value={fiscalYearYear}
                 onChange={setFiscalYearYear}
-                options={Array.from({ length: 41 }, (_, index) => {
-                  const year = new Date().getFullYear() - 20 + index;
-                  return { value: String(year), label: String(year) };
+                options={Array.from({ length: 21 }, (_, index) => {
+                  const fyYear = new Date().getFullYear() + index;
+                  return { value: String(fyYear), label: String(fyYear) };
                 })}
-                placeholder="Select fiscal year"
+                placeholder="Select a Fiscal Year"
                 className="mt-1.5 w-full"
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
@@ -2800,14 +3760,19 @@ export default function AdminWorkspaceConsole({
                     nextEnd.setUTCDate(nextEnd.getUTCDate() - 1);
                     const nextEndValue = nextEnd.toISOString().slice(0, 10);
                     setFiscalYearEndsOn(nextEndValue);
-                    setFiscalYearDistributionOn((current) => current === nextSundayAfter(previousEnd) ? nextSundayAfter(nextEndValue) : current);
+                    setFiscalYearDistributionOn((current) =>
+                      current === nextSundayAfter(previousEnd)
+                        ? nextSundayAfter(nextEndValue)
+                        : current,
+                    );
                   }}
                   className={field}
                   required
                   sundayOnly
                 />
                 <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                  Choose a Sunday to align the fiscal year with weekly collections.
+                  Choose a Sunday to align the fiscal year with weekly
+                  collections.
                 </span>
               </label>
               <label className="block text-sm font-semibold text-slate-700">
@@ -2818,7 +3783,11 @@ export default function AdminWorkspaceConsole({
                     const previousEnd = fiscalYearEndsOn;
                     setFiscalYearEndsOn(value);
                     if (!value) return;
-                    setFiscalYearDistributionOn((current) => current === nextSundayAfter(previousEnd) ? nextSundayAfter(value) : current);
+                    setFiscalYearDistributionOn((current) =>
+                      current === nextSundayAfter(previousEnd)
+                        ? nextSundayAfter(value)
+                        : current,
+                    );
                   }}
                   min={fiscalYearStartsOn || undefined}
                   className={field}
@@ -2835,25 +3804,30 @@ export default function AdminWorkspaceConsole({
                 required
               />
               <span className="mt-1 block text-[11px] font-normal text-slate-400">
-                Defaults to the first Sunday after the FY end date. You can still choose a different distribution date.
+                This date is independent of the FY identifier and date range.
+                Choose the actual planned distribution date for this group.
               </span>
             </label>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">
-                Fiscal year: FY {fiscalYearYear.slice(-2)}
+                Fiscal year: FY {fiscalYearYear}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Choose a Sunday start date. The end date is suggested as one calendar year later, minus one day, and can still be adjusted if needed.
+                Choose a Sunday start date. The end date is suggested as one
+                calendar year later, minus one day, and can still be adjusted if
+                needed.
               </p>
               <p className="mt-2 text-xs font-medium text-slate-600">
                 {fiscalYearStartsOn
-                  ? new Date(fiscalYearStartsOn + "T12:00:00").toLocaleDateString(
-                      "en-PH",
-                      { month: "long", day: "numeric", year: "numeric" },
-                    )
+                  ? new Date(
+                      fiscalYearStartsOn + "T12:00:00",
+                    ).toLocaleDateString("en-PH", {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })
                   : "Start date"}{" "}
-                –{" "}
-                {fiscalYearEndsOn ? formalDate(fiscalYearEndsOn) : "End date"}
+                – {fiscalYearEndsOn ? formalDate(fiscalYearEndsOn) : "End date"}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
@@ -2865,17 +3839,51 @@ export default function AdminWorkspaceConsole({
                 Cancel
               </button>
               <button type="submit" className={primary} disabled={busy}>
-                Create fiscal year
+                Create Fiscal Year
               </button>
             </div>
           </form>
         </Modal>
       )}
 
+      {confirmClearSamples && (
+        <Modal
+          title={"Clear " + sampleWorkspaces.length + " sample group(s)?"}
+          subtitle="This action cannot be undone."
+          onClose={() => !busy && setConfirmClearSamples(false)}
+        >
+          <div className="space-y-4 p-5">
+            <p className="text-sm leading-6 text-slate-600">
+              Only sample groups and their records will be deleted. Your actual groups,
+              contributions, loans, repayments, and audit history will remain
+              untouched.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className={secondary}
+                disabled={busy}
+                onClick={() => setConfirmClearSamples(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                disabled={busy}
+                onClick={() => void clearAllSampleData()}
+              >
+                <Trash2 size={15} /> Clear Sample Groups
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {deleteDialogOpen && workspace && (
         <Modal
           title={"Delete “" + workspace.name + "”?"}
-          subtitle="This permanently removes the group and all of its records from this browser."
+          subtitle="This permanently deletes the group and all its records from this browser."
           onClose={() => !busy && setDeleteDialogOpen(false)}
         >
           <div className="space-y-4 p-5">
@@ -2884,8 +3892,9 @@ export default function AdminWorkspaceConsole({
                 Download a backup before deleting
               </p>
               <p className="mt-1 text-xs leading-5 text-amber-900">
-                The JSON backup contains this group&apos;s members, fiscal years,
-                contributions, loans, repayments, settings, and audit history.
+                The JSON backup contains this group&apos;s members, fiscal
+                years, contributions, loans, repayments, settings, and audit
+                history.
               </p>
             </div>
             {!backupPrepared ? (
@@ -2933,7 +3942,7 @@ export default function AdminWorkspaceConsole({
                     onChange={(event) =>
                       setDeleteConfirmation(event.target.value)
                     }
-                    placeholder="Enter group name exactly"
+                    placeholder="Enter the group name exactly"
                   />
                 </label>
                 <p className="text-xs text-slate-500">
@@ -2967,12 +3976,63 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      <footer className="mt-auto border-t border-slate-200 bg-white/80 py-3 sm:py-5">
-        <div className="flex w-full flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left px-4 sm:px-6 xl:px-8">
+      {sampleCreating && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-900">
+              Setting up your demo group
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
+            </p>
+          </div>
+        </div>
+      )}
+      {sampleSwitching && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-amber-200 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-900">
+              Opening your demo group
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Loading the group's fiscal year, members, and financial records. This will only take a moment.
+            </p>
+          </div>
+        </div>
+      )}
+      <footer className="mt-auto border-t border-slate-200 bg-white py-4 sm:py-5">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
           <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
-          <nav aria-label="Legal information" className="flex items-center gap-4">
-            <a href="/privacy-policy" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Privacy Policy</a>
-            <a href="/terms-of-service" className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline">Terms of Service</a>
+          <nav
+            aria-label="Legal information"
+            className="flex items-center gap-4"
+          >
+            <a
+              href="/privacy-policy"
+              className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="/terms-of-service"
+              className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline"
+            >
+              Terms of Service
+            </a>
           </nav>
         </div>
       </footer>
@@ -2980,11 +4040,65 @@ export default function AdminWorkspaceConsole({
   );
 }
 
-
-
-function Modal({ title, subtitle, onClose, children, layer = "normal" }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; layer?: "normal" | "confirmation" }) {
-  useEffect(() => { const onKey = (event: KeyboardEvent) => {if (event.key === "Escape") onClose();}; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
-  return <div className={"animate-modal-backdrop fixed inset-0 " + (layer === "confirmation" ? "z-[100]" : "z-[80]") + " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"} onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}><section role="dialog" aria-modal="true" aria-label={title} className="animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"><header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div><button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button></header>{children}</section></div>;
+function Modal({
+  title,
+  subtitle,
+  onClose,
+  children,
+  layer = "normal",
+}: {
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+  layer?: "normal" | "confirmation";
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div
+      className={
+        "animate-modal-backdrop fixed inset-0 " +
+        (layer === "confirmation" ? "z-[100]" : "z-[80]") +
+        " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
+      }
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"
+      >
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-slate-950">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Close dialog"
+            onClick={onClose}
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X size={18} />
+          </button>
+        </header>
+        {children}
+      </section>
+    </div>
+  );
 }
 function PageHeading({
   eyebrow,

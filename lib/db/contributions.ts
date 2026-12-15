@@ -226,6 +226,29 @@ export async function getWeeklyContributionSummary(
   };
 }
 
+/** Returns the ordinal of a collection week based on distinct weeks actually present in this fiscal year's ledger. */
+export async function getCollectionWeekNumber(
+  workspaceId: string,
+  fiscalYearId: string,
+  weekStart: string,
+): Promise<number> {
+  validSunday(weekStart);
+  if (!workspaceId.trim() || !fiscalYearId.trim()) return 1;
+  const db = await openDatabase();
+  const tx = db.transaction("contributions", "readonly");
+  const request = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const records = await getAll<ContributionRecord>(request);
+  const weeks = Array.from(new Set(
+    records
+      .filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId)
+      .map((item) => item.weekStart)
+      .filter((value) => value <= weekStart),
+  )).sort();
+  if (!weeks.includes(weekStart)) weeks.push(weekStart);
+  weeks.sort();
+  return weeks.indexOf(weekStart) + 1;
+}
+
 export interface ContributionHistoryQuery {
   memberId?: string;
   fiscalYearId?: string;
@@ -285,6 +308,32 @@ export async function getContributionHistory(
     offset,
     hasMore: offset + items.length < filtered.length,
   };
+}
+
+/** Returns lifetime contribution totals per member for one fiscal year. */
+export async function getFiscalYearContributionTotals(
+  workspaceId: string,
+  fiscalYearId: string,
+): Promise<Record<string, number>> {
+  if (!workspaceId.trim()) throw new Error("Select a workspace first.");
+  if (!fiscalYearId.trim()) throw new Error("Select a fiscal year first.");
+  const db = await openDatabase();
+  const tx = db.transaction("contributions", "readonly");
+  const request = tx
+    .objectStore("contributions")
+    .index("by-workspace")
+    .getAll(workspaceId);
+  const records = await getAll<ContributionRecord>(request);
+  return records
+    .filter(
+      (item) =>
+        item.workspaceId === workspaceId &&
+        item.fiscalYearId === fiscalYearId,
+    )
+    .reduce<Record<string, number>>((totals, item) => {
+      totals[item.memberId] = (totals[item.memberId] ?? 0) + item.amountMinor;
+      return totals;
+    }, {});
 }
 
 /** Records a partial or full weekly contribution and its audit event atomically. */

@@ -32,7 +32,7 @@ export default function TermsOfServicePage() {
           </section>
           <section className={section}>
             <h2 className={heading}>3. Financial decisions and records</h2>
-            <p className={paragraph}>The system is provided to help organize records. It does not hold, transfer, collect, or disburse money, and it does not verify that a contribution, loan, repayment, or distribution has actually taken place.</p>
+            <p className={paragraph}>The system is provided to help organize records. It does not hold, transfer, collect, or pay out money, and it does not verify that a contribution, loan, repayment, or distribution has actually taken place.</p>
             <p className={paragraph}>The system is not financial, accounting, tax, or legal advice. Groups and administrators remain responsible for reviewing their records and making their own decisions.</p>
           </section>
           <section className={section}>

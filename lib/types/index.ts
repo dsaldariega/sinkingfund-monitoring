@@ -168,6 +168,9 @@ export type DataTableProps<T> = {
   loadingRow?: ReactNode;
   getRowKey: (row: T) => string | number;
   pageSize?: number;
+  footerContent?: ReactNode;
+  showPagination?: boolean;
+  fillHeight?: boolean;
 };
 
 export type MemberProfile = {

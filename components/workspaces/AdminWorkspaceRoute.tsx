@@ -6,7 +6,8 @@ type Section =
   | "loans"
   | "distribution"
   | "audit"
-  | "settings";
+  | "settings"
+  | "demo-space";
 export default function AdminWorkspaceRoute({ section }: { section: Section }) {
   return <AdminWorkspaceConsole section={section} />;
 }
