@@ -124,7 +124,7 @@ export default function MembersAndTiers({
                   </tr>
                 );
               })}
-              {!members.length && <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-500">No members registered yet. Register your first member to begin building the roster.</td></tr>}
+              {!members.length && <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-500">No members added yet. Add your first member to get started.</td></tr>}
             </tbody>
           </table>
         </div>
