@@ -2566,6 +2566,35 @@ export default function AdminWorkspaceConsole({
                     )}
                   </div>
                 </section>
+
+                <section className={card + " overflow-hidden"}>
+                  <div className="border-b border-slate-100 px-5 py-4">
+                    <h3 className="font-bold text-slate-900">Group management</h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Manage the selected Sinking Fund Group and its stored records.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">{workspace.name}</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        Permanently delete this group and its members, fiscal years, contributions, loans, repayments, and audit history. Download a backup first if you need to retain its records.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                      onClick={() => {
+                        setDeleteConfirmation("");
+                        setBackupPrepared(false);
+                        setBackupDownloaded(false);
+                        setDeleteDialogOpen(true);
+                      }}
+                    >
+                      <Trash2 size={15} /> Delete group
+                    </button>
+                  </div>
+                </section>
               </div>
             )}
           </>
