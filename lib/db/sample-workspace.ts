@@ -280,28 +280,88 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
       }] : []),
     ];
   });
-  const loanAudits: AuditLogRecord[] = loans.map((loan) => ({
-    id: makeId(),
-    workspaceId,
-    fiscalYearId,
-    action: "loan.created",
-    entityType: "loan",
-    entityId: loan.id,
-    details: {
-      memberId: loan.memberId,
-      principalMinor: loan.principalMinor,
-      interestMinor: loan.interestMinor,
-      totalDueMinor: loan.totalDueMinor,
-      termMonths: loan.termMonths,
-      interestRatePercent: 5,
-      calculationMethod: "flat",
-      currency: "PHP",
-      isSample: true,
-    },
-    occurredAt: timestamp,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  }));
+  const memberAudits: AuditLogRecord[] = members.map((member, index) => {
+    const occurredAt = new Date(Date.UTC(2026, 0, 4 + index * 2, 9 + (index % 8), 15)).toISOString();
+    return {
+      id: makeId(),
+      workspaceId,
+      fiscalYearId,
+      action: "member.added",
+      entityType: "member",
+      entityId: member.id,
+      details: { memberName: member.name, heads: member.heads, tier: assignments[index].tier, isSample: true },
+      occurredAt,
+      createdAt: occurredAt,
+      updatedAt: occurredAt,
+    };
+  });
+  const contributionAudits: AuditLogRecord[] = contributions.map((contribution, index) => {
+    const occurredAt = new Date(contribution.paidAt + "T" + String(8 + (index % 9)).padStart(2, "0") + ":" + String((index * 7) % 60).padStart(2, "0") + ":00.000Z").toISOString();
+    return {
+      id: makeId(),
+      workspaceId,
+      fiscalYearId,
+      action: "contribution.payment_recorded",
+      entityType: "contribution",
+      entityId: contribution.id,
+      details: {
+        memberId: contribution.memberId,
+        amountMinor: contribution.amountMinor,
+        weekStart: contribution.weekStart,
+        reference: contribution.reference,
+        isSample: true,
+      },
+      occurredAt,
+      createdAt: occurredAt,
+      updatedAt: occurredAt,
+    };
+  });
+  const loanAudits: AuditLogRecord[] = loans.map((loan, index) => {
+    const occurredAt = new Date(Date.UTC(2026, 2 + (index % 9), 3 + (index % 24), 10 + (index % 7), (index * 11) % 60)).toISOString();
+    return {
+      id: makeId(),
+      workspaceId,
+      fiscalYearId,
+      action: "loan.created",
+      entityType: "loan",
+      entityId: loan.id,
+      details: {
+        memberId: loan.memberId,
+        principalMinor: loan.principalMinor,
+        interestMinor: loan.interestMinor,
+        totalDueMinor: loan.totalDueMinor,
+        termMonths: loan.termMonths,
+        interestRatePercent: 5,
+        calculationMethod: "flat",
+        currency: "PHP",
+        isSample: true,
+      },
+      occurredAt,
+      createdAt: occurredAt,
+      updatedAt: occurredAt,
+    };
+  });
+  const repaymentAudits: AuditLogRecord[] = repayments.map((repayment) => {
+    const occurredAt = new Date(repayment.paidAt + "T14:30:00.000Z").toISOString();
+    return {
+      id: makeId(),
+      workspaceId,
+      fiscalYearId,
+      action: "loan.repayment_recorded",
+      entityType: "loan",
+      entityId: repayment.loanId,
+      details: {
+        memberId: repayment.memberId,
+        amountMinor: repayment.amountMinor,
+        paidAt: repayment.paidAt,
+        reference: repayment.reference,
+        isSample: true,
+      },
+      occurredAt,
+      createdAt: occurredAt,
+      updatedAt: occurredAt,
+    };
+  });
   const audit: AuditLogRecord = {
     id: makeId(),
     workspaceId,
@@ -337,7 +397,10 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   for (const record of loans) transaction.objectStore("loans").add(record);
   for (const record of repayments) transaction.objectStore("loanRepayments").add(record);
   transaction.objectStore("auditLogs").add(audit);
+  for (const record of memberAudits) transaction.objectStore("auditLogs").add(record);
+  for (const record of contributionAudits) transaction.objectStore("auditLogs").add(record);
   for (const record of loanAudits) transaction.objectStore("auditLogs").add(record);
+  for (const record of repaymentAudits) transaction.objectStore("auditLogs").add(record);
   await completed;
   return workspace;
 }
