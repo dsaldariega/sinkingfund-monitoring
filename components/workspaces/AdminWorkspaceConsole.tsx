@@ -1769,39 +1769,37 @@ export default function AdminWorkspaceConsole({
             </div>
 
             <div className="flex flex-wrap items-center justify-start gap-2 xl:flex-nowrap xl:justify-end">
-              <div className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
-                {workspaces.some((item) => !item.isArchived) && (
-                  <>
-                    <TailwindDropdown
-                      ariaLabel="Sinking Fund Group"
-                      value={workspaceId}
-                      onChange={setWorkspaceId}
-                      options={workspaces
-                        .filter((item) => !item.isArchived)
-                        .map((item) => ({
-                          value: item.id,
-                          label: item.isSample
-                            ? "SAMPLE · " + item.name
-                            : item.name,
-                        }))}
-                      className="min-w-44 max-w-56"
-                    />
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError("");
-                    setMessage("");
-                    setShowGroupSetup(true);
-                  }}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-                >
-                  <Plus size={14} />
-                  <span className="hidden sm:inline">New Group</span>
-                  <span className="sm:hidden">New</span>
-                </button>
-              </div>
+              {workspaces.some((item) => !item.isArchived) && (
+                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+                  <TailwindDropdown
+                    ariaLabel="Sinking Fund Group"
+                    value={workspaceId}
+                    onChange={setWorkspaceId}
+                    options={workspaces
+                      .filter((item) => !item.isArchived)
+                      .map((item) => ({
+                        value: item.id,
+                        label: item.isSample
+                          ? "SAMPLE · " + item.name
+                          : item.name,
+                      }))}
+                    className="min-w-44 max-w-56"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      setMessage("");
+                      setShowGroupSetup(true);
+                    }}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    <Plus size={14} />
+                    <span className="hidden sm:inline">New Group</span>
+                    <span className="sm:hidden">New</span>
+                  </button>
+                </div>
+              )}
 
               {workspace && years.length > 0 && (
                   <div className="flex shrink-0 items-center">
