@@ -47,53 +47,74 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
-        <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
-          <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
-            <tr>
-              {columns.map((column) => (
-                <th key={column.key} className={`${thClassName} ${column.headerClassName ?? ""}`}>
-                  <div>{column.header}</div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className={tbodyClassName}>
-            {loading ? (
-              loadingRow ?? (
-                <tr>
-                  <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
+      <div className="hidden md:flex md:min-h-0 md:flex-1 md:flex-col">
+        <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
+          <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
+              <tr>
+                {columns.map((column) => (
+                  <th key={column.key} className={`${thClassName} ${column.headerClassName ?? ""}`}>
+                    <div>{column.header}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className={tbodyClassName}>
+              {loading ? (
+                loadingRow ?? (
+                  <tr><td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
                     <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 py-8" aria-live="polite">
                       <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" role="status" aria-label="Loading" />
                       <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
                     </div>
-                  </td>
-                </tr>
-              )
-            ) : data.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
-                  {emptyContent ?? (
-                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8">
-                      <Inbox size={30} className="text-slate-300" aria-hidden="true" />
-                      <span className="text-sm font-medium text-slate-500">{emptyMessage}</span>
+                  </td></tr>
+                )
+              ) : data.length === 0 ? (
+                <tr><td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
+                  {emptyContent ?? <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8"><Inbox size={30} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{emptyMessage}</span></div>}
+                </td></tr>
+              ) : (
+                paginatedData.map((row, index) => (
+                  <tr key={getRowKey(row)} className="transition-colors duration-150 hover:bg-slate-50/80">
+                    {columns.map((column) => (
+                      <td key={column.key} className={`${tdClassName} ${column.cellClassName ?? ""}`}>
+                        <div>{column.render(row, (safePage - 1) * effectivePageSize + index)}</div>
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className={`md:hidden ${fillHeight ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[65vh] overflow-y-auto"}`}>
+        {loading ? (
+          <div className="flex min-h-40 flex-col items-center justify-center gap-3 px-4 py-8" aria-live="polite">
+            <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" role="status" aria-label="Loading" />
+            <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
+          </div>
+        ) : data.length === 0 ? (
+          <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+            {emptyContent ?? <><Inbox size={28} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{emptyMessage}</span></>}
+          </div>
+        ) : (
+          <div className="space-y-3 p-3">
+            {paginatedData.map((row, index) => (
+              <article key={getRowKey(row)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                {columns.map((column, columnIndex) => (
+                  <div key={column.key} className={`flex items-start justify-between gap-3 px-3 py-3 ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}>
+                    <span className="w-[38%] shrink-0 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{column.header}</span>
+                    <div className={`min-w-0 flex-1 text-right text-sm text-slate-800 [&_button]:max-w-full [&_button]:whitespace-normal ${column.cellClassName ?? ""}`}>
+                      {column.render(row, (safePage - 1) * effectivePageSize + index)}
                     </div>
-                  )}
-                </td>
-              </tr>
-            ) : (
-              paginatedData.map((row, index) => (
-                <tr key={getRowKey(row)} className="transition-colors duration-150 hover:bg-slate-50/80">
-                  {columns.map((column) => (
-                    <td key={column.key} className={`${tdClassName} ${column.cellClassName ?? ""}`}>
-                      <div>{column.render(row, (safePage - 1) * effectivePageSize + index)}</div>
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+                  </div>
+                ))}
+              </article>
+            ))}
+          </div>
+        )}
       </div>
 
       {footerContent && <div className="shrink-0 overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
