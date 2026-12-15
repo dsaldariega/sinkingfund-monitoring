@@ -107,7 +107,7 @@ for (const viewport of viewports) {
 
       const dialog = page.getByRole("dialog", { name: "Create Sinking Fund Group" });
       await expect(dialog).toBeVisible();
-      await dialog.getByLabel("Sinking Fund Group Name").fill("Responsive Test Group");
+      await dialog.getByRole("textbox", { name: "Group Name" }).fill("Responsive Test Group");
       await expect.poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
