@@ -288,6 +288,7 @@ export default function AdminWorkspaceConsole({
     [],
   );
   const [sampleLoading, setSampleLoading] = useState(false);
+  const [sampleCreating, setSampleCreating] = useState(false);
   const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -1473,23 +1474,31 @@ export default function AdminWorkspaceConsole({
   };
 
   const createAndOpenSample = async () => {
-    await run(async () => {
-      const sample = await createSampleWorkspace();
-      const groups = await listWorkspaces();
-      setWorkspaces(groups);
-      setSampleWorkspaces(groups.filter((item) => item.isSample === true));
-      setWorkspaceId(sample.id);
-      localStorage.setItem("sfm-workspace-id", sample.id);
-      window.dispatchEvent(
-        new CustomEvent("sfm-workspace-change", {
-          detail: { workspaceId: sample.id },
-        }),
-      );
-      navigate("dashboard");
-      setMessage(
-        "A fresh sample workspace is ready. Your real groups were not changed.",
-      );
-    });
+    setSampleCreating(true);
+    try {
+      await run(async () => {
+        const [sample] = await Promise.all([
+          createSampleWorkspace(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
+        ]);
+        const groups = await listWorkspaces();
+        setWorkspaces(groups);
+        setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+        setWorkspaceId(sample.id);
+        localStorage.setItem("sfm-workspace-id", sample.id);
+        window.dispatchEvent(
+          new CustomEvent("sfm-workspace-change", {
+            detail: { workspaceId: sample.id },
+          }),
+        );
+        navigate("dashboard");
+        setMessage(
+          "A fresh sample workspace is ready. Your real groups were not changed.",
+        );
+      });
+    } finally {
+      setSampleCreating(false);
+    }
   };
 
   const resetCurrentSample = async () => {
@@ -2175,7 +2184,7 @@ export default function AdminWorkspaceConsole({
                             className={secondary}
                             onClick={() => openSampleWorkspace(sample)}
                           >
-                            Open sample group <ArrowDownRight size={15} />
+                            Select Group <ArrowDownRight size={15} />
                           </button>
                         )}
                       </div>
@@ -3952,6 +3961,25 @@ export default function AdminWorkspaceConsole({
             )}
           </div>
         </Modal>
+      )}
+      {sampleCreating && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-900">
+              Setting up your demo group
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
+            </p>
+          </div>
+        </div>
       )}
       <footer className="mt-auto border-t border-slate-200 bg-white py-4 sm:py-5">
         <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
