@@ -247,7 +247,7 @@ const primary =
 const secondary =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const card =
-  "rounded-2xl border border-slate-200 bg-white shadow-sm";
+  "rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,23,42,.035)]";
 const pathToSection = (path: string): Section =>
   path.startsWith("/payments")
     ? "contributions"
@@ -2008,7 +2008,7 @@ export default function AdminWorkspaceConsole({
                 </div>
               </div>
               <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="rounded-xl border border-slate-100 p-4">
                   <div className="flex items-center gap-2 text-slate-700">
                     <Landmark size={16} />
                     <p className="text-sm font-bold">Application preferences</p>
@@ -2022,7 +2022,7 @@ export default function AdminWorkspaceConsole({
                     Preference controls planned
                   </span>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="rounded-xl border border-slate-100 p-4">
                   <div className="flex items-center gap-2 text-slate-700">
                     <Download size={16} />
                     <p className="text-sm font-bold">
