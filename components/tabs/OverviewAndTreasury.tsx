@@ -285,7 +285,16 @@ export default function OverviewAndTreasury({
             </span>
           </div>
 
-          {pendingMembers.length === 0 ? (
+          {!summary ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-8 text-center">
+              <p className="text-sm font-semibold text-slate-700">
+                Collection summary unavailable
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Select a fiscal year in Settings to review this period&apos;s balances.
+              </p>
+            </div>
+          ) : pendingMembers.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-8 text-center">
               <CheckCircle2 size={30} className="mb-2 text-emerald-600" />
               <p className="text-sm font-semibold text-emerald-900">
