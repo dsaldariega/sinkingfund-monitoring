@@ -102,18 +102,27 @@ function MetricCard({
   icon: ReactNode;
   tone: "emerald" | "sky" | "amber" | "violet";
 }) {
+  const tones = {
+    emerald: "bg-emerald-50 text-emerald-600",
+    sky: "bg-sky-50 text-sky-600",
+    amber: "bg-amber-50 text-amber-600",
+    violet: "bg-violet-50 text-violet-600",
+  };
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-slate-500">
-        <span className="flex shrink-0 items-center justify-center text-slate-500">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          {label}
+        </span>
+        <span className={"flex size-8 shrink-0 items-center justify-center rounded-lg " + tones[tone]}>
           {icon}
         </span>
-        <span className="text-xs font-semibold">{label}</span>
       </div>
-      <p className="mt-3 text-xl font-bold tabular-nums text-slate-950">
+      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
         {value}
       </p>
-      <p className="mt-1 text-xs text-slate-500">{note}</p>
+      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
     </section>
   );
 }
@@ -159,7 +168,7 @@ export default function OverviewAndTreasury({
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:flex-row md:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
             <span>Custodian Treasury Overview</span>
@@ -188,7 +197,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onBulkGenerate}
             disabled={busy || !canTransact}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={16} />
             Bulk Generate Dues
@@ -214,7 +223,7 @@ export default function OverviewAndTreasury({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Total Available Funds"
           value={availableFundsMinor === null ? "—" : money(availableFundsMinor, workspace.currency)}
@@ -263,7 +272,7 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
+        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -327,7 +336,7 @@ export default function OverviewAndTreasury({
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
