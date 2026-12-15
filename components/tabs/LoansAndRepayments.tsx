@@ -79,12 +79,13 @@ export default function LoansAndRepayments({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="flex h-[620px] min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-5">
-          <div className="sticky top-0 z-10 -mt-5 flex items-center gap-3 border-b border-slate-100 bg-white pb-4 pt-5">
+        <section className="flex h-[620px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-5">
+          <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 pb-4 pt-5">
             <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Calculator size={19} /></span>
             <div><h3 className="font-bold text-slate-900">Loan Amount & Member Eligibility</h3><p className="mt-0.5 text-xs text-slate-500">Check whether a member qualifies for a loan and how much they can borrow.</p></div>
           </div>
-          <div>
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5">
+            <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Select Member</label>
             <TailwindDropdown ariaLabel="Select Member" value={selectedMemberId} onChange={onSelectMember} options={members.map((member) => ({ value: member.id, label: member.name }))} placeholder="Select an active member" className="w-full" />
           </div>
@@ -113,6 +114,7 @@ export default function LoansAndRepayments({
           <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500"><LockKeyhole size={14} className="mt-0.5 shrink-0" /><span>Interest and repayment amounts are calculated using the current group loan policy. Existing loan records retain their saved principal, interest, and total due.</span></div>
           <button type="button" disabled={busy || !fiscalYearActive || eligibilityLoading || Boolean(validationMessage) || !quote || !selectedMember} onClick={() => selectedMember && quote && onIssueLoan(selectedMember.id, principalMinor, Number(term))} className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Issue loan · {quote ? money(quote.principalMinor, currency) : money(0, currency)}</button>
           {!fiscalYearActive && <p className="text-xs text-amber-700">Start this fiscal year before issuing loans or recording payments.</p>}
+          </div>
         </section>
 
         <section className="flex h-[620px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
