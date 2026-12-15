@@ -2015,7 +2015,7 @@ export default function AdminWorkspaceConsole({
             <div className="flex items-center gap-2">
               <FlaskConical size={17} className="shrink-0 text-amber-700" />
               <span>
-                <strong>SAMPLE WORKSPACE</strong> · Walkthrough data only. No
+                <strong>SAMPLE GROUP</strong> · Walkthrough data only. No
                 real group records are being viewed.
               </span>
             </div>
@@ -3327,7 +3327,7 @@ export default function AdminWorkspaceConsole({
       {showLoanModal && workspace && (
         <Modal
           title="Create a loan"
-          subtitle={"Issue a loan from " + workspace.name}
+          subtitle={"Create a loan for " + workspace.name}
           onClose={() => setShowLoanModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
