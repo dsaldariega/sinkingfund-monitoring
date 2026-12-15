@@ -18,9 +18,9 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Contribution rules" }),
+    page.getByRole("heading", { name: "Contribution Rules" }),
   ).toBeVisible();
-  await page.getByLabel("Contribution for each head").fill("75");
+  await page.getByRole("textbox", { name: "Contribution per Share" }).fill("75");
   await page.getByRole("button", { name: "Open calendar" }).click();
   await expect(
     page.getByRole("dialog", { name: "Choose a date" }),
@@ -28,7 +28,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await page.getByRole("button", { name: "15", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Loan rules" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
   await page.getByRole("button", { name: "How interest is calculated" }).click();
   const calculationMenu = page.getByRole("listbox", {
     name: "How interest is calculated",
@@ -46,13 +46,13 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Tiers & eligibility" }),
+    page.getByRole("heading", { name: "Member Tiers" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review & Create" })).toBeVisible();
   await expect(page.getByText("₱75.00 per head")).toBeVisible();
-  await page.getByRole("button", { name: "Create sinking fund group" }).click();
+  await page.getByRole("button", { name: "Create group" }).click();
 
   const confirmation = page.getByRole("dialog", {
     name: "Create this Sinking Fund Group?",
