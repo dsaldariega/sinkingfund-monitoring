@@ -61,8 +61,8 @@ export default function DataTable<T>({
             {loading ? (
               loadingRow ?? (
                 <tr>
-                  <td colSpan={columns.length} className={`${tdClassName} text-center`}>
-                    <div className="flex flex-col items-center justify-center gap-3 py-8" aria-live="polite">
+                  <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
+                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 py-8" aria-live="polite">
                       <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" role="status" aria-label="Loading" />
                       <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
                     </div>
@@ -73,7 +73,7 @@ export default function DataTable<T>({
               <tr>
                 <td colSpan={columns.length} className={`${tdClassName} text-center`}>
                   {emptyContent ?? (
-                    <div className="flex flex-col items-center justify-center gap-2 py-8">
+                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8">
                       <Inbox size={30} className="text-slate-300" aria-hidden="true" />
                       <span className="text-sm font-medium text-slate-500">{emptyMessage}</span>
                     </div>
