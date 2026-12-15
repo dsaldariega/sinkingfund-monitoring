@@ -174,7 +174,7 @@ export default function OverviewAndTreasury({
       <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:flex-row md:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            <span>Custodian Treasury Overview</span>
+            <span>Group Fund Overview</span>
             <span aria-hidden="true">•</span>
             <span>{currentWeekLabel}</span>
           </div>
@@ -237,28 +237,28 @@ export default function OverviewAndTreasury({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          label="Total Available Funds"
+          label="Available Group Funds"
           value={availableFundsMinor === null ? "—" : money(availableFundsMinor, workspace.currency)}
-          note="Contributions + repayments − disbursed principal"
+          note="Contributions + loan repayments − loans released"
           icon={<Landmark size={16} />}
           tone="emerald"
         />
         <MetricCard
           label={fiscalYearLabel ? fiscalYearLabel + " Contributions" : "Fiscal Year Contributions"}
           value={totalFiscalYearContributionsMinor === null ? "—" : money(totalFiscalYearContributionsMinor, workspace.currency)}
-          note="Basis for Gold-tier group loan limits"
+          note="Used to calculate Gold-tier loan limits"
           icon={<ArrowUpRight size={16} />}
           tone="sky"
         />
         <MetricCard
-          label="Active Loan Receivables"
+          label="Outstanding Loans"
           value={money(activeLoanBalance, workspace.currency)}
           note={"Across " + activeLoans.length + " active loan(s)"}
           icon={<HandCoins size={16} />}
           tone="amber"
         />
         <MetricCard
-          label="Head Pool Utilization"
+          label="Group Shares Used"
           value={
             totalAvailableHeads === null
               ? allocatedHeads + " allocated"
@@ -389,7 +389,7 @@ export default function OverviewAndTreasury({
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
-              <p className="text-sm font-semibold text-slate-700">No recorded activities yet</p>
+              <p className="text-sm font-semibold text-slate-700">No activities recorded yet</p>
               <p className="mt-1 text-xs text-slate-500">
                 Recorded group actions will appear here.
               </p>
