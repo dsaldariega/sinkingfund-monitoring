@@ -289,6 +289,7 @@ export default function AdminWorkspaceConsole({
   );
   const [sampleLoading, setSampleLoading] = useState(false);
   const [sampleCreating, setSampleCreating] = useState(false);
+  const [sampleSwitching, setSampleSwitching] = useState(false);
   const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -694,6 +695,7 @@ export default function AdminWorkspaceConsole({
         setWorkspaceId(nextId);
       } catch (cause) {
         if (requestId !== workspaceSwitchRequestRef.current) return;
+        setSampleSwitching(false);
         setError(
           cause instanceof Error
             ? cause.message
@@ -878,15 +880,18 @@ export default function AdminWorkspaceConsole({
               ? current
               : (computedTiers.find((item) => item.enabled)?.tier ?? "bronze"),
           );
+          setSampleSwitching(false);
         },
       )
       .catch((cause) => {
-        if (!cancelled)
+        if (!cancelled) {
+          setSampleSwitching(false);
           setError(
             cause instanceof Error
               ? cause.message
               : "Unable to load group records.",
           );
+        }
       });
     return () => {
       cancelled = true;
@@ -1505,6 +1510,7 @@ export default function AdminWorkspaceConsole({
 
   const openSampleWorkspace = (sample: WorkspaceRecord) => {
     if (sample.isSample !== true || sample.isArchived) return;
+    setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
       new CustomEvent("sfm-workspace-change", {
@@ -3986,7 +3992,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      {sampleCreating && (
+      {(sampleCreating || sampleSwitching) && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
           role="status"
@@ -3997,10 +4003,12 @@ export default function AdminWorkspaceConsole({
               <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
             </div>
             <h2 className="mt-4 text-base font-bold text-slate-900">
-              Setting up your demo group
+              {sampleCreating ? "Setting up your demo group" : "Opening your demo group"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
+              {sampleCreating
+                ? "Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment."
+                : "Loading the group's fiscal year, members, and financial records. This will only take a moment."}
             </p>
           </div>
         </div>
