@@ -2639,7 +2639,7 @@ export default function AdminWorkspaceConsole({
                 Membership tier
                 <TailwindDropdown ariaLabel="Membership tier" value={memberTier}
                   onChange={(value) => setMemberTier(value as "bronze" | "silver" | "gold")}
-                  options={tierOverview.map((item) => ({ value: item.tier, label: item.displayName, disabled: !item.enabled }))}
+                  options={tierOverview.filter((item) => item.enabled).map((item) => ({ value: item.tier, label: item.displayName }))}
                   className="mt-1.5 w-full" />
               </label>
               <label className="block text-sm font-semibold text-slate-700">
@@ -2657,7 +2657,7 @@ export default function AdminWorkspaceConsole({
             {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
               <button type="button" className={secondary} onClick={() => setShowMemberModal(false)}>Cancel</button>
-              <button type="submit" className={primary} disabled={busy || year?.status !== "active" || !tierOverview.some((item) => item.enabled)}>Add member</button>
+              <button type="submit" className={primary} disabled={busy || year?.status !== "active" || !tierOverview.some((item) => item.enabled) || (headPool.totalAvailable !== null && headPool.totalAvailable - headPool.allocated <= 0)}>Add member</button>
             </div>
           </form>
         </Modal>
