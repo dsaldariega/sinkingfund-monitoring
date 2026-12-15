@@ -159,7 +159,7 @@ const pathToSection = (path: string): Section =>
           : path.startsWith("/audit")
           ? "audit"
           : path.startsWith("/settings")
-            ? "settings"
+            ? "audit"
             : "dashboard";
 
 export default function AdminWorkspaceConsole({
@@ -2344,7 +2344,7 @@ export default function AdminWorkspaceConsole({
               </div>
             )}
 
-            {activeSection === "settings" && (
+            {activeSection === "audit" && (
               <div className="space-y-6 animate-content-enter">
                 <PageHeading
                   eyebrow="Group configuration"
