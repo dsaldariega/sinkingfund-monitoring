@@ -389,7 +389,7 @@ export default function OverviewAndTreasury({
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
-              <p className="text-sm font-semibold text-slate-700">No audit activity yet</p>
+              <p className="text-sm font-semibold text-slate-700">No recorded activities yet</p>
               <p className="mt-1 text-xs text-slate-500">
                 Recorded group actions will appear here.
               </p>
