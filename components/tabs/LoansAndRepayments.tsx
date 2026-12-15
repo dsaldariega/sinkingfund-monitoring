@@ -211,7 +211,7 @@ export default function LoansAndRepayments({
             ] satisfies DataTableColumn<LoanPortfolioItem>[]}
             getRowKey={(item) => item.loan.id}
             emptyContent={
-              <div className="flex min-h-[300px] flex-col items-center justify-center px-5 text-center">
+              <div className="flex flex-col items-center justify-center px-5 text-center">
                 <HandCoins className="size-9 text-slate-300" />
                 <p className="mt-3 text-sm font-semibold text-slate-700">No loans given yet</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
@@ -223,7 +223,6 @@ export default function LoansAndRepayments({
             tableClassName="w-full min-w-[850px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700 align-middle"
-            scrollAreaClassName="h-[320px]"
           />
         </section>
       </div>
