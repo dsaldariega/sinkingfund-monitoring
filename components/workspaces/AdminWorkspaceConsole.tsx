@@ -167,7 +167,7 @@ export default function AdminWorkspaceConsole({
 }: {
   section?: Section;
 }) {
-  const [activeSection, setActiveSection] = useState<Section>(section);
+  const [activeSection, setActiveSection] = useState<Section>(section === "settings" ? "audit" : section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
