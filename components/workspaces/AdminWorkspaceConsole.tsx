@@ -806,10 +806,10 @@ export default function AdminWorkspaceConsole({
           });
           setAudit(history.items);
           if (pendingSampleDashboardNavigationRef.current) {
-            pendingSampleDashboardNavigationRef.current = false;
             const minimumLoadingMs = 1100;
             const elapsed = Date.now() - sampleSwitchStartedAtRef.current;
             window.setTimeout(() => {
+              pendingSampleDashboardNavigationRef.current = false;
               setSampleSwitching(false);
               setActiveSection("dashboard");
               if (window.location.pathname !== "/dashboard")
