@@ -1457,23 +1457,16 @@ export default function AdminWorkspaceConsole({
               </div>
 
               {workspace && years.length > 0 && (
-                <div className="flex shrink-0 items-center gap-2">
-                  <TailwindDropdown
-                    ariaLabel="Fiscal year"
-                    value={yearId}
-                    onChange={setYearId}
-                    options={years.map((item) => ({
-                      value: item.id,
-                      label: fiscalYearLabel(item) + " · " + item.status,
-                    }))}
-                    placeholder="Select fiscal year"
-                    className="min-w-36"
-                  />
-                  {years.find((item) => item.status === "active") && (
+                <div className="flex shrink-0 items-center">
+                  {years.find((item) => item.status === "active") ? (
                     <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                       <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
                       {fiscalYearLabel(years.find((item) => item.status === "active")!)}{" "}
                       · Active
+                    </div>
+                  ) : (
+                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                      No active fiscal year
                     </div>
                   )}
                 </div>
