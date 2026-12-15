@@ -383,6 +383,7 @@ export default function AdminWorkspaceConsole({
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const isSampleWorkspace = workspace?.isSample === true;
   const navigationRef = useRef<HTMLElement>(null);
+  const workspaceSwitchRequestRef = useRef(0);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
     tabs.length,
@@ -652,11 +653,14 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId]);
 
   useEffect(() => {
-    const handleWorkspaceChange = () => {
+    const handleWorkspaceChange = async () => {
       const nextId = localStorage.getItem("sfm-workspace-id") ?? "";
       if (nextId === workspaceId) return;
-      setWorkspaceId(nextId);
+
+      const requestId = ++workspaceSwitchRequestRef.current;
+      setWorkspaceId("");
       setYears([]);
+      setYearId("");
       setMembers([]);
       setSummary(null);
       setLoans([]);
@@ -664,13 +668,44 @@ export default function AdminWorkspaceConsole({
       setFiscalYearAssignments([]);
       setFiscalYearContributionTotals({});
       setAudit([]);
-      void listWorkspaces().then(setWorkspaces);
-      if (nextId) void run(() => refresh(nextId));
+      setTreasurySnapshot(null);
+      setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
+
+      if (!nextId) return;
+
+      try {
+        const [groups, fiscalYears, groupMembers] = await Promise.all([
+          listWorkspaces(),
+          listFiscalYears(nextId),
+          listMembers(nextId),
+        ]);
+
+        if (
+          requestId !== workspaceSwitchRequestRef.current ||
+          (localStorage.getItem("sfm-workspace-id") ?? "") !== nextId
+        ) {
+          return;
+        }
+
+        setWorkspaces(groups);
+        setYears(fiscalYears);
+        setMembers(groupMembers);
+        setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
+        setWorkspaceId(nextId);
+      } catch (cause) {
+        if (requestId !== workspaceSwitchRequestRef.current) return;
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to load the selected group.",
+        );
+      }
     };
+
     window.addEventListener("sfm-workspace-change", handleWorkspaceChange);
     return () =>
       window.removeEventListener("sfm-workspace-change", handleWorkspaceChange);
-  }, [workspaceId, refresh, run]);
+  }, [workspaceId]);
 
   useEffect(() => {
     if (activeSection !== "demo-space") return;
@@ -1484,7 +1519,6 @@ export default function AdminWorkspaceConsole({
         const groups = await listWorkspaces();
         setWorkspaces(groups);
         setSampleWorkspaces(groups.filter((item) => item.isSample === true));
-        setWorkspaceId(sample.id);
         localStorage.setItem("sfm-workspace-id", sample.id);
         window.dispatchEvent(
           new CustomEvent("sfm-workspace-change", {
@@ -1510,14 +1544,12 @@ export default function AdminWorkspaceConsole({
       const groups = await listWorkspaces();
       setWorkspaces(groups);
       setSampleWorkspaces(groups.filter((item) => item.isSample === true));
-      setWorkspaceId(replacement.id);
       localStorage.setItem("sfm-workspace-id", replacement.id);
       window.dispatchEvent(
         new CustomEvent("sfm-workspace-change", {
           detail: { workspaceId: replacement.id },
         }),
       );
-      await refresh(replacement.id);
       navigate("dashboard");
       setMessage(
         "The sample group was reset with fresh example records. Your actual groups were not changed.",
