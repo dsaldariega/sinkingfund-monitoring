@@ -2056,6 +2056,9 @@ export default function AdminWorkspaceConsole({
       <main
         className={
           "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
+          (activeSection === "dashboard" && isSampleWorkspace
+            ? "sfm-dashboard-enter "
+            : "") +
           (!workspace &&
           activeSection !== "settings" &&
           activeSection !== "demo-space"
