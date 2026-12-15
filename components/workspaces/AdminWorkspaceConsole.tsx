@@ -721,7 +721,7 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [activeSection, workspaces]);
+  }, [activeSection]);
 
   useEffect(() => {
     const selectedFiscalYear = years.find(
