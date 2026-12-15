@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarDays, Search, Sparkles } from "lucide-react";
+import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import type { FiscalYearRecord, WorkspaceRecord } from "@/lib/db/indexed-db";
 
 type LedgerMember = {
@@ -199,21 +200,20 @@ export default function ContributionsLedger({
           <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
             <label className="text-xs font-semibold text-slate-600">
               Collection week
-              <input
-                type="date"
+              <TailwindDatePicker
                 value={weekStart}
-                onChange={(event) => onWeekChange(event.target.value)}
-                className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                onChange={onWeekChange}
+                className="mt-1.5"
+                sundayOnly
               />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               Payment date
-              <input
-                type="date"
+              <TailwindDatePicker
                 value={paymentDate}
+                onChange={onPaymentDateChange}
+                className="mt-1.5"
                 max={new Date().toISOString().slice(0, 10)}
-                onChange={(event) => onPaymentDateChange(event.target.value)}
-                className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               />
             </label>
           </div>
