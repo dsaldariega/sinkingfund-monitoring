@@ -22,12 +22,12 @@ const inputClass = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3
 const buttonPrimary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
-const steps = ["Group info", "Contributions", "Loan rules", "Tiers", "Review", "Create"];
+const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tiers", "Review Details", "Create Group"];
 
 type Props = {
   busy: boolean;
   onClose: () => void;
-  onCreate: (
+  onCreate Group: (
     name: string,
     description: string,
     configuration: GroupConfiguration,
@@ -157,7 +157,7 @@ function TierEditor({
         />
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Field label="Member level name">
+        <Field label="Tier Name">
           <input
             className={inputClass}
             maxLength={30}
@@ -166,7 +166,7 @@ function TierEditor({
           />
         </Field>
         <NumberField
-          label="Maximum heads per member"
+          label="Maximum shares per member"
           value={tier.maxHeadsPerMember ?? defaultMaxHeads}
           min={1}
           onChange={(v) =>
@@ -180,7 +180,7 @@ function TierEditor({
           hint="Starts with the group limit. Change it if this level needs a different limit."
         />
         <SelectField
-          label="How is the loan limit set?"
+          label="How is the loan limit determined?"
           value={tier.loanLimitMode}
           onChange={(v) =>
             onChange({
@@ -215,7 +215,7 @@ function TierEditor({
       </div>
       <div className="mt-3">
         <Toggle
-          label="Members in this tier may apply for loans"
+          label="Members in this tier can apply for loans"
           checked={tier.loanEligible}
           onChange={(loanEligible) => onChange({ ...tier, loanEligible })}
         />
@@ -224,7 +224,7 @@ function TierEditor({
   );
 }
 
-export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
+export default function GroupSetupWizard({ busy, onClose, onCreate Group }: Props) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [configuration, setConfiguration] = useState<GroupConfiguration>(() =>
@@ -258,16 +258,16 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     const issues: string[] = [];
     const whole = (value: number) => Number.isSafeInteger(value);
     if (step === 0) {
-      if (!name.trim()) issues.push("Enter a Sinking Fund Group Name.");
+      if (!name.trim()) issues.push("Enter a Group Name.");
       if (name.trim().length > 80) issues.push("Group name must be 80 characters or fewer.");
-      if (!whole(info.maxMembers) || info.maxMembers < 1) issues.push("Maximum members must be a positive whole number.");
-      if (!whole(info.totalAvailableHeads) || info.totalAvailableHeads < 1) issues.push("Total available heads must be a positive whole number.");
-      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1) issues.push("Starting Heads per Member per member must be a positive whole number.");
-      if (info.defaultHeadsPerMember > info.totalAvailableHeads) issues.push("Starting Heads per Member per member cannot exceed total available heads.");
+      if (!whole(info.maxMembers) || info.maxMembers < 1) issues.push("Maximum Number of Members must be a positive whole number.");
+      if (!whole(info.totalAvailableHeads) || info.totalAvailableHeads < 1) issues.push("Total Available Shares must be a positive whole number.");
+      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1) issues.push("Starting Shares per Member per member must be a positive whole number.");
+      if (info.defaultHeadsPerMember > info.totalAvailableHeads) issues.push("Starting Shares per Member per member cannot exceed total available heads.");
       if (!whole(info.minimumHeadsPerMember) || info.minimumHeadsPerMember < 1) issues.push("Minimum heads per member must be at least 1.");
-      if (info.maximumHeadsPerMember !== null && (!whole(info.maximumHeadsPerMember) || info.maximumHeadsPerMember < 1)) issues.push("Maximum heads per member must be a positive whole number.");
-      if (info.maximumHeadsPerMember !== null && info.defaultHeadsPerMember > info.maximumHeadsPerMember) issues.push("Starting Heads per Member cannot exceed the maximum heads per member.");
-      if (info.minimumHeadsPerMember * info.maxMembers > info.totalAvailableHeads) issues.push("Total Available Heads must cover the minimum allocation for every member slot.");
+      if (info.maximumHeadsPerMember !== null && (!whole(info.maximumHeadsPerMember) || info.maximumHeadsPerMember < 1)) issues.push("Maximum shares per member must be a positive whole number.");
+      if (info.maximumHeadsPerMember !== null && info.defaultHeadsPerMember > info.maximumHeadsPerMember) issues.push("Starting Shares per Member cannot exceed the maximum heads per member.");
+      if (info.minimumHeadsPerMember * info.maxMembers > info.totalAvailableHeads) issues.push("Total Available Shares must cover the minimum allocation for every member slot.");
     }
     if (step === 1) {
       if (!whole(contribution.amountPerHeadMinor) || contribution.amountPerHeadMinor < 1) issues.push("Contribution per head must be greater than ₱0.00.");
@@ -345,7 +345,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
         ...configuration,
         tiers,
       });
-      await onCreate(name.trim(), description.trim(), validated);
+      await onCreate Group(name.trim(), description.trim(), validated);
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Unable to create the group.";
@@ -430,7 +430,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
             {step === 0 && (
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Sinking Fund Group Name">
+                  <Field label="Group Name">
                     <input
                       className={inputClass}
                       autoFocus
@@ -451,7 +451,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     />
                   </Field>
                   <NumberField
-                    label="Maximum members"
+                    label="Maximum Number of Members"
                     value={info.maxMembers}
                     min={1}
                     onChange={(v) =>
@@ -463,7 +463,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     hint="The most people who can join this group."
                   />
                   <NumberField
-                    label="Total available heads"
+                    label="Total Available Shares"
                     value={info.totalAvailableHeads}
                     min={1}
                     onChange={(v) =>
@@ -478,7 +478,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     label={
                       info.headAllocationPolicy === "fixed"
                         ? "Heads per member"
-                        : "Starting Heads per Member per member"
+                        : "Starting Shares per Member per member"
                     }
                     value={info.defaultHeadsPerMember}
                     min={1}
@@ -496,7 +496,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   {info.headAllocationPolicy !== "fixed" && (
                     <NumberField
-                      label="Maximum heads per member"
+                      label="Maximum shares per member"
                       value={info.maximumHeadsPerMember ?? ""}
                       min={1}
                       onChange={(v) =>
@@ -511,7 +511,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     />
                   )}
                   <SelectField
-                    label="How Are Heads Shared?"
+                    label="How Are Shares Assigned?"
                     value={info.headAllocationPolicy}
                     onChange={(v) => {
                       const nextPolicy = v as typeof info.headAllocationPolicy;
@@ -537,7 +537,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                  Maximum Members and head capacity are separate limits. For
+                  Maximum Number of Members and head capacity are separate limits. For
                   example, 30 members may share a pool of 50 heads.
                 </p>
               </div>
@@ -547,7 +547,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <NumberField
-                    label="Contribution for each head"
+                    label="Contribution per Share"
                     value={pesoInput(contribution.amountPerHeadMinor)}
                     min={0.01}
                     step="0.01"
@@ -624,7 +624,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Toggle
-                    label="Allow partial contributions"
+                    label="Allow Partial Payments"
                     checked={contribution.allowPartialPayments}
                     onChange={(v) =>
                       update("contributions", {
@@ -656,7 +656,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <NumberField
-                    label="Interest charged each month"
+                    label="Monthly Interest Rate"
                     value={loan.monthlyInterestRatePercent}
                     min={0}
                     max={100}
@@ -670,7 +670,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                   />
                   <SelectField
-                    label="Interest Calculation Method"
+                    label="How Interest Is Calculated"
                     value={loan.calculationMethod}
                     onChange={(v) =>
                       update("loans", {
@@ -684,7 +684,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ]}
                   />
                   <NumberField
-                    label="Minimum Loan Amount"
+                    label="Minimum Amount to Borrow"
                     value={pesoInput(loan.minimumLoanMinor)}
                     min={0.01}
                     step="0.01"
@@ -697,7 +697,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                   />
                   <NumberField
-                    label="Maximum Loan Amount"
+                    label="Maximum Amount to Borrow"
                     value={pesoInput(loan.maximumLoanMinor)}
                     min={0.01}
                     step="0.01"
@@ -726,7 +726,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ]}
                   />
                   <NumberField
-                    label="Late Payment Fee"
+                    label="Late Payment Charge"
                     value={loan.latePenaltyPercent}
                     min={0}
                     max={100}
@@ -780,14 +780,14 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Toggle
-                    label="Allow early repayment"
+                    label="Allow Early Repayment"
                     checked={loan.allowEarlyRepayment}
                     onChange={(v) =>
                       update("loans", { ...loan, allowEarlyRepayment: v })
                     }
                   />
                   <Toggle
-                    label="Require loan approval"
+                    label="Require Loan Approval"
                     checked={loan.approvalRequired}
                     onChange={(v) =>
                       update("loans", { ...loan, approvalRequired: v })
@@ -832,11 +832,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 <Toggle
                   label="Only allow members with no overdue contributions to apply for a loan"
                   hint="When turned on, members must pay missed contributions before applying."
-                  checked={eligibility.requireCurrentContributions}
+                  checked={eligibility.requireCurrentContribution Rules}
                   onChange={(v) =>
                     update("eligibility", {
                       ...eligibility,
-                      requireCurrentContributions: v,
+                      requireCurrentContribution Rules: v,
                     })
                   }
                 />
@@ -873,7 +873,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div className="space-y-5">
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h4 className="font-semibold text-slate-900">
-                    Group information
+                    Group Detailsrmation
                   </h4>
                   <p className="mt-2 text-sm text-slate-700">
                     {name || "Untitled group"}
@@ -883,15 +883,15 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   )}
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <Summary
-                      label="Maximum Members"
+                      label="Maximum Number of Members"
                       value={String(info.maxMembers)}
                     />
                     <Summary
-                      label="Total Available Heads"
+                      label="Total Available Shares"
                       value={String(info.totalAvailableHeads)}
                     />
                     <Summary
-                      label="Starting Heads per Member"
+                      label="Starting Shares per Member"
                       value={String(info.defaultHeadsPerMember)}
                     />
                     <Summary label="Currency" value="PHP (₱)" />
@@ -899,7 +899,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-slate-200 p-4">
-                    <h4 className="font-semibold">Contributions</h4>
+                    <h4 className="font-semibold">Contribution Rules</h4>
                     <p className="mt-2 text-sm text-slate-700">
                       ₱{pesoInput(contribution.amountPerHeadMinor)} per head ·{" "}
                       {contribution.frequency}
@@ -926,7 +926,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-4">
-                  <h4 className="font-semibold">Member Tiers & Loan Access</h4>
+                  <h4 className="font-semibold">Member Member Tiers & Loan Eligibility</h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
                       <div key={key} className="rounded-lg bg-slate-50 p-3">
@@ -975,7 +975,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
                     <div>
-                      <h4 className="font-semibold text-emerald-950">Ready to create your sinking fund group</h4>
+                      <h4 className="font-semibold text-emerald-950">Your group is ready to be created</h4>
                       <p className="mt-1 text-sm leading-6 text-emerald-900/80">
                         Your group details, contribution policy, loan rules, eligibility requirements, and tier settings will be saved together in this browser&apos;s IndexedDB.
                       </p>
@@ -985,9 +985,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h4 className="font-semibold text-slate-900">Before you continue</h4>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
-                    <li>Review the group details and financial rules above.</li>
+                    <li>Review Details the group details and financial rules above.</li>
                     <li>After creating the group, set up its first fiscal year in Settings.</li>
-                    <li>Add the group administrator or first member to the current fiscal year.</li>
+                    <li>Add the group administrator or first member to this fiscal year.</li>
                   </ul>
                 </div>
                 <p className="text-xs leading-5 text-slate-500">
@@ -1040,7 +1040,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 ) : (
                   <>
                     <CheckCircle2 size={16} />
-                    Create group
+                    Create Group group
                   </>
                 )}
               </button>
