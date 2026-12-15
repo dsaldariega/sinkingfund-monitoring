@@ -251,16 +251,7 @@ export default function ContributionsLedger({
             </div>
           }
         />
-        <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-500">
-            Showing {filteredMembers.length} of {members.length} assigned member(s)
-          </p>
-          <div className="flex flex-wrap gap-4 text-xs font-semibold tabular-nums">
-            <span className="text-slate-600">Due: {money(totalDue, workspace.currency)}</span>
-            <span className="text-emerald-700">Paid: {money(totalPaid, workspace.currency)}</span>
-            <span className="text-rose-600">Balance Due: {money(totalRemaining, workspace.currency)}</span>
-          </div>
-        </div>
+
       </section>
     </div>
   );
