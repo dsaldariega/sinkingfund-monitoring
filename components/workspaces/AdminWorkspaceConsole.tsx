@@ -301,6 +301,12 @@ export default function AdminWorkspaceConsole({
   }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!message) return;
+    const timeout = window.setTimeout(() => setMessage(""), 4200);
+    return () => window.clearTimeout(timeout);
+  }, [message]);
   const [busy, setBusy] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
@@ -1546,6 +1552,26 @@ export default function AdminWorkspaceConsole({
 
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
+      {message && (
+        <div className="fixed bottom-5 right-5 z-[90] w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-start gap-3 rounded-xl border border-emerald-800 bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-50 shadow-xl shadow-slate-900/15"
+          >
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" />
+            <p className="min-w-0 flex-1 leading-5">{message}</p>
+            <button
+              type="button"
+              onClick={() => setMessage("")}
+              aria-label="Dismiss notification"
+              className="shrink-0 text-emerald-200/70 transition hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
         <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-3 py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
