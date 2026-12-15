@@ -202,7 +202,7 @@ const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   [...items].sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
 const fiscalYearLabel = (fiscalYear: FiscalYearRecord) => {
   const storedName = fiscalYear.name.trim();
-  const namedYear = storedName.match(/^(?:FY\\s*)?(\\d{2}|\\d{4})$/i)?.[1];
+  const namedYear = storedName.match(/^(?:FY\s*)?(\d{2}|\d{4})$/i)?.[1];
   if (namedYear) {
     const year = Number(namedYear);
     return "FY " + String(year < 100 ? 2000 + year : year);
