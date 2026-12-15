@@ -37,6 +37,7 @@ type Props = {
   driveConnected: boolean;
   busy: boolean;
   onExportJSON: () => void;
+  onExportCSV: () => void;
   onToggleDrive: () => void;
 };
 
@@ -67,6 +68,7 @@ export default function GroupRulesAndAuditTrail({
   driveConnected,
   busy,
   onExportJSON,
+  onExportCSV,
   onToggleDrive,
 }: Props) {
   const [auditSearch, setAuditSearch] = useState("");
@@ -81,31 +83,7 @@ export default function GroupRulesAndAuditTrail({
     );
   }, [audit, auditSearch]);
 
-  const exportAuditCSV = () => {
-    const headers = ["Event ID", "Category", "Description", "Entity ID", "Fiscal Year ID", "Timestamp"];
-    const rows = filteredLogs.map((log) => [
-      log.id,
-      log.entityType,
-      log.action,
-      log.entityId ?? "",
-      log.fiscalYearId ?? "",
-      log.occurredAt,
-    ]);
-    const csv = [headers, ...rows]
-      .map((row) =>
-        row
-          .map((value) => '"' + String(value).replace(/"/g, '""') + '"')
-          .join(","),
-      )
-      .join("\\r\\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = workspace.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-audit-log.csv";
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
+
 
   const ruleCard =
     "rounded-2xl border border-slate-200 bg-white p-5 shadow-xs";
@@ -204,8 +182,8 @@ export default function GroupRulesAndAuditTrail({
           <button type="button" onClick={onExportJSON} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
             <Download className="size-3.5" /> Download full group JSON
           </button>
-          <button type="button" onClick={exportAuditCSV} disabled={!filteredLogs.length} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-            <FileSpreadsheet className="size-3.5" /> Export audit CSV
+          <button type="button" onClick={onExportCSV} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+            <FileSpreadsheet className="size-3.5" /> Export monthly CSV
           </button>
           <button type="button" onClick={onToggleDrive} disabled={busy} className={"inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " + (driveConnected ? "border-sky-300 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
             <Cloud className="size-3.5 text-sky-600" /> {driveConnected ? "Google Drive linked" : "Connect Google Drive"}
