@@ -88,9 +88,10 @@ const dateTime = (value: string) => {
 
 const actionLabel = (action: string) =>
   action
-    .replaceAll(".", " · ")
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .split(/[._]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 
 function MetricCard({
   label,
@@ -169,6 +170,30 @@ export default function OverviewAndTreasury({
       ? Math.min(100, Math.round((allocatedHeads / totalAvailableHeads) * 100))
       : 0;
   const canTransact = fiscalYear?.status === "active";
+  const memberNames = new Map(members.map((member) => [member.id, member.name]));
+  const activityDetails = (log: AuditLogRecord) => {
+    const details = log.details ?? {};
+    const memberId = typeof details.memberId === "string" ? details.memberId : "";
+    const memberName =
+      (typeof details.memberName === "string" && details.memberName) ||
+      (memberId ? memberNames.get(memberId) : undefined);
+    const parts: string[] = [];
+    if (memberName) parts.push(memberName);
+    if (typeof details.amountMinor === "number") {
+      parts.push(money(details.amountMinor, workspace.currency));
+    }
+    if (typeof details.principalMinor === "number") {
+      parts.push("Principal " + money(details.principalMinor, workspace.currency));
+    }
+    if (typeof details.totalDueMinor === "number") {
+      parts.push("Total due " + money(details.totalDueMinor, workspace.currency));
+    }
+    if (typeof details.weekStart === "string") {
+      parts.push("Week of " + new Date(details.weekStart + "T00:00:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }));
+    }
+    if (typeof details.reference === "string") parts.push("Ref. " + details.reference);
+    return parts.length ? parts.join(" · ") : "Group record updated";
+  };
 
   return (
     <div className="space-y-6">
@@ -385,24 +410,29 @@ export default function OverviewAndTreasury({
           </div>
 
           {audit.length ? (
-            <div className="divide-y divide-slate-100">
-              {audit.slice(0, 6).map((log) => (
-                <div key={log.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="mt-0.5 shrink-0 rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                      {log.entityType}
-                    </span>
+            <div className="overflow-hidden rounded-xl border border-slate-200">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <span>Activity</span>
+                <span>Transaction Details</span>
+                <span className="text-right">Date &amp; Time</span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {audit.slice(0, 10).map((log) => (
+                  <div key={log.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-start gap-3 px-3 py-3">
                     <div className="min-w-0">
-                      <p className="text-sm text-slate-800">
-                        {actionLabel(log.action)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        {log.fiscalYearId === fiscalYear?.id ? fiscalYearLabel : "Other fiscal year"} · {dateTime(log.occurredAt)}
-                      </p>
+                      <p className="text-xs font-semibold text-slate-800">{actionLabel(log.action)}</p>
+                      <span className="mt-1 inline-flex rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                        {log.entityType}
+                      </span>
                     </div>
+                    <p className="min-w-0 text-xs leading-5 text-slate-600">{activityDetails(log)}</p>
+                    <p className="whitespace-nowrap text-right text-[10px] leading-5 text-slate-500">{dateTime(log.occurredAt)}</p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              <div className="border-t border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
+                Showing the latest {Math.min(audit.length, 10)} of {audit.length} recorded activities.
+              </div>
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
