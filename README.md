@@ -31,9 +31,9 @@ Current application areas:
 5. **Members & Tiers** — member roster, member status, head allocations, and Bronze/Silver/Gold tier assignments.
 6. **Audit** — group-scoped history of supported financial and administrative actions.
 7. **Demo Space** — isolated sample data for exploring the application.
-8. **Settings** — fiscal-year management and selected-group lifecycle/data-management actions.
+8. **Settings** — fiscal-year management and selected-group lifecycle/data-management actions, opened from the top bar.
 
-The main navigation includes Overview, Contributions, Loans, Distribution, Members, Audit, and Settings. Demo Space is a highlighted workspace-management destination inside the same administrator console shell; it does not duplicate the financial screens.
+The main navigation includes Overview, Contributions, Loans, Distribution, Members, and Audit. Settings is opened from the top bar rather than taking space in the main navigation. Monthly CSV export is available from the Overview quick actions and Settings; local and Google Drive backup/restore controls remain in Settings. Demo Space is a highlighted workspace-management destination inside the same administrator console shell; it does not duplicate the financial screens.
 
 ## Getting started
 
@@ -98,7 +98,7 @@ The setup configuration includes group member capacity, available heads, contrib
 
 ### 2. Create a fiscal year
 
-Open **Settings** and create the fiscal year for the selected group. Provide the fiscal-year identifier, date range, and sinking fund distribution date.
+Open **Settings** from the top bar and create the fiscal year for the selected group. Provide the fiscal-year identifier, date range, and sinking fund distribution date.
 
 **Current behavior:** a newly created fiscal year is activated automatically. Only one fiscal year can be active for a group at a time, so close the current active year before creating the next one. Once a year is closed, it can be permanently deleted if needed; deletion removes its year-specific financial and assignment records.
 
@@ -142,7 +142,7 @@ Open **Audit** to review supported group-level administrative and financial even
 | Sinking Fund Distribution | Year-end distribution | Review distribution amounts and record member payouts |
 | Members & Tiers | Member roster and tier assignments | Register, deactivate/reactivate, delete eligible inactive members, update heads |
 | Audit | Administrative and financial history | Review recorded group events |
-| Settings | Fiscal-year and group management | Create active fiscal years, close/delete eligible years; archive or permanently delete a group |
+| Settings (top bar) | Fiscal-year and group management | Create active fiscal years, close/delete eligible years; manage backups and reports; archive or permanently delete a group |
 | Demo Space | Safe sample environment | Create/open sample groups and clear sample data |
 
 ### Group management
