@@ -154,29 +154,35 @@ const tabs: {
 }[] = [
   {
     id: "dashboard",
-    label: "Overview & Treasury",
+    label: "Overview",
     icon: Landmark,
     path: "/dashboard",
   },
   {
     id: "contributions",
-    label: "Contributions Ledger",
+    label: "Contributions",
     icon: Wallet,
     path: "/payments",
   },
-  { id: "loans", label: "Loans & Repayments", icon: HandCoins, path: "/loans" },
+  { id: "loans", label: "Loans", icon: HandCoins, path: "/loans" },
   {
     id: "distribution",
-    label: "Sinking Fund Distribution",
+    label: "Distribution",
     icon: CircleDollarSign,
     path: "/distribution",
   },
-  { id: "members", label: "Members & Tiers", icon: Users, path: "/members" },
+  { id: "members", label: "Members", icon: Users, path: "/members" },
   {
     id: "audit",
-    label: "Group Rules & Audit Trail",
+    label: "Audit",
     icon: ShieldCheck,
     path: "/audit",
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: Settings2,
+    path: "/settings",
   },
 ];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1779,6 +1785,7 @@ export default function AdminWorkspaceConsole({
                     "distribution",
                     "members",
                     "audit",
+                    "settings",
                   ];
                   const navigationTabs = navigationOrder
                     .map((id) => tabs.find((tab) => tab.id === id))
