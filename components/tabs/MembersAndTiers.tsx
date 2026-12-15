@@ -13,7 +13,7 @@ type Props = {
   workspace: WorkspaceRecord; fiscalYear: FiscalYearRecord | undefined;
   members: MemberRecord[]; assignments: Assignment[]; tiers: TierPolicy[];
   weeklyContributionPerHeadMinor: number; contributionTotals: Record<string, number>;
-  headPool: { allocated: number; totalAvailable: number | null; memberMembers:  number | null };
+  headPool: { allocated: number; totalAvailable: number | null; memberCapacity: number | null };
   busy: boolean; onOpenNewMember: () => void;
   onUpdateHeads: (memberId: string, tier: TierKey, heads: number) => void;
   onToggleStatus: (member: MemberRecord) => void; onDeleteMember: (member: MemberRecord) => void;
