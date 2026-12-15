@@ -46,9 +46,9 @@ export default function DataTable<T>({
 
   return (
     <div className="w-full min-w-0">
-      <div className="overflow-x-auto">
+      <div className="h-[400px] overflow-auto overscroll-contain">
         <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
-          <thead className="bg-slate-50/95">
+          <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
             <tr>
               {columns.map((column) => (
                 <th key={column.key} className={`${thClassName} ${column.headerClassName ?? ""}`}>
@@ -61,8 +61,8 @@ export default function DataTable<T>({
             {loading ? (
               loadingRow ?? (
                 <tr>
-                  <td colSpan={columns.length} className={`${tdClassName} text-center align-middle`}>
-                    <div className="flex flex-col items-center justify-center gap-3 py-8" aria-live="polite">
+                  <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
+                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 py-8" aria-live="polite">
                       <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" role="status" aria-label="Loading" />
                       <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
                     </div>
@@ -71,9 +71,9 @@ export default function DataTable<T>({
               )
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className={`${tdClassName} text-center align-middle`}>
+                <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
                   {emptyContent ?? (
-                    <div className="flex flex-col items-center justify-center gap-2 py-8">
+                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8">
                       <Inbox size={30} className="text-slate-300" aria-hidden="true" />
                       <span className="text-sm font-medium text-slate-500">{emptyMessage}</span>
                     </div>
