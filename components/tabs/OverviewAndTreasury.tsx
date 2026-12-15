@@ -365,7 +365,7 @@ export default function OverviewAndTreasury({
             getRowKey={(member) => member.memberId}
             emptyContent={
               !summary ? (
-                <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
                   <p className="text-sm font-semibold text-slate-700">Collection summary unavailable</p>
                   <p className="max-w-xs text-xs text-slate-500">
                     Select a fiscal year in Settings to review this period&apos;s balances.
@@ -387,7 +387,6 @@ export default function OverviewAndTreasury({
             tableClassName="w-full min-w-[420px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700"
-            scrollAreaClassName="h-[320px]"
           />
         </section>
 
