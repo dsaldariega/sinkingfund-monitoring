@@ -191,6 +191,7 @@ const tabs: {
     path: "/settings",
   },
 ];
+const SAMPLE_GROUP_LIST_EFFECT_KEY = "sample-group-list";
 const today = () => new Date().toISOString().slice(0, 10);
 const sunday = () => {
   const date = new Date();
@@ -721,7 +722,7 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [activeSection]);
+  }, [activeSection, SAMPLE_GROUP_LIST_EFFECT_KEY]);
 
   useEffect(() => {
     const selectedFiscalYear = years.find(
