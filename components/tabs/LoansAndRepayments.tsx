@@ -70,7 +70,7 @@ export default function LoansAndRepayments({
 
   return (
     <div className="space-y-5 animate-content-enter">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Loans issued" value={String(loans.length)} note="Selected fiscal year" icon={<HandCoins size={18} />} />
         <Metric label="Principal released" value={money(totalPrincipal, currency)} note="Total disbursed" icon={<Wallet size={18} />} />
         <Metric label="Total repayments" value={money(totalRepaid, currency)} note="Payments received" icon={<Receipt size={18} />} />
@@ -135,7 +135,16 @@ export default function LoansAndRepayments({
 }
 
 function Metric({ label, value, note, icon }: { label: string; value: string; note: string; icon: React.ReactNode }) {
-  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span><span className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">{icon}</span></div><p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">{value}</p><p className="mt-1.5 text-xs text-slate-500">{note}</p></section>;
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center gap-2 text-slate-500">
+        {icon}
+        <span className="text-xs font-semibold">{label}</span>
+      </div>
+      <p className="mt-3 text-xl font-bold tabular-nums text-slate-950">{value}</p>
+      <p className="mt-1 text-xs text-slate-500">{note}</p>
+    </section>
+  );
 }
 function Status({ status }: { status: string }) {
   const styles: Record<string, string> = { active: "border-amber-200 bg-amber-50 text-amber-800", paid: "border-emerald-200 bg-emerald-50 text-emerald-700", pending: "border-sky-200 bg-sky-50 text-sky-700", rejected: "border-rose-200 bg-rose-50 text-rose-700", cancelled: "border-slate-200 bg-slate-100 text-slate-600" };
