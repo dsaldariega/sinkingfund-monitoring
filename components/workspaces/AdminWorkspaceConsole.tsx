@@ -386,6 +386,7 @@ export default function AdminWorkspaceConsole({
   const navigationRef = useRef<HTMLElement>(null);
   const workspaceSwitchRequestRef = useRef(0);
   const pendingSampleDashboardNavigationRef = useRef(false);
+  const sampleSwitchStartedAtRef = useRef(0);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
     tabs.length,
@@ -806,10 +807,14 @@ export default function AdminWorkspaceConsole({
           setAudit(history.items);
           if (pendingSampleDashboardNavigationRef.current) {
             pendingSampleDashboardNavigationRef.current = false;
-            setSampleSwitching(false);
-            setActiveSection("dashboard");
-            if (window.location.pathname !== "/dashboard")
-              window.history.pushState({}, "", "/dashboard");
+            const minimumLoadingMs = 1100;
+            const elapsed = Date.now() - sampleSwitchStartedAtRef.current;
+            window.setTimeout(() => {
+              setSampleSwitching(false);
+              setActiveSection("dashboard");
+              if (window.location.pathname !== "/dashboard")
+                window.history.pushState({}, "", "/dashboard");
+            }, Math.max(0, minimumLoadingMs - elapsed));
           }
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
@@ -876,7 +881,8 @@ export default function AdminWorkspaceConsole({
               ? current
               : (computedTiers.find((item) => item.enabled)?.tier ?? "bronze"),
           );
-          setSampleSwitching(false);
+          if (!pendingSampleDashboardNavigationRef.current)
+            setSampleSwitching(false);
         },
       )
       .catch((cause) => {
@@ -1512,6 +1518,7 @@ export default function AdminWorkspaceConsole({
       return;
     }
     pendingSampleDashboardNavigationRef.current = true;
+    sampleSwitchStartedAtRef.current = Date.now();
     setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
