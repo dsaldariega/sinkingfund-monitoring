@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import DataTable, { type DataTableColumn } from "@/components/ui/DataTable";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -297,43 +298,34 @@ export default function OverviewAndTreasury({
             </span>
           </div>
 
-          {!summary ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-8 text-center">
-              <p className="text-sm font-semibold text-slate-700">
-                Collection summary unavailable
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Select a fiscal year in Settings to review this period&apos;s balances.
-              </p>
-            </div>
-          ) : pendingMembers.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-8 text-center">
-              <CheckCircle2 size={30} className="mb-2 text-emerald-600" />
-              <p className="text-sm font-semibold text-emerald-900">
-                All Members Settled for This Period!
-              </p>
-              <p className="mt-1 text-xs text-emerald-700">
-                Every active head has been paid in full.
-              </p>
-            </div>
-          ) : (
-            <div className="flex-1 space-y-2.5">
-              {pendingMembers.map((member) => (
-                <div
-                  key={member.memberId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition hover:border-emerald-300"
-                >
+          <DataTable
+            data={summary ? pendingMembers : []}
+            columns={[
+              {
+                key: "member",
+                header: "Member",
+                render: (member) => (
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">
-                      {member.memberName}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {member.allocatedHeads} head(s) · Remaining:{" "}
-                      <span className="font-semibold text-rose-600">
-                        {money(member.remainingMinor, workspace.currency)}
-                      </span>
-                    </p>
+                    <p className="truncate font-semibold text-slate-900">{member.memberName}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{member.allocatedHeads} head(s)</p>
                   </div>
+                ),
+              },
+              {
+                key: "remaining",
+                header: "Remaining",
+                render: (member) => (
+                  <span className="font-semibold tabular-nums text-rose-600">
+                    {money(member.remainingMinor, workspace.currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "action",
+                header: "Action",
+                headerClassName: "text-right",
+                cellClassName: "text-right",
+                render: (member) => (
                   <button
                     type="button"
                     onClick={() => onRecordContribution(member.memberId)}
@@ -342,10 +334,35 @@ export default function OverviewAndTreasury({
                   >
                     Collect
                   </button>
+                ),
+              },
+            ] satisfies DataTableColumn<ContributionLine>[]}
+            getRowKey={(member) => member.memberId}
+            emptyContent={
+              !summary ? (
+                <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
+                  <p className="text-sm font-semibold text-slate-700">Collection summary unavailable</p>
+                  <p className="max-w-xs text-xs text-slate-500">
+                    Select a fiscal year in Settings to review this period&apos;s balances.
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
+              ) : (
+                <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
+                  <CheckCircle2 size={30} className="mb-1 text-emerald-600" />
+                  <p className="text-sm font-semibold text-emerald-900">
+                    All Members Settled for This Period!
+                  </p>
+                  <p className="text-xs text-emerald-700">
+                    Every active head has been paid in full.
+                  </p>
+                </div>
+              )
+            }
+            emptyMessage="No pending balances."
+            tableClassName="w-full min-w-[420px] table-auto text-left text-sm"
+            thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+            tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700"
+          />
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
