@@ -2058,7 +2058,7 @@ export default function AdminWorkspaceConsole({
                 paymentDate={paidAt}
                 perHeadMinor={summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)}
                 members={contributionLedgerMembers}
-                loading={!summary && Boolean(workspaceId && yearId)}
+                loading={!summary && Boolean(workspaceId && yearId) && !error}
                 busy={busy}
                 onWeekChange={setSelectedWeek}
                 onPaymentDateChange={setPaidAt}
