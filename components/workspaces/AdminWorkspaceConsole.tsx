@@ -584,6 +584,14 @@ export default function AdminWorkspaceConsole({
     window.addEventListener("popstate", syncPath);
     return () => window.removeEventListener("popstate", syncPath);
   }, []);
+
+  useEffect(() => {
+    if (!initialLoadComplete || activeSection !== "settings" || workspace) return;
+
+    setActiveSection("dashboard");
+    window.history.replaceState({}, "", "/dashboard");
+    setShowGroupSetup(true);
+  }, [initialLoadComplete, activeSection, workspace]);
   const navigate = (next: Section) => {
     setActiveSection(next);
     const target =
