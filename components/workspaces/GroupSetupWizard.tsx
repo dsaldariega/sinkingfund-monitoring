@@ -262,8 +262,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       if (name.trim().length > 80) issues.push("Group name must be 80 characters or fewer.");
       if (!whole(info.maxMembers) || info.maxMembers < 1) issues.push("Maximum Number of Members must be a positive whole number.");
       if (!whole(info.totalAvailableHeads) || info.totalAvailableHeads < 1) issues.push("Total Available Shares must be a positive whole number.");
-      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1) issues.push("Starting Shares per Member per member must be a positive whole number.");
-      if (info.defaultHeadsPerMember > info.totalAvailableHeads) issues.push("Starting Shares per Member per member cannot exceed total available heads.");
+      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1) issues.push("Starting Shares per Member must be a positive whole number.");
+      if (info.defaultHeadsPerMember > info.totalAvailableHeads) issues.push("Starting Shares per Member cannot exceed the total available shares.");
       if (!whole(info.minimumHeadsPerMember) || info.minimumHeadsPerMember < 1) issues.push("Minimum heads per member must be at least 1.");
       if (info.maximumHeadsPerMember !== null && (!whole(info.maximumHeadsPerMember) || info.maximumHeadsPerMember < 1)) issues.push("Maximum shares per member must be a positive whole number.");
       if (info.maximumHeadsPerMember !== null && info.defaultHeadsPerMember > info.maximumHeadsPerMember) issues.push("Starting Shares per Member cannot exceed the maximum heads per member.");
@@ -478,7 +478,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     label={
                       info.headAllocationPolicy === "fixed"
                         ? "Heads per member"
-                        : "Starting Shares per Member per member"
+                        : "Starting Shares per Member"
                     }
                     value={info.defaultHeadsPerMember}
                     min={1}
@@ -832,11 +832,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 <Toggle
                   label="Only allow members with no overdue contributions to apply for a loan"
                   hint="When turned on, members must pay missed contributions before applying."
-                  checked={eligibility.requireCurrentContribution Rules}
+                  checked={eligibility.requireCurrentContributionRules}
                   onChange={(v) =>
                     update("eligibility", {
                       ...eligibility,
-                      requireCurrentContribution Rules: v,
+                      requireCurrentContributionRules: v,
                     })
                   }
                 />
