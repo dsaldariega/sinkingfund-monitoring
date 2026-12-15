@@ -310,7 +310,7 @@ export default function GroupRulesAndAuditTrail({
                               </span>
                             ))}
                             {!entries.length && typeof primaryName !== "string" && (
-                              <span className="text-slate-400">No additional details were saved for this event.</span>
+                              <span className="text-slate-400">No additional details were recorded for this activity.</span>
                             )}
                           </div>
                         </div>
@@ -323,7 +323,7 @@ export default function GroupRulesAndAuditTrail({
               ))}
               {!filteredLogs.length && (
                 <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-slate-500">
-                  {audit.length ? "No audit events match this filter." : "No audit activity recorded yet."}
+                  {audit.length ? "No activities match your search." : "No activities recorded yet."}
                 </td></tr>
               )}
             </tbody>
