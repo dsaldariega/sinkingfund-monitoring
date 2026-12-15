@@ -88,8 +88,8 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   };
 
   const configuration = createDefaultGroupConfiguration();
-  configuration.information.maxMembers = 50;
-  configuration.information.totalAvailableHeads = 100;
+  configuration.information.maxMembers = 150;
+  configuration.information.totalAvailableHeads = 250;
   configuration.information.defaultHeadsPerMember = 2;
   configuration.contributions.amountPerHeadMinor = 5000;
   configuration.contributions.frequency = "weekly";
@@ -113,7 +113,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     endsOn: isoDate(end),
     distributionOn: isoDate(distribution),
     status: "active",
-    maxTotalHeads: 100,
+    maxTotalHeads: 250,
     maxHeadsPerMember: 3,
     headRestrictionsEnabled: true,
     retentionMonths: 3,
@@ -134,24 +134,34 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     updatedAt: timestamp,
   };
 
-  const namePool = [
-    "Maria Santos", "Jose Reyes", "Ana Cruz", "Mark Dela Cruz", "Liza Garcia",
-    "Carlo Mendoza", "Rosa Bautista", "Miguel Ramos", "Angela Flores", "Rafael Aquino",
-    "Camille Navarro", "Daniel Villanueva", "Patricia Lim", "Gabriel Torres", "Beatriz Castillo",
-    "Nathaniel Perez", "Sofia Mercado", "Enrique Salazar", "Isabella Valdez", "Paolo Fernandez",
-    "Therese Domingo", "Adrian Gutierrez", "Nicole Manalo", "Joshua Santiago", "Andrea Rivera",
-    "Francis Gonzales", "Mikaela Tan", "Christian Herrera", "Jasmine Aguilar", "Vincent Castro",
-    "Clarisse Padilla", "Lorenzo Dizon", "Abigail Ramos", "Matthew Soriano", "Catherine Ocampo",
-    "Patrick dela Peña", "Bianca Evangelista", "Julius Bautista", "Denise Robles", "Alvin Mercado",
-    "Trisha Velasco", "Noel Cabrera", "Marielle David", "Stephen Co", "Erika Pineda",
-    "Rodrigo Marquez", "Leah Manansala", "Kevin Alonzo", "Shaina Francisco", "Emmanuel Chua",
+  const firstNames = [
+    "Maria", "Jose", "Ana", "Mark", "Liza", "Carlo", "Rosa", "Miguel", "Angela", "Rafael",
+    "Camille", "Daniel", "Patricia", "Gabriel", "Beatriz", "Nathaniel", "Sofia", "Enrique",
+    "Isabella", "Paolo", "Therese", "Adrian", "Nicole", "Joshua", "Andrea", "Francis",
+    "Mikaela", "Christian", "Jasmine", "Vincent", "Clarisse", "Lorenzo", "Abigail", "Matthew",
+    "Catherine", "Patrick", "Bianca", "Julius", "Denise", "Alvin", "Trisha", "Noel",
+    "Marielle", "Stephen", "Erika", "Rodrigo", "Leah", "Kevin", "Shaina", "Emmanuel",
+    "Janelle", "Roberto", "Melissa", "Antonio", "Grace", "Edwin", "Monica", "Andres",
+    "Janine", "Ramon", "Elaine", "Oscar", "Joy", "Benjamin", "Teresa", "Nicolas",
+    "Cheryl", "Renato", "Irene", "Marvin", "Kristine", "Dante", "Aileen", "Arnel",
   ];
+  const lastNames = [
+    "Santos", "Reyes", "Cruz", "Dela Cruz", "Garcia", "Mendoza", "Bautista", "Ramos",
+    "Flores", "Aquino", "Navarro", "Villanueva", "Lim", "Torres", "Castillo", "Perez",
+    "Mercado", "Salazar", "Valdez", "Fernandez", "Domingo", "Gutierrez", "Manalo",
+    "Santiago", "Rivera", "Gonzales", "Tan", "Herrera", "Aguilar", "Castro", "Padilla",
+    "Dizon", "Soriano", "Ocampo", "Evangelista", "Robles", "Velasco", "Cabrera", "David",
+    "Co", "Pineda", "Marquez", "Manansala", "Alonzo", "Francisco", "Chua", "Abad",
+  ];
+  const namePool = firstNames.flatMap((firstName) =>
+    lastNames.map((lastName) => firstName + " " + lastName),
+  );
   const shuffledNames = [...namePool];
   for (let index = shuffledNames.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [shuffledNames[index], shuffledNames[swapIndex]] = [shuffledNames[swapIndex], shuffledNames[index]];
   }
-  const people = shuffledNames.slice(0, 45).map((name, index) => ({
+  const people = shuffledNames.slice(0, 120).map((name, index) => ({
     name,
     heads: [1, 2, 1, 3, 2, 1, 2][index % 7],
     tier: (index % 10 < 2 ? "gold" : index % 10 < 6 ? "silver" : "bronze") as "bronze" | "silver" | "gold",
@@ -192,20 +202,20 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
   }));
 
   const currentWeek = sundayOnOrBefore(new Date());
-  const weekStarts = Array.from({ length: 12 }, (_, index) => {
+  const weekStarts = Array.from({ length: 30 }, (_, index) => {
     const date = new Date(currentWeek);
-    date.setUTCDate(date.getUTCDate() - (11 - index) * 7);
+    date.setUTCDate(date.getUTCDate() - (29 - index) * 7);
     return isoDate(date);
   });
   const contributions: ContributionRecord[] = [];
   members.forEach((member, memberIndex) => {
     weekStarts.forEach((weekStart, weekIndex) => {
       // Spread missed and partial payments across the sample history.
-      const missedCurrentWeek = weekIndex === 11 && memberIndex % 9 === 0;
-      const missedEarlierWeek = weekIndex === 5 && memberIndex % 13 === 0;
+      const missedCurrentWeek = weekIndex === 29 && memberIndex % 9 === 0;
+      const missedEarlierWeek = weekIndex === 14 && memberIndex % 13 === 0;
       if (missedCurrentWeek || missedEarlierWeek) return;
       const due = member.heads * 5000;
-      const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 7 && memberIndex % 6 === 0);
+      const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0);
       const amountMinor = partial ? Math.max(1000, due - 5000) : due;
       contributions.push({
         id: makeId(),
@@ -224,7 +234,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     });
   });
 
-  const loanPlans = members.slice(0, 36).map((_, memberIndex) => {
+  const loanPlans = members.slice(0, 75).map((_, memberIndex) => {
     const principalMinor = [50000, 75000, 100000, 125000, 150000][memberIndex % 5];
     const status = (memberIndex % 4 === 0 ? "paid" : "active") as "active" | "paid";
     const interestMinor = Math.round(principalMinor * 0.05 * 3);
@@ -371,7 +381,7 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     entityId: workspaceId,
     details: {
       isSample: true,
-      description: "Created an isolated demo dataset with 45 members, 12 weeks of contributions, 36 loans, and repayment activity.",
+      description: "Created an isolated demo dataset with 45 members, 30 weeks of contributions, 75 loans, and repayment activity.",
       members: members.length,
       contributions: contributions.length,
       loans: loans.length,
