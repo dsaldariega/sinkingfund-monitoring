@@ -129,6 +129,15 @@ type PendingAction = {
   execute: () => Promise<void>;
   onCancel?: () => void;
 };
+type TierOverviewItem = {
+  tier: string;
+  displayName: string;
+  enabled: boolean;
+  loanEligible: boolean;
+  maxHeadsPerMember: number | null;
+  memberCount: number;
+};
+
 const tabs: {
   id: Section;
   label: string;
@@ -187,12 +196,17 @@ const nextSundayAfter = (value: string) => {
   date.setUTCDate(date.getUTCDate() + (7 - date.getUTCDay()));
   return date.toISOString().slice(0, 10);
 };
+const parseMinorAmount = (raw: string) => {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return Number.NaN;
+  return Math.round(parsed * 100);
+};
 const money = (minor: number, currency = "PHP") =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(minor / 100);
+  }).format((Number.isFinite(minor) ? minor : 0) / 100);
 const collectionWeekHeading = (value: string, weekNumber: number) => {
   const start = new Date(value + "T12:00:00");
   if (!value || Number.isNaN(start.getTime())) return "Collection week";
@@ -235,7 +249,7 @@ const pathToSection = (path: string): Section =>
           : path.startsWith("/audit")
             ? "audit"
             : path.startsWith("/settings")
-              ? "audit"
+              ? "settings"
               : "dashboard";
 
 export default function AdminWorkspaceConsole({
@@ -243,9 +257,7 @@ export default function AdminWorkspaceConsole({
 }: {
   section?: Section;
 }) {
-  const [activeSection, setActiveSection] = useState<Section>(
-    section === "settings" ? "audit" : section,
-  );
+  const [activeSection, setActiveSection] = useState<Section>(section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -265,16 +277,7 @@ export default function AdminWorkspaceConsole({
     }>;
   } | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
-  const [tierOverview] = useState<
-    Array<{
-      tier: string;
-      displayName: string;
-      enabled: boolean;
-      loanEligible: boolean;
-      maxHeadsPerMember: number | null;
-      memberCount: number;
-    }>
-  >([]);
+  const [tierOverview, setTierOverview] = useState<TierOverviewItem[]>([]);
   const [audit, setAudit] = useState<AuditLogRecord[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -410,16 +413,21 @@ export default function AdminWorkspaceConsole({
   const selectedRepaymentLoan = loans.find(
     (item) => item.loan.id === repaymentLoanId,
   );
+  const requestedLoanMinor = parseMinorAmount(loanAmount);
   const loanQuote = useMemo(() => {
-    const principal = Math.round(Number(loanAmount) * 100);
-    if (!Number.isSafeInteger(principal) || principal <= 0) return null;
+    if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
+      return null;
+    }
     try {
-      return calculateLoanQuote(principal, Number(term), Number(interest));
+      return calculateLoanQuote(
+        requestedLoanMinor,
+        Number(term),
+        Number(interest),
+      );
     } catch {
       return null;
     }
-  }, [loanAmount, term, interest]);
-  const requestedLoanMinor = Math.round(Number(loanAmount) * 100);
+  }, [requestedLoanMinor, term, interest]);
   const loanAmountAllowed = Boolean(
     loanEligibility?.eligible &&
     loanQuote &&
@@ -507,7 +515,10 @@ export default function AdminWorkspaceConsole({
   }, []);
   const navigate = (next: Section) => {
     setActiveSection(next);
-    const target = tabs.find((item) => item.id === next)?.path ?? "/dashboard";
+    const target =
+      next === "settings"
+        ? "/settings"
+        : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
     if (window.location.pathname !== target)
       window.history.pushState({}, "", target);
   };
@@ -567,6 +578,7 @@ export default function AdminWorkspaceConsole({
       setMembers([]);
       setSummary(null);
       setLoans([]);
+      setTierOverview([]);
       setAudit([]);
       void listWorkspaces().then(setWorkspaces);
       if (nextId) void run(() => refresh(nextId));
@@ -577,6 +589,24 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, refresh, run]);
 
   useEffect(() => {
+    if (!workspaceId || !yearId) {
+      setCollectionWeekNumber(1);
+      return;
+    }
+    let cancelled = false;
+    void getCollectionWeekNumber(workspaceId, yearId, week)
+      .then((number) => {
+        if (!cancelled) setCollectionWeekNumber(number);
+      })
+      .catch(() => {
+        if (!cancelled) setCollectionWeekNumber(1);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId, yearId, week]);
+
+  useEffect(() => {
     if (!workspaceId || !yearId) return;
     let cancelled = false;
     void Promise.all([
@@ -584,15 +614,65 @@ export default function AdminWorkspaceConsole({
       getLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
       getWorkspaceFinancialSettings(workspaceId),
+      getFiscalYearConfiguration(workspaceId, yearId),
     ])
-      .then(([collectionSummary, portfolio, history, settings]) => {
-        if (cancelled) return;
-        setSummary(collectionSummary);
-        setLoans(portfolio);
-        setAudit(history.items);
-        setRate(String(settings.weeklyContributionPerHeadMinor / 100));
-        setInterest(String(settings.loanMonthlyInterestRatePercent));
-      })
+      .then(
+        ([
+          collectionSummary,
+          portfolio,
+          history,
+          settings,
+          fyConfiguration,
+        ]) => {
+          if (cancelled) return;
+          setSummary(collectionSummary);
+          setLoans(portfolio);
+          setAudit(history.items);
+          setRate(String(settings.weeklyContributionPerHeadMinor / 100));
+          setInterest(String(settings.loanMonthlyInterestRatePercent));
+
+          const defaultTiers: Array<{
+            tier: "bronze" | "silver" | "gold";
+            displayName: string;
+          }> = [
+            { tier: "bronze", displayName: "Bronze" },
+            { tier: "silver", displayName: "Silver" },
+            { tier: "gold", displayName: "Gold" },
+          ];
+          const computedTiers: TierOverviewItem[] = defaultTiers.map(
+            ({ tier, displayName }) => {
+              const configTier = fyConfiguration.tiers.find(
+                (item) => item.tier === tier,
+              );
+              const groupTier = fyConfiguration.groupConfiguration?.tiers[tier];
+              const assignedCount = fyConfiguration.assignments.filter(
+                (assignment) =>
+                  assignment.tier === tier &&
+                  assignment.memberStatus !== "inactive",
+              ).length;
+              return {
+                tier,
+                displayName:
+                  groupTier?.displayName ??
+                  configTier?.settings.displayName ??
+                  displayName,
+                enabled:
+                  configTier?.settings.enabled ?? groupTier?.enabled ?? true,
+                loanEligible:
+                  configTier?.settings.loanEligible ??
+                  groupTier?.loanEligible ??
+                  true,
+                maxHeadsPerMember:
+                  configTier?.settings.maxHeadsPerMember ??
+                  groupTier?.maxHeadsPerMember ??
+                  null,
+                memberCount: assignedCount,
+              };
+            },
+          );
+          setTierOverview(computedTiers);
+        },
+      )
       .catch((cause) => {
         if (!cancelled)
           setError(
@@ -607,8 +687,13 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week, members]);
 
   useEffect(() => {
-    if (!showLoanModal || !workspaceId || !yearId || !loanMember) return;
+    if (!showLoanModal || !workspaceId || !yearId || !loanMember) {
+      setLoanEligibility(null);
+      setLoanEligibilityLoading(false);
+      return;
+    }
     let cancelled = false;
+    setLoanEligibilityLoading(true);
     void checkLoanEligibility(workspaceId, yearId, loanMember)
       .then((result) => {
         if (!cancelled) {
@@ -914,7 +999,7 @@ export default function AdminWorkspaceConsole({
     const normalizedName = memberName
       .normalize("NFKC")
       .trim()
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .toLocaleLowerCase();
     if (
       members.some(
@@ -922,7 +1007,7 @@ export default function AdminWorkspaceConsole({
           item.name
             .normalize("NFKC")
             .trim()
-            .replace(/\\s+/g, " ")
+            .replace(/\s+/g, " ")
             .toLocaleLowerCase() === normalizedName,
       )
     ) {
@@ -1069,11 +1154,16 @@ export default function AdminWorkspaceConsole({
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedContributionMember) return;
+    const amountMinor = parseMinorAmount(amount);
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+      setError("Enter a valid contribution amount.");
+      return;
+    }
     requestConfirmation({
       title: "Record this contribution?",
       description:
         "Record ₱" +
-        Number(amount).toFixed(2) +
+        (amountMinor / 100).toFixed(2) +
         " from " +
         selectedContributionMember.name +
         " for the week of " +
@@ -1084,7 +1174,7 @@ export default function AdminWorkspaceConsole({
         await recordWeeklyContribution(workspace.id, year.id, {
           memberId,
           weekStart: week,
-          amountMinor: Math.round(Number(amount) * 100),
+          amountMinor,
           paidAt,
         });
         setAmount("");
@@ -1099,11 +1189,15 @@ export default function AdminWorkspaceConsole({
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
+    if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
+      setError("Enter a valid principal amount.");
+      return;
+    }
     requestConfirmation({
       title: "Create this loan?",
       description:
         "Issue a loan of ₱" +
-        Number(loanAmount).toFixed(2) +
+        (requestedLoanMinor / 100).toFixed(2) +
         " for " +
         (activeMembers.find((item) => item.id === loanMember)?.name ??
           "the selected member") +
@@ -1116,7 +1210,7 @@ export default function AdminWorkspaceConsole({
           workspace.id,
           year.id,
           loanMember,
-          Math.round(Number(loanAmount) * 100),
+          requestedLoanMinor,
           Number(term),
         );
         setShowLoanModal(false);
@@ -1131,11 +1225,16 @@ export default function AdminWorkspaceConsole({
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedRepaymentLoan) return;
+    const repayMinor = parseMinorAmount(repayAmount);
+    if (!Number.isSafeInteger(repayMinor) || repayMinor <= 0) {
+      setError("Enter a valid repayment amount.");
+      return;
+    }
     requestConfirmation({
       title: "Record this loan repayment?",
       description:
         "Record a repayment of ₱" +
-        Number(repayAmount).toFixed(2) +
+        (repayMinor / 100).toFixed(2) +
         " from " +
         selectedRepaymentLoan.memberName +
         "?",
@@ -1145,7 +1244,7 @@ export default function AdminWorkspaceConsole({
           workspace.id,
           year.id,
           selectedRepaymentLoan.loan.id,
-          Math.round(Number(repayAmount) * 100),
+          repayMinor,
           paidAt,
         );
         setRepayAmount("");
@@ -1169,6 +1268,7 @@ export default function AdminWorkspaceConsole({
       setMembers([]);
       setSummary(null);
       setLoans([]);
+      setTierOverview([]);
       setAudit([]);
       setDeleteDialogOpen(false);
       setDeleteConfirmation("");
@@ -1233,7 +1333,7 @@ export default function AdminWorkspaceConsole({
     }
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(distributionOn) ||
-      Number.isNaN(new Date(distributionOn + "T00:00:00").getTime())
+      Number.isNaN(new Date(distributionOn + "T00:00:00.000Z").getTime())
     ) {
       throw new Error("Choose a valid sinking fund distribution date.");
     }
@@ -1424,12 +1524,15 @@ export default function AdminWorkspaceConsole({
                         }}
                       />
                     </label>
-                    {driveAccessToken && (
+                    <div className="my-2 border-t border-slate-100" />
+                    {driveAccessToken ? (
                       <>
-                        <div className="my-2 border-t border-slate-100" />
+                        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                          <Cloud size={15} /> Google Drive connected
+                        </div>
                         <button
                           type="button"
-                          className={secondary + " w-full justify-start"}
+                          className={secondary + " mt-2 w-full justify-start"}
                           disabled={busy}
                           onClick={() => void run(backupToDrive)}
                         >
@@ -1467,41 +1570,25 @@ export default function AdminWorkspaceConsole({
                           Connected as {driveEmail || "Google account"}
                         </p>
                       </>
+                    ) : (
+                      <button
+                        type="button"
+                        className={secondary + " w-full justify-start"}
+                        disabled={busy || driveConnecting}
+                        onClick={() => void connectDrive()}
+                      >
+                        <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
+                          <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">
+                            G
+                          </span>
+                        </span>
+                        {driveConnecting
+                          ? "Connecting…"
+                          : "Connect Google Drive"}
+                      </button>
                     )}
                   </div>
                 </details>
-              )}
-
-              {workspace && (
-                <button
-                  type="button"
-                  disabled={
-                    busy || driveConnecting || Boolean(driveAccessToken)
-                  }
-                  onClick={() => void connectDrive()}
-                  className={
-                    "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 " +
-                    (driveAccessToken
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")
-                  }
-                  title={
-                    driveAccessToken
-                      ? "Google Drive is connected"
-                      : "Connect Google Drive"
-                  }
-                >
-                  <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
-                    <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">
-                      G
-                    </span>
-                  </span>
-                  {driveConnecting
-                    ? "Connecting…"
-                    : driveAccessToken
-                      ? "Google Drive Connected"
-                      : "Connect Google Drive"}
-                </button>
               )}
             </div>
           </div>
@@ -1675,8 +1762,6 @@ export default function AdminWorkspaceConsole({
             : "space-y-6")
         }
       >
-        {/* Notifications are rendered once as a fixed toast below the main content. */}
-
         {!initialLoadComplete && activeSection !== "settings" && (
           <section
             className={
@@ -2462,7 +2547,7 @@ export default function AdminWorkspaceConsole({
                     tone="amber"
                   />
                 </div>
-                <section className={card + " overflow-hidden"}>
+                <section className={card}>
                   <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-5 py-4">
                     <div>
                       <h3 className="font-bold text-slate-900">
@@ -3019,7 +3104,7 @@ export default function AdminWorkspaceConsole({
             )}
 
             {activeSection === "audit" && (
-              <div className="space-y-5 animate-content-enter">
+              <div className="space-y-6 animate-content-enter">
                 <PageHeading
                   eyebrow="Traceability and governance"
                   title="Group Rules & Audit Trail"
@@ -3052,7 +3137,7 @@ export default function AdminWorkspaceConsole({
                       </p>
                       <p className="mt-2 text-xl font-bold text-slate-950">
                         {money(
-                          Math.round(Number(rate) * 100),
+                          Math.round((Number(rate) || 0) * 100),
                           workspace.currency,
                         )}
                       </p>
@@ -3139,402 +3224,225 @@ export default function AdminWorkspaceConsole({
                     )}
                   </div>
                 </section>
-              </div>
-            )}
 
-            {activeSection === "audit" && (
-              <div className="space-y-6 animate-content-enter">
-                {workspace ? (
-                  <section className={card + " overflow-hidden"}>
-                    <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                      <div className="flex items-start gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                          <Wallet size={20} />
-                        </span>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">
-                            Selected group only
-                          </p>
-                          <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-950">
-                            Group Settings
-                          </h3>
-                          <p className="mt-1 text-sm text-slate-500">
-                            Financial rules and data management for this Sinking
-                            Fund Group.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-emerald-100 bg-white px-3.5 py-2.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                          Currently editing
+                <section className={card + " overflow-hidden"}>
+                  <div className="flex flex-col gap-4 border-b border-slate-100 bg-linear-to-r from-emerald-50/70 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                        <Wallet size={20} />
+                      </span>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">
+                          Selected group only
                         </p>
-                        <p className="mt-0.5 max-w-65 truncate text-sm font-bold text-slate-900">
-                          {workspace.name}
+                        <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-950">
+                          Group Settings
+                        </h3>
+                        <p className="mt-1 text-sm text-slate-500">
+                          Financial rules and data management for this Sinking
+                          Fund Group.
                         </p>
                       </div>
                     </div>
+                    <div className="rounded-xl border border-emerald-100 bg-white px-3.5 py-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                        Currently editing
+                      </p>
+                      <p className="mt-0.5 max-w-65 truncate text-sm font-bold text-slate-900">
+                        {workspace.name}
+                      </p>
+                    </div>
+                  </div>
 
-                    <div className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-3 sm:p-6">
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                          Currency
-                        </p>
-                        <p className="mt-2 text-lg font-bold text-slate-900">
-                          PHP · ₱
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Fixed for every group
+                  <div className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-3 sm:p-6">
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        Currency
+                      </p>
+                      <p className="mt-2 text-lg font-bold text-slate-900">
+                        PHP · ₱
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Fixed for every group
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        Weekly contribution / head
+                      </p>
+                      <p className="mt-2 text-lg font-bold tabular-nums text-slate-900">
+                        {money(
+                          Math.round((Number(rate) || 0) * 100),
+                          workspace.currency,
+                        )}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Current saved financial default
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        Monthly loan interest
+                      </p>
+                      <p className="mt-2 text-lg font-bold tabular-nums text-slate-900">
+                        {interest}%
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Current saved financial default
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900">
+                          Financial rules
+                        </h4>
+                        <p className="mt-1 text-xs leading-5 text-slate-500">
+                          These approved defaults belong to {workspace.name}
+                          and are displayed for reference.
                         </p>
                       </div>
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                          Weekly contribution / head
+                      <span
+                        className={
+                          financialPolicyLocked
+                            ? "inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800"
+                            : "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800"
+                        }
+                      >
+                        {financialPolicyLocked ? (
+                          <ShieldCheck size={13} />
+                        ) : (
+                          <CheckCircle2 size={13} />
+                        )}
+                        {financialPolicyLocked
+                          ? "Locked after FY activation"
+                          : "Editable until first FY activation"}
+                      </span>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                        <p className="text-xs font-semibold text-slate-500">
+                          Weekly contribution per head
                         </p>
-                        <p className="mt-2 text-lg font-bold tabular-nums text-slate-900">
+                        <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
                           {money(
-                            Math.round(Number(rate) * 100),
+                            Math.round((Number(rate) || 0) * 100),
                             workspace.currency,
                           )}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Current saved financial default
-                        </p>
                       </div>
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                        <p className="text-xs font-semibold text-slate-500">
                           Monthly loan interest
                         </p>
-                        <p className="mt-2 text-lg font-bold tabular-nums text-slate-900">
+                        <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
                           {interest}%
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Current saved financial default
-                        </p>
                       </div>
                     </div>
-
-                    <div className="p-5 sm:p-6">
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900">
-                            Financial rules
-                          </h4>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">
-                            These approved defaults belong to {workspace.name}
-                            and are displayed for reference.
-                          </p>
-                        </div>
-                        <span
-                          className={
-                            financialPolicyLocked
-                              ? "inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800"
-                              : "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800"
-                          }
-                        >
-                          {financialPolicyLocked ? (
-                            <ShieldCheck size={13} />
-                          ) : (
-                            <CheckCircle2 size={13} />
-                          )}
-                          {financialPolicyLocked
-                            ? "Locked after FY activation"
-                            : "Editable until first FY activation"}
-                        </span>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                          <p className="text-xs font-semibold text-slate-500">
-                            Weekly contribution per head
-                          </p>
-                          <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
-                            {money(
-                              Math.round(Number(rate) * 100),
-                              workspace.currency,
-                            )}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                          <p className="text-xs font-semibold text-slate-500">
-                            Monthly loan interest
-                          </p>
-                          <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
-                            {interest}%
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                        <p className="text-xs leading-5 text-slate-600">
-                          {financialPolicyLocked
-                            ? "These financial rules are read-only because a fiscal year has already been activated. Closing or deleting a fiscal year does not unlock them. This protects contribution and loan consistency."
-                            : "These rules can be finalized while all fiscal years are still drafts. Once any fiscal year is activated, the values become permanently read-only for this group."}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-slate-100 p-5 sm:p-6">
-                      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900">
-                            Membership tier policies
-                          </h4>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Current tier configuration and assignments for the
-                            selected fiscal year.
-                          </p>
-                        </div>
-                        <span className="text-[10px] font-semibold text-slate-400">
-                          {year?.name ?? "No fiscal year selected"}
-                        </span>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        {tierOverview.map((tier) => (
-                          <div
-                            key={tier.tier}
-                            className="rounded-xl border border-slate-200 p-4"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-sm font-bold text-slate-900">
-                                {tier.displayName}
-                              </p>
-                              <StatusPill
-                                value={tier.enabled ? "enabled" : "disabled"}
-                              />
-                            </div>
-                            <p className="mt-3 text-2xl font-bold tabular-nums text-slate-950">
-                              {tier.memberCount}
-                            </p>
-                            <p className="text-[11px] text-slate-500">
-                              Assigned members
-                            </p>
-                            <div className="mt-3 border-t border-slate-100 pt-3">
-                              <p className="text-xs font-semibold text-slate-700">
-                                {tier.loanEligible
-                                  ? "Loan eligible"
-                                  : "Not loan eligible"}
-                              </p>
-                              <p className="mt-1 text-[11px] text-slate-500">
-                                {tier.maxHeadsPerMember === null
-                                  ? "No separate head cap"
-                                  : "Maximum " +
-                                    tier.maxHeadsPerMember +
-                                    " heads per member"}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                        {!tierOverview.length && (
-                          <div className="sm:col-span-3">
-                            <EmptyState
-                              title="Tier details are not available"
-                              description="Select an active fiscal year to load this group's tier configuration."
-                            />
-                          </div>
-                        )}
-                      </div>
-                      <p className="mt-4 rounded-lg bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-900">
-                        The full editor for contribution frequency,
-                        head-allocation limits, loan calculation options,
-                        repayment policies, and tier eligibility is not yet
-                        available after group creation. These rules are captured
-                        during group setup; editing and enforcing every saved
-                        policy is a follow-up implementation phase.
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                      <p className="text-xs leading-5 text-slate-600">
+                        {financialPolicyLocked
+                          ? "These financial rules are read-only because a fiscal year has already been activated. Closing or deleting a fiscal year does not unlock them. This protects contribution and loan consistency."
+                          : "These rules can be finalized while all fiscal years are still drafts. Once any fiscal year is activated, the values become permanently read-only for this group."}
                       </p>
                     </div>
+                  </div>
 
-                    <div className="border-t border-slate-100 bg-slate-50/70 p-5 sm:p-6">
-                      <div className="mb-4">
+                  <div className="border-t border-slate-100 p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                      <div>
                         <h4 className="text-sm font-bold text-slate-900">
-                          Group data management
+                          Membership tier policies
                         </h4>
                         <p className="mt-1 text-xs text-slate-500">
-                          Export, archive, or permanently remove only this
-                          group.
+                          Current tier configuration and assignments for the
+                          selected fiscal year.
                         </p>
                       </div>
-                      <div className="rounded-xl border border-slate-200 bg-white p-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex items-start gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                              <Download size={16} />
-                            </span>
-                            <div>
-                              <p className="text-sm font-bold text-slate-800">
-                                Device backup
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                Download a complete group backup or restore from
-                                a JSON backup file on this device.
-                              </p>
-                            </div>
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        {year?.name ?? "No fiscal year selected"}
+                      </span>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {tierOverview.map((tier) => (
+                        <div
+                          key={tier.tier}
+                          className="rounded-xl border border-slate-200 p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-slate-900">
+                              {tier.displayName}
+                            </p>
+                            <StatusPill
+                              value={tier.enabled ? "enabled" : "disabled"}
+                            />
                           </div>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              className={secondary}
-                              disabled={busy}
-                              onClick={() => void run(downloadBackup)}
-                            >
-                              <Download size={15} /> Download
-                            </button>
-                            <label className={secondary + " cursor-pointer"}>
-                              <FileUp size={15} /> Restore
-                              <input
-                                type="file"
-                                accept=".json,application/json"
-                                className="sr-only"
-                                disabled={busy}
-                                onChange={(event) => {
-                                  const selectedFile =
-                                    event.currentTarget.files?.[0];
-                                  if (selectedFile)
-                                    void restoreFromDevice(selectedFile);
-                                  event.currentTarget.value = "";
-                                }}
-                              />
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex items-start gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-                              <Download size={16} />
-                            </span>
-                            <div>
-                              <p className="text-sm font-bold text-slate-800">
-                                Google Drive backup
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {driveEmail
-                                  ? "Connected as " +
-                                    driveEmail +
-                                    ". Backups are visible JSON files in your Google Drive."
-                                  : "Connect Google Drive to upload or restore this group's backups. Device backup remains available independently."}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {driveAccessToken ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className={primary}
-                                  disabled={busy}
-                                  onClick={() => void run(backupToDrive)}
-                                >
-                                  <Download size={15} /> Back up to Drive
-                                </button>
-                                <button
-                                  type="button"
-                                  className={secondary}
-                                  disabled={busy || driveBackupsLoading}
-                                  onClick={() => void refreshDriveBackups()}
-                                >
-                                  <RefreshCw
-                                    size={15}
-                                    className={
-                                      driveBackupsLoading ? "animate-spin" : ""
-                                    }
-                                  />{" "}
-                                  Find backups
-                                </button>
-                                <button
-                                  type="button"
-                                  className={secondary}
-                                  disabled={busy || driveConnecting}
-                                  onClick={() => {
-                                    setDriveAccessToken("");
-                                    setDriveEmail("");
-                                    setDriveBackups([]);
-                                    setMessage(
-                                      "Google Drive disconnected from this browser session.",
-                                    );
-                                  }}
-                                >
-                                  Disconnect
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                className={secondary}
-                                disabled={busy || driveConnecting}
-                                onClick={() => void connectDrive()}
-                              >
-                                {driveConnecting ? (
-                                  <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                                ) : null}
-                                Connect Google Drive
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        {driveAccessToken && (
-                          <div className="mt-4 border-t border-slate-100 pt-3">
+                          <p className="mt-3 text-2xl font-bold tabular-nums text-slate-950">
+                            {tier.memberCount}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Assigned members
+                          </p>
+                          <div className="mt-3 border-t border-slate-100 pt-3">
                             <p className="text-xs font-semibold text-slate-700">
-                              Available Drive backups
+                              {tier.loanEligible
+                                ? "Loan eligible"
+                                : "Not loan eligible"}
                             </p>
-                            {driveBackups.length ? (
-                              <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-100">
-                                {driveBackups.map((backupFile) => (
-                                  <div
-                                    key={backupFile.id}
-                                    className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                                  >
-                                    <div className="min-w-0">
-                                      <p className="break-all text-xs font-semibold text-slate-800">
-                                        {backupFile.name}
-                                      </p>
-                                      <p className="mt-1 text-[11px] text-slate-400">
-                                        {backupFile.modifiedTime
-                                          ? "Modified " +
-                                            new Date(
-                                              backupFile.modifiedTime,
-                                            ).toLocaleString("en-PH")
-                                          : "Google Drive backup"}
-                                      </p>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      className={secondary}
-                                      disabled={busy}
-                                      onClick={() =>
-                                        void restoreFromDrive(backupFile)
-                                      }
-                                    >
-                                      <FileUp size={14} /> Restore
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="mt-2 rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500">
-                                {driveBackupsLoading
-                                  ? "Loading backups…"
-                                  : "Choose Find backups to list files saved by Sinking Fund Monitoring."}
-                              </p>
-                            )}
-                            <p className="mt-2 text-[11px] leading-5 text-slate-400">
-                              Restore replaces the matching group in this
-                              browser after confirmation. It never merges
-                              financial records.
+                            <p className="mt-1 text-[11px] text-slate-500">
+                              {tier.maxHeadsPerMember === null
+                                ? "No separate head cap"
+                                : "Maximum " +
+                                  tier.maxHeadsPerMember +
+                                  " heads per member"}
                             </p>
                           </div>
-                        )}
-                      </div>
-                      <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                        </div>
+                      ))}
+                      {!tierOverview.length && (
+                        <div className="sm:col-span-3">
+                          <EmptyState
+                            title="Tier details are not available"
+                            description="Select an active fiscal year to load this group's tier configuration."
+                          />
+                        </div>
+                      )}
+                    </div>
+                    <p className="mt-4 rounded-lg bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-900">
+                      The full editor for contribution frequency,
+                      head-allocation limits, loan calculation options,
+                      repayment policies, and tier eligibility is not yet
+                      available after group creation. These rules are captured
+                      during group setup; editing and enforcing every saved
+                      policy is a follow-up implementation phase.
+                    </p>
+                  </div>
+
+                  <div className="border-t border-slate-100 bg-slate-50/70 p-5 sm:p-6">
+                    <div className="mb-4">
+                      <h4 className="text-sm font-bold text-slate-900">
+                        Group data management
+                      </h4>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Export, archive, or permanently remove only this group.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
-                            <Trash2 size={16} />
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                            <Download size={16} />
                           </span>
                           <div>
                             <p className="text-sm font-bold text-slate-800">
-                              Danger zone
+                              Device backup
                             </p>
                             <p className="mt-1 text-xs text-slate-500">
-                              Permanent deletion requires a backup decision and
-                              exact group-name confirmation.
+                              Download a complete group backup or restore from a
+                              JSON backup file on this device.
                             </p>
                           </div>
                         </div>
@@ -3542,60 +3450,224 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={secondary}
-                            onClick={() =>
-                              requestConfirmation({
-                                title: "Archive " + workspace.name + "?",
-                                description:
-                                  "Archive this group? Its data will remain stored in this browser, but it will no longer appear as an active group.",
-                                confirmLabel: "Archive group",
-                                execute: async () => {
-                                  await archiveWorkspace(workspace.id);
-                                  const groups = await listWorkspaces();
-                                  const next = groups.find(
-                                    (item) => !item.isArchived,
-                                  );
-                                  setWorkspaces(groups);
-                                  setWorkspaceId(next?.id ?? "");
-                                  setYears([]);
-                                  setMembers([]);
-                                  setSummary(null);
-                                  setLoans([]);
-                                  setAudit([]);
-                                  navigate("dashboard");
-                                  if (next) await refresh(next.id);
-                                  else
-                                    localStorage.removeItem("sfm-workspace-id");
-                                  setMessage("Group archived successfully.");
-                                },
-                              })
-                            }
+                            disabled={busy}
+                            onClick={() => void run(downloadBackup)}
                           >
-                            Archive group
+                            <Download size={15} /> Download
                           </button>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
-                            onClick={() => {
-                              setDeleteConfirmation("");
-                              setBackupPrepared(false);
-                              setBackupDownloaded(false);
-                              setDeleteDialogOpen(true);
-                            }}
-                          >
-                            <Trash2 size={15} /> Delete group
-                          </button>
+                          <label className={secondary + " cursor-pointer"}>
+                            <FileUp size={15} /> Restore
+                            <input
+                              type="file"
+                              accept=".json,application/json"
+                              className="sr-only"
+                              disabled={busy}
+                              onChange={(event) => {
+                                const selectedFile =
+                                  event.currentTarget.files?.[0];
+                                if (selectedFile)
+                                  void restoreFromDevice(selectedFile);
+                                event.currentTarget.value = "";
+                              }}
+                            />
+                          </label>
                         </div>
                       </div>
                     </div>
-                  </section>
-                ) : (
-                  <section className={card + " p-6"}>
-                    <EmptyState
-                      title="No Sinking Fund Group selected"
-                      description="App Settings are available without a group. Create or select a group to view its Group Settings."
-                    />
-                  </section>
-                )}
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                            <Download size={16} />
+                          </span>
+                          <div>
+                            <p className="text-sm font-bold text-slate-800">
+                              Google Drive backup
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {driveEmail
+                                ? "Connected as " +
+                                  driveEmail +
+                                  ". Backups are visible JSON files in your Google Drive."
+                                : "Connect Google Drive to upload or restore this group's backups. Device backup remains available independently."}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {driveAccessToken ? (
+                            <>
+                              <button
+                                type="button"
+                                className={primary}
+                                disabled={busy}
+                                onClick={() => void run(backupToDrive)}
+                              >
+                                <Download size={15} /> Back up to Drive
+                              </button>
+                              <button
+                                type="button"
+                                className={secondary}
+                                disabled={busy || driveBackupsLoading}
+                                onClick={() => void refreshDriveBackups()}
+                              >
+                                <RefreshCw
+                                  size={15}
+                                  className={
+                                    driveBackupsLoading ? "animate-spin" : ""
+                                  }
+                                />{" "}
+                                Find backups
+                              </button>
+                              <button
+                                type="button"
+                                className={secondary}
+                                disabled={busy || driveConnecting}
+                                onClick={() => {
+                                  setDriveAccessToken("");
+                                  setDriveEmail("");
+                                  setDriveBackups([]);
+                                  setMessage(
+                                    "Google Drive disconnected from this browser session.",
+                                  );
+                                }}
+                              >
+                                Disconnect
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className={secondary}
+                              disabled={busy || driveConnecting}
+                              onClick={() => void connectDrive()}
+                            >
+                              {driveConnecting ? (
+                                <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+                              ) : null}
+                              Connect Google Drive
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {driveAccessToken && (
+                        <div className="mt-4 border-t border-slate-100 pt-3">
+                          <p className="text-xs font-semibold text-slate-700">
+                            Available Drive backups
+                          </p>
+                          {driveBackups.length ? (
+                            <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-100">
+                              {driveBackups.map((backupFile) => (
+                                <div
+                                  key={backupFile.id}
+                                  className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="break-all text-xs font-semibold text-slate-800">
+                                      {backupFile.name}
+                                    </p>
+                                    <p className="mt-1 text-[11px] text-slate-400">
+                                      {backupFile.modifiedTime
+                                        ? "Modified " +
+                                          new Date(
+                                            backupFile.modifiedTime,
+                                          ).toLocaleString("en-PH")
+                                        : "Google Drive backup"}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className={secondary}
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void restoreFromDrive(backupFile)
+                                    }
+                                  >
+                                    <FileUp size={14} /> Restore
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="mt-2 rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500">
+                              {driveBackupsLoading
+                                ? "Loading backups…"
+                                : "Choose Find backups to list files saved by Sinking Fund Monitoring."}
+                            </p>
+                          )}
+                          <p className="mt-2 text-[11px] leading-5 text-slate-400">
+                            Restore replaces the matching group in this browser
+                            after confirmation. It never merges financial
+                            records.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-3 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
+                          <Trash2 size={16} />
+                        </span>
+                        <div>
+                          <p className="text-sm font-bold text-slate-800">
+                            Danger zone
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Permanent deletion requires a backup decision and
+                            exact group-name confirmation.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className={secondary}
+                          onClick={() =>
+                            requestConfirmation({
+                              title: "Archive " + workspace.name + "?",
+                              description:
+                                "Archive this group? Its data will remain stored in this browser, but it will no longer appear as an active group.",
+                              confirmLabel: "Archive group",
+                              execute: async () => {
+                                await archiveWorkspace(workspace.id);
+                                const groups = await listWorkspaces();
+                                const next = groups.find(
+                                  (item) => !item.isArchived,
+                                );
+                                setWorkspaces(groups);
+                                setWorkspaceId(next?.id ?? "");
+                                setYears([]);
+                                setMembers([]);
+                                setSummary(null);
+                                setLoans([]);
+                                setTierOverview([]);
+                                setAudit([]);
+                                navigate("dashboard");
+                                if (next) await refresh(next.id);
+                                else
+                                  localStorage.removeItem("sfm-workspace-id");
+                                setMessage("Group archived successfully.");
+                              },
+                            })
+                          }
+                        >
+                          Archive group
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                          onClick={() => {
+                            setDeleteConfirmation("");
+                            setBackupPrepared(false);
+                            setBackupDownloaded(false);
+                            setDeleteDialogOpen(true);
+                          }}
+                        >
+                          <Trash2 size={15} /> Delete group
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
               </div>
             )}
           </>
@@ -4164,8 +4236,8 @@ export default function AdminWorkspaceConsole({
                 value={fiscalYearYear}
                 onChange={setFiscalYearYear}
                 options={Array.from({ length: 41 }, (_, index) => {
-                  const year = new Date().getFullYear() - 20 + index;
-                  return { value: String(year), label: String(year) };
+                  const fyYear = new Date().getFullYear() - 20 + index;
+                  return { value: String(fyYear), label: String(fyYear) };
                 })}
                 placeholder="Select fiscal year"
                 className="mt-1.5 w-full"
@@ -4410,24 +4482,6 @@ function Modal({
   children: ReactNode;
   layer?: "normal" | "confirmation";
 }) {
-  useEffect(() => {
-    if (!workspaceId || !yearId) {
-      setCollectionWeekNumber(1);
-      return;
-    }
-    let cancelled = false;
-    void getCollectionWeekNumber(workspaceId, yearId, week)
-      .then((number) => {
-        if (!cancelled) setCollectionWeekNumber(number);
-      })
-      .catch(() => {
-        if (!cancelled) setCollectionWeekNumber(1);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [workspaceId, yearId, week]);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
