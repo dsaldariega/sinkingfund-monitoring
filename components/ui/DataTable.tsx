@@ -47,7 +47,7 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className="hidden md:flex md:min-h-0 md:flex-1 md:flex-col">
+      <div className="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
           <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
@@ -89,7 +89,7 @@ export default function DataTable<T>({
         </div>
       </div>
 
-      <div className={`md:hidden ${fillHeight ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[65vh] overflow-y-auto"}`}>
+      <div className={`lg:hidden ${fillHeight ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[65vh] overflow-y-auto"}`}>
         {loading ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-3 px-4 py-8" aria-live="polite">
             <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" role="status" aria-label="Loading" />
