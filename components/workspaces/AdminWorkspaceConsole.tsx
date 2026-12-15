@@ -1136,7 +1136,7 @@ export default function AdminWorkspaceConsole({
 
               {workspace && (
                 <details className="relative">
-                  <summary className={secondary + " min-h-10 cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
+                  <summary className={`${secondary} min-h-10 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                     <Download size={15} /> Local &amp; Cloud Backup <ChevronDown size={14} />
                   </summary>
                   <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
