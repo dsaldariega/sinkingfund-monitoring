@@ -117,7 +117,7 @@ export default function LoansAndRepayments({
           </div>
         </section>
 
-        <section className="flex h-[620px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col xl:h-[620px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Loan Records & Repayments</h3><p className="mt-1 text-xs text-slate-500">Track loans given, remaining balances, and repayment schedules.</p></div><span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{loans.length} record(s)</span></div>
           <DataTable
             data={loans}

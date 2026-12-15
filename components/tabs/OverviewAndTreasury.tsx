@@ -391,7 +391,7 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">

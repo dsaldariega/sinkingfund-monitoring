@@ -2048,7 +2048,8 @@ export default function AdminWorkspaceConsole({
 
       <main
         className={
-          "sfm-app-main mx-auto w-full max-w-[90rem] px-4 pt-4 pb-24 sm:px-6 sm:py-6 md:pb-6 xl:px-8 " +
+          "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
+          (workspace ? "pb-24 md:pb-6 " : "") +
           (activeSection === "dashboard" && isSampleWorkspace
             ? "sfm-dashboard-enter "
             : "") +
@@ -2991,9 +2992,8 @@ export default function AdminWorkspaceConsole({
         )}
       </main>
 
-      {workspace && (
-        <nav
-          aria-label="Mobile navigation"
+      <nav
+        aria-label="Mobile navigation"
           className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,.08)] backdrop-blur-xl md:hidden"
         >
           <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
@@ -3082,8 +3082,7 @@ export default function AdminWorkspaceConsole({
               </button>
             </div>
           )}
-        </nav>
-      )}
+      </nav>
       {(error || message) && (
         <div
           data-toast="true"

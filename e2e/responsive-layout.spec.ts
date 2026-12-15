@@ -155,7 +155,7 @@ for (const viewport of viewports.filter((item) => item.width < 768)) {
       await expect(mobileNav).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
 
-      for (const label of ["Overview", "Contributions", "Loans", "Members", "More"]) {
+      for (const label of ["Overview", "Contributions", "Loans", "Members", "More sections"]) {
         await expect(mobileNav.getByRole("button", { name: label })).toBeVisible();
       }
 
