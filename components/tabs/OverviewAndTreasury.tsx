@@ -390,7 +390,7 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="flex h-[580px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="flex h-[640px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -410,7 +410,7 @@ export default function OverviewAndTreasury({
           </div>
 
           <DataTable
-            data={audit.slice(0, 10)}
+            data={audit}
             columns={[
               {
                 key: "activity",
@@ -442,19 +442,12 @@ export default function OverviewAndTreasury({
               },
             ] satisfies DataTableColumn<AuditLogRecord>[]}
             getRowKey={(log) => log.id}
-            pageSize={10}
-            showPagination={false}
             emptyMessage="No activities recorded yet."
             emptyContent={
               <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center">
                 <p className="text-sm font-semibold text-slate-700">No activities recorded yet</p>
                 <p className="text-xs text-slate-500">Recorded group actions will appear here.</p>
               </div>
-            }
-            footerContent={
-              <p className="px-4 py-2.5 text-xs text-slate-500">
-                Showing the latest {Math.min(audit.length, 10)} of {audit.length} recorded activities.
-              </p>
             }
             tableClassName="w-full min-w-[620px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200/80 bg-slate-50/90 px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500"
