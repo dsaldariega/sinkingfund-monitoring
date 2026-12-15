@@ -1091,6 +1091,23 @@ export default function AdminWorkspaceConsole({
                         event.currentTarget.value = "";
                       }} />
                     </label>
+                    {driveAccessToken && (
+                      <>
+                        <div className="my-2 border-t border-slate-100" />
+                        <button type="button" className={secondary + " w-full justify-start"} disabled={busy} onClick={() => void run(backupToDrive)}>
+                          <Cloud size={15} /> Back up to Google Drive
+                        </button>
+                        <button type="button" className={secondary + " mt-2 w-full justify-start"} disabled={busy || driveBackupsLoading} onClick={() => void refreshDriveBackups()}>
+                          <RefreshCw size={15} className={driveBackupsLoading ? "animate-spin" : ""} /> Find Drive backups
+                        </button>
+                        {driveBackups.map((backupFile) => (
+                          <button key={backupFile.id} type="button" className={secondary + " mt-2 w-full justify-start truncate"} disabled={busy} onClick={() => void restoreFromDrive(backupFile)}>
+                            <FileUp size={14} /> <span className="truncate">{backupFile.name}</span>
+                          </button>
+                        ))}
+                        <p className="mt-2 px-1 text-[11px] text-slate-400">Connected as {driveEmail || "Google account"}</p>
+                      </>
+                    )}
                   </div>
                 </details>
               )}
@@ -1098,18 +1115,12 @@ export default function AdminWorkspaceConsole({
               {workspace && (
                 <button
                   type="button"
-                  disabled={busy || driveConnecting}
-                  onClick={() => {
-                    if (driveAccessToken) {
-                      void run(backupToDrive);
-                    } else {
-                      void connectDrive();
-                    }
-                  }}
-                  className={"inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 " + (driveAccessToken
-                    ? "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100"
+                  disabled={busy || driveConnecting || Boolean(driveAccessToken)}
+                  onClick={() => void connectDrive()}
+                  className={"inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 " + (driveAccessToken
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")}
-                  title={driveAccessToken ? "Back up to Google Drive" : "Connect Google Drive"}
+                  title={driveAccessToken ? "Google Drive is connected" : "Connect Google Drive"}
                 >
                   <span className="flex size-5 items-center justify-center rounded-full bg-white text-sm font-bold shadow-sm">
                     <span className="bg-gradient-to-br from-blue-600 via-green-600 to-yellow-500 bg-clip-text text-transparent">G</span>
@@ -1117,7 +1128,7 @@ export default function AdminWorkspaceConsole({
                   {driveConnecting
                     ? "Connecting…"
                     : driveAccessToken
-                      ? "Back up to Drive"
+                      ? "Google Drive Connected"
                       : "Connect Google Drive"}
                 </button>
               )}
