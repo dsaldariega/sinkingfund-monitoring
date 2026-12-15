@@ -1041,7 +1041,7 @@ export default function AdminWorkspaceConsole({
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage("Monthly CSV ledger report downloaded.");
+    setMessage("Monthly report downloaded.");
   };
   const connectDrive = async () => {
     setDriveConnecting(true);
@@ -1431,7 +1431,7 @@ export default function AdminWorkspaceConsole({
     }
     if (repayMinor > selectedRepaymentLoan.remainingMinor) {
       setError(
-        "Overpayment prevented: Remaining balance is " +
+        "Payment is more than the remaining balance. Amount remaining: " +
           money(selectedRepaymentLoan.remainingMinor, workspace.currency) +
           ".",
       );
@@ -1493,7 +1493,7 @@ export default function AdminWorkspaceConsole({
         );
         navigate("dashboard");
         setMessage(
-          "A fresh sample workspace is ready. Your real groups were not changed.",
+          "A fresh sample group is ready. Your actual groups were not changed.",
         );
       });
     } finally {
@@ -1520,7 +1520,7 @@ export default function AdminWorkspaceConsole({
       await refresh(replacement.id);
       navigate("dashboard");
       setMessage(
-        "The sample workspace was reset with fresh walkthrough data. Real groups were not changed.",
+        "The sample group was reset with fresh example records. Your actual groups were not changed.",
       );
     });
   };
@@ -1569,7 +1569,7 @@ export default function AdminWorkspaceConsole({
       }
       setMessage(
         count +
-          " sample workspace(s) cleared. Real groups and their records remain untouched.",
+          " sample group(s) cleared. Your actual groups and their records remain untouched.",
       );
     });
   };
@@ -1578,7 +1578,7 @@ export default function AdminWorkspaceConsole({
     if (!workspace || deleteConfirmation !== workspace.name) return;
     if (workspace.isSample === true) {
       setError(
-        "Sample Groups are managed in Demo Space. Use its confirmed Clear Sample Data action instead.",
+        "Sample groups are managed in Demo Space. Use the Clear Sample Groups option there.",
       );
       setDeleteDialogOpen(false);
       return;
@@ -2145,7 +2145,7 @@ export default function AdminWorkspaceConsole({
               </div>
               {sampleLoading ? (
                 <p className="px-5 py-10 text-center text-sm text-slate-500">
-                  Loading sample workspaces…
+                  Loading sample groups…
                 </p>
               ) : sampleWorkspaces.length ? (
                 <div className="divide-y divide-slate-100">
@@ -2454,7 +2454,7 @@ export default function AdminWorkspaceConsole({
                       nextHeads,
                     );
                     await reload();
-                    setMessage("Fiscal-year head allocation updated.");
+                    setMessage("Member share updated.");
                   });
                 }}
                 onToggleStatus={(item) =>
@@ -2859,8 +2859,8 @@ export default function AdminWorkspaceConsole({
                           requestConfirmation({
                             title: "Archive " + workspace.name + "?",
                             description:
-                              "Archive this group? Its financial records remain in this browser's IndexedDB, but the group will no longer appear in the active group switcher.",
-                            confirmLabel: "Archive group",
+                              "Archive this group? Its financial records will be kept, but the group will no longer appear in your active group list.",
+                            confirmLabel: "Archive Group",
                             execute: async () => {
                               await archiveWorkspace(workspace.id);
                               const groups = await listWorkspaces();
@@ -2916,7 +2916,7 @@ export default function AdminWorkspaceConsole({
                   </div>
                   {workspace.isSample ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-                      This is a sample workspace. Archive and permanent deletion
+                      This is a sample group. Archive and permanent deletion
                       are managed through Demo Space to protect real group data.
                     </div>
                   ) : (
@@ -3820,14 +3820,13 @@ export default function AdminWorkspaceConsole({
 
       {confirmClearSamples && (
         <Modal
-          title={"Clear " + sampleWorkspaces.length + " sample workspace(s)?"}
+          title={"Clear " + sampleWorkspaces.length + " sample group(s)?"}
           subtitle="This action cannot be undone."
           onClose={() => !busy && setConfirmClearSamples(false)}
         >
           <div className="space-y-4 p-5">
             <p className="text-sm leading-6 text-slate-600">
-              Only workspaces explicitly marked <strong>isSample: true</strong>{" "}
-              and their associated records will be deleted. Real groups,
+              Only sample groups and their records will be deleted. Your actual groups,
               contributions, loans, repayments, and audit history will remain
               untouched.
             </p>
