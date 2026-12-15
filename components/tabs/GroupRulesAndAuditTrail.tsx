@@ -9,6 +9,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
+import DataTable from "@/components/ui/DataTable";
 import type {
   AuditLogRecord,
   FiscalYearRecord,
