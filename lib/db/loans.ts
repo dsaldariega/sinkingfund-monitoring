@@ -207,6 +207,21 @@ export interface LoanPortfolioItem {
   remainingMinor: number;
 }
 
+/** Returns the fiscal-year treasury totals using the same fund formula enforced when creating loans. */
+export async function getTreasurySnapshot(
+  workspaceId: string,
+  fiscalYearId: string,
+): Promise<{ availableFundMinor: number; totalContributionsMinor: number }> {
+  const context = await loadLoanContext(workspaceId, fiscalYearId);
+  return {
+    availableFundMinor: context.availableFundMinor,
+    totalContributionsMinor: context.contributions.reduce(
+      (total, item) => total + item.amountMinor,
+      0,
+    ),
+  };
+}
+
 /** Lists fiscal-year loans with borrower names and current repayment balances. */
 export async function getLoanPortfolio(
   workspaceId: string,
