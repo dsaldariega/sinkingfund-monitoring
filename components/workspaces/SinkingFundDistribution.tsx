@@ -118,7 +118,9 @@ export default function SinkingFundDistribution({
             <Metric
               label="Member contributions"
               value={money(preview.totalContributionsMinor, workspace.currency)}
-              icon={<CircleDollarSign size={18} />}
+              note="Total recorded this fiscal year"
+              icon={<CircleDollarSign size={16} />}
+              tone="emerald"
             />
             <Metric
               label="Loan interest collected"
@@ -126,17 +128,23 @@ export default function SinkingFundDistribution({
                 preview.realizedLoanInterestMinor,
                 workspace.currency,
               )}
-              icon={<HandCoins size={18} />}
+              note="Interest received through repayments"
+              icon={<HandCoins size={16} />}
+              tone="blue"
             />
             <Metric
               label="Total member distribution"
               value={money(preview.totalDistributionMinor, workspace.currency)}
-              icon={<CheckCircle2 size={18} />}
+              note="Contributions plus collected interest"
+              icon={<CheckCircle2 size={16} />}
+              tone="amber"
             />
             <Metric
               label="Members to pay"
               value={String(preview.lines.length)}
-              icon={<ShieldCheck size={18} />}
+              note="Members with contribution records"
+              icon={<ShieldCheck size={16} />}
+              tone="violet"
             />
           </section>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -307,21 +315,42 @@ export default function SinkingFundDistribution({
 function Metric({
   label,
   value,
+  note,
   icon,
+  tone,
 }: {
   label: string;
   value: string;
+  note: string;
   icon: ReactNode;
+  tone: "emerald" | "blue" | "amber" | "violet";
 }) {
+  const tones = {
+    emerald: "bg-emerald-50 text-emerald-700",
+    blue: "bg-sky-50 text-sky-700",
+    amber: "bg-amber-50 text-amber-700",
+    violet: "bg-violet-50 text-violet-700",
+  };
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-slate-500">
-        {icon}
-        <span className="text-xs font-semibold">{label}</span>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          {label}
+        </span>
+        <span
+          className={
+            "flex size-8 shrink-0 items-center justify-center rounded-lg " +
+            tones[tone]
+          }
+        >
+          {icon}
+        </span>
       </div>
-      <p className="mt-3 text-xl font-bold tabular-nums text-slate-950">
+      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
         {value}
       </p>
-    </div>
+      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+    </section>
   );
 }
