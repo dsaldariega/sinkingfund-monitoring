@@ -1807,7 +1807,7 @@ export default function AdminWorkspaceConsole({
                     Sinking Fund Monitoring
                   </h1>
                   <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
-                    TREASURY CONSOLE
+                    GROUP FUND MANAGER
                   </span>
                   {isSampleWorkspace && (
                     <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
@@ -1816,7 +1816,7 @@ export default function AdminWorkspaceConsole({
                   )}
                 </div>
                 <p className="whitespace-nowrap text-xs text-slate-500">
-                  Custodian Treasury Console · Philippine Peso (₱ PHP) Only
+                  Group Fund Management · Philippine Peso (₱ PHP) Only
                 </p>
               </div>
             </div>
@@ -2071,8 +2071,7 @@ export default function AdminWorkspaceConsole({
             <div className="flex items-center gap-2">
               <FlaskConical size={17} className="shrink-0 text-amber-700" />
               <span>
-                <strong>SAMPLE GROUP</strong> · Walkthrough data only. No
-                real group records are being viewed.
+                <strong>SAMPLE GROUP</strong> · Practice data only. Your actual group records are not affected.
               </span>
             </div>
             <button
@@ -2096,7 +2095,7 @@ export default function AdminWorkspaceConsole({
               role="status"
             >
               <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
-              Loading your Sinking Fund Groups…
+              Loading your groups…
             </section>
           )}
 
@@ -2113,15 +2112,13 @@ export default function AdminWorkspaceConsole({
                 <Landmark size={30} />
               </div>
               <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">
-                Your treasury starts here
+                Start Managing Your Group Fund
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
                 Create your first Sinking Fund Group
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-                Set the group&apos;s capacity, contribution rules, loan
-                policies, and membership tiers. Your group&apos;s financial
-                records will remain in this browser.
+                Set your group size, contribution rules, loan terms, and member tiers. Your group&apos;s financial records are saved in this browser.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button
@@ -2604,7 +2601,7 @@ export default function AdminWorkspaceConsole({
                       Fiscal Year Management
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Only one fiscal year can be active at a time. Close an active year before removing it. Past years can be removed when needed.
+                      Only one fiscal year can be active at a time. Close an active year before deleting it. Closed years can be deleted when they are no longer needed.
                     </p>
                   </div>
                   <div className="space-y-2.5">
@@ -2637,7 +2634,7 @@ export default function AdminWorkspaceConsole({
                               }
                               onClick={() => setYearId(item.id)}
                             >
-                              View Year
+                              View Fiscal Year
                             </button>
                           )}
                           {item.status === "draft" && (
@@ -2862,7 +2859,7 @@ export default function AdminWorkspaceConsole({
                                 driveBackupsLoading ? "animate-spin" : ""
                               }
                             />{" "}
-                            Find backups
+                            View Backups
                           </button>
                         </div>
                       </div>
@@ -2894,13 +2891,10 @@ export default function AdminWorkspaceConsole({
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="text-base font-bold text-rose-900">
-                        Archive or Permanently Delete Group
+                        Archive or Delete Group
                       </h3>
                       <p className="mt-1 text-xs leading-5 text-slate-500">
-                        Archive keeps this group&apos;s financial history in
-                        IndexedDB but removes it from the active group list.
-                        Permanent deletion requires an explicit backup decision
-                        and exact-name confirmation.
+                        Archiving keeps this group&apos;s financial records in this browser but removes it from your active group list. Permanent deletion requires a backup decision and confirmation of the group name.
                       </p>
                     </div>
                     {!workspace.isSample && (
@@ -2972,13 +2966,12 @@ export default function AdminWorkspaceConsole({
                   </div>
                   {workspace.isSample ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-                      This is a sample group. Archive and permanent deletion
-                      are managed through Demo Space to protect real group data.
+                      This is a sample group. Manage archiving and deletion through Demo Space to protect your actual group data.
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/60 p-4">
                       <p className="text-xs leading-5 text-rose-950">
-                        <strong>Permanent deletion:</strong> This removes the
+                        <strong>Delete Group:</strong> This permanently removes the
                         group and its members, fiscal years, contributions,
                         loans, repayments, and audit history from this browser.
                         You can download a JSON backup in the section above or
