@@ -118,7 +118,7 @@ export default function SinkingFundFund Distribution({
             <Metric
               label="Member contributions"
               value={money(preview.totalContributionsMinor, workspace.currency)}
-              note="Total recorded this fiscal year"
+              note="Total contributions this fiscal year"
               icon={<CircleDollarSign size={16} />}
               tone="emerald"
             />
@@ -287,7 +287,7 @@ export default function SinkingFundFund Distribution({
               {preview.alreadyDistributed
                 ? "All member payouts have been recorded."
                 : preview.eligibleToDistribute
-                  ? "The fiscal year is ready. Record each member's payout individually after handing over the funds."
+                  ? "The fiscal year is ready. Record each member's payment after the funds have been handed out."
                   : preview.unavailableReason}
             </p>
             {preview.outstandingLoans > 0 && (
