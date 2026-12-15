@@ -143,3 +143,33 @@ for (const viewport of viewports) {
     });
   });
 }
+
+
+for (const viewport of viewports.filter((item) => item.width < 768)) {
+  test.describe(`mobile navigation at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("keeps section navigation anchored and reachable", async ({ page }) => {
+      await page.goto("/dashboard");
+      const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
+      await expect(mobileNav).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
+
+      for (const label of ["Overview", "Contributions", "Loans", "Members", "More"]) {
+        await expect(mobileNav.getByRole("button", { name: label })).toBeVisible();
+      }
+
+      const navBounds = await mobileNav.boundingBox();
+      expect(navBounds).not.toBeNull();
+      expect(navBounds!.y + navBounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(navBounds!.height).toBeGreaterThanOrEqual(56);
+
+      await mobileNav.getByRole("button", { name: "More sections" }).click();
+      const moreMenu = page.locator("#sfm-mobile-more-menu");
+      await expect(moreMenu).toBeVisible();
+      await moreMenu.getByRole("button", { name: "Distribution" }).click();
+      await expect(page).toHaveURL(/\/distribution$/);
+      await expect(mobileNav.getByRole("button", { name: "More sections" })).toHaveAttribute("aria-expanded", "false");
+    });
+  });
+}

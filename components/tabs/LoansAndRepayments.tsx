@@ -79,7 +79,7 @@ export default function LoansAndRepayments({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="flex h-[620px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-5">
+        <section className="flex h-auto min-h-0 flex-col xl:h-[620px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-5">
           <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 pb-4 pt-5">
             <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Calculator size={19} /></span>
             <div><h3 className="font-bold text-slate-900">Loan Amount & Member Eligibility</h3><p className="mt-0.5 text-xs text-slate-500">Check whether a member qualifies for a loan and how much they can borrow.</p></div>

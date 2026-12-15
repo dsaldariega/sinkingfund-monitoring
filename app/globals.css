@@ -334,3 +334,22 @@ textarea {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* Mobile app navigation: keep section switching anchored while the active
+   workspace content remains naturally scrollable. */
+@media (max-width: 767px) {
+  .sfm-app-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .sfm-app-main {
+    min-width: 0;
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  nav[aria-label="Mobile navigation"] {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
