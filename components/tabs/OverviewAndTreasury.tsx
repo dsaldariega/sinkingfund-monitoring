@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   CheckCircle2,
+  FileText,
   HandCoins,
   Landmark,
   RefreshCw,
@@ -57,6 +58,7 @@ type Props = {
   totalAvailableHeads: number | null;
   totalMemberCapacity: number | null;
   busy: boolean;
+  onExportMonthlyReport: () => void;
   onBulkGenerate: () => void;
   onRecordContribution: (memberId?: string) => void;
   onNewLoan: () => void;
@@ -210,6 +212,15 @@ export default function OverviewAndTreasury({
           >
             <Wallet size={16} className="text-emerald-600" />
             Record Contribution
+          </button>
+          <button
+            type="button"
+            onClick={onExportMonthlyReport}
+            disabled={busy || !fiscalYear}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FileText size={16} className="text-emerald-600" />
+            Export Monthly Report
           </button>
           <button
             type="button"
