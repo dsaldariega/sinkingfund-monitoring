@@ -87,7 +87,7 @@ const actionLabel = (action: string) =>
   action
     .replaceAll(".", " · ")
     .replaceAll("_", " ")
-    .replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function MetricCard({
   label,
