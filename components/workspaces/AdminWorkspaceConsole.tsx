@@ -659,19 +659,6 @@ export default function AdminWorkspaceConsole({
       if (nextId === workspaceId) return;
 
       const requestId = ++workspaceSwitchRequestRef.current;
-      setWorkspaceId("");
-      setYears([]);
-      setYearId("");
-      setMembers([]);
-      setSummary(null);
-      setLoans([]);
-      setTierOverview([]);
-      setFiscalYearAssignments([]);
-      setFiscalYearContributionTotals({});
-      setAudit([]);
-      setTreasurySnapshot(null);
-      setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
-
       if (!nextId) return;
 
       try {
@@ -815,6 +802,7 @@ export default function AdminWorkspaceConsole({
             memberCapacity: groupInformation?.maxMembers ?? null,
           });
           setAudit(history.items);
+          if (sampleSwitching) navigate("dashboard");
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
           setAllowPartialPayments(
@@ -1521,7 +1509,6 @@ export default function AdminWorkspaceConsole({
         detail: { workspaceId: sample.id },
       }),
     );
-    navigate("dashboard");
   };
 
   const createAndOpenSample = async () => {
@@ -3996,7 +3983,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
-      {(sampleCreating || sampleSwitching) && (
+      {sampleCreating && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
           role="status"
@@ -4007,13 +3994,24 @@ export default function AdminWorkspaceConsole({
               <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
             </div>
             <h2 className="mt-4 text-base font-bold text-slate-900">
-              {sampleCreating ? "Setting up your demo group" : "Opening your demo group"}
+              Setting up your demo group
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              {sampleCreating
-                ? "Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment."
-                : "Loading the group's fiscal year, members, and financial records. This will only take a moment."}
+              Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
             </p>
+          </div>
+        </div>
+      )}
+      {sampleSwitching && (
+        <div
+          className="fixed bottom-5 right-5 z-[110] flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-xl shadow-slate-900/10"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-amber-200 border-t-amber-600" />
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Opening your demo group</p>
+            <p className="mt-0.5 text-xs text-slate-500">Getting its records ready…</p>
           </div>
         </div>
       )}
