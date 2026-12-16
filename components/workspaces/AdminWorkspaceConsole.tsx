@@ -674,7 +674,8 @@ export default function AdminWorkspaceConsole({
       const requestId = ++workspaceSwitchRequestRef.current;
       if (!nextId) return;
 
-      setGroupSwitching(true);
+      // Creating/selecting the first group is initial setup, not a group switch.
+      if (workspaceId) setGroupSwitching(true);
       setError("");
       setMessage("");
       try {
