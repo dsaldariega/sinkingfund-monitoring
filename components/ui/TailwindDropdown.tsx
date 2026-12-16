@@ -94,10 +94,10 @@ export default function TailwindDropdown({
         availableBelow < Math.min(288, 220) &&
         availableAbove > availableBelow;
       const available = shouldOpenAbove ? availableAbove : availableBelow;
-      const maxHeight = Math.max(120, Math.min(288, available));
+      const maxHeight = Math.max(80, Math.min(288, available, window.innerHeight - viewportPadding * 2));
       const width = Math.min(
         Math.max(trigger.width, 160),
-        window.innerWidth - viewportPadding * 2,
+        Math.max(120, window.innerWidth - viewportPadding * 2),
       );
       const left = Math.max(
         viewportPadding,

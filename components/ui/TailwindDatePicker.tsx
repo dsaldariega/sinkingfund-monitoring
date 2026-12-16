@@ -77,20 +77,22 @@ export default function TailwindDatePicker({
     const updatePosition = () => {
       const trigger = rootRef.current?.getBoundingClientRect();
       if (!trigger) return;
-      const height = calendarRef.current?.offsetHeight ?? 340;
-      const width = Math.min(320, window.innerWidth - 32);
+      const viewportPadding = 12;
+      const measuredHeight = calendarRef.current?.offsetHeight ?? 340;
+      const height = Math.min(measuredHeight, Math.max(120, window.innerHeight - viewportPadding * 2));
+      const width = Math.min(320, Math.max(180, window.innerWidth - 32));
       const below = window.innerHeight - trigger.bottom;
       const preferredTop =
         below >= height + 12
           ? trigger.bottom + 8
           : trigger.top - height - 8;
       const top = Math.max(
-        12,
-        Math.min(preferredTop, window.innerHeight - height - 12),
+        viewportPadding,
+        Math.min(preferredTop, window.innerHeight - height - viewportPadding),
       );
       const left = Math.max(
-        16,
-        Math.min(trigger.left, window.innerWidth - width - 16),
+        viewportPadding,
+        Math.min(trigger.left, window.innerWidth - width - viewportPadding),
       );
       setCalendarPosition({ top, left });
     };
