@@ -180,8 +180,26 @@ for (const viewport of viewports) {
 
       const continueButton = dialog.getByRole("button", { name: "Continue" });
       const cancelButton = dialog.getByRole("button", { name: "Cancel" });
+      const assertWizardActionsReachable = async () => {
+        const actions = dialog.locator("form > div").last();
+        await expect(actions).toBeVisible();
+        for (const button of await actions.getByRole("button").all()) {
+          await expect(button).toBeVisible();
+          await expect(button).toBeEnabled();
+          const bounds = await button.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.width).toBeGreaterThanOrEqual(44);
+          expect(bounds!.height).toBeGreaterThanOrEqual(44);
+          expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+          expect(bounds!.y).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+          await button.click({ trial: true });
+        }
+      };
       await expect(continueButton).toBeVisible();
       await expect(cancelButton).toBeVisible();
+      await assertWizardActionsReachable();
 
       // Measure final interactive dimensions, not the modal's entrance scale animation.
       await dialog.evaluate(async (element) => {
@@ -201,19 +219,23 @@ for (const viewport of viewports) {
 
       await continueButton.click();
       await expect(dialog.getByRole("heading", { name: "Contribution Rules" })).toBeVisible();
+      await assertWizardActionsReachable();
       await expect.poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
       await dialog.getByRole("button", { name: "Continue" }).click();
       await expect(dialog.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
+      await assertWizardActionsReachable();
       await expect(dialog.getByRole("button", { name: "Continue" })).toBeVisible();
 
       await dialog.getByRole("button", { name: "Continue" }).click();
       await expect(dialog.getByRole("heading", { name: "Member Tiers" })).toBeVisible();
+      await assertWizardActionsReachable();
       await expect(dialog.getByRole("button", { name: "Continue" })).toBeVisible();
 
       await dialog.getByRole("button", { name: "Continue" }).click();
       await expect(dialog.getByRole("heading", { name: "Review & Create" })).toBeVisible();
+      await assertWizardActionsReachable();
       await expect(dialog.getByRole("button", { name: "Create group" })).toBeVisible();
 
       const wizardForm = dialog.locator("form");
