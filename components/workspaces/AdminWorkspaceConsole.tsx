@@ -3088,7 +3088,7 @@ export default function AdminWorkspaceConsole({
                     onClick={() => navigate(tab.id)}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
+                      "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
                       (active
                         ? "bg-emerald-50 text-emerald-800"
                         : "text-slate-500 hover:bg-slate-50")
@@ -3107,7 +3107,7 @@ export default function AdminWorkspaceConsole({
               aria-controls="sfm-mobile-more-menu"
               onClick={() => setShowMobileMore((current) => !current)}
               className={
-                "flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
+                "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
                 (showMobileMore ||
                 ["distribution", "audit", "settings", "demo-space"].includes(activeSection)
                   ? "bg-emerald-50 text-emerald-800"
@@ -3123,7 +3123,7 @@ export default function AdminWorkspaceConsole({
               ref={mobileMoreMenuRef}
               id="sfm-mobile-more-menu"
               aria-label="More sections"
-              className="absolute inset-x-3 bottom-full mb-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/15"
+              className="absolute inset-x-3 bottom-full mb-2 max-h-[min(60dvh,calc(100dvh-8rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/15"
             >
               {tabs
                 .filter((tab) =>
