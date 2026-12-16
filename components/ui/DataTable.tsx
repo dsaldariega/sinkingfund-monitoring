@@ -126,7 +126,7 @@ export default function DataTable<T>({
             <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" role="status" aria-label="Loading" />
             <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
           </div>
-        ) : data.length === 0 ? (
+        ) : filteredData.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
             {emptyContent ?? <><Inbox size={28} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{searchQuery.trim() ? "No matching records found." : emptyMessage}</span></>}
           </div>
