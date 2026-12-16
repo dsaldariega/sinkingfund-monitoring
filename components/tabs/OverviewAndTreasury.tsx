@@ -123,7 +123,7 @@ function MetricCard({
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
+      <p className="mt-3 min-w-0 break-words text-xl font-bold tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
         {value}
       </p>
       <p className="mt-1.5 text-xs text-slate-500">{note}</p>
@@ -438,7 +438,7 @@ export default function OverviewAndTreasury({
                 key: "date",
                 header: "Date & Time",
                 headerClassName: "text-right",
-                cellClassName: "whitespace-nowrap text-right text-xs text-slate-500",
+                cellClassName: "break-words text-right text-xs text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",
                 render: (log) => dateTime(log.occurredAt),
               },
             ] satisfies DataTableColumn<AuditLogRecord>[]}
