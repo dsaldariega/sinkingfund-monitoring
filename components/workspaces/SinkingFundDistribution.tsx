@@ -183,7 +183,7 @@ export default function SinkingFundDistribution({
               <h3 className="font-bold text-slate-900">
                 {fiscalYear.name} · Member Payout Breakdown
               </h3>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs leading-5 text-slate-600">
                 Payout Date:{" "}
                 {preview.distributionOn
                   ? dateLabel(preview.distributionOn)
@@ -205,7 +205,7 @@ export default function SinkingFundDistribution({
                 { key: "contributions", header: "Contributions", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.contributionMinor, workspace.currency) },
                 { key: "earnings", header: "Share of Earnings", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.earningsShareMinor, workspace.currency) },
                 { key: "payout", header: "Total Payout", headerClassName: "text-right", cellClassName: "text-right font-bold tabular-nums text-slate-950", render: (line) => money(line.totalMinor, workspace.currency) },
-                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-[11px] text-slate-400">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-wrap justify-end gap-2 sm:w-auto"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
+                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-xs leading-5 text-slate-600">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-wrap justify-end gap-2 sm:w-auto"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
               ]}
               footerContent={
                 <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
@@ -218,11 +218,11 @@ export default function SinkingFundDistribution({
               }
             />
           </section>
-          <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
+          <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm font-bold text-slate-900">
               Payout Status
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm leading-5 text-slate-600">
               {preview.alreadyDistributed
                 ? "All member payouts have been recorded."
                 : preview.eligibleToDistribute
@@ -234,12 +234,12 @@ export default function SinkingFundDistribution({
                 {preview.outstandingLoans} unpaid loan(s) remain.
               </p>
             )}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs leading-5 text-slate-600">
               {preview.lines.filter((line) => line.paidAt).length} of{" "}
               {preview.lines.length} member payouts recorded.
             </p>
           </section>
-          <p className="text-xs leading-5 text-slate-400">
+          <p className="text-xs leading-5 text-slate-600">
             Calculation note: only loan interest already collected through
             repayments is included. Interest still owed is excluded. The current
             ledger has no expense entries, so operating expenses are not
@@ -271,7 +271,7 @@ function Metric({
   };
 
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           {label}
@@ -285,10 +285,10 @@ function Metric({
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
+      <p className="mt-3 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
         {value}
       </p>
-      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+      <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
     </section>
   );
 }
