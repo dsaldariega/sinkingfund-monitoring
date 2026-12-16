@@ -173,7 +173,7 @@ export default function TailwindDatePicker({
             left: calendarPosition?.left ?? 0,
             visibility: calendarPosition ? "visible" : "hidden",
           }}
-          className="z-[9999] w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 animate-content-enter"
+          className="sfm-date-picker-popover z-[9999] w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 animate-content-enter"
         >
           <div className="mb-3 flex items-center justify-between">
             <button

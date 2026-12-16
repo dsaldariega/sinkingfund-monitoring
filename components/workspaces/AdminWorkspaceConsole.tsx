@@ -4169,7 +4169,7 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
           <div>

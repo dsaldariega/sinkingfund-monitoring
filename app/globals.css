@@ -286,22 +286,34 @@ textarea {
     min-width: 0;
   }
 
-  [role="dialog"] {
+  .sfm-modal-panel,
+  .sfm-modal-viewport {
     max-height: calc(100dvh - 1rem);
     min-height: 0;
   }
 
-  body:has([role="dialog"]) {
+  body:has(.sfm-modal-panel, .sfm-modal-viewport) {
     overflow: hidden;
   }
 
-  [role="dialog"] > form,
-  [role="dialog"] > div {
+  .sfm-modal-panel > form,
+  .sfm-modal-panel > div {
     min-height: 0;
     max-width: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .sfm-date-picker-popover {
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sfm-date-picker-popover button {
+    min-height: 2.5rem;
   }
 
   .dlmsf-table-responsive {
@@ -322,9 +334,14 @@ textarea {
 /* Short landscape viewports are common on phones. Keep dialogs and their
    action areas reachable without forcing a device orientation. */
 @media (orientation: landscape) and (max-height: 480px) {
-  [role="dialog"] {
+  .sfm-modal-panel,
+  .sfm-modal-viewport {
     max-height: calc(100dvh - 0.75rem);
     min-height: 0;
+  }
+
+  .sfm-date-picker-popover {
+    max-height: calc(100dvh - 1rem);
   }
 
   .sfm-modal-viewport {
