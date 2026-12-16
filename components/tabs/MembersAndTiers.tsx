@@ -22,7 +22,7 @@ type Props = {
 
 const money = (minor: number, currency: string) => new Intl.NumberFormat("en-PH", {
   style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
-}).format(minor / 100);
+}).format((Number.isFinite(minor) ? minor : 0) / 100);
 const dateLabel = (value: string) => {
   const date = new Date(value.length === 10 ? value + "T00:00:00" : value);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PH", {
@@ -77,7 +77,7 @@ export default function MembersAndTiers({
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between gap-3"><span className="text-slate-500">Loan Eligibility:</span><span className="text-right font-semibold text-slate-900">{tier?.loanEligible === false ? "Not Eligible" : "Eligible"}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-slate-500">Max Heads / Member:</span><span className="text-right font-semibold text-slate-900">{tier?.maxHeadsPerMember ? tier.maxHeadsPerMember + " heads" : "Group Pool Cap"}</span></div>
-                  <div className="flex justify-between gap-3"><span className="text-slate-500">How Loan Limit Is Set:</span><span className="max-w-[60%] text-right font-semibold text-slate-900">{loanBasisLabel(tier?.loanLimitMode ?? "member_contribution")}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-slate-500">How Loan Limit Is Set:</span><span className="min-w-0 max-w-[60%] break-words text-right font-semibold text-slate-900 [overflow-wrap:anywhere]">{loanBasisLabel(tier?.loanLimitMode ?? "member_contribution")}</span></div>
                 </div>
               </article>
             );
@@ -99,6 +99,14 @@ export default function MembersAndTiers({
           data={members}
           getRowKey={(member) => member.id}
           emptyMessage="No members added yet. Add your first member to get started."
+          emptyContent={
+            <div className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 py-8 text-center">
+              <p className="text-sm font-semibold text-slate-800">No members registered yet</p>
+              <p className="text-xs leading-5 text-slate-500">
+                Activate a fiscal year first, then choose Add Member to register someone and assign their tier and shares. Their contribution and loan eligibility details will appear here.
+              </p>
+            </div>
+          }
           tableClassName="w-full min-w-[920px] border-collapse text-left"
           mobileColumns={["name", "tier", "heads", "due", "contributions", "actions"]}
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
