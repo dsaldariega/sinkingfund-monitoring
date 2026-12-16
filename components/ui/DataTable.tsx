@@ -58,6 +58,7 @@ export default function DataTable<T>({
       }
     });
   }, [data, searchQuery]);
+  const effectiveEmptyContent = searchQuery.trim() ? undefined : emptyContent;
   const effectivePageSize = Math.max(1, selectedPageSize);
   const totalPages = Math.max(1, Math.ceil(filteredData.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
@@ -128,7 +129,7 @@ export default function DataTable<T>({
                 )
               ) : filteredData.length === 0 ? (
                 <tr><td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
-                  {emptyContent ?? <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8"><Inbox size={30} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{searchQuery.trim() ? "No matching records found." : emptyMessage}</span></div>}
+                  {effectiveEmptyContent ?? <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8"><Inbox size={30} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{searchQuery.trim() ? "No matching records found." : emptyMessage}</span></div>}
                 </td></tr>
               ) : (
                 paginatedData.map((row, index) => (
