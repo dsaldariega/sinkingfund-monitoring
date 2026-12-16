@@ -175,6 +175,19 @@ Open **Contributions** to review member dues and payment status. Record full or 
 
 The current live collection workflow is weekly. Weekly collection weeks use a Sunday start.
 
+### Transaction reference IDs
+
+New loan and contribution payment records receive a permanent, human-readable reference ID:
+
+- Loans use `LN-YYYYMMDD-00001` (for example, `LN-20261216-00001`).
+- Contribution payments use `CP-YYYYMMDD-00001` (for example, `CP-20261216-00001`).
+- The date is the transaction date: local loan creation date for loans and the recorded payment date for contribution payments.
+- Each record type has its own daily sequence, starting at `00001` and incrementing for each additional record of that type on the same date.
+- The sequence resets for each new date. Generated references are stored with their records and are preserved by JSON backup and restore.
+- Generated IDs are separate from optional external receipt/OR references entered by the administrator.
+
+Reference IDs are shown in the Loans list and transaction activity details. Older records created before this feature may not have a generated reference ID.
+
 ### 5. Issue loans and record repayments
 
 Open **Loans** to review the quote and eligibility information, check available treasury funds, issue an eligible loan, and record repayments. Repayments are attached to the corresponding loan and cannot exceed the remaining balance.

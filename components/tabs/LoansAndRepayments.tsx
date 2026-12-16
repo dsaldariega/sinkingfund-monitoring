@@ -141,7 +141,7 @@ export default function LoansAndRepayments({
                 render: (item) => (
                   <div className="min-w-[150px]">
                     <p className="font-mono text-[10px] font-semibold text-slate-500">
-                      {item.loan.id.slice(0, 8)}
+                      {item.loan.referenceId ?? item.loan.id.slice(0, 8)}
                     </p>
                     <p className="mt-1 font-semibold text-slate-900">{item.memberName}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
