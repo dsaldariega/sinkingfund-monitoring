@@ -175,7 +175,7 @@ for (const viewport of viewports) {
       await expect(dialog).toBeVisible();
       await dialog.getByRole("textbox", { name: "Group Name" }).fill("Responsive Test Group");
       await expect.poll(() =>
-        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
       ).toBe(true);
 
       const continueButton = dialog.getByRole("button", { name: "Continue" });
@@ -191,15 +191,21 @@ for (const viewport of viewports) {
           expect(bounds!.width).toBeGreaterThanOrEqual(44);
           expect(bounds!.height).toBeGreaterThanOrEqual(44);
           expect(bounds!.x).toBeGreaterThanOrEqual(-1);
-          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+          const currentViewport = page.viewportSize();
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual((currentViewport?.width ?? viewport.width) + 1);
           expect(bounds!.y).toBeGreaterThanOrEqual(-1);
-          expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+          expect(bounds!.y + bounds!.height).toBeLessThanOrEqual((currentViewport?.height ?? viewport.height) + 1);
           await button.click({ trial: true });
         }
       };
       await expect(continueButton).toBeVisible();
       await expect(cancelButton).toBeVisible();
       await assertWizardActionsReachable();
+
+      // Simulate the reduced visual viewport commonly produced by an on-screen keyboard.
+      await page.setViewportSize({ width: viewport.width, height: 480 });
+      await assertWizardActionsReachable();
+      await page.setViewportSize(viewport);
 
       // Measure final interactive dimensions, not the modal's entrance scale animation.
       await dialog.evaluate(async (element) => {
