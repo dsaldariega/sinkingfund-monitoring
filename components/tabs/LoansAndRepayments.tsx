@@ -172,7 +172,7 @@ export default function LoansAndRepayments({
                     ? Math.min(100, Math.round(item.paidMinor / item.loan.totalDueMinor * 100))
                     : 100;
                   return (
-                    <div className="min-w-[125px]">
+                    <div className="w-full min-w-0 sm:min-w-[125px]">
                       <p className="font-semibold tabular-nums text-slate-800">
                         {money(item.paidMinor, currency)}
                       </p>
@@ -202,7 +202,7 @@ export default function LoansAndRepayments({
                 key: "actions",
                 header: "Actions",
                 render: (item) => (
-                  <div className="flex w-full min-w-0 flex-wrap gap-2">
+                  <div className="flex w-full min-w-0 flex-wrap gap-2 sm:min-w-[155px]">
                     <button
                       type="button"
                       onClick={() => onViewHistory(item)}
