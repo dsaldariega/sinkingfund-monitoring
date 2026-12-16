@@ -392,7 +392,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 {index + 1}. {label}
               </p>
               <p className={"mt-1 text-center text-[9px] leading-tight sm:hidden " + (index === step ? "font-semibold text-white" : "text-emerald-100/70")}>
-                {index + 1}
+                {["Group", "Contrib.", "Loans", "Tiers", "Review"][index]}
               </p>
             </button>
           ))}
