@@ -123,8 +123,8 @@ export default function LoansAndRepayments({
                 <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950"><span>Total Amount to Repay</span><span>{money(quote.totalDueMinor, currency)}</span></div>
               </div>}
               <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500"><LockKeyhole size={14} className="mt-0.5 shrink-0" /><span>Interest and repayment amounts are calculated using the current group loan policy. Existing loan records retain their saved principal, interest, and total due.</span></div>
-              <button type="button" disabled={busy || !fiscalYearActive || eligibilityLoading || Boolean(validationMessage) || !quote || !selectedMember} onClick={() => selectedMember && quote && onIssueLoan(selectedMember.id, principalMinor, Number(term))} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Issue loan · {quote ? money(quote.principalMinor, currency) : money(0, currency)}</button>
-              {!fiscalYearActive && <p className="text-xs text-amber-700">Start this fiscal year before issuing loans or recording payments.</p>}
+              <button type="button" disabled={busy || !fiscalYearActive || eligibilityLoading || Boolean(validationMessage) || !quote || !selectedMember} title={!fiscalYearActive ? "Start or activate a fiscal year before issuing loans." : eligibilityLoading ? "Please wait while member eligibility is checked." : validationMessage ?? (busy ? "Another financial action is in progress." : "Issue the calculated loan.")} aria-describedby="loan-issue-disabled-reason" onClick={() => selectedMember && quote && onIssueLoan(selectedMember.id, principalMinor, Number(term))} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Issue loan · {quote ? money(quote.principalMinor, currency) : money(0, currency)}</button>
+              <p id="loan-issue-disabled-reason" className="text-xs text-slate-600">{!fiscalYearActive ? "Start this fiscal year before issuing loans or recording payments." : validationMessage ?? (eligibilityLoading ? "Checking eligibility before this loan can be issued." : busy ? "Please wait for the current action to finish." : "The loan is ready to issue.")}</p>
             </>
           )}
           </div>
@@ -214,6 +214,8 @@ export default function LoansAndRepayments({
                       <button
                         type="button"
                         disabled={busy || !fiscalYearActive}
+                        title={!fiscalYearActive ? "Start or activate a fiscal year before recording repayments." : busy ? "Another financial action is in progress." : "Record a repayment for this loan."}
+                        aria-label={"Record payment for " + item.memberName}
                         onClick={() => onRecordRepayment(item)}
                         className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
