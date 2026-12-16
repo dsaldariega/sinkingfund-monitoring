@@ -96,7 +96,7 @@ export default function ContributionsLedger({
           result[statusFor(member)] += 1;
           return result;
         },
-        { PAID: 0, PARTIAL: 0, UNPAID: 0 },
+        { PAID: 0, PARTIAL: 0, UNPAID: 0, OVERPAID: 0 },
       ),
     [members],
   );
@@ -244,7 +244,7 @@ export default function ContributionsLedger({
               <div className="flex flex-wrap gap-4 text-xs font-semibold tabular-nums">
                 <span className="text-slate-600">Due: {money(totalDue, workspace.currency)}</span>
                 <span className="text-emerald-700">Paid: {money(totalPaid, workspace.currency)}</span>
-                <span className="text-rose-600">Balance Due: {money(totalRemaining, workspace.currency)}</span>
+                <span className={totalRemaining < 0 ? "text-violet-800" : totalRemaining === 0 ? "text-emerald-700" : "text-rose-600"}>{totalRemaining < 0 ? "Net Overpaid: " : "Balance Due: "}{money(totalRemaining, workspace.currency)}</span>
               </div>
             </div>
           }
