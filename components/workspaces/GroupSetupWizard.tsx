@@ -1052,11 +1052,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
 function Summary({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
         {label}
       </p>
-      <p className="mt-1 font-semibold text-slate-900">{value}</p>
+      <p className="mt-1 min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{value}</p>
     </div>
   );
 }
