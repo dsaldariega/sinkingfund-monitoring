@@ -2350,14 +2350,14 @@ export default function AdminWorkspaceConsole({
                     className={secondary}
                     disabled={busy}
                     onClick={() =>
-                    requestConfirmation({
-                      title: "Reset this sample group?",
-                      description:
-                        "The current sample group's records will be replaced with fresh sample records. This affects only this sample group; all real groups and their financial records remain untouched.",
-                      confirmLabel: "Reset sample group",
-                      execute: resetCurrentSample,
-                    })
-                  }
+                      requestConfirmation({
+                        title: "Reset this sample group?",
+                        description:
+                          "The current sample group's records will be replaced with fresh sample records. This affects only this sample group; all real groups and their financial records remain untouched.",
+                        confirmLabel: "Reset sample group",
+                        execute: resetCurrentSample,
+                      })
+                    }
                   >
                     <RefreshCw size={15} /> Reset current sample
                   </button>
@@ -2689,12 +2689,12 @@ export default function AdminWorkspaceConsole({
                   void run(async () => {
                     try {
                       await assignMemberToFiscalYear(
-                      workspace.id,
-                      year.id,
-                      selectedMemberId,
-                      selectedTier,
-                      nextHeads,
-                    );
+                        workspace.id,
+                        year.id,
+                        selectedMemberId,
+                        selectedTier,
+                        nextHeads,
+                      );
                       await reload();
                       setMessage("Member share updated.");
                     } finally {
