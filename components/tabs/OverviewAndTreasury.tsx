@@ -176,22 +176,37 @@ export default function OverviewAndTreasury({
     const memberId = typeof details.memberId === "string" ? details.memberId : "";
     const memberName =
       (typeof details.memberName === "string" && details.memberName) ||
+      (typeof details.borrowerName === "string" && details.borrowerName) ||
       (memberId ? memberNames.get(memberId) : undefined);
+    const action = log.action.toLowerCase();
     const parts: string[] = [];
     if (memberName) parts.push(memberName);
-    if (typeof details.amountMinor === "number") {
-      parts.push(money(details.amountMinor, workspace.currency));
+    const amount = typeof details.amountMinor === "number" && Number.isFinite(details.amountMinor)
+      ? details.amountMinor
+      : typeof details.principalMinor === "number" && Number.isFinite(details.principalMinor)
+        ? details.principalMinor
+        : null;
+    if (amount !== null) {
+      const label = /repay|payment|contribut|payout|distribut/.test(action) ? "Amount" : "Principal";
+      parts.push(label + ": " + money(amount, workspace.currency));
     }
-    if (typeof details.principalMinor === "number") {
-      parts.push("Principal " + money(details.principalMinor, workspace.currency));
-    }
-    if (typeof details.totalDueMinor === "number") {
-      parts.push("Total due " + money(details.totalDueMinor, workspace.currency));
-    }
+    const before = details.previousHeads ?? details.oldHeads;
+    const after = details.allocatedHeads ?? details.newHeads ?? details.heads;
+    if (typeof before === "number" && typeof after === "number") parts.push("Shares: " + before + " → " + after);
+    else if (typeof after === "number") parts.push("Shares: " + after);
+    const balance = details.balanceAfterMinor ?? details.remainingMinor ?? details.balanceMinor;
+    if (typeof balance === "number" && Number.isFinite(balance)) parts.push("Balance after: " + money(balance, workspace.currency));
+    const state = details.newStatus ?? details.status ?? details.state;
+    if (typeof state === "string") parts.push("State: " + state);
     if (typeof details.weekStart === "string") {
-      parts.push("Week of " + new Date(details.weekStart + "T00:00:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }));
+      const date = new Date(details.weekStart + "T00:00:00");
+      if (!Number.isNaN(date.getTime())) parts.push("Week of " + date.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }));
     }
     if (typeof details.reference === "string") parts.push("Ref. " + details.reference);
+    if (!parts.length && /fiscal.?year/.test(action)) {
+      parts.push(typeof details.fiscalYearName === "string" ? details.fiscalYearName : "Fiscal year settings updated");
+      if (typeof details.startsOn === "string" && typeof details.endsOn === "string") parts.push(details.startsOn + " to " + details.endsOn);
+    }
     return parts.length ? parts.join(" · ") : "Group record updated";
   };
 
@@ -331,7 +346,7 @@ export default function OverviewAndTreasury({
                 header: "Member",
                 render: (member) => (
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900">{member.memberName}</p>
+                    <p className="min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{member.memberName}</p>
                     <p className="mt-0.5 text-xs leading-5 text-slate-600">{member.allocatedHeads} head(s)</p>
                   </div>
                 ),
@@ -371,15 +386,17 @@ export default function OverviewAndTreasury({
                     Select a fiscal year in Settings to review this period&apos;s balances.
                   </p>
                 </div>
+              ) : members.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
+                  <Users size={30} className="mb-1 text-slate-400" />
+                  <p className="text-sm font-semibold text-slate-800">No members in this group yet</p>
+                  <p className="max-w-xs text-xs leading-5 text-slate-500">Create or activate a fiscal year, then add your first member and assign their shares in Members.</p>
+                </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
                   <CheckCircle2 size={30} className="mb-1 text-emerald-600" />
-                  <p className="text-sm font-semibold text-emerald-900">
-                    All Members Settled for This Period!
-                  </p>
-                  <p className="text-xs text-emerald-700">
-                    Every active head has been paid in full.
-                  </p>
+                  <p className="text-sm font-semibold text-emerald-900">All Members Settled for This Period!</p>
+                  <p className="text-xs text-emerald-700">Every active head has been paid in full. New collection entries will appear here.</p>
                 </div>
               )
             }
@@ -429,7 +446,7 @@ export default function OverviewAndTreasury({
                 key: "details",
                 header: "Transaction Details",
                 render: (log) => (
-                  <p className="min-w-0 whitespace-normal text-xs leading-5 text-slate-600">
+                  <p className="min-w-0 break-words whitespace-normal text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">
                     {activityDetails(log)}
                   </p>
                 ),
