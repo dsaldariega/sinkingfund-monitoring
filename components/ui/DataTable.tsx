@@ -135,7 +135,7 @@ export default function DataTable<T>({
                   <tr key={getRowKey(row)} className="transition-colors duration-150 hover:bg-slate-50/80">
                     {columns.map((column) => (
                       <td key={column.key} className={`${tdClassName} ${column.cellClassName ?? ""}`}>
-                        <div>{column.render(row, (safePage - 1) * effectivePageSize + index)}</div>
+                        <div className="min-w-0 break-words [overflow-wrap:anywhere]">{column.render(row, (safePage - 1) * effectivePageSize + index)}</div>
                       </td>
                     ))}
                   </tr>
