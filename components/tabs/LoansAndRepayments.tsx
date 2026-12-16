@@ -64,6 +64,7 @@ export default function LoansAndRepayments({
           : principalMinor > eligibility.availableFundMinor
             ? "The requested amount exceeds the available treasury balance."
             : null;
+  const hasOutstandingLoan = Boolean(eligibility?.outstandingLoanId);
   const activeLoans = loans.filter((item) => item.loan.status === "active");
   const totalPrincipal = loans.reduce((sum, item) => sum + item.loan.principalMinor, 0);
   const totalRepaid = loans.reduce((sum, item) => sum + item.paidMinor, 0);
@@ -96,24 +97,36 @@ export default function LoansAndRepayments({
               {eligibility && <><div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs"><span className="text-slate-500">Member Contributions</span><strong>{money(eligibility.memberContributionMinor, currency)}</strong></div><div className="flex items-center justify-between text-xs"><span className="text-slate-500">Available Loan Limit</span><strong className="text-emerald-700">{money(eligibility.loanLimitMinor, currency)}</strong></div></>}
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Loan Amount (₱)
-              <NumberInput className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50" min="500" step="500" value={principal} onChange={setPrincipal} ariaLabel="Loan amount in pesos" />
-            </label>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Repayment Term
-              <TailwindDropdown ariaLabel="Repayment Term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map((value) => ({ value: String(value), label: value + " months" }))} className="mt-1.5 w-full" />
-            </label>
-          </div>
-          {eligibilityLoading ? <p className="text-xs text-slate-500">Checking member eligibility…</p> : null}
-          {validationMessage ? <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><AlertCircle size={16} className="mt-0.5 shrink-0 text-amber-600" />{validationMessage}</div> : null}
-          {quote && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm">
-            <div className="flex justify-between text-xs text-slate-600"><span>Monthly Interest ({interestRatePercent}%)</span><strong className="text-slate-800">{money(quote.interestMinor, currency)}</strong></div>
-            <div className="flex justify-between text-xs text-slate-600"><span>Estimated Monthly Repayment</span><strong className="text-slate-800">{money(quote.monthlyDueMinor, currency)}</strong></div>
-            <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950"><span>Total Amount to Repay</span><span>{money(quote.totalDueMinor, currency)}</span></div>
-          </div>}
-          <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500"><LockKeyhole size={14} className="mt-0.5 shrink-0" /><span>Interest and repayment amounts are calculated using the current group loan policy. Existing loan records retain their saved principal, interest, and total due.</span></div>
-          <button type="button" disabled={busy || !fiscalYearActive || eligibilityLoading || Boolean(validationMessage) || !quote || !selectedMember} onClick={() => selectedMember && quote && onIssueLoan(selectedMember.id, principalMinor, Number(term))} className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Issue loan · {quote ? money(quote.principalMinor, currency) : money(0, currency)}</button>
-          {!fiscalYearActive && <p className="text-xs text-amber-700">Start this fiscal year before issuing loans or recording payments.</p>}
+          {hasOutstandingLoan ? (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
+              <AlertCircle size={19} className="mt-0.5 shrink-0 text-amber-600" />
+              <div className="min-w-0">
+                <p className="font-semibold">{selectedMember?.name} already has an active loan.</p>
+                <p className="mt-1 text-xs leading-5 text-amber-900">Outstanding loan reference: <span className="font-mono font-semibold">{eligibility?.outstandingLoanId}</span>. A new loan cannot be issued until this loan is settled.</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Loan Amount (₱)
+                  <NumberInput className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50" min="500" step="500" value={principal} onChange={setPrincipal} ariaLabel="Loan amount in pesos" />
+                </label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Repayment Term
+                  <TailwindDropdown ariaLabel="Repayment Term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map((value) => ({ value: String(value), label: value + " months" }))} className="mt-1.5 w-full" />
+                </label>
+              </div>
+              {eligibilityLoading ? <p className="text-xs text-slate-500">Checking member eligibility…</p> : null}
+              {validationMessage ? <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><AlertCircle size={16} className="mt-0.5 shrink-0 text-amber-600" />{validationMessage}</div> : null}
+              {quote && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm">
+                <div className="flex justify-between text-xs text-slate-600"><span>Monthly Interest ({interestRatePercent}%)</span><strong className="text-slate-800">{money(quote.interestMinor, currency)}</strong></div>
+                <div className="flex justify-between text-xs text-slate-600"><span>Estimated Monthly Repayment</span><strong className="text-slate-800">{money(quote.monthlyDueMinor, currency)}</strong></div>
+                <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950"><span>Total Amount to Repay</span><span>{money(quote.totalDueMinor, currency)}</span></div>
+              </div>}
+              <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500"><LockKeyhole size={14} className="mt-0.5 shrink-0" /><span>Interest and repayment amounts are calculated using the current group loan policy. Existing loan records retain their saved principal, interest, and total due.</span></div>
+              <button type="button" disabled={busy || !fiscalYearActive || eligibilityLoading || Boolean(validationMessage) || !quote || !selectedMember} onClick={() => selectedMember && quote && onIssueLoan(selectedMember.id, principalMinor, Number(term))} className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">Issue loan · {quote ? money(quote.principalMinor, currency) : money(0, currency)}</button>
+              {!fiscalYearActive && <p className="text-xs text-amber-700">Start this fiscal year before issuing loans or recording payments.</p>}
+            </>
+          )}
           </div>
         </section>
 

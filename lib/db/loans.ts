@@ -28,6 +28,7 @@ export interface LoanEligibility {
   memberContributionMinor: number;
   totalContributionMinor: number;
   loanLimitMinor: number;
+  outstandingLoanId?: string;
 }
 
 function now(): string {
@@ -298,7 +299,7 @@ export async function checkLoanEligibility(
       : mode === "total_contribution" || (!mode && assignment?.tier === "gold")
         ? totalContributionMinor
         : memberContributionMinor;
-  const outstanding = context.loans.some(
+  const outstandingLoan = context.loans.find(
     (item) =>
       item.memberId === memberId &&
       !["paid", "rejected", "cancelled"].includes(item.status),
@@ -316,7 +317,8 @@ export async function checkLoanEligibility(
     groupTier?.loanEligible === false
   )
     reason = "The member's assigned tier is not eligible for loans.";
-  else if (outstanding) reason = "The member already has an outstanding loan.";
+  else if (outstandingLoan)
+    reason = "The member already has an outstanding loan (" + outstandingLoan.id + ").";
   return {
     eligible: !reason,
     ...(reason ? { reason } : {}),
@@ -324,6 +326,7 @@ export async function checkLoanEligibility(
     memberContributionMinor,
     totalContributionMinor,
     loanLimitMinor,
+    ...(outstandingLoan ? { outstandingLoanId: outstandingLoan.id } : {}),
   };
 }
 
