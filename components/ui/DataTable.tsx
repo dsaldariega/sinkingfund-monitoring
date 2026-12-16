@@ -171,7 +171,7 @@ export default function DataTable<T>({
         ) : (
           <div className="space-y-3 p-3">
             {paginatedData.map((row, index) => (
-              <article key={getRowKey(row)} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <article key={getRowKey(row)} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {mobileVisibleColumns.map((column, columnIndex) => (
                   <div key={column.key} className={`flex min-w-0 items-start justify-between gap-3 px-3 py-3 has-[button]:flex-col has-[button]:items-stretch [&:has(button)>span]:w-full [&:has(button)>span]:max-w-none ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}>
                     <span className="w-[30%] max-w-28 shrink-0 break-words pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">{column.header}</span>
