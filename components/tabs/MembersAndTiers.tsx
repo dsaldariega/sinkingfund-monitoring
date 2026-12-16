@@ -60,7 +60,7 @@ export default function MembersAndTiers({
             <p className="text-xs text-slate-500">Tier rules are fixed when the fiscal year starts so the same rules apply throughout the year.</p>
           </div>
           {locked && <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">🔒 Rules Set for This Year</span>}
-          {!locked && fiscalYear && <span className="inline-flex self-start rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Not Yet Finalized</span>}
+          {!locked && fiscalYear && <span className="inline-flex items-center self-start rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Not Yet Finalized</span>}
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {orderedTiers.map((tierKey) => {
