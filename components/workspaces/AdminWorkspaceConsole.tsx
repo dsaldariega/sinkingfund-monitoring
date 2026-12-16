@@ -1552,42 +1552,53 @@ export default function AdminWorkspaceConsole({
     }
     if (financialSubmissionLocksRef.current.contribution) return;
     financialSubmissionLocksRef.current.contribution = true;
-    requestConfirmation({
-      title: "Record this contribution?",
-      description:
-        "Record ₱" +
-        (amountMinor / 100).toFixed(2) +
-        " from " +
-        selectedContributionMember.name +
-        " for the week of " +
-        week +
-        "?",
-      confirmLabel: "Record a Contribution",
-      onCancel: () => {
+    const executeContribution = async () => {
+      try {
+        await recordWeeklyContribution(workspace.id, year.id, {
+          memberId,
+          weekStart: week,
+          amountMinor,
+          paidAt,
+        });
+        setAmount("");
+        setShowContributionModal(false);
+        setSummary(
+          await getWeeklyContributionSummary(workspace.id, year.id, week),
+        );
+        setFiscalYearContributionTotals(
+          await getFiscalYearContributionTotals(workspace.id, year.id),
+        );
+        setMessage(
+          "Contribution of " +
+            money(amountMinor, workspace.currency) +
+            " recorded for " +
+            selectedContributionMember.name +
+            ".",
+        );
+      } finally {
         financialSubmissionLocksRef.current.contribution = false;
-      },
-      execute: async () => {
-        try {
-          await recordWeeklyContribution(workspace.id, year.id, {
-            memberId,
-            weekStart: week,
-            amountMinor,
-            paidAt,
-          });
-          setAmount("");
-          setShowContributionModal(false);
-          setSummary(
-            await getWeeklyContributionSummary(workspace.id, year.id, week),
-          );
-          setFiscalYearContributionTotals(
-            await getFiscalYearContributionTotals(workspace.id, year.id),
-          );
-          setMessage("Contribution recorded successfully.");
-        } finally {
+      }
+    };
+    if (amountMinor >= 10_000_000) {
+      requestConfirmation({
+        title: "Confirm unusually large contribution",
+        description:
+          "Record " +
+          money(amountMinor, workspace.currency) +
+          " from " +
+          selectedContributionMember.name +
+          " for the week of " +
+          week +
+          "?",
+        confirmLabel: "Record contribution",
+        onCancel: () => {
           financialSubmissionLocksRef.current.contribution = false;
-        }
-      },
-    });
+        },
+        execute: executeContribution,
+      });
+    } else {
+      void run(executeContribution);
+    }
   };
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1652,36 +1663,47 @@ export default function AdminWorkspaceConsole({
     }
     if (financialSubmissionLocksRef.current.repayment) return;
     financialSubmissionLocksRef.current.repayment = true;
-    requestConfirmation({
-      title: "Record this loan repayment?",
-      description:
-        "Record a repayment of ₱" +
-        (repayMinor / 100).toFixed(2) +
-        " from " +
-        selectedRepaymentLoan.memberName +
-        "?",
-      confirmLabel: "Record repayment",
-      onCancel: () => {
+    const executeRepayment = async () => {
+      try {
+        await recordLoanRepayment(
+          workspace.id,
+          year.id,
+          selectedRepaymentLoan.loan.id,
+          repayMinor,
+          paidAt,
+        );
+        setRepayAmount("");
+        setRepaymentLoanId("");
+        await reload();
+        setMessage(
+          "Repayment of " +
+            money(repayMinor, workspace.currency) +
+            " recorded for " +
+            selectedRepaymentLoan.memberName +
+            ".",
+        );
+      } finally {
         financialSubmissionLocksRef.current.repayment = false;
-      },
-      execute: async () => {
-        try {
-          await recordLoanRepayment(
-            workspace.id,
-            year.id,
-            selectedRepaymentLoan.loan.id,
-            repayMinor,
-            paidAt,
-          );
-          setRepayAmount("");
-          setRepaymentLoanId("");
-          await reload();
-          setMessage("Loan repayment recorded.");
-        } finally {
+      }
+    };
+    if (repayMinor >= 10_000_000) {
+      requestConfirmation({
+        title: "Confirm unusually large repayment",
+        description:
+          "Record " +
+          money(repayMinor, workspace.currency) +
+          " from " +
+          selectedRepaymentLoan.memberName +
+          "?",
+        confirmLabel: "Record repayment",
+        onCancel: () => {
           financialSubmissionLocksRef.current.repayment = false;
-        }
-      },
-    });
+        },
+        execute: executeRepayment,
+      });
+    } else {
+      void run(executeRepayment);
+    }
   };
 
   const openSampleWorkspace = (sample: WorkspaceRecord) => {
@@ -2679,15 +2701,18 @@ export default function AdminWorkspaceConsole({
                   setError("");
                   setShowMemberModal(true);
                 }}
-                onUpdateHeads={(selectedMemberId, selectedTier, nextHeads) => {
+                onUpdateHeads={async (selectedMemberId, selectedTier, nextHeads) => {
                   if (
                     !year ||
                     year.status !== "active" ||
                     shareUpdateLockRef.current
                   ) return;
                   shareUpdateLockRef.current = true;
-                  void run(async () => {
-                    try {
+                  const selectedMemberName =
+                    members.find((member) => member.id === selectedMemberId)?.name ??
+                    "Member";
+                  try {
+                    await run(async () => {
                       await assignMemberToFiscalYear(
                         workspace.id,
                         year.id,
@@ -2696,11 +2721,16 @@ export default function AdminWorkspaceConsole({
                         nextHeads,
                       );
                       await reload();
-                      setMessage("Member share updated.");
-                    } finally {
-                      shareUpdateLockRef.current = false;
-                    }
-                  });
+                      setMessage(
+                        selectedMemberName +
+                          "'s shares updated to " +
+                          nextHeads +
+                          ".",
+                      );
+                    });
+                  } finally {
+                    shareUpdateLockRef.current = false;
+                  }
                 }}
                 onToggleStatus={(item) =>
                   requestConfirmation({
@@ -2755,7 +2785,12 @@ export default function AdminWorkspaceConsole({
                           item.status === "active" ? "inactive" : "active",
                       });
                       await reload();
-                      setMessage("Member status updated.");
+                      setMessage(
+                        item.name +
+                          (item.status === "active"
+                            ? " was deactivated."
+                            : " was reactivated."),
+                      );
                     },
                   })
                 }
