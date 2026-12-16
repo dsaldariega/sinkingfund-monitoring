@@ -2238,7 +2238,7 @@ export default function AdminWorkspaceConsole({
                   <h2 className="font-bold text-slate-900">
                     Sample Groups
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
                     Open any sample group to use Overview, Contributions, Loans,
                     Distribution, Members, and Audit inside this console.
                   </p>
@@ -4258,7 +4258,7 @@ function Modal({
       className={
         "animate-modal-backdrop fixed inset-0 " +
         (layer === "confirmation" ? "z-[100]" : "z-[80]") +
-        " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
+        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 [padding-top:max(0.5rem,env(safe-area-inset-top))] [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -4268,11 +4268,11 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+        <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-5">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-950">
+            <h2 className="min-w-0 break-words text-lg font-bold tracking-tight text-slate-950 [overflow-wrap:anywhere]">
               {title}
             </h2>
             {subtitle && (
@@ -4283,7 +4283,7 @@ function Modal({
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={18} />
           </button>
