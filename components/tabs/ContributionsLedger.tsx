@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, Search, Sparkles } from "lucide-react";
+import { CalendarDays, Sparkles } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import DataTable from "@/components/ui/DataTable";
 import type { FiscalYearRecord, WorkspaceRecord } from "@/lib/db/indexed-db";
@@ -70,20 +70,14 @@ export default function ContributionsLedger({
   onBulkGenerate,
   onOpenPaymentModal,
 }: Props) {
-  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
 
   const filteredMembers = useMemo(
     () =>
       members.filter((member) => {
-        const matchesName = member.name
-          .toLocaleLowerCase()
-          .includes(search.trim().toLocaleLowerCase());
-        const matchesStatus =
-          statusFilter === "ALL" || statusFor(member) === statusFilter;
-        return matchesName && matchesStatus;
+        return statusFilter === "ALL" || statusFor(member) === statusFilter;
       }),
-    [members, search, statusFilter],
+    [members, statusFilter],
   );
 
   const counts = useMemo(
@@ -147,22 +141,7 @@ export default function ContributionsLedger({
         </button>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full min-w-0 flex-1">
-          <Search
-            size={16}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search members by name..."
-            aria-label="Search members"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-          />
-        </div>
-
+      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 w-full text-xs font-semibold text-slate-500 sm:w-auto">
             Period: <strong className="text-slate-800">{currentWeekLabel}</strong>
@@ -225,7 +204,7 @@ export default function ContributionsLedger({
           getRowKey={(member) => member.id}
           loading={loading}
           loadingMessage="Loading contribution records..."
-          emptyMessage={members.length ? "No members match your search" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
+          emptyMessage={members.length ? "No members match the selected status" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
           tableClassName="w-full min-w-[1120px] border-collapse text-left text-sm"
           mobileColumns={["member", "due", "paid", "balance", "status", "action"]}
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
