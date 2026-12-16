@@ -18,7 +18,7 @@ import {
   type GroupTierPolicy,
 } from "@/lib/db/group-configuration";
 
-const inputClass = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
+const inputClass = "mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
 const buttonPrimary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
@@ -355,13 +355,13 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
   return (
     <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-      <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-5 py-4 text-white sm:px-7 sm:py-5">
+      <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-3 py-3 pr-14 text-white sm:px-7 sm:py-5">
         <button
           type="button"
           aria-label="Close group setup"
           onClick={onClose}
           disabled={busy}
-          className="absolute right-4 top-4 rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+          className="absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
         >
           <X size={18} />
         </button>
@@ -375,7 +375,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           Add your group details and choose how contributions and loans will work. You can review everything before saving.
         </p>
         <div
-          className="mt-4 grid grid-cols-5 gap-2"
+          className="mt-3 grid grid-cols-5 gap-1 sm:mt-4 sm:gap-2"
           aria-label="Setup Steps"
         >
           {steps.map((label, index) => (
@@ -388,10 +388,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               className="min-w-0 text-left disabled:cursor-not-allowed"
             >
               <div className={"h-1.5 rounded-full transition " + (index <= step ? "bg-white" : "bg-white/25")} />
-              <p className={"mt-2 hidden truncate text-[11px] sm:block " + (index === step ? "font-semibold text-white" : index < step ? "text-emerald-100" : "text-emerald-100/70")}>
+              <p className={"mt-1 hidden truncate text-[11px] sm:mt-2 sm:block " + (index === step ? "font-semibold text-white" : index < step ? "text-emerald-100" : "text-emerald-100/70")}>
                 {index + 1}. {label}
               </p>
-              <p className={"mt-2 text-[10px] sm:hidden " + (index === step ? "font-semibold text-white" : "text-emerald-100/70")}>
+              <p className={"mt-1 text-center text-[9px] leading-tight sm:hidden " + (index === step ? "font-semibold text-white" : "text-emerald-100/70")}>
                 {index + 1}
               </p>
             </button>
@@ -410,7 +410,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       >
         <div
           ref={contentRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-7 sm:py-5"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-7 sm:py-5"
         >
           <div key={step} className="animate-content-enter">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
@@ -1005,7 +1005,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3 sm:px-7">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-7 sm:py-3">
           <button
             type="button"
             className={buttonSecondary}
