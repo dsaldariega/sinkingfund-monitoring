@@ -156,7 +156,7 @@ export default function ContributionsLedger({
                 onClick={() => setStatusFilter(status)}
                 aria-pressed={statusFilter === status}
                 className={
-                  "min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition " +
+                  "min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-h-0 sm:py-1.5 " +
                   (statusFilter === status
                     ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200")
