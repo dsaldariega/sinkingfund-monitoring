@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CheckCircle2,
   CircleDollarSign,
@@ -44,6 +44,7 @@ export default function SinkingFundDistribution({
   const fiscalYearId = fiscalYear?.id;
   const requestKey = fiscalYearId ? `${workspace.id}:${fiscalYearId}` : "";
   const [saving, setSaving] = useState(false);
+  const payoutLockRef = useRef(false);
   const [confirmingMemberId, setConfirmingMemberId] = useState("");
   const [recordingMemberId, setRecordingMemberId] = useState("");
   useEffect(() => {
@@ -92,7 +93,8 @@ export default function SinkingFundDistribution({
     };
   }, [workspace.id, fiscalYearId, requestKey, onError]);
   const record = async (memberId: string) => {
-    if (!fiscalYear || saving) return;
+    if (!fiscalYear || saving || payoutLockRef.current) return;
+    payoutLockRef.current = true;
     setSaving(true);
     setRecordingMemberId(memberId);
     onError("");
@@ -113,6 +115,7 @@ export default function SinkingFundDistribution({
           : "Unable to record the member payout.",
       );
     } finally {
+      payoutLockRef.current = false;
       setSaving(false);
       setRecordingMemberId("");
     }
@@ -205,7 +208,7 @@ export default function SinkingFundDistribution({
                 { key: "contributions", header: "Contributions", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.contributionMinor, workspace.currency) },
                 { key: "earnings", header: "Share of Earnings", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.earningsShareMinor, workspace.currency) },
                 { key: "payout", header: "Total Payout", headerClassName: "text-right", cellClassName: "text-right font-bold tabular-nums text-slate-950", render: (line) => money(line.totalMinor, workspace.currency) },
-                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-xs leading-5 text-slate-600">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-wrap justify-end gap-2 sm:w-auto"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
+                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-xs leading-5 text-slate-600">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-col items-end gap-2 sm:w-auto"><span className="max-w-full break-words text-right text-xs font-medium leading-5 text-slate-700">Record {money(line.totalMinor, workspace.currency)} as paid to {line.memberName}?</span><span className="inline-flex flex-wrap justify-end gap-2"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
               ]}
               footerContent={
                 <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
