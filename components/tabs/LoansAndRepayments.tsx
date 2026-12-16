@@ -139,7 +139,7 @@ export default function LoansAndRepayments({
                 key: "loan",
                 header: "Loan",
                 render: (item) => (
-                  <div className="w-full min-w-0">
+                  <div className="w-full min-w-0 sm:min-w-[150px]">
                     <p className="font-mono text-[10px] font-semibold text-slate-500">
                       {item.loan.referenceId ?? item.loan.id.slice(0, 8)}
                     </p>
@@ -154,7 +154,7 @@ export default function LoansAndRepayments({
                 key: "loanAmount",
                 header: "Loan Amount",
                 render: (item) => (
-                  <div className="w-full min-w-0">
+                  <div className="w-full min-w-0 sm:min-w-[125px]">
                     <p className="font-semibold tabular-nums text-slate-800">
                       {money(item.loan.principalMinor, currency)}
                     </p>
@@ -206,7 +206,7 @@ export default function LoansAndRepayments({
                     <button
                       type="button"
                       onClick={() => onViewHistory(item)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 font-semibold text-slate-600 transition hover:bg-slate-50"
                     >
                       <History size={14} />History
                     </button>
@@ -215,7 +215,7 @@ export default function LoansAndRepayments({
                         type="button"
                         disabled={busy || !fiscalYearActive}
                         onClick={() => onRecordRepayment(item)}
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Receipt size={14} />Record Payment
                       </button>
