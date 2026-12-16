@@ -2619,12 +2619,12 @@ export default function AdminWorkspaceConsole({
                               : "Not set"}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                           {yearId !== item.id && (
                             <button
                               type="button"
                               className={
-                                secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                                secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                               }
                               onClick={() => setYearId(item.id)}
                             >
@@ -2635,7 +2635,7 @@ export default function AdminWorkspaceConsole({
                             <>
                               <button
                                 type="button"
-                                className="min-h-9 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                                className="min-h-10 w-full rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
@@ -2661,7 +2661,7 @@ export default function AdminWorkspaceConsole({
                               </button>
                               <button
                                 type="button"
-                                className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                                className="min-h-10 w-full rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
@@ -2690,7 +2690,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "active" && (
                             <button
                               type="button"
-                              className="min-h-9 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                              className="min-h-10 w-full rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 requestConfirmation({
@@ -2755,7 +2755,7 @@ export default function AdminWorkspaceConsole({
                   <div className="flex justify-start border-t border-slate-100 pt-4">
                     <button
                       type="button"
-                      className={secondary}
+                      className={secondary + " w-full sm:w-auto"}
                       onClick={() => setShowFiscalYearModal(true)}
                     >
                       <Plus size={15} /> Create Fiscal Year
@@ -2775,11 +2775,11 @@ export default function AdminWorkspaceConsole({
                         for reporting.
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
                       <button
                         type="button"
                         className={
-                          primary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                          primary + " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
                         disabled={busy}
                         onClick={() => void run(downloadBackup)}
@@ -2789,7 +2789,7 @@ export default function AdminWorkspaceConsole({
                       <button
                         type="button"
                         className={
-                          secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                          secondary + " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
                         disabled={busy}
                         onClick={() => void run(exportMonthlyReport)}
@@ -2800,7 +2800,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           driveAccessToken
-                            ? "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                            ? "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
                             : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
                         }
                         disabled={
@@ -2832,7 +2832,7 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={
-                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                              secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
                             disabled={busy}
                             onClick={() => void run(backupToDrive)}
@@ -2842,7 +2842,7 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={
-                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                              secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupsLoading}
                             onClick={() => void refreshDriveBackups()}
