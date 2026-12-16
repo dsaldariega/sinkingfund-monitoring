@@ -205,12 +205,12 @@ export default function SinkingFundDistribution({
                 { key: "contributions", header: "Contributions", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.contributionMinor, workspace.currency) },
                 { key: "earnings", header: "Share of Earnings", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.earningsShareMinor, workspace.currency) },
                 { key: "payout", header: "Total Payout", headerClassName: "text-right", cellClassName: "text-right font-bold tabular-nums text-slate-950", render: (line) => money(line.totalMinor, workspace.currency) },
-                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-[11px] text-slate-400">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex flex-wrap justify-end gap-1.5"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
+                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-[11px] text-slate-400">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-wrap justify-end gap-2 sm:w-auto"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
               ]}
               footerContent={
                 <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
                   <span>Total</span>
-                  <span className="text-right tabular-nums">{money(preview.totalContributionsMinor, workspace.currency)}</span>
+                  <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">{money(preview.totalContributionsMinor, workspace.currency)}</span>
                   <span className="text-right tabular-nums">{money(preview.realizedLoanInterestMinor, workspace.currency)}</span>
                   <span className="text-right tabular-nums">{money(preview.totalDistributionMinor, workspace.currency)}</span>
                   <span className="text-right text-xs font-medium text-slate-500">{preview.lines.filter((line) => line.paidAt).length} paid</span>
@@ -271,7 +271,7 @@ function Metric({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           {label}
