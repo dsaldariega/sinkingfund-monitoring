@@ -68,7 +68,8 @@ const detailValue = (key: string, value: unknown, currency: string): string => {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") {
-    if (/amountMinor|principalMinor|interestMinor|totalDueMinor/i.test(key)) {
+    if (!Number.isFinite(value)) return "—";
+    if (/amountMinor|principalMinor|interestMinor|totalDueMinor|payoutMinor|repaymentMinor|contributionMinor|totalMinor/i.test(key)) {
       return money(value, currency);
     }
     return new Intl.NumberFormat("en-PH").format(value);
@@ -132,8 +133,13 @@ const auditSummary = (
   if (typeof balance === "number" && Number.isFinite(balance)) {
     parts.push("Balance after: " + money(balance, currency));
   }
+  const previousState = details.previousStatus ?? details.oldStatus;
   const state = details.newStatus ?? details.status ?? details.state;
-  if (typeof state === "string") parts.push("State: " + state);
+  if (typeof previousState === "string" && typeof state === "string") {
+    parts.push("Status: " + previousState + " → " + state);
+  } else if (typeof state === "string") {
+    parts.push("Status: " + state);
+  }
 
   const dateValue = details.paidAt ?? details.weekStart ?? details.startsOn ?? details.distributionOn;
   if (typeof dateValue === "string") {
