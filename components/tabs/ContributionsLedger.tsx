@@ -113,7 +113,7 @@ export default function ContributionsLedger({
                 Current Contribution Rules
               </span>
               {fiscalYear && (
-                <span className="rounded-md border border-emerald-700 bg-emerald-900 px-2 py-0.5 text-[11px] font-medium text-emerald-200">
+                <span className="inline-flex items-center rounded-full border border-emerald-700 bg-emerald-900 px-2.5 py-1 text-xs font-semibold text-emerald-200">
                   {fiscalYear.name} · {fiscalYear.status}
                 </span>
               )}
