@@ -18,9 +18,9 @@ import {
   type GroupTierPolicy,
 } from "@/lib/db/group-configuration";
 
-const inputClass = "mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
-const buttonPrimary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50";
-const buttonSecondary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+const inputClass = "mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
+const buttonPrimary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonSecondary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
 const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tiers", "Review & Create"];
 
@@ -140,7 +140,7 @@ function TierEditor({
   onChange: (value: GroupTierPolicy) => void;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 p-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold capitalize text-slate-900">
@@ -871,7 +871,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
             {step === 4 && (
               <div className="space-y-5">
-                <div className="rounded-xl border border-slate-200 p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <h4 className="font-semibold text-slate-900">
                     Group Information
                   </h4>
@@ -898,7 +898,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <h4 className="font-semibold">Contribution Rules</h4>
                     <p className="mt-2 text-sm text-slate-700">
                       ₱{pesoInput(contribution.amountPerHeadMinor)} per head ·{" "}
@@ -911,7 +911,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         : "Full payments only"}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <h4 className="font-semibold">Loans</h4>
                     <p className="mt-2 text-sm text-slate-700">
                       {loan.monthlyInterestRatePercent}% monthly ·{" "}
@@ -925,7 +925,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     </p>
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <h4 className="font-semibold">Member Tiers & Loan Eligibility</h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
@@ -978,7 +978,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <h4 className="font-semibold text-slate-900">Before you continue</h4>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
                     <li>Review the group details and financial rules above.</li>
