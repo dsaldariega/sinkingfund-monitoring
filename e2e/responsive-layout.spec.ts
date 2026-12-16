@@ -49,7 +49,7 @@ for (const viewport of viewports) {
         await page.goto(route);
         await expect(page.locator("main")).toBeVisible();
         await expect.poll(() =>
-          page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
         ).toBe(true);
 
         const legalNav = page.getByRole("navigation", { name: "Legal information" });
@@ -65,33 +65,67 @@ for (const viewport of viewports) {
       }
     });
 
-    test("keeps mobile card content inside the viewport", async ({ page }) => {
-      test.skip(viewport.width >= 768);
+    test("keeps DataTable mobile cards and long content within the viewport", async ({ page }) => {
+      test.skip(viewport.width >= 1024, "DataTable card layout is mobile-only");
       for (const route of routes) {
         await page.goto(route);
         await expect(page.locator("main")).toBeVisible();
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth)).toBe(true);
-        for (const card of await page.locator("main article").all()) {
+        await expect.poll(() => page.evaluate(() =>
+          document.documentElement.scrollWidth <= window.innerWidth &&
+          document.body.scrollWidth <= window.innerWidth,
+        )).toBe(true);
+
+        const cards = page.locator("main article, main [data-testid*='mobile-card'], main [data-testid*='record-card']");
+        for (const card of await cards.all()) {
+          if (!(await card.isVisible())) continue;
           const bounds = await card.boundingBox();
           expect(bounds).not.toBeNull();
           expect(bounds!.x).toBeGreaterThanOrEqual(-1);
           expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+          const overflowing = await card.evaluate((element) => {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            let node: Node | null;
+            while ((node = walker.nextNode())) {
+              if (!(node.textContent ?? "").trim()) continue;
+              const parent = node.parentElement;
+              if (!parent) continue;
+              const style = getComputedStyle(parent);
+              if (parent.scrollWidth > parent.clientWidth + 1 &&
+                  style.overflowX !== "auto" && style.overflowX !== "scroll" &&
+                  style.overflowWrap !== "anywhere" && style.overflowWrap !== "break-word" &&
+                  style.whiteSpace !== "normal") return true;
+            }
+            return false;
+          });
+          expect(overflowing, `Long text/amount clipped in ${route}`).toBe(false);
         }
       }
     });
 
-    test("checks mobile member and payment touch targets when present", async ({ page }) => {
+    test("checks mobile member, modal, and payment touch targets", async ({ page }) => {
       test.skip(viewport.width >= 768);
       for (const route of ["/members", "/payments", "/loans", "/distribution"]) {
         await page.goto(route);
         await expect(page.locator("main")).toBeVisible();
-        const selectors = ['main button[aria-label*="heads" i]', 'main article button', 'main button:has-text("Record Payment")', 'main button:has-text("Deactivate")', 'main button:has-text("Reactivate")', 'main button:has-text("Delete")', 'main button:has-text("Confirm Payment")', 'main button:has-text("Cancel")'];
+        const selectors = [
+          'main button[aria-label*="head" i]',
+          'main article button',
+          'main button:has-text("Record Payment")',
+          'main button:has-text("Deactivate")',
+          'main button:has-text("Reactivate")',
+          'main button:has-text("Delete")',
+          'main button:has-text("Confirm Payment")',
+          'main button:has-text("Cancel")',
+          'main [role="dialog"] button',
+        ];
         for (const button of await page.locator(selectors.join(",")).all()) {
           if (!(await button.isVisible())) continue;
           const bounds = await button.boundingBox();
           expect(bounds).not.toBeNull();
-          expect(bounds!.width).toBeGreaterThanOrEqual(44);
-          expect(bounds!.height).toBeGreaterThanOrEqual(44);
+          expect(bounds!.width, `Touch target too narrow on ${route}`).toBeGreaterThanOrEqual(44);
+          expect(bounds!.height, `Touch target too short on ${route}`).toBeGreaterThanOrEqual(44);
+          expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
         }
       }
     });
