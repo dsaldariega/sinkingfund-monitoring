@@ -11,6 +11,8 @@ const viewports = [
   // Common mobile portrait sizes.
   { width: 375, height: 812 },
   { width: 390, height: 844 },
+  { width: 414, height: 896 },
+  { width: 430, height: 932 },
   // Mobile landscape: narrow and wider phones after rotation.
   { width: 667, height: 375 },
   { width: 844, height: 390 },
@@ -38,7 +40,7 @@ for (const viewport of viewports) {
         page.evaluate(() => window.matchMedia("(orientation: landscape)").matches),
       ).toBe(isLandscape);
       await expect.poll(() =>
-        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
       ).toBe(true);
     });
 
@@ -63,6 +65,36 @@ for (const viewport of viewports) {
       }
     });
 
+    test("keeps mobile card content inside the viewport", async ({ page }) => {
+      test.skip(viewport.width >= 768);
+      for (const route of routes) {
+        await page.goto(route);
+        await expect(page.locator("main")).toBeVisible();
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth)).toBe(true);
+        for (const card of await page.locator("main article").all()) {
+          const bounds = await card.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+        }
+      }
+    });
+
+    test("checks mobile member and payment touch targets when present", async ({ page }) => {
+      test.skip(viewport.width >= 768);
+      for (const route of ["/members", "/payments", "/loans", "/distribution"]) {
+        await page.goto(route);
+        await expect(page.locator("main")).toBeVisible();
+        const selectors = ['main button[aria-label*="heads" i]', 'main article button', 'main button:has-text("Record Payment")', 'main button:has-text("Deactivate")', 'main button:has-text("Reactivate")', 'main button:has-text("Delete")', 'main button:has-text("Confirm Payment")', 'main button:has-text("Cancel")'];
+        for (const button of await page.locator(selectors.join(",")).all()) {
+          if (!(await button.isVisible())) continue;
+          const bounds = await button.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.width).toBeGreaterThanOrEqual(44);
+          expect(bounds!.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
     test("centers the first-group empty state within the available main area", async ({ page }) => {
       await page.goto("/dashboard");
       const heading = page.getByRole("heading", { name: "Create your first Sinking Fund Group" });
