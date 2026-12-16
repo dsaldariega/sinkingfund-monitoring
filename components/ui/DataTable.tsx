@@ -12,7 +12,7 @@ export default function DataTable<T>({
   data,
   columns,
   tableClassName = "w-full min-w-175 table-auto text-left text-sm",
-  thClassName = "border-b border-slate-200/80 bg-slate-50/90 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500",
+  thClassName = "border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600",
   tdClassName = "border-b border-slate-100 px-5 py-3.5 align-middle text-sm text-slate-700",
   loading = false,
   loadingMessage = "",
@@ -171,10 +171,10 @@ export default function DataTable<T>({
         ) : (
           <div className="space-y-3 p-3">
             {paginatedData.map((row, index) => (
-              <article key={getRowKey(row)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <article key={getRowKey(row)} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {mobileVisibleColumns.map((column, columnIndex) => (
                   <div key={column.key} className={`flex min-w-0 items-start justify-between gap-3 px-3 py-3 has-[button]:flex-col has-[button]:items-stretch [&:has(button)>span]:w-full [&:has(button)>span]:max-w-none ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}>
-                    <span className="w-[30%] max-w-28 shrink-0 break-words pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{column.header}</span>
+                    <span className="w-[30%] max-w-28 shrink-0 break-words pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">{column.header}</span>
                     <div className={`min-w-0 flex-1 break-words text-right text-sm text-slate-800 [overflow-wrap:anywhere] [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal has-[button]:flex has-[button]:w-full has-[button]:flex-wrap has-[button]:justify-end has-[button]:gap-2 ${column.cellClassName ?? ""}`}>
                       {column.render(row, (safePage - 1) * effectivePageSize + index)}
                     </div>
@@ -203,8 +203,8 @@ export default function DataTable<T>({
                   onClick={() => { setSelectedPageSize(size); setPage(1); }}
                   aria-pressed={effectivePageSize === size}
                   className={effectivePageSize === size
-                    ? "min-h-10 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
-                    : "min-h-10 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"}
+                    ? "min-h-11 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+                    : "min-h-11 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"}
                 >
                   {size}
                 </button>
@@ -212,15 +212,15 @@ export default function DataTable<T>({
             </div>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-1" role="navigation" aria-label="Table pagination">
-            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1} className="inline-flex size-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page">
+            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1} className="inline-flex size-11 min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page">
               <ChevronLeft size={16} />
             </button>
             {visiblePageNumbers.map((pageNumber) => (
-              <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-current={safePage === pageNumber ? "page" : undefined} className={safePage === pageNumber ? "inline-flex size-11 items-center justify-center rounded-lg bg-emerald-700 text-xs font-semibold text-white shadow-sm" : "inline-flex size-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:bg-slate-50"}>
+              <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-current={safePage === pageNumber ? "page" : undefined} className={safePage === pageNumber ? "inline-flex size-11 min-h-11 items-center justify-center rounded-lg bg-emerald-700 text-xs font-semibold text-white shadow-sm" : "inline-flex size-11 min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:bg-slate-50"}>
                 {pageNumber}
               </button>
             ))}
-            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage === totalPages} className="inline-flex size-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">
+            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage === totalPages} className="inline-flex size-11 min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">
               <ChevronRight size={16} />
             </button>
           </div>
