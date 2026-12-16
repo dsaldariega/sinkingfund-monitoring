@@ -41,6 +41,7 @@ export default function SinkingFundDistribution({
     null,
   );
   const [previewLoadingVisible, setPreviewLoadingVisible] = useState(false);
+  const [previewRetry, setPreviewRetry] = useState(0);
   const fiscalYearId = fiscalYear?.id;
   const requestKey = fiscalYearId ? `${workspace.id}:${fiscalYearId}` : "";
   const [saving, setSaving] = useState(false);
@@ -61,6 +62,8 @@ export default function SinkingFundDistribution({
       };
     }
 
+    setLoadFailedRequest(null);
+    onError("");
     setPreviewLoadingVisible(false);
     const loadingTimer = window.setTimeout(
       () => {
@@ -91,7 +94,7 @@ export default function SinkingFundDistribution({
       cancelled = true;
       window.clearTimeout(loadingTimer);
     };
-  }, [workspace.id, fiscalYearId, requestKey, onError]);
+  }, [workspace.id, fiscalYearId, requestKey, previewRetry, onError]);
   const record = async (memberId: string) => {
     if (!fiscalYear || saving || payoutLockRef.current) return;
     payoutLockRef.current = true;
@@ -143,7 +146,17 @@ export default function SinkingFundDistribution({
       )}
       {!preview && loadFailedRequest === requestKey && !previewLoadingVisible && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
-          The distribution preview could not be loaded. Refresh the page to try again.
+          <p>The distribution preview could not be loaded. You can retry without leaving this page.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setPreview(null);
+              setPreviewRetry((attempt) => attempt + 1);
+            }}
+            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+          >
+            Try again
+          </button>
         </div>
       )}
       {preview && (
