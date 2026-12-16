@@ -1569,19 +1569,19 @@ export default function AdminWorkspaceConsole({
       execute: async () => {
         try {
           await recordWeeklyContribution(workspace.id, year.id, {
-          memberId,
-          weekStart: week,
-          amountMinor,
-          paidAt,
-        });
-        setAmount("");
-        setShowContributionModal(false);
-        setSummary(
-          await getWeeklyContributionSummary(workspace.id, year.id, week),
-        );
-        setFiscalYearContributionTotals(
-          await getFiscalYearContributionTotals(workspace.id, year.id),
-        );
+            memberId,
+            weekStart: week,
+            amountMinor,
+            paidAt,
+          });
+          setAmount("");
+          setShowContributionModal(false);
+          setSummary(
+            await getWeeklyContributionSummary(workspace.id, year.id, week),
+          );
+          setFiscalYearContributionTotals(
+            await getFiscalYearContributionTotals(workspace.id, year.id),
+          );
           setMessage("Contribution recorded successfully.");
         } finally {
           financialSubmissionLocksRef.current.contribution = false;
@@ -1616,17 +1616,17 @@ export default function AdminWorkspaceConsole({
       execute: async () => {
         try {
           const created = await createLoan(
-          workspace.id,
-          year.id,
-          loanMember,
-          requestedLoanMinor,
-          Number(term),
-        );
-        setShowLoanModal(false);
-        setMessage(
-          "Loan created. Total Amount to Repay: " +
-            money(created.totalDueMinor, workspace.currency),
-        );
+            workspace.id,
+            year.id,
+            loanMember,
+            requestedLoanMinor,
+            Number(term),
+          );
+          setShowLoanModal(false);
+          setMessage(
+            "Loan created. Total Amount to Repay: " +
+              money(created.totalDueMinor, workspace.currency),
+          );
           await reload();
         } finally {
           financialSubmissionLocksRef.current.loan = false;
@@ -1667,15 +1667,15 @@ export default function AdminWorkspaceConsole({
       execute: async () => {
         try {
           await recordLoanRepayment(
-          workspace.id,
-          year.id,
-          selectedRepaymentLoan.loan.id,
-          repayMinor,
-          paidAt,
-        );
-        setRepayAmount("");
-        setRepaymentLoanId("");
-        await reload();
+            workspace.id,
+            year.id,
+            selectedRepaymentLoan.loan.id,
+            repayMinor,
+            paidAt,
+          );
+          setRepayAmount("");
+          setRepaymentLoanId("");
+          await reload();
           setMessage("Loan repayment recorded.");
         } finally {
           financialSubmissionLocksRef.current.repayment = false;
@@ -1730,19 +1730,19 @@ export default function AdminWorkspaceConsole({
 
   const resetCurrentSample = async () => {
     if (!workspace || workspace.isSample !== true) return;
-      const oldId = workspace.id;
-      const replacement = await createSampleWorkspace();
-      await deleteWorkspacePermanently(oldId);
-      const groups = await listWorkspaces();
-      setWorkspaces(groups);
-      setSampleWorkspaces(groups.filter((item) => item.isSample === true));
-      localStorage.setItem("sfm-workspace-id", replacement.id);
-      window.dispatchEvent(
-        new CustomEvent("sfm-workspace-change", {
-          detail: { workspaceId: replacement.id },
-        }),
-      );
-      navigate("dashboard");
+    const oldId = workspace.id;
+    const replacement = await createSampleWorkspace();
+    await deleteWorkspacePermanently(oldId);
+    const groups = await listWorkspaces();
+    setWorkspaces(groups);
+    setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+    localStorage.setItem("sfm-workspace-id", replacement.id);
+    window.dispatchEvent(
+      new CustomEvent("sfm-workspace-change", {
+        detail: { workspaceId: replacement.id },
+      }),
+    );
+    navigate("dashboard");
     setMessage(
       "The sample group was reset with fresh example records. Your actual groups were not changed.",
     );
