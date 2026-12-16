@@ -35,7 +35,7 @@ type Props = {
 };
 
 function pesoInput(valueMinor: number | null): string {
-  return valueMinor === null ? "" : (valueMinor / 100).toFixed(2);
+  return valueMinor === null || !Number.isFinite(valueMinor) ? "" : (valueMinor / 100).toFixed(2);
 }
 
 function parseIntOrFallback(value: string, fallback = 0): number {
