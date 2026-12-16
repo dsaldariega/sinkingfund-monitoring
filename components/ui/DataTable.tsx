@@ -40,7 +40,7 @@ export default function DataTable<T>({
       try {
         return JSON.stringify(row).toLocaleLowerCase().includes(query);
       } catch {
-        return Object.values(row as Record<string, unknown>)
+        return Object.values(row as unknown as Record<string, unknown>)
           .some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
       }
     });
