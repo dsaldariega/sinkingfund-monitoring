@@ -37,6 +37,13 @@ type Props = {
   onOpenPaymentModal: (memberId: string, remainingMinor: number) => void;
 };
 
+const localCalendarDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+};
+
 const money = (minor: number, currency: string) =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
@@ -190,7 +197,7 @@ export default function ContributionsLedger({
                 value={paymentDate}
                 onChange={onPaymentDateChange}
                 className="mt-1.5 w-full min-w-0"
-                max={new Date().toISOString().slice(0, 10)}
+                max={localCalendarDate()}
               />
             </label>
           </div>
