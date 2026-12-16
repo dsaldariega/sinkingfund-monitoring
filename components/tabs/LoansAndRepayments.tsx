@@ -98,11 +98,11 @@ export default function LoansAndRepayments({
             </div>
           )}
           {hasOutstandingLoan ? (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-              <AlertCircle size={19} className="mt-0.5 shrink-0 text-amber-600" />
+            <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950" role="alert">
+              <AlertCircle size={19} className="mt-0.5 shrink-0 text-red-600" />
               <div className="min-w-0">
                 <p className="font-semibold">{selectedMember?.name} already has an active loan.</p>
-                <p className="mt-1 text-xs leading-5 text-amber-900">Outstanding loan reference: <span className="font-mono font-semibold">{eligibility?.outstandingLoanId}</span>. A new loan cannot be issued until this loan is settled.</p>
+                <p className="mt-1 text-xs leading-5 text-red-900">Outstanding loan reference: <span className="font-mono font-semibold">{eligibility?.outstandingLoanId}</span>. A new loan cannot be issued until this loan is settled.</p>
               </div>
             </div>
           ) : (
