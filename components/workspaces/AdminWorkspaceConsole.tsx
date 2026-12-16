@@ -279,6 +279,7 @@ export default function AdminWorkspaceConsole({
   const [sampleLoading, setSampleLoading] = useState(false);
   const [sampleCreating, setSampleCreating] = useState(false);
   const [sampleSwitching, setSampleSwitching] = useState(false);
+  const [groupSwitching, setGroupSwitching] = useState(false);
   const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -668,6 +669,9 @@ export default function AdminWorkspaceConsole({
       const requestId = ++workspaceSwitchRequestRef.current;
       if (!nextId) return;
 
+      setGroupSwitching(true);
+      setError("");
+      setMessage("");
       try {
         const [groups, fiscalYears, groupMembers] = await Promise.all([
           listWorkspaces(),
@@ -691,6 +695,7 @@ export default function AdminWorkspaceConsole({
         if (requestId !== workspaceSwitchRequestRef.current) return;
         pendingSampleDashboardNavigationRef.current = false;
         setSampleSwitching(false);
+        setGroupSwitching(false);
         setError(
           cause instanceof Error
             ? cause.message
@@ -754,6 +759,7 @@ export default function AdminWorkspaceConsole({
       (item) => item.id === yearId && item.workspaceId === workspaceId,
     );
     if (!workspaceId || !yearId || !selectedFiscalYear) {
+      setGroupSwitching(false);
       setTreasurySnapshot(null);
       setFiscalYearAssignments([]);
       setFiscalYearContributionTotals({});
@@ -891,12 +897,14 @@ export default function AdminWorkspaceConsole({
           );
           if (!pendingSampleDashboardNavigationRef.current)
             setSampleSwitching(false);
+          setGroupSwitching(false);
         },
       )
       .catch((cause) => {
         if (!cancelled) {
           pendingSampleDashboardNavigationRef.current = false;
           setSampleSwitching(false);
+          setGroupSwitching(false);
           setError(
             cause instanceof Error
               ? cause.message
@@ -1834,7 +1842,11 @@ export default function AdminWorkspaceConsole({
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
                     value={workspaceId}
-                    onChange={setWorkspaceId}
+                    onChange={(nextId) => {
+                      if (!nextId || nextId === workspaceId) return;
+                      localStorage.setItem("sfm-workspace-id", nextId);
+                      window.dispatchEvent(new Event("sfm-workspace-change"));
+                    }}
                     options={workspaces
                       .filter((item) => !item.isArchived)
                       .map((item) => ({
@@ -4101,6 +4113,26 @@ export default function AdminWorkspaceConsole({
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
               Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
+            </p>
+          </div>
+        </div>
+      )}
+      {groupSwitching && (
+        <div
+          className="fixed inset-0 z-[109] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
+          role="status"
+          aria-live="polite"
+          aria-label="Switching groups"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-50">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-emerald-600 border-r-transparent" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-900">
+              Switching groups
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Loading the selected group&apos;s fiscal year, members, contributions, loans, and reports.
             </p>
           </div>
         </div>
