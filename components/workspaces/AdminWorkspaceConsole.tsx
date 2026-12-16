@@ -1730,7 +1730,6 @@ export default function AdminWorkspaceConsole({
 
   const resetCurrentSample = async () => {
     if (!workspace || workspace.isSample !== true) return;
-    await run(async () => {
       const oldId = workspace.id;
       const replacement = await createSampleWorkspace();
       await deleteWorkspacePermanently(oldId);
@@ -1744,10 +1743,9 @@ export default function AdminWorkspaceConsole({
         }),
       );
       navigate("dashboard");
-      setMessage(
-        "The sample group was reset with fresh example records. Your actual groups were not changed.",
-      );
-    });
+    setMessage(
+      "The sample group was reset with fresh example records. Your actual groups were not changed.",
+    );
   };
 
   const clearAllSampleData = async () => {
