@@ -227,7 +227,7 @@ for (const viewport of viewports) {
       await expect(dialog.getByRole("heading", { name: "Contribution Rules" })).toBeVisible();
       await assertWizardActionsReachable();
       await expect.poll(() =>
-        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
       ).toBe(true);
       await dialog.getByRole("button", { name: "Continue" }).click();
       await expect(dialog.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
