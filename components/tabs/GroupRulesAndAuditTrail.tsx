@@ -106,7 +106,7 @@ const auditSummary = (
   const member = details.memberName ?? details.borrowerName ?? details.name;
   if (typeof member === "string" && member) parts.push(member);
 
-  const amount = details.amountMinor ?? details.principalMinor ?? details.payoutMinor;
+  const amount = details.amountMinor ?? details.principalMinor ?? details.payoutMinor ?? details.repaymentMinor ?? details.contributionMinor ?? details.totalMinor;
   if (typeof amount === "number" && Number.isFinite(amount)) {
     const label = /repay/.test(action)
       ? "Repayment"
@@ -155,6 +155,11 @@ const auditSummary = (
     }
   }
   if (typeof details.referenceId === "string") parts.push("Ref. " + details.referenceId);
+  const summarizedKeys = /^(memberId|loanId|contributionId|currency|memberName|borrowerName|name|fiscalYearName|amountMinor|principalMinor|payoutMinor|repaymentMinor|contributionMinor|totalMinor|previousHeads|oldHeads|previousAllocatedHeads|allocatedHeads|newHeads|heads|balanceAfterMinor|remainingMinor|balanceMinor|newStatus|status|state|paidAt|weekStart|startsOn|distributionOn|endsOn|referenceId)$/i;
+  for (const [key, value] of Object.entries(details)) {
+    if (summarizedKeys.test(key) || value === undefined || value === null) continue;
+    parts.push(detailLabel(key) + ": " + detailValue(key, value, currency));
+  }
   return parts.length ? parts.join(" · ") : "Group record updated";
 };
 
