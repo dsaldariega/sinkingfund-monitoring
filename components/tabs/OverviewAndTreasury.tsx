@@ -386,11 +386,17 @@ export default function OverviewAndTreasury({
                     Select a fiscal year in Settings to review this period&apos;s balances.
                   </p>
                 </div>
-              ) : members.length === 0 ? (
+              ) : members.length === 0 || activeMembers.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
                   <Users size={30} className="mb-1 text-slate-400" />
-                  <p className="text-sm font-semibold text-slate-800">No members in this group yet</p>
-                  <p className="max-w-xs text-xs leading-5 text-slate-500">Create or activate a fiscal year, then add your first member and assign their shares in Members.</p>
+                  <p className="text-sm font-semibold text-slate-800">No active members to collect from</p>
+                  <p className="max-w-xs text-xs leading-5 text-slate-500">Add a member or reactivate an existing member, then assign their shares in Members to start weekly collections.</p>
+                </div>
+              ) : summary.members.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
+                  <Wallet size={30} className="mb-1 text-slate-400" />
+                  <p className="text-sm font-semibold text-slate-800">No collection records for this fiscal year yet</p>
+                  <p className="max-w-xs text-xs leading-5 text-slate-500">Assign active members to this fiscal year, then generate weekly dues or record the first contribution. Their balances will appear here.</p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
