@@ -18,7 +18,7 @@ type LedgerMember = {
   fiscalYearPaidMinor: number;
 };
 
-type PaymentStatus = "PAID" | "PARTIAL" | "UNPAID";
+type PaymentStatus = "PAID" | "PARTIAL" | "UNPAID" | "OVERPAID";
 type StatusFilter = "ALL" | PaymentStatus;
 
 type Props = {
@@ -52,7 +52,8 @@ const money = (minor: number, currency: string) =>
   }).format((Number.isFinite(minor) ? minor : 0) / 100);
 
 const statusFor = (member: LedgerMember): PaymentStatus => {
-  if (member.remainingMinor <= 0) return "PAID";
+  if (member.remainingMinor < 0) return "OVERPAID";
+  if (member.remainingMinor === 0) return "PAID";
   return member.paidMinor > 0 ? "PARTIAL" : "UNPAID";
 };
 
@@ -60,6 +61,7 @@ const statusStyles: Record<PaymentStatus, string> = {
   PAID: "border-emerald-200 bg-emerald-50 text-emerald-700",
   PARTIAL: "border-amber-200 bg-amber-50 text-amber-800",
   UNPAID: "border-rose-200 bg-rose-50 text-rose-700",
+  OVERPAID: "border-violet-200 bg-violet-50 text-violet-800",
 };
 
 export default function ContributionsLedger({
@@ -150,7 +152,7 @@ export default function ContributionsLedger({
 
       <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          {(["ALL", "PAID", "PARTIAL", "UNPAID"] as StatusFilter[]).map((status) => {
+          {(["ALL", "PAID", "PARTIAL", "UNPAID", "OVERPAID"] as StatusFilter[]).map((status) => {
             const count =
               status === "ALL" ? members.length : counts[status];
             return (
@@ -208,7 +210,19 @@ export default function ContributionsLedger({
           getRowKey={(member) => member.id}
           loading={loading}
           loadingMessage="Loading contribution records..."
-          emptyMessage={members.length ? "No members match the selected status" : fiscalYear ? "No contribution records for this period" : "No fiscal year selected"}
+          emptyMessage={members.length ? "No members match the selected status" : fiscalYear ? "No members are assigned to this fiscal year yet." : "No fiscal year selected"}
+          emptyContent={
+            members.length ? undefined : (
+              <div className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 py-8 text-center">
+                <p className="text-sm font-semibold text-slate-800">{fiscalYear ? "No collection records yet" : "Set up a fiscal year first"}</p>
+                <p className="text-xs leading-5 text-slate-500">
+                  {fiscalYear
+                    ? "Add members and assign their shares in Members. Then generate weekly dues or record the first contribution to begin this fiscal year's collection history."
+                    : "Create and activate a fiscal year in Settings, then add members and assign their shares before recording weekly contributions."}
+                </p>
+              </div>
+            )
+          }
           tableClassName="w-full min-w-[1120px] border-collapse text-left text-sm"
           mobileColumns={["member", "due", "paid", "balance", "status", "action"]}
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
@@ -219,10 +233,10 @@ export default function ContributionsLedger({
             { key: "heads", header: "Heads", headerClassName: "text-center", cellClassName: "text-center font-medium text-slate-700 tabular-nums", render: (member) => member.allocatedHeads },
             { key: "due", header: "Amount Due", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-800 tabular-nums", render: (member) => money(member.dueMinor, workspace.currency) },
             { key: "paid", header: "Paid This Week", headerClassName: "text-right", cellClassName: "text-right font-semibold text-emerald-700 tabular-nums", render: (member) => money(member.paidMinor, workspace.currency) },
-            { key: "balance", header: "Balance Due", headerClassName: "text-right", cellClassName: "text-right font-semibold text-rose-600 tabular-nums", render: (member) => money(member.remainingMinor, workspace.currency) },
+            { key: "balance", header: "Balance Due", headerClassName: "text-right", cellClassName: "break-words text-right font-semibold tabular-nums [overflow-wrap:anywhere]", render: (member) => <span className={member.remainingMinor < 0 ? "text-violet-800" : member.remainingMinor === 0 ? "text-emerald-700" : "text-rose-600"}>{member.remainingMinor < 0 ? "Overpaid " : ""}{money(member.remainingMinor, workspace.currency)}</span> },
             { key: "yearPaid", header: "Total Paid This Year", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-600 tabular-nums", render: (member) => money(member.fiscalYearPaidMinor, workspace.currency) },
-            { key: "status", header: "Status", headerClassName: "text-center", cellClassName: "text-center", render: (member) => { const status = statusFor(member); return <span className={"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>{status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : "Unpaid"}</span>; } },
-            { key: "action", header: "Action", headerClassName: "text-right", cellClassName: "text-right", render: (member) => <button type="button" disabled={member.remainingMinor <= 0 || !canRecord || busy} onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">{member.remainingMinor <= 0 ? "Settled" : "Record Payment"}</button> },
+            { key: "status", header: "Status", headerClassName: "text-center", cellClassName: "text-center", render: (member) => { const status = statusFor(member); return <span className={"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>{status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : status === "OVERPAID" ? "Overpaid" : "Unpaid"}</span>; } },
+            { key: "action", header: "Action", headerClassName: "text-right", cellClassName: "text-right", render: (member) => <button type="button" disabled={member.remainingMinor <= 0 || !canRecord || busy} onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">{member.remainingMinor < 0 ? "Overpaid" : member.remainingMinor === 0 ? "Settled" : "Record Payment"}</button> },
           ]}
           footerContent={
             <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
