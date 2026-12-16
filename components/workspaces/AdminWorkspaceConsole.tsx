@@ -323,6 +323,18 @@ export default function AdminWorkspaceConsole({
   );
   const [showGroupSetup, setShowGroupSetup] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
+  useEffect(() => {
+    if (!showMobileMore) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (mobileMoreMenuRef.current?.contains(target)) return;
+      if (mobileMoreTriggerRef.current?.contains(target)) return;
+      setShowMobileMore(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+  }, [showMobileMore]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [backupPrepared, setBackupPrepared] = useState(false);
@@ -374,6 +386,8 @@ export default function AdminWorkspaceConsole({
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const isSampleWorkspace = workspace?.isSample === true;
   const navigationRef = useRef<HTMLElement>(null);
+  const mobileMoreMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMoreTriggerRef = useRef<HTMLButtonElement>(null);
   const workspaceSwitchRequestRef = useRef(0);
   const pendingSampleDashboardNavigationRef = useRef(false);
   const sampleSwitchStartedAtRef = useRef(0);
@@ -3025,6 +3039,7 @@ export default function AdminWorkspaceConsole({
               })}
             <button
               type="button"
+              ref={mobileMoreTriggerRef}
               aria-label="More sections"
               aria-expanded={showMobileMore}
               aria-controls="sfm-mobile-more-menu"
@@ -3043,6 +3058,7 @@ export default function AdminWorkspaceConsole({
           </div>
           {showMobileMore && (
             <div
+              ref={mobileMoreMenuRef}
               id="sfm-mobile-more-menu"
               aria-label="More sections"
               className="absolute inset-x-3 bottom-full mb-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/15"

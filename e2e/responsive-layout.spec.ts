@@ -167,6 +167,10 @@ for (const viewport of viewports.filter((item) => item.width < 768)) {
       await mobileNav.getByRole("button", { name: "More sections" }).click();
       const moreMenu = page.locator("#sfm-mobile-more-menu");
       await expect(moreMenu).toBeVisible();
+      await page.locator("main").click({ position: { x: 12, y: 12 } });
+      await expect(moreMenu).toBeHidden();
+      await mobileNav.getByRole("button", { name: "More sections" }).click();
+      await expect(moreMenu).toBeVisible();
       await moreMenu.getByRole("button", { name: "Distribution" }).click();
       await expect(page).toHaveURL(/\/distribution$/);
       await expect(mobileNav.getByRole("button", { name: "More sections" })).toHaveAttribute("aria-expanded", "false");

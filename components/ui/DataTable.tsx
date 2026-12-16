@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
 import type { DataTableProps } from "@/lib/types";
 
 export type { DataTableColumn } from "@/lib/types";
@@ -32,17 +32,30 @@ export default function DataTable<T>({
     : columns;
   const [selectedPageSize, setSelectedPageSize] = useState(pageSize);
   const [page, setPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const filteredData = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return data;
+    return data.filter((row) => {
+      try {
+        return JSON.stringify(row).toLocaleLowerCase().includes(query);
+      } catch {
+        return Object.values(row as Record<string, unknown>)
+          .some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
+      }
+    });
+  }, [data, searchQuery]);
   const effectivePageSize = Math.max(1, selectedPageSize);
-  const totalPages = Math.max(1, Math.ceil(data.length / effectivePageSize));
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
   const paginatedData = useMemo(
-    () => data.slice((safePage - 1) * effectivePageSize, safePage * effectivePageSize),
-    [data, effectivePageSize, safePage],
+    () => filteredData.slice((safePage - 1) * effectivePageSize, safePage * effectivePageSize),
+    [filteredData, effectivePageSize, safePage],
   );
 
-  const firstItem = data.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
-  const lastItem = Math.min(safePage * effectivePageSize, data.length);
+  const firstItem = filteredData.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
+  const lastItem = Math.min(safePage * effectivePageSize, filteredData.length);
   const visiblePageNumbers = useMemo(() => {
     const start = Math.max(0, safePage - 3);
     const end = Math.min(totalPages, safePage + 2);
@@ -51,6 +64,20 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+      <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-white px-3 py-3 sm:px-4">
+        <div className="relative w-full max-w-md">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => { setSearchQuery(event.target.value); setPage(1); }}
+            placeholder="Search all columns..."
+            aria-label="Search table"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+          />
+        </div>
+        {searchQuery.trim() && <span className="shrink-0 text-xs text-slate-500" aria-live="polite">{filteredData.length} result{filteredData.length === 1 ? "" : "s"}</span>}
+      </div>
       <div className="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
           <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
@@ -73,9 +100,9 @@ export default function DataTable<T>({
                     </div>
                   </td></tr>
                 )
-              ) : data.length === 0 ? (
+              ) : filteredData.length === 0 ? (
                 <tr><td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
-                  {emptyContent ?? <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8"><Inbox size={30} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{emptyMessage}</span></div>}
+                  {emptyContent ?? <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8"><Inbox size={30} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{searchQuery.trim() ? "No matching records found." : emptyMessage}</span></div>}
                 </td></tr>
               ) : (
                 paginatedData.map((row, index) => (
@@ -101,7 +128,7 @@ export default function DataTable<T>({
           </div>
         ) : data.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-            {emptyContent ?? <><Inbox size={28} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{emptyMessage}</span></>}
+            {emptyContent ?? <><Inbox size={28} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{searchQuery.trim() ? "No matching records found." : emptyMessage}</span></>}
           </div>
         ) : (
           <div className="space-y-3 p-3">
@@ -127,7 +154,7 @@ export default function DataTable<T>({
         <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs text-slate-500" aria-live="polite">
-              Showing <span className="font-semibold text-slate-700">{firstItem}–{lastItem}</span> of <span className="font-semibold text-slate-700">{data.length}</span>
+              Showing <span className="font-semibold text-slate-700">{firstItem}–{lastItem}</span> of <span className="font-semibold text-slate-700">{filteredData.length}</span>
             </p>
             <div className="flex items-center gap-1" aria-label="Rows per page">
               <span className="mr-1 text-xs text-slate-500">Rows:</span>
