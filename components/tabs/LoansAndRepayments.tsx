@@ -36,7 +36,7 @@ type Props = {
 };
 
 const money = (minor: number, currency: string) =>
-  new Intl.NumberFormat("en-PH", { style: "currency", currency }).format(minor / 100);
+  new Intl.NumberFormat("en-PH", { style: "currency", currency }).format((Number.isFinite(minor) ? minor : 0) / 100);
 
 export default function LoansAndRepayments({
   currency, members, assignments, loans, eligibility, eligibilityLoading,
@@ -143,7 +143,7 @@ export default function LoansAndRepayments({
                     <p className="font-mono text-[10px] font-semibold text-slate-500">
                       {item.loan.referenceId ?? item.loan.id.slice(0, 8)}
                     </p>
-                    <p className="mt-1 font-semibold text-slate-900">{item.memberName}</p>
+                    <p className="mt-1 min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{item.memberName}</p>
                     <p className="mt-0.5 text-xs leading-5 text-slate-600">
                       {item.loan.termMonths}-month term · {new Date(item.loan.createdAt).toLocaleDateString("en-PH")}
                     </p>
@@ -188,7 +188,7 @@ export default function LoansAndRepayments({
                 key: "balance",
                 header: "Balance Due",
                 render: (item) => (
-                  <span className="break-words font-semibold tabular-nums text-slate-900 sm:whitespace-nowrap">
+                  <span className={"min-w-0 break-words font-semibold tabular-nums [overflow-wrap:anywhere] " + (item.remainingMinor < 0 ? "text-violet-800" : item.remainingMinor === 0 ? "text-emerald-700" : "text-slate-900")}>
                     {money(item.remainingMinor, currency)}
                   </span>
                 ),
@@ -232,7 +232,11 @@ export default function LoansAndRepayments({
                 <HandCoins className="size-9 text-slate-300" />
                 <p className="mt-3 text-sm font-semibold text-slate-700">No loans given yet</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
-                  Check whether a member qualifies before giving the first loan for this year.
+                  {members.length === 0
+                    ? "There are no active members available. Add a member and assign their tier and shares in Members before checking loan eligibility."
+                    : !fiscalYearActive
+                      ? "No loan records can be created until a fiscal year is active. Create or activate one in Settings, then review member eligibility."
+                      : "No loans have been issued in this fiscal year. Select an eligible active member, confirm their loan limit and available group funds, then submit the first loan application."}
                 </p>
               </div>
             }
