@@ -49,7 +49,7 @@ const money = (minor: number, currency: string) =>
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(minor / 100);
+  }).format((Number.isFinite(minor) ? minor : 0) / 100);
 
 const actionLabel = (value: string) =>
   value
@@ -93,6 +93,69 @@ const detailValue = (key: string, value: unknown, currency: string): string => {
       .join(" · ");
   }
   return String(value);
+};
+
+const auditSummary = (
+  log: AuditLogRecord,
+  currency: string,
+  fiscalYearName?: string,
+): string => {
+  const details = log.details ?? {};
+  const action = log.action.toLowerCase();
+  const parts: string[] = [];
+  const member = details.memberName ?? details.borrowerName ?? details.name;
+  if (typeof member === "string" && member) parts.push(member);
+
+  const amount = details.amountMinor ?? details.principalMinor ?? details.payoutMinor;
+  if (typeof amount === "number" && Number.isFinite(amount)) {
+    const label = /repay/.test(action)
+      ? "Repayment"
+      : /contribut/.test(action)
+        ? "Contribution"
+        : /payout|distribut/.test(action)
+          ? "Payout"
+          : /loan/.test(action)
+            ? "Loan principal"
+            : "Amount";
+    parts.push(label + ": " + money(amount, currency));
+  }
+
+  const previousShares = details.previousHeads ?? details.oldHeads ?? details.previousAllocatedHeads;
+  const nextShares = details.allocatedHeads ?? details.newHeads ?? details.heads;
+  if (typeof previousShares === "number" && typeof nextShares === "number") {
+    parts.push("Shares: " + previousShares + " → " + nextShares);
+  } else if (typeof nextShares === "number") {
+    parts.push("Shares: " + nextShares);
+  }
+
+  const balance = details.balanceAfterMinor ?? details.remainingMinor ?? details.balanceMinor;
+  if (typeof balance === "number" && Number.isFinite(balance)) {
+    parts.push("Balance after: " + money(balance, currency));
+  }
+  const state = details.newStatus ?? details.status ?? details.state;
+  if (typeof state === "string") parts.push("State: " + state);
+
+  const dateValue = details.paidAt ?? details.weekStart ?? details.startsOn ?? details.distributionOn;
+  if (typeof dateValue === "string") {
+    const date = new Date(dateValue.length === 10 ? dateValue + "T00:00:00" : dateValue);
+    if (!Number.isNaN(date.getTime())) {
+      parts.push("Date: " + date.toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }));
+    }
+  }
+
+  if (/fiscal.?year/.test(action) || /fiscal.?year/i.test(log.entityType)) {
+    const year = fiscalYearName ?? details.fiscalYearName ?? details.name;
+    if (typeof year === "string" && year && !parts.includes(year)) parts.push(year);
+    if (typeof details.startsOn === "string" && typeof details.endsOn === "string") {
+      parts.push("Period: " + details.startsOn + " to " + details.endsOn);
+    }
+  }
+  if (typeof details.referenceId === "string") parts.push("Ref. " + details.referenceId);
+  return parts.length ? parts.join(" · ") : "Group record updated";
 };
 
 const timestamp = (value: string) => {
@@ -280,7 +343,7 @@ export default function GroupRulesAndAuditTrail({
           columns={[
             { key: "activity", header: "Activity", cellClassName: "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]", render: (log) => actionLabel(log.action) },
             { key: "type", header: "Record Type", render: (log) => <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span> },
-            { key: "details", header: "Transaction Details", cellClassName: "max-w-[32rem] break-words text-slate-700 [overflow-wrap:anywhere]", render: (log) => { const details = log.details ?? {}; const primaryName = details.memberName ?? details.name ?? details.borrowerName ?? details.fiscalYearName; const entries = Object.entries(details).filter(([key, value]) => !/^(memberId|loanId|contributionId|currency|memberName|name|borrowerName|fiscalYearName)$/i.test(key) && value !== undefined && value !== null); return <div className="space-y-1.5">{typeof primaryName === "string" && <p className="break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{primaryName}</p>}<div className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 text-slate-600">{entries.map(([key, value]) => <span key={key}><span className="text-slate-500">{detailLabel(key)}:</span>{" "}<span className="font-medium">{detailValue(key, value, workspace.currency)}</span></span>)}{!entries.length && typeof primaryName !== "string" && <span className="text-slate-500">No extra details were saved for this activity.</span>}</div></div>; } },
+            { key: "details", header: "Transaction Details", cellClassName: "max-w-[32rem] break-words text-slate-700 [overflow-wrap:anywhere]", render: (log) => auditSummary(log, workspace.currency, fiscalYearNames.get(log.fiscalYearId ?? "")) },
             { key: "year", header: "Fiscal Year", cellClassName: "break-words text-slate-600 [overflow-wrap:anywhere]", render: (log) => log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal Year unavailable") : "All Group Activities" },
             { key: "date", header: "Date & Time", headerClassName: "text-right", cellClassName: "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap", render: (log) => timestamp(log.occurredAt) },
           ]}
