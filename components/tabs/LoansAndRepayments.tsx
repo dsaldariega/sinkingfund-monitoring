@@ -109,7 +109,7 @@ export default function LoansAndRepayments({
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Loan Amount (₱)
-                  <NumberInput className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50" min="500" step="500" value={principal} onChange={setPrincipal} ariaLabel="Loan amount in pesos" />
+                  <NumberInput className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50" min="500" step="500" value={principal} onChange={setPrincipal} ariaLabel="Loan amount in pesos" />
                 </label>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Repayment Term
                   <TailwindDropdown ariaLabel="Repayment Term" value={term} onChange={setTerm} options={SUPPORTED_LOAN_TERMS.map((value) => ({ value: String(value), label: value + " months" }))} className="mt-1.5 w-full" />
@@ -139,7 +139,7 @@ export default function LoansAndRepayments({
                 key: "loan",
                 header: "Loan",
                 render: (item) => (
-                  <div className="min-w-[150px]">
+                  <div className="w-full min-w-0">
                     <p className="font-mono text-[10px] font-semibold text-slate-500">
                       {item.loan.referenceId ?? item.loan.id.slice(0, 8)}
                     </p>
@@ -154,7 +154,7 @@ export default function LoansAndRepayments({
                 key: "loanAmount",
                 header: "Loan Amount",
                 render: (item) => (
-                  <div className="min-w-[125px]">
+                  <div className="w-full min-w-0">
                     <p className="font-semibold tabular-nums text-slate-800">
                       {money(item.loan.principalMinor, currency)}
                     </p>
@@ -188,7 +188,7 @@ export default function LoansAndRepayments({
                 key: "balance",
                 header: "Balance Due",
                 render: (item) => (
-                  <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                  <span className="break-words font-semibold tabular-nums text-slate-900 sm:whitespace-nowrap">
                     {money(item.remainingMinor, currency)}
                   </span>
                 ),
@@ -202,11 +202,11 @@ export default function LoansAndRepayments({
                 key: "actions",
                 header: "Actions",
                 render: (item) => (
-                  <div className="flex min-w-[155px] flex-wrap gap-2">
+                  <div className="flex w-full min-w-0 flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => onViewHistory(item)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                     >
                       <History size={14} />History
                     </button>
@@ -215,7 +215,7 @@ export default function LoansAndRepayments({
                         type="button"
                         disabled={busy || !fiscalYearActive}
                         onClick={() => onRecordRepayment(item)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Receipt size={14} />Record Payment
                       </button>
