@@ -77,7 +77,7 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-white px-3 py-3 sm:px-4">
+      <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-white py-3">
         <div className="relative w-full min-w-0 flex-1">
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
