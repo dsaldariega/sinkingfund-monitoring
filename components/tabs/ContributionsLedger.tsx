@@ -134,18 +134,15 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-center text-sm font-semibold leading-5 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
         </button>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 w-full text-xs font-semibold text-slate-500 sm:w-auto">
-            Period: <strong className="text-slate-800">{currentWeekLabel}</strong>
-          </span>
           {(["ALL", "PAID", "PARTIAL", "UNPAID"] as StatusFilter[]).map((status) => {
             const count =
               status === "ALL" ? members.length : counts[status];
@@ -158,8 +155,8 @@ export default function ContributionsLedger({
                 className={
                   "min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-h-0 sm:py-1.5 " +
                   (statusFilter === status
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200")
+                    ? "bg-emerald-700 text-white"
+                    : "rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200")
                 }
               >
                 {status} <span className="ml-1 opacity-70">{count}</span>
@@ -169,7 +166,7 @@ export default function ContributionsLedger({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex min-w-0 flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="font-bold text-slate-900">Weekly Contribution Records</h3>
@@ -211,13 +208,13 @@ export default function ContributionsLedger({
           tdClassName="border-b border-slate-100 px-4 py-3.5"
           columns={[
             { key: "member", header: "Member", render: (member) => <span className="break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{member.name}</span> },
-            { key: "tier", header: "Tier", render: (member) => <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">{member.tierLabel}</span> },
+            { key: "tier", header: "Tier", render: (member) => <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">{member.tierLabel}</span> },
             { key: "heads", header: "Heads", headerClassName: "text-center", cellClassName: "text-center font-medium text-slate-700 tabular-nums", render: (member) => member.allocatedHeads },
             { key: "due", header: "Amount Due", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-800 tabular-nums", render: (member) => money(member.dueMinor, workspace.currency) },
             { key: "paid", header: "Paid This Week", headerClassName: "text-right", cellClassName: "text-right font-semibold text-emerald-700 tabular-nums", render: (member) => money(member.paidMinor, workspace.currency) },
             { key: "balance", header: "Balance Due", headerClassName: "text-right", cellClassName: "text-right font-semibold text-rose-600 tabular-nums", render: (member) => money(member.remainingMinor, workspace.currency) },
             { key: "yearPaid", header: "Total Paid This Year", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-600 tabular-nums", render: (member) => money(member.fiscalYearPaidMinor, workspace.currency) },
-            { key: "status", header: "Status", headerClassName: "text-center", cellClassName: "text-center", render: (member) => { const status = statusFor(member); return <span className={"inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>{status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : "Unpaid"}</span>; } },
+            { key: "status", header: "Status", headerClassName: "text-center", cellClassName: "text-center", render: (member) => { const status = statusFor(member); return <span className={"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>{status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : "Unpaid"}</span>; } },
             { key: "action", header: "Action", headerClassName: "text-right", cellClassName: "text-right", render: (member) => <button type="button" disabled={member.remainingMinor <= 0 || !canRecord || busy} onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">{member.remainingMinor <= 0 ? "Settled" : "Record Payment"}</button> },
           ]}
           footerContent={
