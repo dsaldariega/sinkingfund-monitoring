@@ -345,6 +345,8 @@ export default function AdminWorkspaceConsole({
   const [driveConnecting, setDriveConnecting] = useState(false);
   const [driveBackups, setDriveBackups] = useState<GoogleDriveBackupFile[]>([]);
   const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
+  const [driveBackupUploading, setDriveBackupUploading] = useState(false);
+  const [driveRestoreLoadingId, setDriveRestoreLoadingId] = useState("");
   const [reportExporting, setReportExporting] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
@@ -1151,15 +1153,20 @@ export default function AdminWorkspaceConsole({
       setError("Connect Google Drive before uploading a backup.");
       return;
     }
-    const snapshot = await exportWorkspaceBackup(workspace.id);
-    await uploadWorkspaceBackupToDrive(
-      driveAccessToken,
-      snapshot,
-      workspace.name,
-    );
-    setMessage(
-      "A complete backup of " + workspace.name + " was saved to Google Drive.",
-    );
+    setDriveBackupUploading(true);
+    try {
+      const snapshot = await exportWorkspaceBackup(workspace.id);
+      await uploadWorkspaceBackupToDrive(
+        driveAccessToken,
+        snapshot,
+        workspace.name,
+      );
+      setMessage(
+        "A complete backup of " + workspace.name + " was saved to Google Drive.",
+      );
+    } finally {
+      setDriveBackupUploading(false);
+    }
   };
   const confirmBackupRestore = (value: unknown, source: string) => {
     const snapshot = validateWorkspaceBackup(value);
@@ -1242,6 +1249,8 @@ export default function AdminWorkspaceConsole({
       setError("Connect Google Drive before restoring a backup.");
       return;
     }
+    setDriveRestoreLoadingId(file.id);
+    setError("");
     try {
       const snapshot = await downloadWorkspaceBackupFromDrive(
         driveAccessToken,
@@ -1254,6 +1263,8 @@ export default function AdminWorkspaceConsole({
           ? cause.message
           : "The Google Drive backup could not be restored.",
       );
+    } finally {
+      setDriveRestoreLoadingId("");
     }
   };
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
@@ -2880,10 +2891,15 @@ export default function AdminWorkspaceConsole({
                             className={
                               secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
-                            disabled={busy}
+                            disabled={busy || driveBackupUploading}
                             onClick={() => void run(backupToDrive)}
                           >
-                            <Cloud size={14} /> Back up now
+                            {driveBackupUploading ? (
+                              <RefreshCw size={14} className="animate-spin" />
+                            ) : (
+                              <Cloud size={14} />
+                            )}{" "}
+                            {driveBackupUploading ? "Uploading backup…" : "Back up now"}
                           </button>
                           <button
                             type="button"
@@ -2912,12 +2928,18 @@ export default function AdminWorkspaceConsole({
                               className={
                                 secondary + " w-full justify-start truncate"
                               }
-                              disabled={busy}
+                              disabled={busy || Boolean(driveRestoreLoadingId)}
                               onClick={() => void restoreFromDrive(backupFile)}
                             >
-                              <FileUp size={14} />{" "}
+                              {driveRestoreLoadingId === backupFile.id ? (
+                                <RefreshCw size={14} className="shrink-0 animate-spin" />
+                              ) : (
+                                <FileUp size={14} />
+                              )}{" "}
                               <span className="truncate">
-                                Restore {backupFile.name}
+                                {driveRestoreLoadingId === backupFile.id
+                                  ? "Downloading backup…"
+                                  : "Restore " + backupFile.name}
                               </span>
                             </button>
                           ))}
