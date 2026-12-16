@@ -77,7 +77,7 @@ export default function DataTable<T>({
 
   return (
     <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-white py-3">
+      <div className="flex shrink-0 flex-col items-stretch gap-2 border-b border-slate-100 bg-white py-3 sm:flex-row sm:items-center">
         <div className="relative w-full min-w-0 flex-1">
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -89,7 +89,7 @@ export default function DataTable<T>({
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
           />
         </div>
-        {searchQuery.trim() && <span className="shrink-0 text-xs text-slate-500" aria-live="polite">{filteredData.length} result{filteredData.length === 1 ? "" : "s"}</span>}
+        {searchQuery.trim() && <span className="shrink-0 text-xs text-slate-500 sm:pl-1" aria-live="polite">{filteredData.length} result{filteredData.length === 1 ? "" : "s"}</span>}
       </div>
       <div className="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
@@ -173,9 +173,9 @@ export default function DataTable<T>({
             {paginatedData.map((row, index) => (
               <article key={getRowKey(row)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 {mobileVisibleColumns.map((column, columnIndex) => (
-                  <div key={column.key} className={`flex items-start justify-between gap-3 px-3 py-3 ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}>
-                    <span className="w-[38%] shrink-0 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{column.header}</span>
-                    <div className={`min-w-0 flex-1 text-right text-sm text-slate-800 [&_button]:max-w-full [&_button]:whitespace-normal ${column.cellClassName ?? ""}`}>
+                  <div key={column.key} className={`flex min-w-0 items-start justify-between gap-3 px-3 py-3 has-[button]:flex-col has-[button]:items-stretch ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}>
+                    <span className="w-[34%] max-w-32 shrink-0 break-words pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{column.header}</span>
+                    <div className={`min-w-0 flex-1 break-words text-right text-sm text-slate-800 [overflow-wrap:anywhere] [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal has-[button]:flex has-[button]:w-full has-[button]:flex-wrap has-[button]:justify-end has-[button]:gap-2 ${column.cellClassName ?? ""}`}>
                       {column.render(row, (safePage - 1) * effectivePageSize + index)}
                     </div>
                   </div>
@@ -189,12 +189,12 @@ export default function DataTable<T>({
       {footerContent && <div className="shrink-0 overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
 
       {!loading && showPagination && (
-        <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-3 py-3 sm:px-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-xs text-slate-500" aria-live="polite">
               Showing <span className="font-semibold text-slate-700">{firstItem}–{lastItem}</span> of <span className="font-semibold text-slate-700">{filteredData.length}</span>
             </p>
-            <div className="flex items-center gap-1" aria-label="Rows per page">
+            <div className="flex flex-wrap items-center gap-1" aria-label="Rows per page">
               <span className="mr-1 text-xs text-slate-500">Rows:</span>
               {PAGE_SIZES.map((size) => (
                 <button
@@ -203,15 +203,15 @@ export default function DataTable<T>({
                   onClick={() => { setSelectedPageSize(size); setPage(1); }}
                   aria-pressed={effectivePageSize === size}
                   className={effectivePageSize === size
-                    ? "rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
-                    : "rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"}
+                    ? "min-h-10 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+                    : "min-h-10 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"}
                 >
                   {size}
                 </button>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-1" role="navigation" aria-label="Table pagination">
+          <div className="flex min-w-0 flex-wrap items-center gap-1" role="navigation" aria-label="Table pagination">
             <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1} className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page">
               <ChevronLeft size={16} />
             </button>
