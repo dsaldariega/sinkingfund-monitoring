@@ -114,7 +114,7 @@ function MetricCard({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           {label}
@@ -126,7 +126,7 @@ function MetricCard({
       <p className="mt-3 min-w-0 break-words text-xl font-bold tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
         {value}
       </p>
-      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+      <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
     </section>
   );
 }
@@ -197,7 +197,7 @@ export default function OverviewAndTreasury({
 
   return (
     <div className="space-y-6 animate-content-enter">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:flex-row md:items-center">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 md:flex-row md:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
             <span>Group Fund Overview</span>
@@ -310,13 +310,13 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-5">
+        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
                 Current Period Balances
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">{currentWeekLabel}</p>
+              <p className="mt-0.5 text-xs leading-5 text-slate-600">{currentWeekLabel}</p>
             </div>
             <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
               {pendingMembers.length} Pending
@@ -332,7 +332,7 @@ export default function OverviewAndTreasury({
                 render: (member) => (
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-slate-900">{member.memberName}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{member.allocatedHeads} head(s)</p>
+                    <p className="mt-0.5 text-xs leading-5 text-slate-600">{member.allocatedHeads} head(s)</p>
                   </div>
                 ),
               },
@@ -391,7 +391,7 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
