@@ -219,7 +219,7 @@ export default function OverviewAndTreasury({
             <span aria-hidden="true">•</span>
             <span>{currentWeekLabel}</span>
           </div>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">
+          <h2 className="mt-1 min-w-0 break-words text-xl font-bold text-slate-900 [overflow-wrap:anywhere]">
             {workspace.name}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
