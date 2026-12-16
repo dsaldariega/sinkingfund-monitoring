@@ -192,7 +192,7 @@ export default function ContributionsLedger({
               <TailwindDatePicker
                 value={paymentDate}
                 onChange={onPaymentDateChange}
-                className="mt-1.5"
+                className="mt-1.5 w-full min-w-0"
                 max={new Date().toISOString().slice(0, 10)}
               />
             </label>
@@ -210,7 +210,7 @@ export default function ContributionsLedger({
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
           tdClassName="border-b border-slate-100 px-4 py-3.5"
           columns={[
-            { key: "member", header: "Member", render: (member) => <span className="font-semibold text-slate-900">{member.name}</span> },
+            { key: "member", header: "Member", render: (member) => <span className="break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{member.name}</span> },
             { key: "tier", header: "Tier", render: (member) => <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">{member.tierLabel}</span> },
             { key: "heads", header: "Heads", headerClassName: "text-center", cellClassName: "text-center font-medium text-slate-700 tabular-nums", render: (member) => member.allocatedHeads },
             { key: "due", header: "Amount Due", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-800 tabular-nums", render: (member) => money(member.dueMinor, workspace.currency) },
@@ -218,7 +218,7 @@ export default function ContributionsLedger({
             { key: "balance", header: "Balance Due", headerClassName: "text-right", cellClassName: "text-right font-semibold text-rose-600 tabular-nums", render: (member) => money(member.remainingMinor, workspace.currency) },
             { key: "yearPaid", header: "Total Paid This Year", headerClassName: "text-right", cellClassName: "text-right font-medium text-slate-600 tabular-nums", render: (member) => money(member.fiscalYearPaidMinor, workspace.currency) },
             { key: "status", header: "Status", headerClassName: "text-center", cellClassName: "text-center", render: (member) => { const status = statusFor(member); return <span className={"inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold " + statusStyles[status]}>{status === "PAID" ? "Paid" : status === "PARTIAL" ? "Partial" : "Unpaid"}</span>; } },
-            { key: "action", header: "Action", headerClassName: "text-right", cellClassName: "text-right", render: (member) => <button type="button" disabled={member.remainingMinor <= 0 || !canRecord || busy} onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">{member.remainingMinor <= 0 ? "Settled" : "Record Payment"}</button> },
+            { key: "action", header: "Action", headerClassName: "text-right", cellClassName: "text-right", render: (member) => <button type="button" disabled={member.remainingMinor <= 0 || !canRecord || busy} onClick={() => onOpenPaymentModal(member.id, member.remainingMinor)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">{member.remainingMinor <= 0 ? "Settled" : "Record Payment"}</button> },
           ]}
           footerContent={
             <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
