@@ -264,7 +264,7 @@ export default function GroupRulesAndAuditTrail({
               value={auditSearch}
               onChange={(event) => setAuditSearch(event.target.value)}
               placeholder="Search activities and transactions..."
-              className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+              className="min-h-11 w-full min-w-0 rounded-xl sm:min-h-0 border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
           </div>
         </div>
