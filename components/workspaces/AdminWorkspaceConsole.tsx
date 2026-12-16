@@ -1836,7 +1836,7 @@ export default function AdminWorkspaceConsole({
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
         <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-2 py-2.5 sm:gap-3 sm:py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
                 <Image
                   src="/sf-logo.svg"
@@ -1849,7 +1849,7 @@ export default function AdminWorkspaceConsole({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+                  <h1 className="min-w-0 break-words text-base font-bold leading-5 tracking-tight text-slate-900 sm:text-lg md:whitespace-nowrap">
                     Sinking Fund Monitoring
                   </h1>
                   <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
@@ -1867,9 +1867,9 @@ export default function AdminWorkspaceConsole({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-start gap-2 xl:flex-nowrap xl:justify-end">
+            <div className="flex flex-col items-stretch gap-2 md:flex-row md:flex-wrap md:items-center md:justify-start xl:flex-nowrap xl:justify-end">
               {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+                <div className="flex w-full min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 md:w-auto">
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
                     value={workspaceId}
@@ -1886,7 +1886,7 @@ export default function AdminWorkspaceConsole({
                           ? "SAMPLE · " + item.name
                           : item.name,
                       }))}
-                    className="min-w-0 max-w-56 sm:min-w-44"
+                    className="min-w-0 max-w-56 flex-1 sm:min-w-44"
                   />
                   <button
                     type="button"
@@ -1895,7 +1895,7 @@ export default function AdminWorkspaceConsole({
                       setMessage("");
                       setShowGroupSetup(true);
                     }}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 md:min-h-9"
                   >
                     <Plus size={14} />
                     <span className="hidden sm:inline">New Group</span>
