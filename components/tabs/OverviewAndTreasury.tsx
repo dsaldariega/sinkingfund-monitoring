@@ -196,7 +196,7 @@ export default function OverviewAndTreasury({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-content-enter">
       <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:flex-row md:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
