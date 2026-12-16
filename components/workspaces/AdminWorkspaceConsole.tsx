@@ -345,6 +345,7 @@ export default function AdminWorkspaceConsole({
   const [driveConnecting, setDriveConnecting] = useState(false);
   const [driveBackups, setDriveBackups] = useState<GoogleDriveBackupFile[]>([]);
   const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
+  const [reportExporting, setReportExporting] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
@@ -1048,6 +1049,8 @@ export default function AdminWorkspaceConsole({
   };
   const exportMonthlyReport = async () => {
     if (!workspace || !year) return;
+    setReportExporting(true);
+    try {
     const currentPeriod = await getWeeklyContributionSummary(
       workspace.id,
       year.id,
@@ -1120,6 +1123,9 @@ export default function AdminWorkspaceConsole({
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("Monthly report downloaded.");
+    } finally {
+      setReportExporting(false);
+    }
   };
   const connectDrive = async () => {
     setDriveConnecting(true);
@@ -2830,10 +2836,11 @@ export default function AdminWorkspaceConsole({
                         className={
                           secondary + " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
-                        disabled={busy}
+                        disabled={busy || reportExporting}
                         onClick={() => void run(exportMonthlyReport)}
                       >
-                        <FileText size={15} /> Monthly CSV
+                        {reportExporting ? <RefreshCw size={15} className="animate-spin" /> : <FileText size={15} />}
+                        {reportExporting ? "Generating CSV…" : "Monthly CSV"}
                       </button>
                       <button
                         type="button"
