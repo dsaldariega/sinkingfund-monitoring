@@ -2682,6 +2682,7 @@ export default function AdminWorkspaceConsole({
                               className={
                                 secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                               }
+                              disabled={busy}
                               onClick={() => setYearId(item.id)}
                             >
                               View Fiscal Year
@@ -2812,11 +2813,17 @@ export default function AdminWorkspaceConsole({
                     <button
                       type="button"
                       className={secondary + " w-full sm:w-auto"}
+                      disabled={busy || hasActiveFiscalYear}
                       onClick={() => setShowFiscalYearModal(true)}
                     >
                       <Plus size={15} /> Create Fiscal Year
                     </button>
                   </div>
+                  {hasActiveFiscalYear && (
+                    <p className="text-xs text-slate-500">
+                      Close the active fiscal year before creating the next one.
+                    </p>
+                  )}
                 </section>
 
                 <section className={card + " p-5 sm:p-6"}>
@@ -3215,12 +3222,6 @@ export default function AdminWorkspaceConsole({
                 }
               >
                 {pendingAction.description}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-emerald-700">
-                Distribution date:{" "}
-                {fiscalYearDistributionOn
-                  ? formalDate(fiscalYearDistributionOn)
-                  : "Select a date"}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
