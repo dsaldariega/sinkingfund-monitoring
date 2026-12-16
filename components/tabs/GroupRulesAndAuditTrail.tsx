@@ -249,11 +249,11 @@ export default function GroupRulesAndAuditTrail({
       </section>
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-emerald-600" />
-              <h3 className="text-base font-bold text-slate-900">Recent Activity & Transaction History</h3>
+              <h3 className="min-w-0 break-words text-base font-bold text-slate-900">Recent Activity & Transaction History</h3>
             </div>
             <p className="mt-1 text-xs text-slate-500">A history of group changes, payments, loans, and other financial activities.</p>
           </div>
@@ -264,7 +264,7 @@ export default function GroupRulesAndAuditTrail({
               value={auditSearch}
               onChange={(event) => setAuditSearch(event.target.value)}
               placeholder="Search activities and transactions..."
-              className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
           </div>
         </div>
@@ -278,11 +278,11 @@ export default function GroupRulesAndAuditTrail({
           tbodyClassName="divide-y divide-slate-100 text-xs"
           mobileColumns={["activity", "type", "details", "year", "date"]}
           columns={[
-            { key: "activity", header: "Activity", cellClassName: "whitespace-nowrap font-semibold text-slate-800", render: (log) => actionLabel(log.action) },
+            { key: "activity", header: "Activity", cellClassName: "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]", render: (log) => actionLabel(log.action) },
             { key: "type", header: "Record Type", render: (log) => <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span> },
-            { key: "details", header: "Transaction Details", cellClassName: "max-w-[32rem] text-slate-700", render: (log) => { const details = log.details ?? {}; const primaryName = details.memberName ?? details.name ?? details.borrowerName ?? details.fiscalYearName; const entries = Object.entries(details).filter(([key, value]) => !/^(memberId|loanId|contributionId|currency|memberName|name|borrowerName|fiscalYearName)$/i.test(key) && value !== undefined && value !== null); return <div className="space-y-1.5">{typeof primaryName === "string" && <p className="font-semibold text-slate-900">{primaryName}</p>}<div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-5 text-slate-600">{entries.map(([key, value]) => <span key={key}><span className="text-slate-400">{detailLabel(key)}:</span>{" "}<span className="font-medium">{detailValue(key, value, workspace.currency)}</span></span>)}{!entries.length && typeof primaryName !== "string" && <span className="text-slate-400">No extra details were saved for this activity.</span>}</div></div>; } },
+            { key: "details", header: "Transaction Details", cellClassName: "max-w-[32rem] break-words text-slate-700 [overflow-wrap:anywhere]", render: (log) => { const details = log.details ?? {}; const primaryName = details.memberName ?? details.name ?? details.borrowerName ?? details.fiscalYearName; const entries = Object.entries(details).filter(([key, value]) => !/^(memberId|loanId|contributionId|currency|memberName|name|borrowerName|fiscalYearName)$/i.test(key) && value !== undefined && value !== null); return <div className="space-y-1.5">{typeof primaryName === "string" && <p className="font-semibold text-slate-900">{primaryName}</p>}<div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-5 text-slate-600">{entries.map(([key, value]) => <span key={key}><span className="text-slate-400">{detailLabel(key)}:</span>{" "}<span className="font-medium">{detailValue(key, value, workspace.currency)}</span></span>)}{!entries.length && typeof primaryName !== "string" && <span className="text-slate-400">No extra details were saved for this activity.</span>}</div></div>; } },
             { key: "year", header: "Fiscal Year", cellClassName: "text-slate-600", render: (log) => log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal Year unavailable") : "All Group Activities" },
-            { key: "date", header: "Date & Time", headerClassName: "text-right", cellClassName: "whitespace-nowrap text-right text-slate-500", render: (log) => timestamp(log.occurredAt) },
+            { key: "date", header: "Date & Time", headerClassName: "text-right", cellClassName: "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap", render: (log) => timestamp(log.occurredAt) },
           ]}
         />
       </section>
