@@ -40,6 +40,7 @@ export default function SinkingFundDistribution({
   const [loadFailedRequest, setLoadFailedRequest] = useState<string | null>(
     null,
   );
+  const [previewLoadingVisible, setPreviewLoadingVisible] = useState(false);
   const fiscalYearId = fiscalYear?.id;
   const requestKey = fiscalYearId ? `${workspace.id}:${fiscalYearId}` : "";
   const [saving, setSaving] = useState(false);
@@ -49,12 +50,23 @@ export default function SinkingFundDistribution({
     let cancelled = false;
     if (!fiscalYearId) {
       Promise.resolve().then(() => {
-        if (!cancelled) setPreview(null);
+        if (!cancelled) {
+          setPreview(null);
+          setPreviewLoadingVisible(false);
+        }
       });
       return () => {
         cancelled = true;
       };
     }
+
+    setPreviewLoadingVisible(false);
+    const loadingTimer = window.setTimeout(
+      () => {
+        if (!cancelled) setPreviewLoadingVisible(true);
+      },
+      180,
+    );
     getSinkingFundDistributionPreview(workspace.id, fiscalYearId)
       .then((result) => {
         if (!cancelled) setPreview(result);
@@ -67,9 +79,16 @@ export default function SinkingFundDistribution({
             ? cause.message
             : "Unable to calculate the distribution.",
         );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          window.clearTimeout(loadingTimer);
+          setPreviewLoadingVisible(false);
+        }
       });
     return () => {
       cancelled = true;
+      window.clearTimeout(loadingTimer);
     };
   }, [workspace.id, fiscalYearId, requestKey, onError]);
   const record = async (memberId: string) => {
@@ -106,11 +125,22 @@ export default function SinkingFundDistribution({
     );
   return (
     <div className="space-y-5 animate-content-enter">
-      {!preview && (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          {loadFailedRequest === requestKey
-            ? "The distribution preview could not be loaded. Refresh the page to try again."
-            : "Calculating distribution…"}
+      {!preview && previewLoadingVisible && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" role="status" aria-label="Calculating distribution">
+          <span className="block h-4 w-48 animate-pulse rounded-full bg-slate-100" />
+          <span className="block h-3 w-full animate-pulse rounded-full bg-slate-100" />
+          <span className="block h-3 w-4/5 animate-pulse rounded-full bg-slate-100" />
+          <span className="block h-24 w-full animate-pulse rounded-xl bg-slate-50" />
+          <span className="sr-only">
+            {loadFailedRequest === requestKey
+              ? "The distribution preview could not be loaded."
+              : "Calculating distribution…"}
+          </span>
+        </div>
+      )}
+      {!preview && loadFailedRequest === requestKey && !previewLoadingVisible && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+          The distribution preview could not be loaded. Refresh the page to try again.
         </div>
       )}
       {preview && (

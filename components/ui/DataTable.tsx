@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
 import type { DataTableProps } from "@/lib/types";
 
@@ -20,6 +20,7 @@ export default function DataTable<T>({
   tbodyClassName = "divide-y divide-slate-100",
   emptyContent,
   loadingRow,
+  loadingContent,
   getRowKey,
   pageSize = 30,
   footerContent,
@@ -33,6 +34,18 @@ export default function DataTable<T>({
   const [selectedPageSize, setSelectedPageSize] = useState(pageSize);
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [loadingVisible, setLoadingVisible] = useState(false);
+
+  // IndexedDB reads usually finish quickly. Delay the skeleton briefly so fast
+  // local reads do not cause a distracting flash during normal interaction.
+  useEffect(() => {
+    if (!loading) {
+      setLoadingVisible(false);
+      return;
+    }
+    const timeout = window.setTimeout(() => setLoadingVisible(true), 180);
+    return () => window.clearTimeout(timeout);
+  }, [loading]);
   const filteredData = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
     if (!query) return data;
@@ -92,13 +105,26 @@ export default function DataTable<T>({
             </thead>
             <tbody className={tbodyClassName}>
               {loading ? (
-                loadingRow ?? (
-                  <tr><td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
-                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 py-8" aria-live="polite">
-                      <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" role="status" aria-label="Loading" />
-                      <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
-                    </div>
-                  </td></tr>
+                loadingVisible ? (
+                  loadingRow ?? (
+                    <tr>
+                      <td colSpan={columns.length} className={`${tdClassName} h-[340px] align-middle`}>
+                        {loadingContent ?? (
+                          <div className="space-y-4 px-3 py-8" role="status" aria-label={loadingMessage || "Loading records"}>
+                            {Array.from({ length: 5 }, (_, row) => (
+                              <div key={row} className="flex items-center gap-4">
+                                {columns.map((column, columnIndex) => (
+                                  <span key={column.key} className={columnIndex === 0 ? "h-3 w-1/4 animate-pulse rounded-full bg-slate-100" : "h-3 flex-1 animate-pulse rounded-full bg-slate-100"} />
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                ) : (
+                  <tr><td colSpan={columns.length} className="h-[340px]" /></tr>
                 )
               ) : filteredData.length === 0 ? (
                 <tr><td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
@@ -122,10 +148,22 @@ export default function DataTable<T>({
 
       <div className={`lg:hidden ${fillHeight ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[65vh] overflow-y-auto"}`}>
         {loading ? (
-          <div className="flex min-h-40 flex-col items-center justify-center gap-3 px-4 py-8" aria-live="polite">
-            <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" role="status" aria-label="Loading" />
-            <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
-          </div>
+          loadingVisible ? (
+            loadingContent ?? (
+              <div className="space-y-3 p-3" role="status" aria-label={loadingMessage || "Loading records"}>
+                {Array.from({ length: 3 }, (_, row) => (
+                  <div key={row} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+                    <span className="block h-3 w-2/5 animate-pulse rounded-full bg-slate-100" />
+                    {Array.from({ length: 3 }, (_, line) => (
+                      <span key={line} className="block h-3 animate-pulse rounded-full bg-slate-100" style={{ width: ["88%", "75%", "62%"][line] }} />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
+            <div className="min-h-40" aria-hidden="true" />
+          )
         ) : filteredData.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
             {emptyContent ?? <><Inbox size={28} className="text-slate-300" aria-hidden="true" /><span className="text-sm font-medium text-slate-500">{searchQuery.trim() ? "No matching records found." : emptyMessage}</span></>}
