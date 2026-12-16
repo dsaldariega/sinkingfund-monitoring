@@ -138,6 +138,37 @@ for (const viewport of viewports) {
       await expect.poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Continue" })).toBeVisible();
+
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog.getByRole("heading", { name: "Member Tiers" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Continue" })).toBeVisible();
+
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog.getByRole("heading", { name: "Review & Create" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Create group" })).toBeVisible();
+
+      const wizardForm = dialog.locator("form");
+      const wizardContent = wizardForm.locator(":scope > div").first();
+      const wizardFooter = wizardForm.locator(":scope > div").last();
+      await expect(wizardFooter).toBeVisible();
+      const [contentBounds, footerBounds] = await Promise.all([
+        wizardContent.boundingBox(),
+        wizardFooter.boundingBox(),
+      ]);
+      expect(contentBounds).not.toBeNull();
+      expect(footerBounds).not.toBeNull();
+      expect(footerBounds!.y + footerBounds!.height).toBeLessThanOrEqual(viewport.height);
+      expect(footerBounds!.y).toBeGreaterThanOrEqual(contentBounds!.y);
+
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Member Tiers" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Contribution Rules" })).toBeVisible();
       await dialog.getByRole("button", { name: "Back" }).click();
       await expect(dialog.getByRole("heading", { name: "Group Details" })).toBeVisible();
     });
