@@ -358,6 +358,8 @@ export default function AdminWorkspaceConsole({
     Awaited<ReturnType<typeof getLoanRepaymentHistory>>
   >([]);
   const [historyLoan, setHistoryLoan] = useState<LoanRow | null>(null);
+  const [loanHistoryLoading, setLoanHistoryLoading] = useState(false);
+  const loanHistoryRequestRef = useRef(0);
   const [memberName, setMemberName] = useState("");
   const [heads, setHeads] = useState("1");
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
@@ -960,20 +962,31 @@ export default function AdminWorkspaceConsole({
 
   const openLoanHistory = async (item: LoanRow) => {
     if (!workspace || !year) return;
+    const requestId = ++loanHistoryRequestRef.current;
+    setHistoryLoan(item);
+    setLoanHistory([]);
+    setLoanHistoryLoading(true);
     try {
       const history = await getLoanRepaymentHistory(
         workspace.id,
         year.id,
         item.loan.id,
       );
-      setLoanHistory(history);
-      setHistoryLoan(item);
+      if (loanHistoryRequestRef.current === requestId) {
+        setLoanHistory(history);
+      }
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to load repayment history.",
-      );
+      if (loanHistoryRequestRef.current === requestId) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to load repayment history.",
+        );
+      }
+    } finally {
+      if (loanHistoryRequestRef.current === requestId) {
+        setLoanHistoryLoading(false);
+      }
     }
   };
 
@@ -3782,7 +3795,11 @@ export default function AdminWorkspaceConsole({
             historyLoan.loan.termMonths +
             "-month loan"
           }
-          onClose={() => setHistoryLoan(null)}
+          onClose={() => {
+            loanHistoryRequestRef.current += 1;
+            setLoanHistoryLoading(false);
+            setHistoryLoan(null);
+          }}
         >
           <div className="space-y-4 p-5">
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm">
@@ -3811,9 +3828,12 @@ export default function AdminWorkspaceConsole({
                 </p>
               </div>
             </div>
-            {loanHistory.length ? (
+            {loanHistory.length || loanHistoryLoading ? (
               <DataTable
                 data={loanHistory}
+                loading={loanHistoryLoading}
+                loadingMessage="Loading repayment history..."
+                emptyMessage="No repayments yet"
                 getRowKey={(item) => item.id}
                 tableClassName="w-full text-left text-sm"
                 thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500"
