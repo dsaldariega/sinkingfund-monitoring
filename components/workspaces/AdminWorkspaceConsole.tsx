@@ -180,7 +180,13 @@ const tabs: {
   },
 ];
 const SAMPLE_GROUP_LIST_EFFECT_KEY = "sample-group-list";
-const today = () => new Date().toISOString().slice(0, 10);
+const localCalendarDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+};
+const today = () => localCalendarDate();
 const sunday = () => {
   const date = new Date();
   date.setDate(date.getDate() - date.getDay());
@@ -319,6 +325,13 @@ export default function AdminWorkspaceConsole({
     return () => window.clearTimeout(timeout);
   }, [message]);
   const [busy, setBusy] = useState(false);
+  const pendingActionLockRef = useRef(false);
+  const financialSubmissionLocksRef = useRef({
+    contribution: false,
+    loan: false,
+    repayment: false,
+  });
+  const shareUpdateLockRef = useRef(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
   );
@@ -555,16 +568,102 @@ export default function AdminWorkspaceConsole({
   const requestConfirmation = (action: PendingAction) =>
     setPendingAction(action);
   const cancelPendingAction = () => {
-    if (busy || !pendingAction) return;
+    if (busy || pendingActionLockRef.current || !pendingAction) return;
     pendingAction.onCancel?.();
     setPendingAction(null);
   };
   const executePendingAction = async () => {
-    if (!pendingAction || busy) return;
+    if (!pendingAction || busy || pendingActionLockRef.current) return;
+    pendingActionLockRef.current = true;
     const action = pendingAction;
-    const succeeded = await run(action.execute);
-    if (!succeeded) action.onCancel?.();
-    setPendingAction(null);
+    try {
+      const succeeded = await run(action.execute);
+      if (!succeeded) action.onCancel?.();
+      setPendingAction(null);
+    } finally {
+      pendingActionLockRef.current = false;
+    }
+  };
+
+  const requestFiscalYearImpactConfirmation = async (
+    item: FiscalYearRecord,
+    action: "delete" | "close",
+  ) => {
+    if (!workspace) return;
+    try {
+      const [contributionHistory, portfolio, configuration] = await Promise.all([
+        getContributionHistory(workspace.id, {
+          fiscalYearId: item.id,
+          limit: 1,
+        }),
+        getLoanPortfolio(workspace.id, item.id),
+        getFiscalYearConfiguration(workspace.id, item.id),
+      ]);
+      const repaymentHistories = await Promise.all(
+        portfolio.map((loan) =>
+          getLoanRepaymentHistory(workspace.id, item.id, loan.loan.id),
+        ),
+      );
+      const repaymentCount = repaymentHistories.reduce(
+        (total, history) => total + history.length,
+        0,
+      );
+      const impact =
+        "Date range: " +
+        formalDate(item.startsOn) +
+        " to " +
+        formalDate(item.endsOn) +
+        ". Affected records: " +
+        contributionHistory.total +
+        " contribution(s), " +
+        portfolio.length +
+        " loan(s), " +
+        repaymentCount +
+        " repayment(s), and " +
+        configuration.assignments.length +
+        " member share assignment(s).";
+      if (action === "delete") {
+        requestConfirmation({
+          title: "Delete " + fiscalYearLabel(item) + "?",
+          description:
+            "Permanently delete this " +
+            (item.status === "draft" ? "draft" : "closed") +
+            " fiscal year and its associated financial records and assignments? " +
+            impact +
+            " This cannot be undone.",
+          confirmLabel: "Delete fiscal year",
+          destructive: true,
+          execute: async () => {
+            await deleteFiscalYear(workspace.id, item.id);
+            await refresh(workspace.id);
+            setMessage(
+              item.status === "draft"
+                ? "Fiscal year deleted."
+                : "Closed fiscal year deleted.",
+            );
+          },
+        });
+      } else {
+        requestConfirmation({
+          title: "Close " + fiscalYearLabel(item) + "?",
+          description:
+            "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept. " +
+            impact,
+          confirmLabel: "Close Fiscal Year",
+          execute: async () => {
+            await closeFiscalYear(workspace.id, item.id);
+            await refresh(workspace.id);
+            setMessage("Fiscal year closed. All financial records were kept.");
+          },
+        });
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to load the fiscal-year impact summary.",
+      );
+    }
   };
 
   const refresh = useCallback(async (id: string, preferred?: string) => {
@@ -1119,7 +1218,7 @@ export default function AdminWorkspaceConsole({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-") +
       "-monthly-report-" +
-      new Date().toISOString().slice(0, 7) +
+      localCalendarDate().slice(0, 7) +
       ".csv";
     document.body.appendChild(anchor);
     anchor.click();
@@ -1451,6 +1550,8 @@ export default function AdminWorkspaceConsole({
       );
       return;
     }
+    if (financialSubmissionLocksRef.current.contribution) return;
+    financialSubmissionLocksRef.current.contribution = true;
     requestConfirmation({
       title: "Record this contribution?",
       description:
@@ -1462,8 +1563,12 @@ export default function AdminWorkspaceConsole({
         week +
         "?",
       confirmLabel: "Record a Contribution",
+      onCancel: () => {
+        financialSubmissionLocksRef.current.contribution = false;
+      },
       execute: async () => {
-        await recordWeeklyContribution(workspace.id, year.id, {
+        try {
+          await recordWeeklyContribution(workspace.id, year.id, {
           memberId,
           weekStart: week,
           amountMinor,
@@ -1477,7 +1582,10 @@ export default function AdminWorkspaceConsole({
         setFiscalYearContributionTotals(
           await getFiscalYearContributionTotals(workspace.id, year.id),
         );
-        setMessage("Contribution recorded successfully.");
+          setMessage("Contribution recorded successfully.");
+        } finally {
+          financialSubmissionLocksRef.current.contribution = false;
+        }
       },
     });
   };
@@ -1488,6 +1596,8 @@ export default function AdminWorkspaceConsole({
       setError("Enter a valid principal amount.");
       return;
     }
+    if (financialSubmissionLocksRef.current.loan) return;
+    financialSubmissionLocksRef.current.loan = true;
     requestConfirmation({
       title: "Create this loan?",
       description:
@@ -1500,8 +1610,12 @@ export default function AdminWorkspaceConsole({
         term +
         "-month term?",
       confirmLabel: "Create loan",
+      onCancel: () => {
+        financialSubmissionLocksRef.current.loan = false;
+      },
       execute: async () => {
-        const created = await createLoan(
+        try {
+          const created = await createLoan(
           workspace.id,
           year.id,
           loanMember,
@@ -1513,7 +1627,10 @@ export default function AdminWorkspaceConsole({
           "Loan created. Total Amount to Repay: " +
             money(created.totalDueMinor, workspace.currency),
         );
-        await reload();
+          await reload();
+        } finally {
+          financialSubmissionLocksRef.current.loan = false;
+        }
       },
     });
   };
@@ -1533,6 +1650,8 @@ export default function AdminWorkspaceConsole({
       );
       return;
     }
+    if (financialSubmissionLocksRef.current.repayment) return;
+    financialSubmissionLocksRef.current.repayment = true;
     requestConfirmation({
       title: "Record this loan repayment?",
       description:
@@ -1542,8 +1661,12 @@ export default function AdminWorkspaceConsole({
         selectedRepaymentLoan.memberName +
         "?",
       confirmLabel: "Record repayment",
+      onCancel: () => {
+        financialSubmissionLocksRef.current.repayment = false;
+      },
       execute: async () => {
-        await recordLoanRepayment(
+        try {
+          await recordLoanRepayment(
           workspace.id,
           year.id,
           selectedRepaymentLoan.loan.id,
@@ -1553,7 +1676,10 @@ export default function AdminWorkspaceConsole({
         setRepayAmount("");
         setRepaymentLoanId("");
         await reload();
-        setMessage("Loan repayment recorded.");
+          setMessage("Loan repayment recorded.");
+        } finally {
+          financialSubmissionLocksRef.current.repayment = false;
+        }
       },
     });
   };
@@ -2225,7 +2351,15 @@ export default function AdminWorkspaceConsole({
                     type="button"
                     className={secondary}
                     disabled={busy}
-                    onClick={() => void resetCurrentSample()}
+                    onClick={() =>
+                    requestConfirmation({
+                      title: "Reset this sample group?",
+                      description:
+                        "The current sample group's records will be replaced with fresh sample records. This affects only this sample group; all real groups and their financial records remain untouched.",
+                      confirmLabel: "Reset sample group",
+                      execute: resetCurrentSample,
+                    })
+                  }
                   >
                     <RefreshCw size={15} /> Reset current sample
                   </button>
@@ -2548,17 +2682,26 @@ export default function AdminWorkspaceConsole({
                   setShowMemberModal(true);
                 }}
                 onUpdateHeads={(selectedMemberId, selectedTier, nextHeads) => {
-                  if (!year || year.status !== "active") return;
+                  if (
+                    !year ||
+                    year.status !== "active" ||
+                    shareUpdateLockRef.current
+                  ) return;
+                  shareUpdateLockRef.current = true;
                   void run(async () => {
-                    await assignMemberToFiscalYear(
+                    try {
+                      await assignMemberToFiscalYear(
                       workspace.id,
                       year.id,
                       selectedMemberId,
                       selectedTier,
                       nextHeads,
                     );
-                    await reload();
-                    setMessage("Member share updated.");
+                      await reload();
+                      setMessage("Member share updated.");
+                    } finally {
+                      shareUpdateLockRef.current = false;
+                    }
                   });
                 }}
                 onToggleStatus={(item) =>
@@ -2571,7 +2714,38 @@ export default function AdminWorkspaceConsole({
                       "?",
                     description:
                       item.status === "active"
-                        ? "This member will no longer be included in active contribution and loan workflows."
+                        ? (() => {
+                            const memberLoans = loans.filter(
+                              (loan) =>
+                                loan.loan.memberId === item.id &&
+                                loan.remainingMinor > 0,
+                            );
+                            const outstandingLoanMinor = memberLoans.reduce(
+                              (total, loan) => total + loan.remainingMinor,
+                              0,
+                            );
+                            const unpaidContributionMinor = Math.max(
+                              0,
+                              summary?.members.find(
+                                (line) => line.memberId === item.id,
+                              )?.remainingMinor ?? 0,
+                            );
+                            const assignedHeads =
+                              fiscalYearAssignments.find(
+                                (assignment) => assignment.memberId === item.id,
+                              )?.allocatedHeads ?? 0;
+                            return (
+                              "This member will no longer be included in active contribution and loan workflows. Current fiscal year: " +
+                              memberLoans.length +
+                              " outstanding loan(s) totaling " +
+                              money(outstandingLoanMinor, workspace.currency) +
+                              ", unpaid contributions of " +
+                              money(unpaidContributionMinor, workspace.currency) +
+                              " for the selected collection week, and " +
+                              assignedHeads +
+                              " assigned active share(s)."
+                            );
+                          })()
                         : "Restore this member to active group workflows.",
                     confirmLabel:
                       item.status === "active"
@@ -2722,22 +2896,10 @@ export default function AdminWorkspaceConsole({
                                 className="min-h-10 w-full rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      "Delete " + fiscalYearLabel(item) + "?",
-                                    description:
-                                      "Permanently delete this draft fiscal year and its associated financial records and assignments? This cannot be undone.",
-                                    confirmLabel: "Delete fiscal year",
-                                    destructive: true,
-                                    execute: async () => {
-                                      await deleteFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id);
-                                      setMessage("Fiscal year deleted.");
-                                    },
-                                  })
+                                  void requestFiscalYearImpactConfirmation(
+                                    item,
+                                    "delete",
+                                  )
                                 }
                               >
                                 <Trash2 size={13} className="mr-1 inline" />{" "}
@@ -2751,22 +2913,10 @@ export default function AdminWorkspaceConsole({
                               className="min-h-10 w-full rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
-                                requestConfirmation({
-                                  title: "Close " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept.",
-                                  confirmLabel: "Close Fiscal Year",
-                                  execute: async () => {
-                                    await closeFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage(
-                                      "Fiscal year closed. All financial records were kept.",
-                                    );
-                                  },
-                                })
+                                void requestFiscalYearImpactConfirmation(
+                                  item,
+                                  "close",
+                                )
                               }
                             >
                               Close Year
@@ -2778,22 +2928,10 @@ export default function AdminWorkspaceConsole({
                               className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
                               disabled={busy}
                               onClick={() =>
-                                requestConfirmation({
-                                  title:
-                                    "Delete " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Permanently delete this closed fiscal year and its associated financial records and assignments? This cannot be undone.",
-                                  confirmLabel: "Delete fiscal year",
-                                  destructive: true,
-                                  execute: async () => {
-                                    await deleteFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage("Closed fiscal year deleted.");
-                                  },
-                                })
+                                void requestFiscalYearImpactConfirmation(
+                                  item,
+                                  "delete",
+                                )
                               }
                             >
                               <Trash2 size={13} className="mr-1 inline" />{" "}
