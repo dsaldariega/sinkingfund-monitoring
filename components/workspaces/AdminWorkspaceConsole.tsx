@@ -2680,16 +2680,34 @@ export default function AdminWorkspaceConsole({
                 />
 
                 <section className={card + " space-y-4 p-5 sm:p-6"}>
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      Fiscal Year Management
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Only one fiscal year can be active at a time. Close an
-                      active year before deleting it. Closed years can be
-                      deleted when they are no longer needed.
-                    </p>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-slate-900">
+                        Fiscal Year Management
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Only one fiscal year can be active at a time. Close an
+                        active year before deleting it. Closed years can be
+                        deleted when they are no longer needed.
+                      </p>
+                      {hasActiveFiscalYear && (
+                        <p className="mt-1.5 text-xs font-medium text-amber-700">
+                          Close the active fiscal year before creating the next
+                          one.
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                      disabled={busy || hasActiveFiscalYear}
+                      onClick={() => setShowFiscalYearModal(true)}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      Create Fiscal Year
+                    </button>
                   </div>
+
                   <div className="space-y-2.5">
                     {years.map((item) => (
                       <div
@@ -2774,7 +2792,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "active" && (
                             <button
                               type="button"
-                              className="min-h-10 w-full rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2789,7 +2807,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "closed" && (
                             <button
                               type="button"
-                              className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                              className="min-h-10 w-full rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2812,21 +2830,6 @@ export default function AdminWorkspaceConsole({
                       />
                     )}
                   </div>
-                  <div className="flex justify-start border-t border-slate-100 pt-4">
-                    <button
-                      type="button"
-                      className={secondary + " w-full sm:w-auto"}
-                      disabled={busy || hasActiveFiscalYear}
-                      onClick={() => setShowFiscalYearModal(true)}
-                    >
-                      <Plus size={15} /> Create Fiscal Year
-                    </button>
-                  </div>
-                  {hasActiveFiscalYear && (
-                    <p className="text-xs text-slate-500">
-                      Close the active fiscal year before creating the next one.
-                    </p>
-                  )}
                 </section>
 
                 <section className={card + " p-5 sm:p-6"}>
@@ -4003,92 +4006,120 @@ export default function AdminWorkspaceConsole({
           subtitle="This permanently deletes the group and all its records from this browser."
           onClose={() => !busy && setDeleteDialogOpen(false)}
         >
-          <div className="space-y-4 p-5">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <p className="text-sm font-bold text-amber-950">
-                Download a backup before deleting
-              </p>
-              <p className="mt-1 text-xs leading-5 text-amber-900">
-                The JSON backup contains this group&apos;s members, fiscal
-                years, contributions, loans, repayments, settings, and audit
-                history.
-              </p>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
+              <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 sm:p-4">
+                <AlertCircle
+                  size={18}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-amber-700"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-amber-950">
+                    Download a backup before deleting
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-amber-900">
+                    The JSON backup contains this group&apos;s members, fiscal
+                    years, contributions, loans, repayments, settings, and audit
+                    history.
+                  </p>
+                </div>
+              </div>
+
+              {backupPrepared && (
+                <>
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Type{" "}
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-900">
+                      {workspace.name}
+                    </span>{" "}
+                    to confirm
+                    <input
+                      className={field}
+                      autoFocus
+                      value={deleteConfirmation}
+                      onChange={(event) =>
+                        setDeleteConfirmation(event.target.value)
+                      }
+                      placeholder="Enter the group name exactly"
+                    />
+                  </label>
+                  <p className="text-xs leading-5 text-slate-500">
+                    {backupDownloaded
+                      ? "Backup downloaded. "
+                      : "You chose to continue without a backup. "}
+                    This action cannot be undone.
+                  </p>
+                </>
+              )}
             </div>
+
             {!backupPrepared ? (
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <button
                   type="button"
-                  className={secondary}
+                  className={
+                    secondary + " w-full whitespace-nowrap sm:w-auto sm:px-3.5"
+                  }
                   onClick={() => setDeleteDialogOpen(false)}
+                >
+                  Cancel
+                </button>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+                  <button
+                    type="button"
+                    className={
+                      secondary +
+                      " w-full whitespace-nowrap sm:w-auto sm:px-3.5"
+                    }
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await downloadBackup();
+                        setBackupDownloaded(true);
+                        setBackupPrepared(true);
+                      })
+                    }
+                  >
+                    <Download size={15} className="shrink-0" />
+                    <span>Download backup</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-3.5"
+                    onClick={() => {
+                      setBackupDownloaded(false);
+                      setBackupPrepared(true);
+                    }}
+                  >
+                    Continue without backup
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <button
+                  type="button"
+                  className={
+                    secondary + " w-full whitespace-nowrap sm:w-auto sm:px-3.5"
+                  }
+                  onClick={() => {
+                    setDeleteDialogOpen(false);
+                    setDeleteConfirmation("");
+                  }}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className={secondary}
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await downloadBackup();
-                      setBackupDownloaded(true);
-                      setBackupPrepared(true);
-                    })
-                  }
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-4"
+                  disabled={busy || deleteConfirmation !== workspace.name}
+                  onClick={() => void deleteGroup()}
                 >
-                  <Download size={15} /> Download backup & continue
-                </button>
-                <button
-                  type="button"
-                  className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
-                  onClick={() => {
-                    setBackupDownloaded(false);
-                    setBackupPrepared(true);
-                  }}
-                >
-                  Continue without backup
+                  <Trash2 size={15} className="shrink-0" />
+                  <span>Permanently delete</span>
                 </button>
               </div>
-            ) : (
-              <>
-                <label className="block text-sm font-semibold text-slate-700">
-                  Type the exact group name to confirm
-                  <input
-                    className={field}
-                    autoFocus
-                    value={deleteConfirmation}
-                    onChange={(event) =>
-                      setDeleteConfirmation(event.target.value)
-                    }
-                    placeholder="Enter the group name exactly"
-                  />
-                </label>
-                <p className="text-xs text-slate-500">
-                  {backupDownloaded
-                    ? "Backup downloaded. "
-                    : "You chose to continue without a backup. "}
-                  This action cannot be undone.
-                </p>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    className={secondary}
-                    onClick={() => {
-                      setDeleteDialogOpen(false);
-                      setDeleteConfirmation("");
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-40"
-                    disabled={busy || deleteConfirmation !== workspace.name}
-                    onClick={() => void deleteGroup()}
-                  >
-                    <Trash2 size={15} /> Permanently delete
-                  </button>
-                </div>
-              </>
             )}
           </div>
         </Modal>

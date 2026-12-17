@@ -199,7 +199,7 @@ export default function ContributionsLedger({
               <TailwindDatePicker
                 value={weekStart}
                 onChange={onWeekChange}
-                className="mt-1.5 w-full min-w-0"
+                className="mt-1.5 w-full min-w-0 bg-white z-50"
                 sundayOnly
               />
             </label>
