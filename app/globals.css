@@ -387,7 +387,6 @@ textarea {
   .sfm-app-shell {
     min-height: 100vh;
     min-height: 100dvh;
-    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 
   .sfm-app-main {
