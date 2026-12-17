@@ -25,6 +25,7 @@
   --background: #f8fafc;
   --foreground: #0f172a;
 }
+
 html,
 body {
   min-height: 100%;
@@ -71,11 +72,8 @@ html {
     background: transparent;
   }
 }
-/* Give every route wrapper a continuous viewport-height flex chain. */
-html {
-  min-height: 100%;
-}
 
+/* Give every route wrapper a continuous viewport-height flex chain. */
 body.sfm-document-body {
   display: flex;
   flex-direction: column;
@@ -108,13 +106,16 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+
 button {
   cursor: pointer;
 }
+
 ::selection {
   background: #d1fae5;
   color: #064e3b;
@@ -128,6 +129,7 @@ button {
     opacity: 1;
   }
 }
+
 @keyframes sfm-modal-in {
   from {
     opacity: 0;
@@ -138,10 +140,12 @@ button {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
 .sfm-dashboard-enter {
   animation: sfm-dashboard-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity, transform;
 }
+
 @keyframes sfm-dashboard-enter {
   from {
     opacity: 0;
@@ -152,6 +156,7 @@ button {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
 @keyframes sfm-content-in {
   from {
     opacity: 0;
@@ -162,6 +167,7 @@ button {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
 @keyframes sfm-toast-in {
   from {
     opacity: 0;
@@ -172,20 +178,25 @@ button {
     transform: translate3d(0, 0, 0);
   }
 }
+
 .animate-modal-backdrop {
   animation: sfm-backdrop-in 180ms ease-out both;
 }
+
 .animate-modal-panel {
   animation: sfm-modal-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: center;
 }
+
 .animate-content-enter {
   /* Shared subtle entrance for each mounted page section. */
   animation: sfm-content-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
 .animate-toast-pop {
   animation: sfm-toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
 button,
 a,
 input,
@@ -193,10 +204,12 @@ select,
 textarea {
   transition-duration: 160ms;
 }
+
 :where(button, a, input, select, textarea):focus-visible {
   outline: 2px solid #059669;
   outline-offset: 2px;
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -207,7 +220,6 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
-
 
 /* Tablet and compact desktop safeguards. Keep horizontal overflow inside the
    navigation and table regions that intentionally support it. */
@@ -278,6 +290,22 @@ textarea {
     min-height: 44px;
   }
 
+  /* Keep footer legal links and dropdown menu items from wrapping mid-word. */
+  footer a {
+    min-height: auto;
+    padding-block: 0.125rem;
+  }
+
+  details button {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  header button.size-10 {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+
   input,
   select,
   textarea {
@@ -332,7 +360,6 @@ textarea {
   }
 }
 
-
 /* Short landscape viewports are common on phones. Keep dialogs and their
    action areas reachable without forcing a device orientation. */
 @media (orientation: landscape) and (max-height: 480px) {
@@ -354,17 +381,23 @@ textarea {
   }
 }
 
-
 /* Mobile app navigation: keep section switching anchored while the active
    workspace content remains naturally scrollable. */
 @media (max-width: 767px) {
   .sfm-app-shell {
     min-height: 100vh;
     min-height: 100dvh;
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 
   .sfm-app-main {
     min-width: 0;
+  }
+
+  footer {
+    margin-top: auto;
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
   }
 
   nav[aria-label="Mobile navigation"] {

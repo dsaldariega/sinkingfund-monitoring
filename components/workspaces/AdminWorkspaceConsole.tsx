@@ -13,7 +13,6 @@ import {
 import {
   AlertCircle,
   ArrowDownRight,
-  ArrowUpRight,
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
@@ -96,7 +95,6 @@ import {
   SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
   getTreasurySnapshot,
-  type LoanPortfolioItem,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
@@ -152,6 +150,7 @@ const tabs: {
     path: "/settings",
   },
 ];
+
 const SAMPLE_GROUP_LIST_EFFECT_KEY = "sample-group-list";
 const localCalendarDate = (date = new Date()) => {
   const year = date.getFullYear();
@@ -296,6 +295,7 @@ export default function AdminWorkspaceConsole({
     const timeout = window.setTimeout(() => setMessage(""), 4200);
     return () => window.clearTimeout(timeout);
   }, [message]);
+
   const [busy, setBusy] = useState(false);
   const pendingActionLockRef = useRef(false);
   const financialSubmissionLocksRef = useRef({
@@ -308,20 +308,6 @@ export default function AdminWorkspaceConsole({
     null,
   );
   const [showGroupSetup, setShowGroupSetup] = useState(false);
-  const [showMobileMore, setShowMobileMore] = useState(false);
-  useEffect(() => {
-    if (!showMobileMore) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (mobileMoreMenuRef.current?.contains(target)) return;
-      if (mobileMoreTriggerRef.current?.contains(target)) return;
-      setShowMobileMore(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    return () =>
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-  }, [showMobileMore]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [backupPrepared, setBackupPrepared] = useState(false);
@@ -378,8 +364,9 @@ export default function AdminWorkspaceConsole({
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const isSampleWorkspace = workspace?.isSample === true;
   const navigationRef = useRef<HTMLElement>(null);
-  const mobileMoreMenuRef = useRef<HTMLDivElement>(null);
-  const mobileMoreTriggerRef = useRef<HTMLButtonElement>(null);
+  const desktopMoreRef = useRef<HTMLDetailsElement>(null);
+  const desktopMoreCloseTimeoutRef = useRef<number | null>(null);
+  const [closingDesktopMore, setClosingDesktopMore] = useState(false);
   const workspaceSwitchRequestRef = useRef(0);
   const pendingSampleDashboardNavigationRef = useRef(false);
   const sampleSwitchStartedAtRef = useRef(0);
@@ -387,6 +374,66 @@ export default function AdminWorkspaceConsole({
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
     tabs.length,
   );
+
+  const dismissDesktopMore = useCallback((immediate = false) => {
+    const details = desktopMoreRef.current;
+    if (!details || !details.open) return;
+
+    if (desktopMoreCloseTimeoutRef.current !== null) {
+      window.clearTimeout(desktopMoreCloseTimeoutRef.current);
+      desktopMoreCloseTimeoutRef.current = null;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (immediate || prefersReducedMotion) {
+      setClosingDesktopMore(false);
+      details.open = false;
+      return;
+    }
+
+    setClosingDesktopMore(true);
+    desktopMoreCloseTimeoutRef.current = window.setTimeout(() => {
+      desktopMoreCloseTimeoutRef.current = null;
+      setClosingDesktopMore(false);
+      if (desktopMoreRef.current) {
+        desktopMoreRef.current.open = false;
+      }
+    }, 160);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (desktopMoreCloseTimeoutRef.current !== null) {
+        window.clearTimeout(desktopMoreCloseTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const details = desktopMoreRef.current;
+      if (!details || !details.open) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!details.contains(target)) {
+        dismissDesktopMore();
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && desktopMoreRef.current?.open) {
+        dismissDesktopMore();
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [dismissDesktopMore]);
 
   useLayoutEffect(() => {
     const container = navigationRef.current;
@@ -438,7 +485,6 @@ export default function AdminWorkspaceConsole({
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
-  const financialPolicyLocked = years.some((item) => item.status !== "draft");
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
     [members],
@@ -506,18 +552,6 @@ export default function AdminWorkspaceConsole({
     requestedLoanMinor <= loanEligibility.loanLimitMinor &&
     requestedLoanMinor <= loanEligibility.availableFundMinor,
   );
-  const activeLoans = loans.filter((item) => item.loan.status === "active");
-  const outstandingLoanMinor = activeLoans.reduce(
-    (total, item) => total + item.remainingMinor,
-    0,
-  );
-  const collectionProgress =
-    summary && summary.totalDueMinor > 0
-      ? Math.min(
-          100,
-          Math.round((summary.totalPaidMinor / summary.totalDueMinor) * 100),
-        )
-      : 0;
 
   const run = useCallback(async (operation: () => Promise<void>) => {
     setBusy(true);
@@ -659,6 +693,7 @@ export default function AdminWorkspaceConsole({
     }, 4500);
     return () => window.clearTimeout(timeout);
   }, [message, error]);
+
   useEffect(() => {
     if (!showGroupSetup) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -667,6 +702,7 @@ export default function AdminWorkspaceConsole({
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [showGroupSetup, busy]);
+
   useEffect(() => {
     const syncPath = () =>
       setActiveSection(pathToSection(window.location.pathname));
@@ -682,8 +718,9 @@ export default function AdminWorkspaceConsole({
     window.history.replaceState({}, "", "/dashboard");
     setShowGroupSetup(true);
   }, [initialLoadComplete, activeSection, workspace]);
+
   const navigate = (next: Section) => {
-    setShowMobileMore(false);
+    dismissDesktopMore(true);
     setActiveSection(next);
     const target =
       next === "settings"
@@ -749,7 +786,6 @@ export default function AdminWorkspaceConsole({
       const requestId = ++workspaceSwitchRequestRef.current;
       if (!nextId) return;
 
-      // Creating/selecting the first group is initial setup, not a group switch.
       if (workspaceId) setGroupSwitching(true);
       setError("");
       setMessage("");
@@ -1075,6 +1111,7 @@ export default function AdminWorkspaceConsole({
   const reload = async () => {
     if (workspaceId) await refresh(workspaceId, yearId);
   };
+
   const createGroup = async (
     name: string,
     description: string,
@@ -1104,6 +1141,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const downloadBackup = async () => {
     if (!workspace) return;
     const snapshot = await exportWorkspaceBackup(workspace.id);
@@ -1128,6 +1166,7 @@ export default function AdminWorkspaceConsole({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("A complete group backup was downloaded.");
   };
+
   const exportMonthlyReport = async () => {
     if (!workspace || !year) return;
     setReportExporting(true);
@@ -1211,6 +1250,7 @@ export default function AdminWorkspaceConsole({
       setReportExporting(false);
     }
   };
+
   const connectDrive = async () => {
     setDriveConnecting(true);
     setError("");
@@ -1229,6 +1269,7 @@ export default function AdminWorkspaceConsole({
       setDriveConnecting(false);
     }
   };
+
   const backupToDrive = async () => {
     if (!workspace) return;
     if (!driveAccessToken) {
@@ -1252,6 +1293,7 @@ export default function AdminWorkspaceConsole({
       setDriveBackupUploading(false);
     }
   };
+
   const confirmBackupRestore = (value: unknown, source: string) => {
     const snapshot = validateWorkspaceBackup(value);
     const existingGroup = workspaces.find(
@@ -1291,18 +1333,31 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
-  const restoreFromDevice = async (file: File) => {
+
+  const restoreFromDrive = async (file: GoogleDriveBackupFile) => {
+    if (!driveAccessToken) {
+      setError("Connect Google Drive before restoring a backup.");
+      return;
+    }
+    setDriveRestoreLoadingId(file.id);
+    setError("");
     try {
-      const parsed = JSON.parse(await file.text()) as unknown;
-      confirmBackupRestore(parsed, "the selected device file");
+      const snapshot = await downloadWorkspaceBackupFromDrive(
+        driveAccessToken,
+        file.id,
+      );
+      confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : "The selected backup file could not be read.",
+          : "The Google Drive backup could not be restored.",
       );
+    } finally {
+      setDriveRestoreLoadingId("");
     }
   };
+
   const refreshDriveBackups = async () => {
     if (!driveAccessToken) {
       setError("Connect Google Drive before viewing its backups.");
@@ -1328,29 +1383,7 @@ export default function AdminWorkspaceConsole({
       setDriveBackupsLoading(false);
     }
   };
-  const restoreFromDrive = async (file: GoogleDriveBackupFile) => {
-    if (!driveAccessToken) {
-      setError("Connect Google Drive before restoring a backup.");
-      return;
-    }
-    setDriveRestoreLoadingId(file.id);
-    setError("");
-    try {
-      const snapshot = await downloadWorkspaceBackupFromDrive(
-        driveAccessToken,
-        file.id,
-      );
-      confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The Google Drive backup could not be restored.",
-      );
-    } finally {
-      setDriveRestoreLoadingId("");
-    }
-  };
+
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || year.status !== "active") {
@@ -1512,6 +1545,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedContributionMember) return;
@@ -1584,6 +1618,7 @@ export default function AdminWorkspaceConsole({
       void run(executeContribution);
     }
   };
+
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
@@ -1629,6 +1664,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedRepaymentLoan) return;
@@ -1872,6 +1908,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const createFiscalYearRecord = async () => {
     if (!workspace) throw new Error("Select a group first.");
     const startsOn = fiscalYearStartsOn;
@@ -1921,7 +1958,7 @@ export default function AdminWorkspaceConsole({
         onClick={() => navigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " +
+          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm sm:py-3.5 " +
           responsiveClass +
           (active
             ? "border-emerald-600 text-emerald-700"
@@ -1936,7 +1973,7 @@ export default function AdminWorkspaceConsole({
               : "text-slate-400 group-hover:text-slate-600"
           }
         />
-        {tab.label}
+        <span>{tab.label}</span>
       </button>
     );
   };
@@ -1944,7 +1981,7 @@ export default function AdminWorkspaceConsole({
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       {message && (
-        <div className="fixed bottom-20 right-5 md:bottom-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
+        <div className="fixed bottom-5 right-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
           <div
             role="status"
             aria-live="polite"
@@ -1963,43 +2000,43 @@ export default function AdminWorkspaceConsole({
           </div>
         </div>
       )}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-360 px-4 sm:px-6 xl:px-8">
-          <div className="flex flex-col gap-2 py-2.5 sm:gap-3 sm:py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
+      <header className="sticky top-0 z-40 overflow-x-clip border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
+        <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
+          <div className="flex min-w-0 flex-row flex-nowrap items-center justify-between gap-2 py-2 sm:py-3 lg:gap-4 xl:gap-6">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+              <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-sm sm:size-10">
                 <Image
                   src="/sf-logo.svg"
                   alt="Sinking Fund Monitoring"
                   width={40}
                   height={40}
                   priority
-                  className="size-full object-cover"
+                  className="block size-full object-cover"
                 />
               </div>
-              <div className="min-w-0">
+              <div className="hidden min-w-0 xl:block">
                 <div className="flex items-center gap-2">
-                  <h1 className="min-w-0 wrap-break-word text-base font-bold leading-5 tracking-tight text-slate-900 sm:text-lg md:whitespace-nowrap">
+                  <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-slate-900">
                     Sinking Fund Monitoring
                   </h1>
-                  <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
+                  <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                     GROUP FUND MANAGER
                   </span>
                   {isSampleWorkspace && (
                     <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      <FlaskConical size={11} /> SAMPLE
+                      <FlaskConical size={11} aria-hidden="true" /> SAMPLE
                     </span>
                   )}
                 </div>
-                <p className="hidden whitespace-nowrap text-xs text-slate-500 sm:block">
+                <p className="whitespace-nowrap text-xs text-slate-500">
                   Group Fund Management · Philippine Peso (₱ PHP) Only
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col items-stretch gap-2 md:flex-row md:flex-wrap md:items-center md:justify-start xl:flex-nowrap xl:justify-end">
+            <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
               {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex w-full min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 md:w-auto">
+                <div className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-0.5 sm:p-1 md:flex-1 xl:flex-none">
                   <TailwindDropdown
                     ariaLabel="Sinking Fund Group"
                     value={workspaceId}
@@ -2016,72 +2053,97 @@ export default function AdminWorkspaceConsole({
                           ? "SAMPLE · " + item.name
                           : item.name,
                       }))}
-                    className="min-w-0 max-w-56 flex-1 sm:min-w-44"
+                    className="min-w-0 flex-1 md:w-36 lg:w-auto lg:flex-1 xl:w-56 xl:flex-none"
                   />
                   <button
                     type="button"
+                    aria-label="New Group"
                     onClick={() => {
                       setError("");
                       setMessage("");
                       setShowGroupSetup(true);
                     }}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 md:min-h-9"
+                    className="inline-flex size-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 md:h-9 md:w-auto md:px-2.5 lg:px-3"
                   >
-                    <Plus size={14} />
-                    <span className="hidden sm:inline">New Group</span>
-                    <span className="sm:hidden">New</span>
+                    <Plus size={14} aria-hidden="true" />
+                    <span className="hidden md:inline">New Group</span>
                   </button>
                 </div>
               )}
 
-              {workspace && years.length > 0 && (
-                <div className="flex shrink-0 items-center">
-                  {years.find((item) => item.status === "active") ? (
-                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                      {fiscalYearLabel(
-                        years.find((item) => item.status === "active")!,
-                      )}{" "}
-                      · Active
-                    </div>
-                  ) : (
-                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                      No current fiscal year
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                {workspace && years.length > 0 && (
+                  <div className="flex shrink-0 items-center">
+                    {(() => {
+                      const activeYear = years.find(
+                        (item) => item.status === "active",
+                      );
+                      if (!activeYear) {
+                        return (
+                          <div className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-600 md:px-2.5 md:text-xs lg:px-3">
+                            <span className="md:hidden">No FY</span>
+                            <span className="hidden md:inline">
+                              No current fiscal year
+                            </span>
+                          </div>
+                        );
+                      }
 
-              {workspace && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate("demo-space")}
-                    aria-label="Open Demo Space"
-                    className="hidden min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 md:inline-flex"
-                  >
-                    <FlaskConical size={15} className="text-amber-600" />
-                    Demo Space
-                  </button>
-                  <button
-                    type="button"
-                    className={
-                      secondary +
-                      " hidden min-h-10 shrink-0 whitespace-nowrap md:inline-flex"
-                    }
-                    onClick={() => navigate("settings")}
-                    aria-label="Open Settings"
-                  >
-                    <Settings2 size={15} /> Settings
-                  </button>
-                </>
-              )}
+                      const fullLabel = fiscalYearLabel(activeYear);
+                      const shortLabel = fullLabel
+                        .replace(/^FY\s*20(\d{2})$/i, "FY$1")
+                        .replace(/\s+/g, "");
+
+                      return (
+                        <div className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-800 md:gap-1.5 md:px-2.5 md:text-xs lg:px-3">
+                          <span className="size-1.5 animate-pulse rounded-full bg-emerald-500 md:size-2" />
+                          <span className="md:hidden">{shortLabel}</span>
+                          <span className="hidden md:inline">
+                            {fullLabel} · Active
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {workspace && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => navigate("demo-space")}
+                      aria-label="Demo Space"
+                      className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
+                    >
+                      <FlaskConical
+                        size={15}
+                        aria-hidden="true"
+                        className="text-amber-600"
+                      />
+                      <span className="hidden md:inline">Demo Space</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={
+                        secondary +
+                        " min-h-0 size-10 shrink-0 whitespace-nowrap p-0 md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
+                      }
+                      onClick={() => navigate("settings")}
+                      aria-label="Settings"
+                    >
+                      <Settings2 size={15} aria-hidden="true" />
+                      <span className="hidden md:inline">Settings</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
+
           <nav
             ref={navigationRef}
             aria-label="Main navigation"
-            className="-mb-px relative hidden min-w-0 items-center gap-1 overflow-visible md:flex"
+            className="-mb-px relative flex w-full min-w-0 items-center justify-between gap-1 overflow-visible"
           >
             {workspace
               ? (() => {
@@ -2129,8 +2191,31 @@ export default function AdminWorkspaceConsole({
                         ),
                       )}
                       {overflowItems.length > 0 && (
-                        <details className="group relative shrink-0">
+                        <details
+                          ref={desktopMoreRef}
+                          data-closing={closingDesktopMore ? "true" : "false"}
+                          onToggle={(event) => {
+                            if (!event.currentTarget.open) {
+                              setClosingDesktopMore(false);
+                            }
+                          }}
+                          className="group relative shrink-0"
+                        >
                           <summary
+                            onClick={(event) => {
+                              if (closingDesktopMore) {
+                                event.preventDefault();
+                                if (
+                                  desktopMoreCloseTimeoutRef.current !== null
+                                ) {
+                                  window.clearTimeout(
+                                    desktopMoreCloseTimeoutRef.current,
+                                  );
+                                  desktopMoreCloseTimeoutRef.current = null;
+                                }
+                                setClosingDesktopMore(false);
+                              }
+                            }}
                             className={
                               "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
                               (moreActive
@@ -2145,10 +2230,10 @@ export default function AdminWorkspaceConsole({
                             More
                             <ChevronDown
                               size={14}
-                              className="text-slate-400 transition-transform group-open:rotate-180"
+                              className="text-slate-400 transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
                             />
                           </summary>
-                          <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                          <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 sm:w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
                             {overflowItems.map((item) => {
                               if (!item.tab) {
                                 return (
@@ -2157,18 +2242,15 @@ export default function AdminWorkspaceConsole({
                                     type="button"
                                     onClick={() => {
                                       navigate("demo-space");
-                                      const menu =
-                                        document.querySelector("details[open]");
-                                      if (menu instanceof HTMLDetailsElement)
-                                        menu.open = false;
+                                      dismissDesktopMore(true);
                                     }}
-                                    className="flex min-h-10 w-full items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
+                                    className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
                                   >
                                     <FlaskConical
                                       size={16}
-                                      className="text-amber-600"
+                                      className="shrink-0 text-amber-600"
                                     />
-                                    Demo Space
+                                    <span>Demo Space</span>
                                   </button>
                                 );
                               }
@@ -2178,15 +2260,13 @@ export default function AdminWorkspaceConsole({
                                 <button
                                   key={item.tab.id}
                                   type="button"
-                                  onClick={(event) => {
+                                  onClick={() => {
                                     navigate(item.tab!.id);
-                                    const menu =
-                                      event.currentTarget.closest("details");
-                                    if (menu) menu.open = false;
+                                    dismissDesktopMore(true);
                                   }}
                                   aria-current={active ? "page" : undefined}
                                   className={
-                                    "flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
+                                    "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
                                     (active
                                       ? "bg-emerald-50 text-emerald-800"
                                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
@@ -2195,12 +2275,13 @@ export default function AdminWorkspaceConsole({
                                   <Icon
                                     size={16}
                                     className={
-                                      active
+                                      "shrink-0 " +
+                                      (active
                                         ? "text-emerald-600"
-                                        : "text-slate-400"
+                                        : "text-slate-400")
                                     }
                                   />
-                                  {item.tab.label}
+                                  <span>{item.tab.label}</span>
                                 </button>
                               );
                             })}
@@ -2242,7 +2323,7 @@ export default function AdminWorkspaceConsole({
       <main
         className={
           "sfm-app-main mx-auto w-full max-w-360 px-4 py-6 sm:px-6 xl:px-8 " +
-          (workspace ? "pb-24 md:pb-6 " : "") +
+          (workspace ? "pb-6 " : "") +
           (activeSection === "dashboard" && isSampleWorkspace
             ? "sfm-dashboard-enter "
             : "") +
@@ -2844,6 +2925,7 @@ export default function AdminWorkspaceConsole({
                 />
               </div>
             )}
+
             {activeSection === "settings" && (
               <div className="space-y-6 animate-content-enter">
                 <PageHeading
@@ -3264,109 +3346,12 @@ export default function AdminWorkspaceConsole({
         )}
       </main>
 
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,.08)] backdrop-blur-xl md:hidden"
-      >
-        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
-          {tabs
-            .filter((tab) =>
-              ["dashboard", "contributions", "loans", "members"].includes(
-                tab.id,
-              ),
-            )
-            .map((tab) => {
-              const Icon = tab.icon;
-              const active = activeSection === tab.id;
-              const label = tab.id === "dashboard" ? "Overview" : tab.label;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => navigate(tab.id)}
-                  aria-current={active ? "page" : undefined}
-                  className={
-                    "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
-                    (active
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-500 hover:bg-slate-50")
-                  }
-                >
-                  <Icon size={18} aria-hidden="true" />
-                  <span className="max-w-full truncate">{label}</span>
-                </button>
-              );
-            })}
-          <button
-            type="button"
-            ref={mobileMoreTriggerRef}
-            aria-label="More sections"
-            aria-expanded={showMobileMore}
-            aria-controls="sfm-mobile-more-menu"
-            onClick={() => setShowMobileMore((current) => !current)}
-            className={
-              "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
-              (showMobileMore ||
-              ["distribution", "audit", "settings", "demo-space"].includes(
-                activeSection,
-              )
-                ? "bg-emerald-50 text-emerald-800"
-                : "text-slate-500 hover:bg-slate-50")
-            }
-          >
-            <MoreHorizontal size={18} aria-hidden="true" />
-            <span>More</span>
-          </button>
-        </div>
-        {showMobileMore && (
-          <div
-            ref={mobileMoreMenuRef}
-            id="sfm-mobile-more-menu"
-            aria-label="More sections"
-            className="absolute inset-x-3 bottom-full mb-2 max-h-[min(60dvh,calc(100dvh-8rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/15"
-          >
-            {tabs
-              .filter((tab) =>
-                ["distribution", "audit", "settings"].includes(tab.id),
-              )
-              .map((tab) => {
-                const Icon = tab.icon;
-                const active = activeSection === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => navigate(tab.id)}
-                    aria-current={active ? "page" : undefined}
-                    className={
-                      "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium " +
-                      (active
-                        ? "bg-emerald-50 text-emerald-800"
-                        : "text-slate-700 hover:bg-slate-50")
-                    }
-                  >
-                    <Icon size={17} />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            <button
-              type="button"
-              onClick={() => navigate("demo-space")}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-amber-800 hover:bg-amber-50"
-            >
-              <FlaskConical size={17} />
-              Demo Space
-            </button>
-          </div>
-        )}
-      </nav>
       {(error || message) && (
         <div
           data-toast="true"
           role={error ? "alert" : "status"}
           className={
-            "animate-toast-pop fixed bottom-20 right-5 md:bottom-5 z-110 flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " +
+            "animate-toast-pop fixed bottom-5 right-5 z-110 flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " +
             (error
               ? "border-rose-200 bg-white text-rose-950"
               : "border-emerald-200 bg-white text-emerald-950")
@@ -3398,6 +3383,7 @@ export default function AdminWorkspaceConsole({
           </button>
         </div>
       )}
+
       {pendingAction && (
         <Modal
           title={pendingAction.title}
@@ -3453,6 +3439,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
+
       {showGroupSetup && (
         <div
           className="animate-modal-backdrop fixed inset-0 z-70 flex items-stretch justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:overflow-y-auto sm:p-6"
@@ -4365,6 +4352,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
+
       {sampleCreating && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
@@ -4385,6 +4373,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </div>
       )}
+
       {groupSwitching && (
         <div
           className="fixed inset-0 z-[109] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
@@ -4406,6 +4395,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </div>
       )}
+
       {sampleSwitching && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
@@ -4420,14 +4410,15 @@ export default function AdminWorkspaceConsole({
               Opening your demo group
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Loading the group's fiscal year, members, and financial records.
-              This will only take a moment.
+              Loading the group&apos;s fiscal year, members, and financial
+              records. This will only take a moment.
             </p>
           </div>
         </div>
       )}
-      <footer className="mt-auto border-t border-slate-200 bg-white py-4 sm:py-5">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
+
+      <footer className="mt-auto border-t border-slate-200 bg-white py-2.5 md:py-4">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-1 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
           <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
           <nav
             aria-label="Legal information"
@@ -4472,6 +4463,7 @@ function Modal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
   return (
     <div
       className={
@@ -4514,6 +4506,7 @@ function Modal({
     </div>
   );
 }
+
 function PageHeading({
   eyebrow,
   title,
@@ -4540,54 +4533,7 @@ function PageHeading({
     </div>
   );
 }
-function MetricCard({
-  label,
-  value,
-  note,
-  icon,
-  tone,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-  icon: ReactNode;
-  tone: "emerald" | "blue" | "amber" | "violet";
-}) {
-  const tones = {
-    emerald: "bg-emerald-50 text-emerald-700",
-    blue: "bg-sky-50 text-sky-700",
-    amber: "bg-amber-50 text-amber-700",
-    violet: "bg-violet-50 text-violet-700",
-  };
-  return (
-    <div className={card + " p-4 sm:p-5"}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold text-slate-500">{label}</p>
-        <span
-          className={
-            "flex size-9 items-center justify-center rounded-xl " + tones[tone]
-          }
-        >
-          {icon}
-        </span>
-      </div>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950 tabular-nums">
-        {value}
-      </p>
-      {note && <p className="mt-1 text-xs text-slate-400">{note}</p>}
-    </div>
-  );
-}
-function SnapshotRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-      <span className="text-xs text-slate-500">{label}</span>
-      <strong className="text-sm font-semibold tabular-nums text-slate-800">
-        {value}
-      </strong>
-    </div>
-  );
-}
+
 function StatusPill({ value }: { value: string }) {
   const normalized = value.toLowerCase();
   const style =
@@ -4611,6 +4557,7 @@ function StatusPill({ value }: { value: string }) {
     </span>
   );
 }
+
 function EmptyState({
   title,
   description,

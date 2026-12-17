@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Cloud,
   Database,
   Download,
   FileSpreadsheet,
-  Search,
   ShieldCheck,
 } from "lucide-react";
 import DataTable from "@/components/ui/DataTable";
@@ -225,119 +224,132 @@ export default function GroupRulesAndAuditTrail({
   onExportCSV,
   onToggleDrive,
 }: Props) {
-  const [auditSearch, setAuditSearch] = useState("");
+  const safeAudit = useMemo(() => (Array.isArray(audit) ? audit : []), [audit]);
   const fiscalYearNames = useMemo(
-    () => new Map(fiscalYears.map((year) => [year.id, year.name])),
+    () =>
+      new Map(
+        (Array.isArray(fiscalYears) ? fiscalYears : []).map((year) => [
+          year.id,
+          year.name,
+        ]),
+      ),
     [fiscalYears],
   );
-  const filteredLogs = useMemo(() => {
-    const query = auditSearch.trim().toLowerCase();
-    if (!query) return audit;
-    return audit.filter((log) =>
-      [
-        log.action,
-        log.entityType,
-        log.entityId ?? "",
-        log.fiscalYearId ?? "",
-        fiscalYearNames.get(log.fiscalYearId ?? "") ?? "",
-        JSON.stringify(log.details ?? {}),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query),
-    );
-  }, [audit, auditSearch, fiscalYearNames]);
 
   const ruleCard =
-    "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
-  const rowClass = "flex items-start justify-between gap-3 text-sm";
+    "flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
+  const rowClass = "flex items-baseline justify-between gap-3 text-sm";
 
   return (
     <div className="space-y-6 animate-content-enter">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <section className={ruleCard + " space-y-3"}>
-          <h3 className="text-sm font-bold text-slate-900">
-            1. Group Size & Currency
-          </h3>
-          <div className="space-y-2.5">
-            <div className={rowClass}>
-              <span className="text-slate-500">Currency</span>
-              <span className="font-bold text-emerald-700">
-                Philippine Peso (₱ PHP)
-              </span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Member capacity</span>
-              <span className="font-semibold tabular-nums">
-                {headPool.memberCapacity ?? "Not set"}
-              </span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Total Available Shares</span>
-              <span className="font-semibold tabular-nums">
-                {headPool.totalAvailable === null
-                  ? "Not set"
-                  : headPool.totalAvailable + " heads"}
-              </span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Shares Assigned</span>
-              <span className="font-semibold tabular-nums">
-                {headPool.allocated}
-              </span>
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+        <section className={ruleCard}>
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">
+              1. Group Size &amp; Currency
+            </h3>
+            <div className="space-y-2.5">
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">Currency</span>
+                <span className="text-right font-bold text-emerald-700">
+                  Philippine Peso (₱ PHP)
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">Member capacity</span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  {headPool.memberCapacity ?? "Not set"}
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">
+                  Total Available Shares
+                </span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  {headPool.totalAvailable === null
+                    ? "Not set"
+                    : headPool.totalAvailable + " heads"}
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">Shares Assigned</span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  {headPool.allocated}
+                </span>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className={ruleCard + " space-y-3"}>
-          <h3 className="text-sm font-bold text-slate-900">
-            2. Contribution policy
-          </h3>
-          <div className="space-y-2.5">
-            <div className={rowClass}>
-              <span className="text-slate-500">Contribution per Share</span>
-              <span className="font-semibold">
-                {money(weeklyContributionPerHeadMinor, workspace.currency)}
-              </span>
+        <section className={ruleCard}>
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">
+              2. Contribution Policy
+            </h3>
+            <div className="space-y-2.5">
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">
+                  Contribution per Share
+                </span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  {money(weeklyContributionPerHeadMinor, workspace.currency)}
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">Schedule</span>
+                <span className="whitespace-nowrap text-right font-semibold">
+                  Weekly
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">
+                  Contribution Rules
+                </span>
+                <span className="whitespace-nowrap text-right font-semibold">
+                  Group Settings
+                </span>
+              </div>
             </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Schedule</span>
-              <span className="font-semibold">Weekly</span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Contribution Rules</span>
-              <span className="font-semibold">Group Settings</span>
-            </div>
-            <p className="border-t border-slate-100 pt-2 text-xs leading-5 text-slate-500">
-              The current application records weekly contributions. Historical
-              transactions retain their recorded amounts.
-            </p>
           </div>
+          <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-5 text-slate-500">
+            The current application records weekly contributions. Historical
+            transactions retain their recorded amounts.
+          </p>
         </section>
 
-        <section className={ruleCard + " space-y-3"}>
-          <h3 className="text-sm font-bold text-slate-900">3. Loan Rules</h3>
-          <div className="space-y-2.5">
-            <div className={rowClass}>
-              <span className="text-slate-500">Interest rate</span>
-              <span className="font-semibold">
-                {monthlyLoanInterestRatePercent}% monthly
-              </span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Interest Method</span>
-              <span className="font-semibold">Flat / Simple</span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Member Tier Rules</span>
-              <span className="font-semibold">{tiers.length} configured</span>
-            </div>
-            <div className={rowClass}>
-              <span className="text-slate-500">Who Can Apply for a Loan</span>
-              <span className="font-semibold">
-                {tiers.filter((tier) => tier.loanEligible).length} eligible
-                tiers
-              </span>
+        <section className={ruleCard}>
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">3. Loan Rules</h3>
+            <div className="space-y-2.5">
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">Interest rate</span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  {monthlyLoanInterestRatePercent}% monthly
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">Interest Method</span>
+                <span className="whitespace-nowrap text-right font-semibold">
+                  Flat / Simple
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">
+                  Member Tier Rules
+                </span>
+                <span className="whitespace-nowrap text-right font-semibold">
+                  {tiers.length} configured
+                </span>
+              </div>
+              <div className={rowClass}>
+                <span className="shrink-0 text-slate-500">
+                  Who Can Apply for a Loan
+                </span>
+                <span className="whitespace-nowrap text-right font-semibold">
+                  {tiers.filter((tier) => tier.loanEligible).length} eligible
+                  tiers
+                </span>
+              </div>
             </div>
           </div>
         </section>
@@ -392,38 +404,22 @@ export default function GroupRulesAndAuditTrail({
       </section>
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <ShieldCheck className="size-4 text-emerald-600" />
-              <h3 className="min-w-0 wrap-break-word text-base font-bold text-slate-900">
-                Recent Activity & Transaction History
-              </h3>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              A history of group changes, payments, loans, and other financial
-              activities.
-            </p>
+        <div className="flex min-w-0 flex-col gap-1 border-b border-slate-200 p-4 sm:p-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <ShieldCheck className="size-4 text-emerald-600" />
+            <h3 className="min-w-0 wrap-break-word text-base font-bold text-slate-900">
+              Recent Activity &amp; Transaction History
+            </h3>
           </div>
-          <div className="relative w-full min-w-0 sm:w-72">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={auditSearch}
-              onChange={(event) => setAuditSearch(event.target.value)}
-              placeholder="Search activities and transactions..."
-              className="min-h-11 w-full min-w-0 rounded-xl sm:min-h-0 border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-            />
-          </div>
+          <p className="text-xs text-slate-500">
+            A history of group changes, payments, loans, and other financial
+            activities.
+          </p>
         </div>
         <DataTable
-          data={filteredLogs}
+          data={safeAudit}
           getRowKey={(log) => log.id}
-          emptyMessage={
-            audit.length
-              ? "No activities match your search."
-              : "No activity has been recorded yet."
-          }
+          emptyMessage="No activity has been recorded yet."
           tableClassName="w-full min-w-[760px] text-left"
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500"
           tdClassName="border-b border-slate-100 px-4 py-3 text-xs"

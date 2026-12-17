@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import type { DataTableProps } from "@/lib/types";
 
 export type { DataTableColumn } from "@/lib/types";
@@ -10,8 +10,7 @@ const PAGE_SIZES = [10, 30, 50, 100];
 
 const getResponsivePageSize = () => {
   if (typeof window === "undefined") return 50;
-  if (window.matchMedia("(max-width: 767px)").matches) return 10;
-  if (window.matchMedia("(max-width: 1023px)").matches) return 30;
+  if (window.matchMedia("(max-width: 1023px)").matches) return 10;
   return 50;
 };
 
@@ -35,6 +34,7 @@ export default function DataTable<T>({
   fillHeight = false,
   mobileColumns,
 }: DataTableProps<T>) {
+  const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const mobileVisibleColumns = mobileColumns?.length
     ? columns.filter((column) => mobileColumns.includes(column.key))
     : columns;
@@ -60,21 +60,13 @@ export default function DataTable<T>({
 
     syncPageSize();
 
-    const mobileQuery = window.matchMedia("(max-width: 767px)");
-    const tabletQuery = window.matchMedia(
-      "(min-width: 768px) and (max-width: 1023px)",
-    );
-
-    mobileQuery.addEventListener("change", syncPageSize);
-    tabletQuery.addEventListener("change", syncPageSize);
+    const compactQuery = window.matchMedia("(max-width: 1023px)");
+    compactQuery.addEventListener("change", syncPageSize);
     return () => {
-      mobileQuery.removeEventListener("change", syncPageSize);
-      tabletQuery.removeEventListener("change", syncPageSize);
+      compactQuery.removeEventListener("change", syncPageSize);
     };
   }, [pageSize, hasManualPageSize]);
 
-  // IndexedDB reads usually finish quickly. Delay the skeleton briefly so fast
-  // local reads do not cause a distracting flash during normal interaction.
   useEffect(() => {
     if (!loading) {
       setLoadingVisible(false);
@@ -86,8 +78,8 @@ export default function DataTable<T>({
 
   const filteredData = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
-    if (!query) return data;
-    return data.filter((row) => {
+    if (!query) return safeData;
+    return safeData.filter((row) => {
       try {
         return JSON.stringify(row).toLocaleLowerCase().includes(query);
       } catch {
@@ -99,28 +91,29 @@ export default function DataTable<T>({
         );
       }
     });
-  }, [data, searchQuery]);
+  }, [safeData, searchQuery]);
 
+  const rows = useMemo(
+    () => (Array.isArray(filteredData) ? filteredData : []),
+    [filteredData],
+  );
   const effectiveEmptyContent = searchQuery.trim() ? undefined : emptyContent;
   const effectivePageSize = Math.max(1, selectedPageSize);
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredData.length / effectivePageSize),
-  );
+  const totalPages = Math.max(1, Math.ceil(rows.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
   const paginatedData = useMemo(
     () =>
-      filteredData.slice(
+      rows.slice(
         (safePage - 1) * effectivePageSize,
         safePage * effectivePageSize,
       ),
-    [filteredData, effectivePageSize, safePage],
+    [rows, effectivePageSize, safePage],
   );
 
   const firstItem =
-    filteredData.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
-  const lastItem = Math.min(safePage * effectivePageSize, filteredData.length);
+    rows.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
+  const lastItem = Math.min(safePage * effectivePageSize, rows.length);
   const visiblePageNumbers = useMemo(() => {
     const start = Math.max(0, safePage - 3);
     const end = Math.min(totalPages, safePage + 2);
@@ -132,12 +125,22 @@ export default function DataTable<T>({
 
   return (
     <div
-      className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}
+      className={`w-full min-w-0 ${
+        fillHeight
+          ? "flex min-h-0 flex-1 flex-col"
+          : "overflow-hidden rounded-xl border border-slate-200/80 bg-white"
+      }`}
     >
-      <div className="flex min-w-0 shrink-0 flex-col items-stretch gap-2 border-b border-slate-100 bg-white py-3 sm:flex-row sm:items-center">
-        <div className="relative w-full min-w-0 flex-1">
+      <div
+        className={`flex min-w-0 shrink-0 items-center justify-between gap-2 ${
+          fillHeight
+            ? "pb-3"
+            : "border-b border-slate-200/80 bg-slate-50/50 px-3 py-2 sm:px-4"
+        }`}
+      >
+        <div className="relative min-w-0 flex-1">
           <Search
-            size={16}
+            size={15}
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
           />
@@ -150,15 +153,28 @@ export default function DataTable<T>({
             }}
             placeholder="Search all columns..."
             aria-label="Search table"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-9 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-8 pl-8.5 text-sm text-slate-800 shadow-2xs outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setPage(1);
+              }}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-600"
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          )}
         </div>
         {searchQuery.trim() && (
           <span
-            className="shrink-0 self-end text-xs text-slate-500 sm:self-auto sm:pl-1"
+            className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800"
             aria-live="polite"
           >
-            {filteredData.length} result{filteredData.length === 1 ? "" : "s"}
+            {rows.length} match{rows.length === 1 ? "" : "es"}
           </span>
         )}
       </div>
@@ -167,7 +183,7 @@ export default function DataTable<T>({
         <div
           className={
             fillHeight
-              ? "min-h-0 flex-1 overflow-auto overscroll-contain"
+              ? "min-h-0 flex-1 overflow-auto overscroll-contain rounded-t-xl border-t border-x border-slate-200/80"
               : "h-100 overflow-auto overscroll-contain"
           }
         >
@@ -229,7 +245,7 @@ export default function DataTable<T>({
                     <td colSpan={columns.length} className="h-85" />
                   </tr>
                 )
-              ) : filteredData.length === 0 ? (
+              ) : rows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={columns.length}
@@ -279,7 +295,7 @@ export default function DataTable<T>({
       </div>
 
       <div
-        className={`lg:hidden ${fillHeight ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[65vh] overflow-y-auto"}`}
+        className={`lg:hidden overflow-y-auto overscroll-contain ${fillHeight ? "max-h-[26rem] sm:max-h-[32rem]" : "max-h-[22rem] sm:max-h-[28rem]"}`}
       >
         {loading ? (
           loadingVisible ? (
@@ -309,7 +325,7 @@ export default function DataTable<T>({
           ) : (
             <div className="min-h-40" aria-hidden="true" />
           )
-        ) : filteredData.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
             {emptyContent ?? (
               <>
@@ -327,32 +343,64 @@ export default function DataTable<T>({
             )}
           </div>
         ) : (
-          <div className="space-y-3 p-3">
-            {paginatedData.map((row, index) => (
-              <article
-                key={getRowKey(row)}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-              >
-                {mobileVisibleColumns.map((column, columnIndex) => (
-                  <div
-                    key={column.key}
-                    className={`flex min-w-0 items-start justify-between gap-3 px-3 py-3 has-[button]:flex-col has-[button]:items-stretch has-[button]:[&>span]:w-full has-[button]:[&>span]:max-w-none ${columnIndex === 0 ? "bg-slate-50/80" : ""} ${columnIndex > 0 ? "border-t border-slate-100" : ""}`}
-                  >
-                    <span className="w-[30%] max-w-28 shrink-0 pt-0.5 text-[11px] font-semibold tracking-wide text-slate-600 uppercase wrap-break-word">
-                      {column.header}
-                    </span>
-                    <div
-                      className={`flex min-w-0 flex-1 text-right text-sm text-slate-800 wrap-anywhere has-[button]:w-full has-[button]:flex-wrap has-[button]:justify-end has-[button]:gap-2 [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal ${column.cellClassName ?? ""}`}
-                    >
-                      {column.render(
-                        row,
-                        (safePage - 1) * effectivePageSize + index,
-                      )}
+          <div className="space-y-2.5 p-3">
+            {paginatedData.map((row, index) => {
+              const renderedCells = mobileVisibleColumns.map((column) => ({
+                column,
+                content: column.render(
+                  row,
+                  (safePage - 1) * effectivePageSize + index,
+                ),
+              }));
+              const primaryCell = renderedCells[0];
+              const detailCells = renderedCells.slice(1);
+              const hasOddDetails = detailCells.length % 2 === 1;
+
+              return (
+                <article
+                  key={getRowKey(row)}
+                  className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
+                >
+                  {primaryCell && (
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/80 px-3.5 py-2">
+                      <span className="shrink-0 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                        {primaryCell.column.header}
+                      </span>
+                      <div
+                        className={`min-w-0 flex-1 text-right text-sm font-bold text-slate-900 wrap-anywhere [&>div]:flex [&>div]:flex-col [&>div]:items-end [&>div]:gap-0.5 ${primaryCell.column.cellClassName ?? ""}`}
+                      >
+                        {primaryCell.content}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </article>
-            ))}
+                  )}
+
+                  {detailCells.length > 0 && (
+                    <dl className="grid grid-cols-1 divide-y divide-slate-100 px-3.5 py-1 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-3 sm:gap-y-2 sm:py-2.5">
+                      {detailCells.map(({ column, content }, detailIndex) => {
+                        const isLastOddItem =
+                          hasOddDetails &&
+                          detailIndex === detailCells.length - 1;
+                        return (
+                          <div
+                            key={column.key}
+                            className={`flex items-center justify-between gap-2 py-2 sm:flex-col sm:items-start sm:justify-start sm:gap-1 sm:rounded-lg sm:bg-slate-50/60 sm:px-3 sm:py-2 ${isLastOddItem ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between" : ""}`}
+                          >
+                            <dt className="shrink-0 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                              {column.header}
+                            </dt>
+                            <dd
+                              className={`flex min-w-0 items-center justify-end gap-2 text-right text-xs font-medium text-slate-800 wrap-anywhere ${isLastOddItem ? "sm:w-auto sm:text-right" : "sm:w-full sm:justify-between sm:text-left sm:text-sm"} [&_button]:min-h-9 [&_button]:shrink-0 ${column.cellClassName ?? ""}`}
+                            >
+                              {content}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -364,23 +412,21 @@ export default function DataTable<T>({
       )}
 
       {!loading && showPagination && (
-        <div className="flex min-w-0 shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-slate-200/90 bg-slate-50/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
             <p className="text-xs text-slate-500" aria-live="polite">
-              Showing{" "}
               <span className="font-semibold text-slate-700">
                 {firstItem}–{lastItem}
               </span>{" "}
               of{" "}
               <span className="font-semibold text-slate-700">
-                {filteredData.length}
+                {rows.length}
               </span>
             </p>
-            <div
-              className="flex flex-wrap items-center gap-1"
-              aria-label="Rows per page"
-            >
-              <span className="mr-1 text-xs text-slate-500">Rows:</span>
+            <div className="flex items-center gap-1" aria-label="Rows per page">
+              <span className="mr-0.5 text-[11px] font-medium text-slate-400">
+                Rows
+              </span>
               {PAGE_SIZES.map((size) => (
                 <button
                   key={size}
@@ -393,8 +439,8 @@ export default function DataTable<T>({
                   aria-pressed={effectivePageSize === size}
                   className={
                     effectivePageSize === size
-                      ? "min-h-11 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
-                      : "min-h-11 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                      ? "h-8 rounded-md bg-emerald-700 px-2 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-emerald-800/30"
+                      : "h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
                   }
                 >
                   {size}
@@ -404,7 +450,7 @@ export default function DataTable<T>({
           </div>
 
           <div
-            className="flex min-w-0 flex-wrap items-center gap-1"
+            className="flex min-w-0 items-center justify-end gap-1"
             role="navigation"
             aria-label="Table pagination"
           >
@@ -412,10 +458,10 @@ export default function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={safePage === 1}
-              className="inline-flex size-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous page"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
             {visiblePageNumbers.map((pageNumber) => (
               <button
@@ -425,8 +471,8 @@ export default function DataTable<T>({
                 aria-current={safePage === pageNumber ? "page" : undefined}
                 className={
                   safePage === pageNumber
-                    ? "inline-flex size-11 items-center justify-center rounded-lg bg-emerald-700 text-xs font-semibold text-white shadow-sm"
-                    : "inline-flex size-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                    ? "inline-flex size-8 items-center justify-center rounded-md bg-emerald-700 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-emerald-800/30"
+                    : "inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                 }
               >
                 {pageNumber}
@@ -438,10 +484,10 @@ export default function DataTable<T>({
                 setPage((current) => Math.min(totalPages, current + 1))
               }
               disabled={safePage === totalPages}
-              className="inline-flex size-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next page"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
           </div>
         </div>

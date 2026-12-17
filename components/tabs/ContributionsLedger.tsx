@@ -19,8 +19,8 @@ type LedgerMember = {
 };
 
 type PaymentStatus = "PAID" | "PARTIAL" | "UNPAID" | "OVERPAID";
-
 type StatusFilter = "ALL" | PaymentStatus;
+
 type Props = {
   workspace: WorkspaceRecord;
   fiscalYear: FiscalYearRecord | undefined;
@@ -183,19 +183,19 @@ export default function ContributionsLedger({
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex min-w-0 flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex min-w-0 flex-col gap-3.5 border-b border-slate-100 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <h3 className="font-bold text-slate-900">
               Weekly Contribution Records
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Track each member's weekly amount due, payments received,
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              Track each member&apos;s weekly amount due, payments received,
               remaining balance, and total contributions for the year.
             </p>
           </div>
-          <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:w-auto sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-600">
-              Collection Week
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:w-auto lg:shrink-0">
+            <label className="min-w-0 text-xs font-semibold text-slate-600">
+              <span className="block truncate">Collection Week</span>
               <TailwindDatePicker
                 value={weekStart}
                 onChange={onWeekChange}
@@ -203,8 +203,8 @@ export default function ContributionsLedger({
                 sundayOnly
               />
             </label>
-            <label className="text-xs font-semibold text-slate-600">
-              Payment Date
+            <label className="min-w-0 text-xs font-semibold text-slate-600">
+              <span className="block truncate">Payment Date</span>
               <TailwindDatePicker
                 value={paymentDate}
                 onChange={onPaymentDateChange}
