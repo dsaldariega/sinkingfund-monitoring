@@ -111,34 +111,7 @@ import type {
   MemberRecord,
   AuditLogRecord,
 } from "@/lib/db/indexed-db";
-
-type Section =
-  | "dashboard"
-  | "members"
-  | "contributions"
-  | "loans"
-  | "distribution"
-  | "audit"
-  | "settings"
-  | "demo-space";
-type LoanRow = LoanPortfolioItem;
-type PendingAction = {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  destructive?: boolean;
-  execute: () => Promise<void>;
-  onCancel?: () => void;
-};
-type TierOverviewItem = {
-  tier: "bronze" | "silver" | "gold";
-  displayName: string;
-  enabled: boolean;
-  loanEligible: boolean;
-  maxHeadsPerMember: number | null;
-  memberCount: number;
-  loanLimitMode: string;
-};
+import { LoanRow, PendingAction, Section, TierOverviewItem } from "@/lib/types";
 
 const tabs: {
   id: Section;
@@ -253,8 +226,7 @@ const primary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 const secondary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-const card =
-  "rounded-2xl border border-slate-200 bg-white shadow-sm";
+const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const pathToSection = (path: string): Section =>
   path.startsWith("/payments")
     ? "contributions"
@@ -347,7 +319,8 @@ export default function AdminWorkspaceConsole({
       setShowMobileMore(false);
     };
     document.addEventListener("pointerdown", closeOnOutsidePointer);
-    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, [showMobileMore]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -591,14 +564,16 @@ export default function AdminWorkspaceConsole({
   ) => {
     if (!workspace) return;
     try {
-      const [contributionHistory, portfolio, configuration] = await Promise.all([
-        getContributionHistory(workspace.id, {
-          fiscalYearId: item.id,
-          limit: 1,
-        }),
-        getLoanPortfolio(workspace.id, item.id),
-        getFiscalYearConfiguration(workspace.id, item.id),
-      ]);
+      const [contributionHistory, portfolio, configuration] = await Promise.all(
+        [
+          getContributionHistory(workspace.id, {
+            fiscalYearId: item.id,
+            limit: 1,
+          }),
+          getLoanPortfolio(workspace.id, item.id),
+          getFiscalYearConfiguration(workspace.id, item.id),
+        ],
+      );
       const repaymentHistories = await Promise.all(
         portfolio.map((loan) =>
           getLoanRepaymentHistory(workspace.id, item.id, loan.loan.id),
@@ -700,7 +675,8 @@ export default function AdminWorkspaceConsole({
   }, []);
 
   useEffect(() => {
-    if (!initialLoadComplete || activeSection !== "settings" || workspace) return;
+    if (!initialLoadComplete || activeSection !== "settings" || workspace)
+      return;
 
     setActiveSection("dashboard");
     window.history.replaceState({}, "", "/dashboard");
@@ -924,13 +900,16 @@ export default function AdminWorkspaceConsole({
           if (pendingSampleDashboardNavigationRef.current) {
             const minimumLoadingMs = 1100;
             const elapsed = Date.now() - sampleSwitchStartedAtRef.current;
-            window.setTimeout(() => {
-              pendingSampleDashboardNavigationRef.current = false;
-              setSampleSwitching(false);
-              setActiveSection("dashboard");
-              if (window.location.pathname !== "/dashboard")
-                window.history.pushState({}, "", "/dashboard");
-            }, Math.max(0, minimumLoadingMs - elapsed));
+            window.setTimeout(
+              () => {
+                pendingSampleDashboardNavigationRef.current = false;
+                setSampleSwitching(false);
+                setActiveSection("dashboard");
+                if (window.location.pathname !== "/dashboard")
+                  window.history.pushState({}, "", "/dashboard");
+              },
+              Math.max(0, minimumLoadingMs - elapsed),
+            );
           }
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
@@ -976,15 +955,15 @@ export default function AdminWorkspaceConsole({
                 enabled:
                   typeof configTier?.settings.enabled === "boolean"
                     ? configTier.settings.enabled
-                    : groupTier?.enabled ?? true,
+                    : (groupTier?.enabled ?? true),
                 loanEligible:
                   typeof configTier?.settings.loanEligible === "boolean"
                     ? configTier.settings.loanEligible
-                    : groupTier?.loanEligible ?? true,
+                    : (groupTier?.loanEligible ?? true),
                 maxHeadsPerMember:
                   typeof configTier?.settings.maxHeadsPerMember === "number"
                     ? configTier.settings.maxHeadsPerMember
-                    : groupTier?.maxHeadsPerMember ?? null,
+                    : (groupTier?.maxHeadsPerMember ?? null),
                 memberCount: assignedCount,
                 loanLimitMode: String(
                   configTier?.settings.loanLimitMode ??
@@ -1153,78 +1132,81 @@ export default function AdminWorkspaceConsole({
     if (!workspace || !year) return;
     setReportExporting(true);
     try {
-    const currentPeriod = await getWeeklyContributionSummary(
-      workspace.id,
-      year.id,
-      week,
-    );
-    const history: Awaited<ReturnType<typeof getContributionHistory>>["items"] =
-      [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const page = await getContributionHistory(workspace.id, {
-        fiscalYearId: year.id,
-        limit: 200,
-        offset,
+      const currentPeriod = await getWeeklyContributionSummary(
+        workspace.id,
+        year.id,
+        week,
+      );
+      const history: Awaited<
+        ReturnType<typeof getContributionHistory>
+      >["items"] = [];
+      let offset = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const page = await getContributionHistory(workspace.id, {
+          fiscalYearId: year.id,
+          limit: 200,
+          offset,
+        });
+        history.push(...page.items);
+        offset += page.items.length;
+        hasMore = page.hasMore;
+      }
+      const fiscalYearTotals = new Map<string, number>();
+      for (const record of history) {
+        fiscalYearTotals.set(
+          record.memberId,
+          (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
+        );
+      }
+      const escapeCsv = (value: string | number) =>
+        '"' + String(value).replace(/"/g, '""') + '"';
+      const headers = [
+        "Member Name",
+        "Tier",
+        "Allocated Heads",
+        "Period Due (PHP)",
+        "Period Paid (PHP)",
+        "Total FY Contributions (PHP)",
+      ];
+      const rows = currentPeriod.members.map((line) => {
+        const assignment = fiscalYearAssignments.find(
+          (item) => item.memberId === line.memberId,
+        );
+        const tier = assignment?.tier;
+        const tierLabel = tier
+          ? (tierOverview.find((item) => item.tier === tier)?.displayName ??
+            tier.charAt(0).toUpperCase() + tier.slice(1))
+          : "—";
+        return [
+          escapeCsv(line.memberName),
+          escapeCsv(tierLabel),
+          String(line.allocatedHeads),
+          (line.dueMinor / 100).toFixed(2),
+          (line.paidMinor / 100).toFixed(2),
+          ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
+        ].join(",");
       });
-      history.push(...page.items);
-      offset += page.items.length;
-      hasMore = page.hasMore;
-    }
-    const fiscalYearTotals = new Map<string, number>();
-    for (const record of history) {
-      fiscalYearTotals.set(
-        record.memberId,
-        (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
-      );
-    }
-    const escapeCsv = (value: string | number) =>
-      '"' + String(value).replace(/"/g, '""') + '"';
-    const headers = [
-      "Member Name",
-      "Tier",
-      "Allocated Heads",
-      "Period Due (PHP)",
-      "Period Paid (PHP)",
-      "Total FY Contributions (PHP)",
-    ];
-    const rows = currentPeriod.members.map((line) => {
-      const assignment = fiscalYearAssignments.find(
-        (item) => item.memberId === line.memberId,
-      );
-      const tier = assignment?.tier;
-      const tierLabel = tier
-        ? tierOverview.find((item) => item.tier === tier)?.displayName ??
-          tier.charAt(0).toUpperCase() + tier.slice(1)
-        : "—";
-      return [
-        escapeCsv(line.memberName),
-        escapeCsv(tierLabel),
-        String(line.allocatedHeads),
-        (line.dueMinor / 100).toFixed(2),
-        (line.paidMinor / 100).toFixed(2),
-        ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
-      ].join(",");
-    });
-    const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
-    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download =
-      workspace.name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-") +
-      "-monthly-report-" +
-      localCalendarDate().slice(0, 7) +
-      ".csv";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage("Monthly report downloaded.");
+      const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], {
+        type: "text/csv;charset=utf-8;",
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download =
+        workspace.name
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-") +
+        "-monthly-report-" +
+        localCalendarDate().slice(0, 7) +
+        ".csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage("Monthly report downloaded.");
     } finally {
       setReportExporting(false);
     }
@@ -1262,7 +1244,9 @@ export default function AdminWorkspaceConsole({
         workspace.name,
       );
       setMessage(
-        "A complete backup of " + workspace.name + " was saved to Google Drive.",
+        "A complete backup of " +
+          workspace.name +
+          " was saved to Google Drive.",
       );
     } finally {
       setDriveBackupUploading(false);
@@ -1960,7 +1944,7 @@ export default function AdminWorkspaceConsole({
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       {message && (
-        <div className="fixed bottom-20 right-5 md:bottom-5 z-[90] w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
+        <div className="fixed bottom-20 right-5 md:bottom-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
           <div
             role="status"
             aria-live="polite"
@@ -1980,7 +1964,7 @@ export default function AdminWorkspaceConsole({
         </div>
       )}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
+        <div className="mx-auto w-full max-w-360 px-4 sm:px-6 xl:px-8">
           <div className="flex flex-col gap-2 py-2.5 sm:gap-3 sm:py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
             <div className="flex min-w-0 items-center gap-3">
               <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
@@ -1995,7 +1979,7 @@ export default function AdminWorkspaceConsole({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="min-w-0 break-words text-base font-bold leading-5 tracking-tight text-slate-900 sm:text-lg md:whitespace-nowrap">
+                  <h1 className="min-w-0 wrap-break-word text-base font-bold leading-5 tracking-tight text-slate-900 sm:text-lg md:whitespace-nowrap">
                     Sinking Fund Monitoring
                   </h1>
                   <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
@@ -2051,22 +2035,22 @@ export default function AdminWorkspaceConsole({
               )}
 
               {workspace && years.length > 0 && (
-                  <div className="flex shrink-0 items-center">
-                    {years.find((item) => item.status === "active") ? (
-                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                        <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                        {fiscalYearLabel(
-                          years.find((item) => item.status === "active")!,
-                        )}{" "}
-                        · Active
-                      </div>
-                    ) : (
-                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                        No current fiscal year
-                      </div>
-                    )}
-                  </div>
-                )}
+                <div className="flex shrink-0 items-center">
+                  {years.find((item) => item.status === "active") ? (
+                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                      {fiscalYearLabel(
+                        years.find((item) => item.status === "active")!,
+                      )}{" "}
+                      · Active
+                    </div>
+                  ) : (
+                    <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                      No current fiscal year
+                    </div>
+                  )}
+                </div>
+              )}
 
               {workspace && (
                 <>
@@ -2081,7 +2065,10 @@ export default function AdminWorkspaceConsole({
                   </button>
                   <button
                     type="button"
-                    className={secondary + " hidden min-h-10 shrink-0 whitespace-nowrap md:inline-flex"}
+                    className={
+                      secondary +
+                      " hidden min-h-10 shrink-0 whitespace-nowrap md:inline-flex"
+                    }
                     onClick={() => navigate("settings")}
                     aria-label="Open Settings"
                   >
@@ -2111,7 +2098,10 @@ export default function AdminWorkspaceConsole({
                     .filter((tab): tab is (typeof tabs)[number] =>
                       Boolean(tab),
                     );
-                  const items = navigationTabs.map((tab) => ({ id: tab.id, tab }));
+                  const items = navigationTabs.map((tab) => ({
+                    id: tab.id,
+                    tab,
+                  }));
                   const visibleItems = items.slice(0, visibleNavigationCount);
                   const overflowItems = items.slice(visibleNavigationCount);
                   const moreActive = overflowItems.some(
@@ -2251,7 +2241,7 @@ export default function AdminWorkspaceConsole({
 
       <main
         className={
-          "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
+          "sfm-app-main mx-auto w-full max-w-360 px-4 py-6 sm:px-6 xl:px-8 " +
           (workspace ? "pb-24 md:pb-6 " : "") +
           (activeSection === "dashboard" && isSampleWorkspace
             ? "sfm-dashboard-enter "
@@ -2268,7 +2258,8 @@ export default function AdminWorkspaceConsole({
             <div className="flex items-center gap-2">
               <FlaskConical size={17} className="shrink-0 text-amber-700" />
               <span>
-                <strong>SAMPLE GROUP</strong> · Practice data only. Your actual group records are not affected.
+                <strong>SAMPLE GROUP</strong> · Practice data only. Your actual
+                group records are not affected.
               </span>
             </div>
             <button
@@ -2315,7 +2306,9 @@ export default function AdminWorkspaceConsole({
                 Create your first Sinking Fund Group
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-                Set your group size, contribution rules, loan terms, and member tiers. Your group&apos;s financial records are saved in this browser.
+                Set your group size, contribution rules, loan terms, and member
+                tiers. Your group&apos;s financial records are saved in this
+                browser.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button
@@ -2343,7 +2336,7 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white p-5 sm:p-6">
+            <section className="rounded-2xl border border-amber-200 bg-linear-to-br from-amber-50 via-white to-white p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                   <FlaskConical size={21} />
@@ -2353,7 +2346,9 @@ export default function AdminWorkspaceConsole({
                     Sample data only — not real funds
                   </p>
                   <p className="mt-1 text-sm leading-6 text-amber-900">
-                    Demo Space creates a separate sample group in this browser. It stays separate from your actual groups and uses sample records only.
+                    Demo Space creates a separate sample group in this browser.
+                    It stays separate from your actual groups and uses sample
+                    records only.
                   </p>
                 </div>
               </div>
@@ -2389,9 +2384,7 @@ export default function AdminWorkspaceConsole({
             <section className={card + " overflow-hidden"}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
-                  <h2 className="font-bold text-slate-900">
-                    Sample Groups
-                  </h2>
+                  <h2 className="font-bold text-slate-900">Sample Groups</h2>
                   <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
                     Open any sample group to use Overview, Contributions, Loans,
                     Distribution, Members, and Audit inside this console.
@@ -2447,7 +2440,8 @@ export default function AdminWorkspaceConsole({
                     No sample group yet
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
-                    Create a sample group to explore the app with example Philippine sinking fund records.
+                    Create a sample group to explore the app with example
+                    Philippine sinking fund records.
                   </p>
                 </div>
               )}
@@ -2459,7 +2453,8 @@ export default function AdminWorkspaceConsole({
                     Clear All Sample Groups
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Removes only sample groups and their records. Your actual groups and financial records will not be affected.
+                    Removes only sample groups and their records. Your actual
+                    groups and financial records will not be affected.
                   </p>
                 </div>
                 <button
@@ -2701,16 +2696,21 @@ export default function AdminWorkspaceConsole({
                   setError("");
                   setShowMemberModal(true);
                 }}
-                onUpdateHeads={async (selectedMemberId, selectedTier, nextHeads) => {
+                onUpdateHeads={async (
+                  selectedMemberId,
+                  selectedTier,
+                  nextHeads,
+                ) => {
                   if (
                     !year ||
                     year.status !== "active" ||
                     shareUpdateLockRef.current
-                  ) return;
+                  )
+                    return;
                   shareUpdateLockRef.current = true;
                   const selectedMemberName =
-                    members.find((member) => member.id === selectedMemberId)?.name ??
-                    "Member";
+                    members.find((member) => member.id === selectedMemberId)
+                      ?.name ?? "Member";
                   try {
                     await run(async () => {
                       await assignMemberToFiscalYear(
@@ -2768,7 +2768,10 @@ export default function AdminWorkspaceConsole({
                               " outstanding loan(s) totaling " +
                               money(outstandingLoanMinor, workspace.currency) +
                               ", unpaid contributions of " +
-                              money(unpaidContributionMinor, workspace.currency) +
+                              money(
+                                unpaidContributionMinor,
+                                workspace.currency,
+                              ) +
                               " for the selected collection week, and " +
                               assignedHeads +
                               " assigned active share(s)."
@@ -2859,7 +2862,9 @@ export default function AdminWorkspaceConsole({
                       Fiscal Year Management
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Only one fiscal year can be active at a time. Close an active year before deleting it. Closed years can be deleted when they are no longer needed.
+                      Only one fiscal year can be active at a time. Close an
+                      active year before deleting it. Closed years can be
+                      deleted when they are no longer needed.
                     </p>
                   </div>
                   <div className="space-y-2.5">
@@ -2888,7 +2893,8 @@ export default function AdminWorkspaceConsole({
                             <button
                               type="button"
                               className={
-                                secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                                secondary +
+                                " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                               }
                               disabled={busy}
                               onClick={() => setYearId(item.id)}
@@ -2905,7 +2911,9 @@ export default function AdminWorkspaceConsole({
                                 onClick={() =>
                                   requestConfirmation({
                                     title:
-                                      "Start Year " + fiscalYearLabel(item) + "?",
+                                      "Start Year " +
+                                      fiscalYearLabel(item) +
+                                      "?",
                                     description:
                                       "Make this the single active fiscal year for " +
                                       workspace.name +
@@ -3014,7 +3022,8 @@ export default function AdminWorkspaceConsole({
                       <button
                         type="button"
                         className={
-                          primary + " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
+                          primary +
+                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
                         disabled={busy}
                         onClick={() => void run(downloadBackup)}
@@ -3024,12 +3033,17 @@ export default function AdminWorkspaceConsole({
                       <button
                         type="button"
                         className={
-                          secondary + " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
+                          secondary +
+                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
                         disabled={busy || reportExporting}
                         onClick={() => void run(exportMonthlyReport)}
                       >
-                        {reportExporting ? <RefreshCw size={15} className="animate-spin" /> : <FileText size={15} />}
+                        {reportExporting ? (
+                          <RefreshCw size={15} className="animate-spin" />
+                        ) : (
+                          <FileText size={15} />
+                        )}
                         {reportExporting ? "Generating CSV…" : "Monthly CSV"}
                       </button>
                       <button
@@ -3068,7 +3082,8 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={
-                              secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                              secondary +
+                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupUploading}
                             onClick={() => void run(backupToDrive)}
@@ -3078,12 +3093,15 @@ export default function AdminWorkspaceConsole({
                             ) : (
                               <Cloud size={14} />
                             )}{" "}
-                            {driveBackupUploading ? "Uploading backup…" : "Back up now"}
+                            {driveBackupUploading
+                              ? "Uploading backup…"
+                              : "Back up now"}
                           </button>
                           <button
                             type="button"
                             className={
-                              secondary + " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                              secondary +
+                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupsLoading}
                             onClick={() => void refreshDriveBackups()}
@@ -3111,7 +3129,10 @@ export default function AdminWorkspaceConsole({
                               onClick={() => void restoreFromDrive(backupFile)}
                             >
                               {driveRestoreLoadingId === backupFile.id ? (
-                                <RefreshCw size={14} className="shrink-0 animate-spin" />
+                                <RefreshCw
+                                  size={14}
+                                  className="shrink-0 animate-spin"
+                                />
                               ) : (
                                 <FileUp size={14} />
                               )}{" "}
@@ -3135,7 +3156,10 @@ export default function AdminWorkspaceConsole({
                         Archive or Delete Group
                       </h3>
                       <p className="mt-1 text-xs leading-5 text-slate-500">
-                        Archiving keeps this group&apos;s financial records in this browser but removes it from your active group list. Permanent deletion requires a backup decision and confirmation of the group name.
+                        Archiving keeps this group&apos;s financial records in
+                        this browser but removes it from your active group list.
+                        Permanent deletion requires a backup decision and
+                        confirmation of the group name.
                       </p>
                     </div>
                     {!workspace.isSample && (
@@ -3207,13 +3231,14 @@ export default function AdminWorkspaceConsole({
                   </div>
                   {workspace.isSample ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-                      This is a sample group. Manage archiving and deletion through Demo Space to protect your actual group data.
+                      This is a sample group. Manage archiving and deletion
+                      through Demo Space to protect your actual group data.
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/60 p-4">
                       <p className="text-xs leading-5 text-rose-950">
-                        <strong>Delete Group:</strong> This permanently removes the
-                        group and its members, fiscal years, contributions,
+                        <strong>Delete Group:</strong> This permanently removes
+                        the group and its members, fiscal years, contributions,
                         loans, repayments, and audit history from this browser.
                         You can download a JSON backup in the section above or
                         in the confirmation dialog before proceeding.
@@ -3241,17 +3266,72 @@ export default function AdminWorkspaceConsole({
 
       <nav
         aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,.08)] backdrop-blur-xl md:hidden"
-        >
-          <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,.08)] backdrop-blur-xl md:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+          {tabs
+            .filter((tab) =>
+              ["dashboard", "contributions", "loans", "members"].includes(
+                tab.id,
+              ),
+            )
+            .map((tab) => {
+              const Icon = tab.icon;
+              const active = activeSection === tab.id;
+              const label = tab.id === "dashboard" ? "Overview" : tab.label;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => navigate(tab.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={
+                    "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
+                    (active
+                      ? "bg-emerald-50 text-emerald-800"
+                      : "text-slate-500 hover:bg-slate-50")
+                  }
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span className="max-w-full truncate">{label}</span>
+                </button>
+              );
+            })}
+          <button
+            type="button"
+            ref={mobileMoreTriggerRef}
+            aria-label="More sections"
+            aria-expanded={showMobileMore}
+            aria-controls="sfm-mobile-more-menu"
+            onClick={() => setShowMobileMore((current) => !current)}
+            className={
+              "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
+              (showMobileMore ||
+              ["distribution", "audit", "settings", "demo-space"].includes(
+                activeSection,
+              )
+                ? "bg-emerald-50 text-emerald-800"
+                : "text-slate-500 hover:bg-slate-50")
+            }
+          >
+            <MoreHorizontal size={18} aria-hidden="true" />
+            <span>More</span>
+          </button>
+        </div>
+        {showMobileMore && (
+          <div
+            ref={mobileMoreMenuRef}
+            id="sfm-mobile-more-menu"
+            aria-label="More sections"
+            className="absolute inset-x-3 bottom-full mb-2 max-h-[min(60dvh,calc(100dvh-8rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/15"
+          >
             {tabs
               .filter((tab) =>
-                ["dashboard", "contributions", "loans", "members"].includes(tab.id),
+                ["distribution", "audit", "settings"].includes(tab.id),
               )
               .map((tab) => {
                 const Icon = tab.icon;
                 const active = activeSection === tab.id;
-                const label = tab.id === "dashboard" ? "Overview" : tab.label;
                 return (
                   <button
                     key={tab.id}
@@ -3259,78 +3339,27 @@ export default function AdminWorkspaceConsole({
                     onClick={() => navigate(tab.id)}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
+                      "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium " +
                       (active
                         ? "bg-emerald-50 text-emerald-800"
-                        : "text-slate-500 hover:bg-slate-50")
+                        : "text-slate-700 hover:bg-slate-50")
                     }
                   >
-                    <Icon size={18} aria-hidden="true" />
-                    <span className="max-w-full truncate">{label}</span>
+                    <Icon size={17} />
+                    {tab.label}
                   </button>
                 );
               })}
             <button
               type="button"
-              ref={mobileMoreTriggerRef}
-              aria-label="More sections"
-              aria-expanded={showMobileMore}
-              aria-controls="sfm-mobile-more-menu"
-              onClick={() => setShowMobileMore((current) => !current)}
-              className={
-                "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold transition " +
-                (showMobileMore ||
-                ["distribution", "audit", "settings", "demo-space"].includes(activeSection)
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "text-slate-500 hover:bg-slate-50")
-              }
+              onClick={() => navigate("demo-space")}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-amber-800 hover:bg-amber-50"
             >
-              <MoreHorizontal size={18} aria-hidden="true" />
-              <span>More</span>
+              <FlaskConical size={17} />
+              Demo Space
             </button>
           </div>
-          {showMobileMore && (
-            <div
-              ref={mobileMoreMenuRef}
-              id="sfm-mobile-more-menu"
-              aria-label="More sections"
-              className="absolute inset-x-3 bottom-full mb-2 max-h-[min(60dvh,calc(100dvh-8rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/15"
-            >
-              {tabs
-                .filter((tab) =>
-                  ["distribution", "audit", "settings"].includes(tab.id),
-                )
-                .map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeSection === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => navigate(tab.id)}
-                      aria-current={active ? "page" : undefined}
-                      className={
-                        "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium " +
-                        (active
-                          ? "bg-emerald-50 text-emerald-800"
-                          : "text-slate-700 hover:bg-slate-50")
-                      }
-                    >
-                      <Icon size={17} />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              <button
-                type="button"
-                onClick={() => navigate("demo-space")}
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-amber-800 hover:bg-amber-50"
-              >
-                <FlaskConical size={17} />
-                Demo Space
-              </button>
-            </div>
-          )}
+        )}
       </nav>
       {(error || message) && (
         <div
@@ -3524,8 +3553,8 @@ export default function AdminWorkspaceConsole({
             </div>
             {(!year || year.status !== "active") && (
               <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-                Start Year a fiscal year before registering a member and assigning
-                a tier.
+                Start Year a fiscal year before registering a member and
+                assigning a tier.
               </p>
             )}
             {error && (
@@ -4041,9 +4070,25 @@ export default function AdminWorkspaceConsole({
                 thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500"
                 tdClassName="border-b border-slate-100 px-4 py-3"
                 columns={[
-                  { key: "date", header: "Payment Date", render: (item) => formalDate(item.paidAt) },
-                  { key: "reference", header: "Payment Reference", cellClassName: "text-slate-500", render: (item) => item.reference || "—" },
-                  { key: "amount", header: "Amount", headerClassName: "text-right", cellClassName: "text-right font-semibold tabular-nums", render: (item) => money(item.amountMinor, workspace.currency) },
+                  {
+                    key: "date",
+                    header: "Payment Date",
+                    render: (item) => formalDate(item.paidAt),
+                  },
+                  {
+                    key: "reference",
+                    header: "Payment Reference",
+                    cellClassName: "text-slate-500",
+                    render: (item) => item.reference || "—",
+                  },
+                  {
+                    key: "amount",
+                    header: "Amount",
+                    headerClassName: "text-right",
+                    cellClassName: "text-right font-semibold tabular-nums",
+                    render: (item) =>
+                      money(item.amountMinor, workspace.currency),
+                  },
                 ]}
               />
             ) : (
@@ -4198,9 +4243,9 @@ export default function AdminWorkspaceConsole({
         >
           <div className="space-y-4 p-5">
             <p className="text-sm leading-6 text-slate-600">
-              Only sample groups and their records will be deleted. Your actual groups,
-              contributions, loans, repayments, and audit history will remain
-              untouched.
+              Only sample groups and their records will be deleted. Your actual
+              groups, contributions, loans, repayments, and audit history will
+              remain untouched.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -4334,7 +4379,8 @@ export default function AdminWorkspaceConsole({
               Setting up your demo group
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
+              Preparing the sample fiscal year, members, contributions, and loan
+              records. This will only take a moment.
             </p>
           </div>
         </div>
@@ -4354,7 +4400,8 @@ export default function AdminWorkspaceConsole({
               Switching groups
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Loading the selected group&apos;s fiscal year, members, contributions, loans, and reports.
+              Loading the selected group&apos;s fiscal year, members,
+              contributions, loans, and reports.
             </p>
           </div>
         </div>
@@ -4373,7 +4420,8 @@ export default function AdminWorkspaceConsole({
               Opening your demo group
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Loading the group's fiscal year, members, and financial records. This will only take a moment.
+              Loading the group's fiscal year, members, and financial records.
+              This will only take a moment.
             </p>
           </div>
         </div>
@@ -4447,7 +4495,9 @@ function Modal({
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">{subtitle}</p>
+              <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+                {subtitle}
+              </p>
             )}
           </div>
           <button

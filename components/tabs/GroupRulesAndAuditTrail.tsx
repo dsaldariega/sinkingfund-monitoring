@@ -69,7 +69,11 @@ const detailValue = (key: string, value: unknown, currency: string): string => {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return "—";
-    if (/amountMinor|principalMinor|interestMinor|totalDueMinor|payoutMinor|repaymentMinor|contributionMinor|totalMinor/i.test(key)) {
+    if (
+      /amountMinor|principalMinor|interestMinor|totalDueMinor|payoutMinor|repaymentMinor|contributionMinor|totalMinor/i.test(
+        key,
+      )
+    ) {
       return money(value, currency);
     }
     return new Intl.NumberFormat("en-PH").format(value);
@@ -90,7 +94,10 @@ const detailValue = (key: string, value: unknown, currency: string): string => {
   if (Array.isArray(value)) return value.map(String).join(", ");
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)
-      .map(([childKey, childValue]) => detailLabel(childKey) + ": " + String(childValue))
+      .map(
+        ([childKey, childValue]) =>
+          detailLabel(childKey) + ": " + String(childValue),
+      )
       .join(" · ");
   }
   return String(value);
@@ -107,7 +114,13 @@ const auditSummary = (
   const member = details.memberName ?? details.borrowerName ?? details.name;
   if (typeof member === "string" && member) parts.push(member);
 
-  const amount = details.amountMinor ?? details.principalMinor ?? details.payoutMinor ?? details.repaymentMinor ?? details.contributionMinor ?? details.totalMinor;
+  const amount =
+    details.amountMinor ??
+    details.principalMinor ??
+    details.payoutMinor ??
+    details.repaymentMinor ??
+    details.contributionMinor ??
+    details.totalMinor;
   if (typeof amount === "number" && Number.isFinite(amount)) {
     const label = /repay/.test(action)
       ? "Repayment"
@@ -121,15 +134,18 @@ const auditSummary = (
     parts.push(label + ": " + money(amount, currency));
   }
 
-  const previousShares = details.previousHeads ?? details.oldHeads ?? details.previousAllocatedHeads;
-  const nextShares = details.allocatedHeads ?? details.newHeads ?? details.heads;
+  const previousShares =
+    details.previousHeads ?? details.oldHeads ?? details.previousAllocatedHeads;
+  const nextShares =
+    details.allocatedHeads ?? details.newHeads ?? details.heads;
   if (typeof previousShares === "number" && typeof nextShares === "number") {
     parts.push("Shares: " + previousShares + " → " + nextShares);
   } else if (typeof nextShares === "number") {
     parts.push("Shares: " + nextShares);
   }
 
-  const balance = details.balanceAfterMinor ?? details.remainingMinor ?? details.balanceMinor;
+  const balance =
+    details.balanceAfterMinor ?? details.remainingMinor ?? details.balanceMinor;
   if (typeof balance === "number" && Number.isFinite(balance)) {
     parts.push("Balance after: " + money(balance, currency));
   }
@@ -141,29 +157,45 @@ const auditSummary = (
     parts.push("Status: " + state);
   }
 
-  const dateValue = details.paidAt ?? details.weekStart ?? details.startsOn ?? details.distributionOn;
+  const dateValue =
+    details.paidAt ??
+    details.weekStart ??
+    details.startsOn ??
+    details.distributionOn;
   if (typeof dateValue === "string") {
-    const date = new Date(dateValue.length === 10 ? dateValue + "T00:00:00" : dateValue);
+    const date = new Date(
+      dateValue.length === 10 ? dateValue + "T00:00:00" : dateValue,
+    );
     if (!Number.isNaN(date.getTime())) {
-      parts.push("Date: " + date.toLocaleDateString("en-PH", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      }));
+      parts.push(
+        "Date: " +
+          date.toLocaleDateString("en-PH", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          }),
+      );
     }
   }
 
   if (/fiscal.?year/.test(action) || /fiscal.?year/i.test(log.entityType)) {
     const year = fiscalYearName ?? details.fiscalYearName ?? details.name;
-    if (typeof year === "string" && year && !parts.includes(year)) parts.push(year);
-    if (typeof details.startsOn === "string" && typeof details.endsOn === "string") {
+    if (typeof year === "string" && year && !parts.includes(year))
+      parts.push(year);
+    if (
+      typeof details.startsOn === "string" &&
+      typeof details.endsOn === "string"
+    ) {
       parts.push("Period: " + details.startsOn + " to " + details.endsOn);
     }
   }
-  if (typeof details.referenceId === "string") parts.push("Ref. " + details.referenceId);
-  const summarizedKeys = /^(memberId|loanId|contributionId|currency|memberName|borrowerName|name|fiscalYearName|amountMinor|principalMinor|payoutMinor|repaymentMinor|contributionMinor|totalMinor|previousHeads|oldHeads|previousAllocatedHeads|allocatedHeads|newHeads|heads|balanceAfterMinor|remainingMinor|balanceMinor|newStatus|status|state|paidAt|weekStart|startsOn|distributionOn|endsOn|referenceId)$/i;
+  if (typeof details.referenceId === "string")
+    parts.push("Ref. " + details.referenceId);
+  const summarizedKeys =
+    /^(memberId|loanId|contributionId|currency|memberName|borrowerName|name|fiscalYearName|amountMinor|principalMinor|payoutMinor|repaymentMinor|contributionMinor|totalMinor|previousHeads|oldHeads|previousAllocatedHeads|allocatedHeads|newHeads|heads|balanceAfterMinor|remainingMinor|balanceMinor|newStatus|status|state|paidAt|weekStart|startsOn|distributionOn|endsOn|referenceId)$/i;
   for (const [key, value] of Object.entries(details)) {
-    if (summarizedKeys.test(key) || value === undefined || value === null) continue;
+    if (summarizedKeys.test(key) || value === undefined || value === null)
+      continue;
     parts.push(detailLabel(key) + ": " + detailValue(key, value, currency));
   }
   return parts.length ? parts.join(" · ") : "Group record updated";
@@ -216,8 +248,6 @@ export default function GroupRulesAndAuditTrail({
     );
   }, [audit, auditSearch, fiscalYearNames]);
 
-
-
   const ruleCard =
     "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
   const rowClass = "flex items-start justify-between gap-3 text-sm";
@@ -232,21 +262,29 @@ export default function GroupRulesAndAuditTrail({
           <div className="space-y-2.5">
             <div className={rowClass}>
               <span className="text-slate-500">Currency</span>
-              <span className="font-bold text-emerald-700">Philippine Peso (₱ PHP)</span>
+              <span className="font-bold text-emerald-700">
+                Philippine Peso (₱ PHP)
+              </span>
             </div>
             <div className={rowClass}>
               <span className="text-slate-500">Member capacity</span>
-              <span className="font-semibold tabular-nums">{headPool.memberCapacity ?? "Not set"}</span>
+              <span className="font-semibold tabular-nums">
+                {headPool.memberCapacity ?? "Not set"}
+              </span>
             </div>
             <div className={rowClass}>
               <span className="text-slate-500">Total Available Shares</span>
               <span className="font-semibold tabular-nums">
-                {headPool.totalAvailable === null ? "Not set" : headPool.totalAvailable + " heads"}
+                {headPool.totalAvailable === null
+                  ? "Not set"
+                  : headPool.totalAvailable + " heads"}
               </span>
             </div>
             <div className={rowClass}>
               <span className="text-slate-500">Shares Assigned</span>
-              <span className="font-semibold tabular-nums">{headPool.allocated}</span>
+              <span className="font-semibold tabular-nums">
+                {headPool.allocated}
+              </span>
             </div>
           </div>
         </section>
@@ -258,7 +296,9 @@ export default function GroupRulesAndAuditTrail({
           <div className="space-y-2.5">
             <div className={rowClass}>
               <span className="text-slate-500">Contribution per Share</span>
-              <span className="font-semibold">{money(weeklyContributionPerHeadMinor, workspace.currency)}</span>
+              <span className="font-semibold">
+                {money(weeklyContributionPerHeadMinor, workspace.currency)}
+              </span>
             </div>
             <div className={rowClass}>
               <span className="text-slate-500">Schedule</span>
@@ -269,19 +309,20 @@ export default function GroupRulesAndAuditTrail({
               <span className="font-semibold">Group Settings</span>
             </div>
             <p className="border-t border-slate-100 pt-2 text-xs leading-5 text-slate-500">
-              The current application records weekly contributions. Historical transactions retain their recorded amounts.
+              The current application records weekly contributions. Historical
+              transactions retain their recorded amounts.
             </p>
           </div>
         </section>
 
         <section className={ruleCard + " space-y-3"}>
-          <h3 className="text-sm font-bold text-slate-900">
-            3. Loan Rules
-          </h3>
+          <h3 className="text-sm font-bold text-slate-900">3. Loan Rules</h3>
           <div className="space-y-2.5">
             <div className={rowClass}>
               <span className="text-slate-500">Interest rate</span>
-              <span className="font-semibold">{monthlyLoanInterestRatePercent}% monthly</span>
+              <span className="font-semibold">
+                {monthlyLoanInterestRatePercent}% monthly
+              </span>
             </div>
             <div className={rowClass}>
               <span className="text-slate-500">Interest Method</span>
@@ -293,31 +334,59 @@ export default function GroupRulesAndAuditTrail({
             </div>
             <div className={rowClass}>
               <span className="text-slate-500">Who Can Apply for a Loan</span>
-              <span className="font-semibold">{tiers.filter((tier) => tier.loanEligible).length} eligible tiers</span>
+              <span className="font-semibold">
+                {tiers.filter((tier) => tier.loanEligible).length} eligible
+                tiers
+              </span>
             </div>
           </div>
         </section>
       </div>
 
-      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl space-y-1">
+      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            <Database className="size-4 text-emerald-600" />
-            <h3 className="text-base font-bold text-slate-900">Group Records & Backups</h3>
+            <Database className="size-4 shrink-0 text-emerald-600" />
+            <h3 className="text-base font-bold text-slate-900">
+              Group Records &amp; Backups
+            </h3>
           </div>
           <p className="text-xs leading-5 text-slate-500">
-            Records for <strong>{workspace.name}</strong> are saved in this browser. Download a backup copy or connect Google Drive to store a backup.
+            Records for <strong>{workspace.name}</strong> are saved in this
+            browser. Download a backup copy or connect Google Drive to store a
+            backup.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <button type="button" onClick={onExportJSON} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-            <Download className="size-3.5" /> Download Group Backup
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3 xl:w-auto xl:shrink-0">
+          <button
+            type="button"
+            onClick={onExportJSON}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="size-3.5 shrink-0" /> Group Backup
           </button>
-          <button type="button" onClick={onExportCSV} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-            <FileSpreadsheet className="size-3.5" /> Download Monthly Report
+          <button
+            type="button"
+            onClick={onExportCSV}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FileSpreadsheet className="size-3.5 shrink-0" /> Monthly Report
           </button>
-          <button type="button" onClick={onToggleDrive} disabled={busy} className={"inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " + (driveConnected ? "border-sky-300 bg-sky-50 text-sky-800" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50")}>
-            <Cloud className="size-3.5 text-sky-600" /> {driveConnected ? "Google Drive Connected" : "Connect Google Drive"}
+          <button
+            type="button"
+            onClick={onToggleDrive}
+            disabled={busy}
+            className={
+              "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " +
+              (driveConnected
+                ? "border-sky-300 bg-sky-50 text-sky-800"
+                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50")
+            }
+          >
+            <Cloud className="size-3.5 shrink-0 text-sky-600" />
+            {driveConnected ? "Drive Connected" : "Connect Drive"}
           </button>
         </div>
       </section>
@@ -327,9 +396,14 @@ export default function GroupRulesAndAuditTrail({
           <div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <ShieldCheck className="size-4 text-emerald-600" />
-              <h3 className="min-w-0 break-words text-base font-bold text-slate-900">Recent Activity & Transaction History</h3>
+              <h3 className="min-w-0 wrap-break-word text-base font-bold text-slate-900">
+                Recent Activity & Transaction History
+              </h3>
             </div>
-            <p className="mt-1 text-xs text-slate-500">A history of group changes, payments, loans, and other financial activities.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              A history of group changes, payments, loans, and other financial
+              activities.
+            </p>
           </div>
           <div className="relative w-full min-w-0 sm:w-72">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -345,18 +419,66 @@ export default function GroupRulesAndAuditTrail({
         <DataTable
           data={filteredLogs}
           getRowKey={(log) => log.id}
-          emptyMessage={audit.length ? "No activities match your search." : "No activity has been recorded yet."}
+          emptyMessage={
+            audit.length
+              ? "No activities match your search."
+              : "No activity has been recorded yet."
+          }
           tableClassName="w-full min-w-[760px] text-left"
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500"
           tdClassName="border-b border-slate-100 px-4 py-3 text-xs"
           tbodyClassName="divide-y divide-slate-100 text-xs"
           mobileColumns={["activity", "type", "details", "year", "date"]}
           columns={[
-            { key: "activity", header: "Activity", cellClassName: "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]", render: (log) => actionLabel(log.action) },
-            { key: "type", header: "Record Type", render: (log) => <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">{detailLabel(log.entityType)}</span> },
-            { key: "details", header: "Transaction Details", cellClassName: "max-w-[32rem] break-words text-slate-700 [overflow-wrap:anywhere]", render: (log) => auditSummary(log, workspace.currency, fiscalYearNames.get(log.fiscalYearId ?? "")) },
-            { key: "year", header: "Fiscal Year", cellClassName: "break-words text-slate-600 [overflow-wrap:anywhere]", render: (log) => log.fiscalYearId ? fiscalYearNames.get(log.fiscalYearId) ?? (typeof log.details?.name === "string" ? log.details.name : "Fiscal Year unavailable") : "All Group Activities" },
-            { key: "date", header: "Date & Time", headerClassName: "text-right", cellClassName: "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap", render: (log) => timestamp(log.occurredAt) },
+            {
+              key: "activity",
+              header: "Activity",
+              cellClassName:
+                "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]",
+              render: (log) => actionLabel(log.action),
+            },
+            {
+              key: "type",
+              header: "Record Type",
+              render: (log) => (
+                <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">
+                  {detailLabel(log.entityType)}
+                </span>
+              ),
+            },
+            {
+              key: "details",
+              header: "Transaction Details",
+              cellClassName:
+                "max-w-[32rem] break-words text-slate-700 [overflow-wrap:anywhere]",
+              render: (log) =>
+                auditSummary(
+                  log,
+                  workspace.currency,
+                  fiscalYearNames.get(log.fiscalYearId ?? ""),
+                ),
+            },
+            {
+              key: "year",
+              header: "Fiscal Year",
+              cellClassName:
+                "break-words text-slate-600 [overflow-wrap:anywhere]",
+              render: (log) =>
+                log.fiscalYearId
+                  ? (fiscalYearNames.get(log.fiscalYearId) ??
+                    (typeof log.details?.name === "string"
+                      ? log.details.name
+                      : "Fiscal Year unavailable"))
+                  : "All Group Activities",
+            },
+            {
+              key: "date",
+              header: "Date & Time",
+              headerClassName: "text-right",
+              cellClassName:
+                "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",
+              render: (log) => timestamp(log.occurredAt),
+            },
           ]}
         />
       </section>

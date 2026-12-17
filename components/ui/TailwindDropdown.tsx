@@ -9,15 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Plus } from "lucide-react";
-
-export type DropdownOption = { value: string; label: string };
-
-type MenuPosition = {
-  top: number;
-  left: number;
-  width: number;
-  maxHeight: number;
-};
+import { DropdownOption, MenuPosition } from "@/lib/types/ui";
 
 export default function TailwindDropdown({
   ariaLabel,
@@ -93,14 +85,20 @@ export default function TailwindDropdown({
       const viewportHeight = viewport?.height ?? window.innerHeight;
       const viewportPadding = 12;
       const gap = 8;
-      const availableBelow = viewportTop + viewportHeight - trigger.bottom - gap - viewportPadding;
+      const availableBelow =
+        viewportTop + viewportHeight - trigger.bottom - gap - viewportPadding;
       const availableAbove = trigger.top - viewportTop - gap - viewportPadding;
       const shouldOpenAbove =
-        availableBelow < Math.min(288, 220) &&
-        availableAbove > availableBelow;
+        availableBelow < Math.min(288, 220) && availableAbove > availableBelow;
       const available = shouldOpenAbove ? availableAbove : availableBelow;
-      const maxHeight = Math.max(80, Math.min(288, available, viewportHeight - viewportPadding * 2));
-      const width = Math.min(Math.max(trigger.width, 160), Math.max(120, viewportWidth - viewportPadding * 2));
+      const maxHeight = Math.max(
+        80,
+        Math.min(288, available, viewportHeight - viewportPadding * 2),
+      );
+      const width = Math.min(
+        Math.max(trigger.width, 160),
+        Math.max(120, viewportWidth - viewportPadding * 2),
+      );
       const minLeft = viewportLeft + viewportPadding;
       const maxLeft = viewportLeft + viewportWidth - width - viewportPadding;
       const left = Math.max(minLeft, Math.min(trigger.left, maxLeft));
@@ -134,15 +132,12 @@ export default function TailwindDropdown({
     const selectedOption = listboxRef.current?.querySelector<HTMLButtonElement>(
       '[role="option"][aria-selected="true"]',
     );
-    const firstOption = listboxRef.current?.querySelector<HTMLButtonElement>(
-      '[role="option"]',
-    );
+    const firstOption =
+      listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
     (selectedOption ?? firstOption)?.focus();
   }, [open]);
 
-  const handleListboxKeyDown = (
-    event: ReactKeyboardEvent<HTMLDivElement>,
-  ) => {
+  const handleListboxKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
         '[role="option"]',
