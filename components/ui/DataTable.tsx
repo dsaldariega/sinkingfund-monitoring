@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import type { DataTableProps } from "@/lib/types";
-
 export type { DataTableColumn } from "@/lib/types";
 
 const PAGE_SIZES = [10, 30, 50, 100];

@@ -56,12 +56,12 @@ import {
   type GoogleDriveBackupFile,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
-import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
-import ContributionsLedger from "@/components/tabs/ContributionsLedger";
-import LoansAndRepayments from "@/components/tabs/LoansAndRepayments";
+import OverviewAndTreasury from "@/components/tabs/Overview";
+import ContributionsLedger from "@/components/tabs/Contributions";
+import LoansAndRepayments from "@/components/tabs/Loans";
 import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
-import MembersAndTiers from "@/components/tabs/MembersAndTiers";
+import MembersAndTiers from "@/components/tabs/Members";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -142,7 +142,7 @@ const tabs: {
   { id: "members", label: "Members", icon: Users, path: "/members" },
   {
     id: "audit",
-    label: "Activity History",
+    label: "Rules and Audit",
     icon: ShieldCheck,
     path: "/audit",
   },
