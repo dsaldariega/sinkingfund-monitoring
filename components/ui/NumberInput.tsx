@@ -29,7 +29,7 @@ export default function NumberInput({
 
   return (
     <input
-      className={className}
+      className={className + " box-border block w-full min-w-0 max-w-full"}
       type="number"
       inputMode="decimal"
       min={min}

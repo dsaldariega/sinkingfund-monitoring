@@ -1,3 +1,4 @@
+import { nextDailyReferenceId } from "@/lib/db/reference-ids";
 import {
   openDatabase,
   type ContributionRecord,
@@ -393,6 +394,7 @@ export async function recordWeeklyContribution(
       amountMinor: input.amountMinor,
       currency: context.workspace.currency,
       reference: contribution.reference ?? null,
+      referenceId: contribution.referenceId ?? null,
     },
     occurredAt: timestamp,
     createdAt: timestamp,
@@ -408,7 +410,14 @@ export async function recordWeeklyContribution(
     .index("by-workspace")
     .getAll(workspaceId);
   request.onsuccess = () => {
-    const paid = request.result
+    const contributionRecords = request.result as ContributionRecord[];
+    contribution.referenceId = nextDailyReferenceId(
+      "CP",
+      input.paidAt,
+      contributionRecords,
+    );
+    audit.details.referenceId = contribution.referenceId;
+    const paid = contributionRecords
       .filter(
         (item) =>
           item.workspaceId === workspaceId &&
@@ -487,6 +496,7 @@ export async function generateWeeklyContributions(
         item.fiscalYearId === fiscalYearId &&
         item.weekStart === weekStart,
     );
+    const contributionRecords = request.result as ContributionRecord[];
     for (const assignment of context.assignments) {
       const member = members.get(assignment.memberId);
       if (!member || assignment.allocatedHeads <= 0) continue;
@@ -498,6 +508,7 @@ export async function generateWeeklyContributions(
       if (remaining === 0) continue;
       const record: ContributionRecord = {
         id: id(),
+        referenceId: nextDailyReferenceId("CP", paidAt, contributionRecords),
         workspaceId,
         fiscalYearId,
         memberId: member.id,
@@ -523,12 +534,14 @@ export async function generateWeeklyContributions(
           weekStart,
           amountMinor: remaining,
           currency: context.workspace.currency,
+          referenceId: record.referenceId ?? null,
         },
         occurredAt: timestamp,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
       tx.objectStore("contributions").add(record);
+      contributionRecords.push(record);
       tx.objectStore("auditLogs").add(audit);
       membersUpdated += 1;
       totalGeneratedMinor += remaining;

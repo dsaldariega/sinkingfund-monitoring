@@ -37,7 +37,7 @@ export default function TailwindDatePicker({
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
-  const [calendarPosition, setCalendarPosition] = useState<{ top: number; left: number } | null>(null);
+  const [calendarPosition, setCalendarPosition] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const selectedDate = value ? parseIso(value) : null;
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
@@ -77,30 +77,41 @@ export default function TailwindDatePicker({
     const updatePosition = () => {
       const trigger = rootRef.current?.getBoundingClientRect();
       if (!trigger) return;
-      const height = calendarRef.current?.offsetHeight ?? 340;
-      const width = Math.min(320, window.innerWidth - 32);
-      const below = window.innerHeight - trigger.bottom;
+      const viewport = window.visualViewport;
+      const viewportLeft = viewport?.offsetLeft ?? 0;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const viewportWidth = viewport?.width ?? window.innerWidth;
+      const viewportHeight = viewport?.height ?? window.innerHeight;
+      const viewportPadding = 12;
+      const measuredHeight = calendarRef.current?.offsetHeight ?? 340;
+      const height = Math.min(measuredHeight, Math.max(120, viewportHeight - viewportPadding * 2));
+      const width = Math.min(320, Math.max(120, viewportWidth - viewportPadding * 2));
+      const below = viewportTop + viewportHeight - trigger.bottom;
       const preferredTop =
         below >= height + 12
           ? trigger.bottom + 8
           : trigger.top - height - 8;
       const top = Math.max(
-        12,
-        Math.min(preferredTop, window.innerHeight - height - 12),
+        viewportTop + viewportPadding,
+        Math.min(preferredTop, viewportTop + viewportHeight - height - viewportPadding),
       );
       const left = Math.max(
-        16,
-        Math.min(trigger.left, window.innerWidth - width - 16),
+        viewportLeft + viewportPadding,
+        Math.min(trigger.left, viewportLeft + viewportWidth - width - viewportPadding),
       );
-      setCalendarPosition({ top, left });
+      setCalendarPosition({ top, left, width, maxHeight: height });
     };
     const initialPositionFrame = window.requestAnimationFrame(updatePosition);
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
+    window.visualViewport?.addEventListener("resize", updatePosition);
+    window.visualViewport?.addEventListener("scroll", updatePosition);
     return () => {
       window.cancelAnimationFrame(initialPositionFrame);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
+      window.visualViewport?.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("scroll", updatePosition);
     };
   }, [open]);
 
@@ -171,9 +182,11 @@ export default function TailwindDatePicker({
             position: "fixed",
             top: calendarPosition?.top ?? 0,
             left: calendarPosition?.left ?? 0,
+            width: calendarPosition?.width ?? 0,
+            maxHeight: calendarPosition?.maxHeight ?? 0,
             visibility: calendarPosition ? "visible" : "hidden",
           }}
-          className="z-[9999] w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 animate-content-enter"
+          className="sfm-date-picker-popover z-[9999] w-[min(320px,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 animate-content-enter"
         >
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -224,7 +237,7 @@ export default function TailwindDatePicker({
                   onClick={() => chooseDate(day)}
                   aria-pressed={selected}
                   className={
-                    "h-9 rounded-lg text-xs font-medium transition disabled:cursor-not-allowed disabled:text-slate-200 " +
+                    "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-slate-200 " +
                     (selected
                       ? "bg-emerald-600 text-white shadow-sm"
                       : today

@@ -13,7 +13,6 @@ import {
 import {
   AlertCircle,
   ArrowDownRight,
-  ArrowUpRight,
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
@@ -64,6 +63,9 @@ import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import MembersAndTiers from "@/components/tabs/MembersAndTiers";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+
 import {
   listFiscalYears,
   createFiscalYear as createFiscalYearInDb,
@@ -96,7 +98,6 @@ import {
   SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
   getTreasurySnapshot,
-  type LoanPortfolioItem,
 } from "@/lib/db/loans";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
@@ -111,34 +112,7 @@ import type {
   MemberRecord,
   AuditLogRecord,
 } from "@/lib/db/indexed-db";
-
-type Section =
-  | "dashboard"
-  | "members"
-  | "contributions"
-  | "loans"
-  | "distribution"
-  | "audit"
-  | "settings"
-  | "demo-space";
-type LoanRow = LoanPortfolioItem;
-type PendingAction = {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  destructive?: boolean;
-  execute: () => Promise<void>;
-  onCancel?: () => void;
-};
-type TierOverviewItem = {
-  tier: "bronze" | "silver" | "gold";
-  displayName: string;
-  enabled: boolean;
-  loanEligible: boolean;
-  maxHeadsPerMember: number | null;
-  memberCount: number;
-  loanLimitMode: string;
-};
+import { LoanRow, PendingAction, Section, TierOverviewItem } from "@/lib/types";
 
 const tabs: {
   id: Section;
@@ -179,8 +153,14 @@ const tabs: {
     path: "/settings",
   },
 ];
-const SAMPLE_GROUP_LIST_EFFECT_KEY = "sample-group-list";
-const today = () => new Date().toISOString().slice(0, 10);
+
+const localCalendarDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+};
+const today = () => localCalendarDate();
 const sunday = () => {
   const date = new Date();
   date.setDate(date.getDate() - date.getDay());
@@ -244,11 +224,10 @@ const formalDate = (value: string) =>
 const field =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
 const primary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 const secondary =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-const card =
-  "rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,23,42,.035)]";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const pathToSection = (path: string): Section =>
   path.startsWith("/payments")
     ? "contributions"
@@ -279,6 +258,7 @@ export default function AdminWorkspaceConsole({
   const [sampleLoading, setSampleLoading] = useState(false);
   const [sampleCreating, setSampleCreating] = useState(false);
   const [sampleSwitching, setSampleSwitching] = useState(false);
+  const [groupSwitching, setGroupSwitching] = useState(false);
   const [confirmClearSamples, setConfirmClearSamples] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -317,7 +297,15 @@ export default function AdminWorkspaceConsole({
     const timeout = window.setTimeout(() => setMessage(""), 4200);
     return () => window.clearTimeout(timeout);
   }, [message]);
+
   const [busy, setBusy] = useState(false);
+  const pendingActionLockRef = useRef(false);
+  const financialSubmissionLocksRef = useRef({
+    contribution: false,
+    loan: false,
+    repayment: false,
+  });
+  const shareUpdateLockRef = useRef(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
   );
@@ -331,6 +319,9 @@ export default function AdminWorkspaceConsole({
   const [driveConnecting, setDriveConnecting] = useState(false);
   const [driveBackups, setDriveBackups] = useState<GoogleDriveBackupFile[]>([]);
   const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
+  const [driveBackupUploading, setDriveBackupUploading] = useState(false);
+  const [driveRestoreLoadingId, setDriveRestoreLoadingId] = useState("");
+  const [reportExporting, setReportExporting] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
@@ -344,6 +335,8 @@ export default function AdminWorkspaceConsole({
     Awaited<ReturnType<typeof getLoanRepaymentHistory>>
   >([]);
   const [historyLoan, setHistoryLoan] = useState<LoanRow | null>(null);
+  const [loanHistoryLoading, setLoanHistoryLoading] = useState(false);
+  const loanHistoryRequestRef = useRef(0);
   const [memberName, setMemberName] = useState("");
   const [heads, setHeads] = useState("1");
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
@@ -373,6 +366,9 @@ export default function AdminWorkspaceConsole({
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const isSampleWorkspace = workspace?.isSample === true;
   const navigationRef = useRef<HTMLElement>(null);
+  const desktopMoreRef = useRef<HTMLDetailsElement>(null);
+  const desktopMoreCloseTimeoutRef = useRef<number | null>(null);
+  const [closingDesktopMore, setClosingDesktopMore] = useState(false);
   const workspaceSwitchRequestRef = useRef(0);
   const pendingSampleDashboardNavigationRef = useRef(false);
   const sampleSwitchStartedAtRef = useRef(0);
@@ -380,6 +376,66 @@ export default function AdminWorkspaceConsole({
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
     tabs.length,
   );
+
+  const dismissDesktopMore = useCallback((immediate = false) => {
+    const details = desktopMoreRef.current;
+    if (!details || !details.open) return;
+
+    if (desktopMoreCloseTimeoutRef.current !== null) {
+      window.clearTimeout(desktopMoreCloseTimeoutRef.current);
+      desktopMoreCloseTimeoutRef.current = null;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (immediate || prefersReducedMotion) {
+      setClosingDesktopMore(false);
+      details.open = false;
+      return;
+    }
+
+    setClosingDesktopMore(true);
+    desktopMoreCloseTimeoutRef.current = window.setTimeout(() => {
+      desktopMoreCloseTimeoutRef.current = null;
+      setClosingDesktopMore(false);
+      if (desktopMoreRef.current) {
+        desktopMoreRef.current.open = false;
+      }
+    }, 160);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (desktopMoreCloseTimeoutRef.current !== null) {
+        window.clearTimeout(desktopMoreCloseTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const details = desktopMoreRef.current;
+      if (!details || !details.open) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!details.contains(target)) {
+        dismissDesktopMore();
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && desktopMoreRef.current?.open) {
+        dismissDesktopMore();
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [dismissDesktopMore]);
 
   useLayoutEffect(() => {
     const container = navigationRef.current;
@@ -431,7 +487,6 @@ export default function AdminWorkspaceConsole({
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
-  const financialPolicyLocked = years.some((item) => item.status !== "draft");
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
     [members],
@@ -499,18 +554,6 @@ export default function AdminWorkspaceConsole({
     requestedLoanMinor <= loanEligibility.loanLimitMinor &&
     requestedLoanMinor <= loanEligibility.availableFundMinor,
   );
-  const activeLoans = loans.filter((item) => item.loan.status === "active");
-  const outstandingLoanMinor = activeLoans.reduce(
-    (total, item) => total + item.remainingMinor,
-    0,
-  );
-  const collectionProgress =
-    summary && summary.totalDueMinor > 0
-      ? Math.min(
-          100,
-          Math.round((summary.totalPaidMinor / summary.totalDueMinor) * 100),
-        )
-      : 0;
 
   const run = useCallback(async (operation: () => Promise<void>) => {
     setBusy(true);
@@ -534,16 +577,104 @@ export default function AdminWorkspaceConsole({
   const requestConfirmation = (action: PendingAction) =>
     setPendingAction(action);
   const cancelPendingAction = () => {
-    if (busy || !pendingAction) return;
+    if (busy || pendingActionLockRef.current || !pendingAction) return;
     pendingAction.onCancel?.();
     setPendingAction(null);
   };
   const executePendingAction = async () => {
-    if (!pendingAction || busy) return;
+    if (!pendingAction || busy || pendingActionLockRef.current) return;
+    pendingActionLockRef.current = true;
     const action = pendingAction;
-    const succeeded = await run(action.execute);
-    if (!succeeded) action.onCancel?.();
-    setPendingAction(null);
+    try {
+      const succeeded = await run(action.execute);
+      if (!succeeded) action.onCancel?.();
+      setPendingAction(null);
+    } finally {
+      pendingActionLockRef.current = false;
+    }
+  };
+
+  const requestFiscalYearImpactConfirmation = async (
+    item: FiscalYearRecord,
+    action: "delete" | "close",
+  ) => {
+    if (!workspace) return;
+    try {
+      const [contributionHistory, portfolio, configuration] = await Promise.all(
+        [
+          getContributionHistory(workspace.id, {
+            fiscalYearId: item.id,
+            limit: 1,
+          }),
+          getLoanPortfolio(workspace.id, item.id),
+          getFiscalYearConfiguration(workspace.id, item.id),
+        ],
+      );
+      const repaymentHistories = await Promise.all(
+        portfolio.map((loan) =>
+          getLoanRepaymentHistory(workspace.id, item.id, loan.loan.id),
+        ),
+      );
+      const repaymentCount = repaymentHistories.reduce(
+        (total, history) => total + history.length,
+        0,
+      );
+      const impact =
+        "Date range: " +
+        formalDate(item.startsOn) +
+        " to " +
+        formalDate(item.endsOn) +
+        ". Affected records: " +
+        contributionHistory.total +
+        " contribution(s), " +
+        portfolio.length +
+        " loan(s), " +
+        repaymentCount +
+        " repayment(s), and " +
+        configuration.assignments.length +
+        " member share assignment(s).";
+      if (action === "delete") {
+        requestConfirmation({
+          title: "Delete " + fiscalYearLabel(item) + "?",
+          description:
+            "Permanently delete this " +
+            (item.status === "draft" ? "draft" : "closed") +
+            " fiscal year and its associated financial records and assignments? " +
+            impact +
+            " This cannot be undone.",
+          confirmLabel: "Delete fiscal year",
+          destructive: true,
+          execute: async () => {
+            await deleteFiscalYear(workspace.id, item.id);
+            await refresh(workspace.id);
+            setMessage(
+              item.status === "draft"
+                ? "Fiscal year deleted."
+                : "Closed fiscal year deleted.",
+            );
+          },
+        });
+      } else {
+        requestConfirmation({
+          title: "Close " + fiscalYearLabel(item) + "?",
+          description:
+            "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept. " +
+            impact,
+          confirmLabel: "Close Fiscal Year",
+          execute: async () => {
+            await closeFiscalYear(workspace.id, item.id);
+            await refresh(workspace.id);
+            setMessage("Fiscal year closed. All financial records were kept.");
+          },
+        });
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to load the fiscal-year impact summary.",
+      );
+    }
   };
 
   const refresh = useCallback(async (id: string, preferred?: string) => {
@@ -564,6 +695,7 @@ export default function AdminWorkspaceConsole({
     }, 4500);
     return () => window.clearTimeout(timeout);
   }, [message, error]);
+
   useEffect(() => {
     if (!showGroupSetup) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -572,6 +704,7 @@ export default function AdminWorkspaceConsole({
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [showGroupSetup, busy]);
+
   useEffect(() => {
     const syncPath = () =>
       setActiveSection(pathToSection(window.location.pathname));
@@ -580,13 +713,22 @@ export default function AdminWorkspaceConsole({
   }, []);
 
   useEffect(() => {
-    if (!initialLoadComplete || activeSection !== "settings" || workspace) return;
+    if (!initialLoadComplete || activeSection !== "settings" || workspace)
+      return;
 
-    setActiveSection("dashboard");
-    window.history.replaceState({}, "", "/dashboard");
-    setShowGroupSetup(true);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setActiveSection("dashboard");
+      window.history.replaceState({}, "", "/dashboard");
+      setShowGroupSetup(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialLoadComplete, activeSection, workspace]);
-  const navigate = (next: Section) => {
+
+  const navigate = useCallback((next: Section) => {
     setActiveSection(next);
     const target =
       next === "settings"
@@ -596,7 +738,7 @@ export default function AdminWorkspaceConsole({
           : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
     if (window.location.pathname !== target)
       window.history.pushState({}, "", target);
-  };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -652,6 +794,9 @@ export default function AdminWorkspaceConsole({
       const requestId = ++workspaceSwitchRequestRef.current;
       if (!nextId) return;
 
+      if (workspaceId) setGroupSwitching(true);
+      setError("");
+      setMessage("");
       try {
         const [groups, fiscalYears, groupMembers] = await Promise.all([
           listWorkspaces(),
@@ -675,6 +820,7 @@ export default function AdminWorkspaceConsole({
         if (requestId !== workspaceSwitchRequestRef.current) return;
         pendingSampleDashboardNavigationRef.current = false;
         setSampleSwitching(false);
+        setGroupSwitching(false);
         setError(
           cause instanceof Error
             ? cause.message
@@ -691,7 +837,9 @@ export default function AdminWorkspaceConsole({
   useEffect(() => {
     if (activeSection !== "demo-space") return;
     let cancelled = false;
-    setSampleLoading(true);
+    Promise.resolve().then(() => {
+      if (!cancelled) setSampleLoading(true);
+    });
     void listSampleWorkspaces()
       .then((items) => {
         if (!cancelled) setSampleWorkspaces(items);
@@ -710,17 +858,21 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [activeSection, SAMPLE_GROUP_LIST_EFFECT_KEY]);
+  }, [activeSection]);
 
   useEffect(() => {
     const selectedFiscalYear = years.find(
       (item) => item.id === yearId && item.workspaceId === workspaceId,
     );
-    if (!workspaceId || !yearId || !selectedFiscalYear) {
-      setCollectionWeekNumber(1);
-      return;
-    }
     let cancelled = false;
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setCollectionWeekNumber(1);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void getCollectionWeekNumber(workspaceId, yearId, week)
       .then((number) => {
         if (!cancelled) setCollectionWeekNumber(number);
@@ -737,14 +889,24 @@ export default function AdminWorkspaceConsole({
     const selectedFiscalYear = years.find(
       (item) => item.id === yearId && item.workspaceId === workspaceId,
     );
-    if (!workspaceId || !yearId || !selectedFiscalYear) {
-      setTreasurySnapshot(null);
-      setFiscalYearAssignments([]);
-      setFiscalYearContributionTotals({});
-      setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
-      return;
-    }
     let cancelled = false;
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setGroupSwitching(false);
+        setTreasurySnapshot(null);
+        setFiscalYearAssignments([]);
+        setFiscalYearContributionTotals({});
+        setHeadPool({
+          allocated: 0,
+          totalAvailable: null,
+          memberCapacity: null,
+        });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void Promise.all([
       getWeeklyContributionSummary(workspaceId, yearId, week),
       getFiscalYearContributionTotals(workspaceId, yearId),
@@ -797,13 +959,16 @@ export default function AdminWorkspaceConsole({
           if (pendingSampleDashboardNavigationRef.current) {
             const minimumLoadingMs = 1100;
             const elapsed = Date.now() - sampleSwitchStartedAtRef.current;
-            window.setTimeout(() => {
-              pendingSampleDashboardNavigationRef.current = false;
-              setSampleSwitching(false);
-              setActiveSection("dashboard");
-              if (window.location.pathname !== "/dashboard")
-                window.history.pushState({}, "", "/dashboard");
-            }, Math.max(0, minimumLoadingMs - elapsed));
+            window.setTimeout(
+              () => {
+                pendingSampleDashboardNavigationRef.current = false;
+                setSampleSwitching(false);
+                setActiveSection("dashboard");
+                if (window.location.pathname !== "/dashboard")
+                  window.history.pushState({}, "", "/dashboard");
+              },
+              Math.max(0, minimumLoadingMs - elapsed),
+            );
           }
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
@@ -849,15 +1014,15 @@ export default function AdminWorkspaceConsole({
                 enabled:
                   typeof configTier?.settings.enabled === "boolean"
                     ? configTier.settings.enabled
-                    : groupTier?.enabled ?? true,
+                    : (groupTier?.enabled ?? true),
                 loanEligible:
                   typeof configTier?.settings.loanEligible === "boolean"
                     ? configTier.settings.loanEligible
-                    : groupTier?.loanEligible ?? true,
+                    : (groupTier?.loanEligible ?? true),
                 maxHeadsPerMember:
                   typeof configTier?.settings.maxHeadsPerMember === "number"
                     ? configTier.settings.maxHeadsPerMember
-                    : groupTier?.maxHeadsPerMember ?? null,
+                    : (groupTier?.maxHeadsPerMember ?? null),
                 memberCount: assignedCount,
                 loanLimitMode: String(
                   configTier?.settings.loanLimitMode ??
@@ -875,12 +1040,14 @@ export default function AdminWorkspaceConsole({
           );
           if (!pendingSampleDashboardNavigationRef.current)
             setSampleSwitching(false);
+          setGroupSwitching(false);
         },
       )
       .catch((cause) => {
         if (!cancelled) {
           pendingSampleDashboardNavigationRef.current = false;
           setSampleSwitching(false);
+          setGroupSwitching(false);
           setError(
             cause instanceof Error
               ? cause.message
@@ -894,9 +1061,14 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week, members, years]);
 
   useEffect(() => {
-    if (activeSection === "loans" && !loanMember && activeMembers[0]) {
-      setLoanMember(activeMembers[0].id);
-    }
+    if (activeSection !== "loans" || loanMember || !activeMembers[0]) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoanMember(activeMembers[0].id);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeSection, loanMember, activeMembers]);
 
   useEffect(() => {
@@ -906,12 +1078,20 @@ export default function AdminWorkspaceConsole({
       !yearId ||
       !loanMember
     ) {
-      setLoanEligibility(null);
-      setLoanEligibilityLoading(false);
-      return;
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setLoanEligibility(null);
+        setLoanEligibilityLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     let cancelled = false;
-    setLoanEligibilityLoading(true);
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoanEligibilityLoading(true);
+    });
     void checkLoanEligibility(workspaceId, yearId, loanMember)
       .then((result) => {
         if (!cancelled) {
@@ -936,26 +1116,38 @@ export default function AdminWorkspaceConsole({
 
   const openLoanHistory = async (item: LoanRow) => {
     if (!workspace || !year) return;
+    const requestId = ++loanHistoryRequestRef.current;
+    setHistoryLoan(item);
+    setLoanHistory([]);
+    setLoanHistoryLoading(true);
     try {
       const history = await getLoanRepaymentHistory(
         workspace.id,
         year.id,
         item.loan.id,
       );
-      setLoanHistory(history);
-      setHistoryLoan(item);
+      if (loanHistoryRequestRef.current === requestId) {
+        setLoanHistory(history);
+      }
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to load repayment history.",
-      );
+      if (loanHistoryRequestRef.current === requestId) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to load repayment history.",
+        );
+      }
+    } finally {
+      if (loanHistoryRequestRef.current === requestId) {
+        setLoanHistoryLoading(false);
+      }
     }
   };
 
   const reload = async () => {
     if (workspaceId) await refresh(workspaceId, yearId);
   };
+
   const createGroup = async (
     name: string,
     description: string,
@@ -985,6 +1177,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const downloadBackup = async () => {
     if (!workspace) return;
     const snapshot = await exportWorkspaceBackup(workspace.id);
@@ -1009,81 +1202,91 @@ export default function AdminWorkspaceConsole({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("A complete group backup was downloaded.");
   };
+
   const exportMonthlyReport = async () => {
     if (!workspace || !year) return;
-    const currentPeriod = await getWeeklyContributionSummary(
-      workspace.id,
-      year.id,
-      week,
-    );
-    const history: Awaited<ReturnType<typeof getContributionHistory>>["items"] =
-      [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const page = await getContributionHistory(workspace.id, {
-        fiscalYearId: year.id,
-        limit: 200,
-        offset,
+    setReportExporting(true);
+    try {
+      const currentPeriod = await getWeeklyContributionSummary(
+        workspace.id,
+        year.id,
+        week,
+      );
+      const history: Awaited<
+        ReturnType<typeof getContributionHistory>
+      >["items"] = [];
+      let offset = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const page = await getContributionHistory(workspace.id, {
+          fiscalYearId: year.id,
+          limit: 200,
+          offset,
+        });
+        history.push(...page.items);
+        offset += page.items.length;
+        hasMore = page.hasMore;
+      }
+      const fiscalYearTotals = new Map<string, number>();
+      for (const record of history) {
+        fiscalYearTotals.set(
+          record.memberId,
+          (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
+        );
+      }
+      const escapeCsv = (value: string | number) =>
+        '"' + String(value).replace(/"/g, '""') + '"';
+      const headers = [
+        "Member Name",
+        "Tier",
+        "Allocated Heads",
+        "Period Due (PHP)",
+        "Period Paid (PHP)",
+        "Total FY Contributions (PHP)",
+      ];
+      const rows = currentPeriod.members.map((line) => {
+        const assignment = fiscalYearAssignments.find(
+          (item) => item.memberId === line.memberId,
+        );
+        const tier = assignment?.tier;
+        const tierLabel = tier
+          ? (tierOverview.find((item) => item.tier === tier)?.displayName ??
+            tier.charAt(0).toUpperCase() + tier.slice(1))
+          : "—";
+        return [
+          escapeCsv(line.memberName),
+          escapeCsv(tierLabel),
+          String(line.allocatedHeads),
+          (line.dueMinor / 100).toFixed(2),
+          (line.paidMinor / 100).toFixed(2),
+          ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
+        ].join(",");
       });
-      history.push(...page.items);
-      offset += page.items.length;
-      hasMore = page.hasMore;
+      const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], {
+        type: "text/csv;charset=utf-8;",
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download =
+        workspace.name
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-") +
+        "-monthly-report-" +
+        localCalendarDate().slice(0, 7) +
+        ".csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage("Monthly report downloaded.");
+    } finally {
+      setReportExporting(false);
     }
-    const fiscalYearTotals = new Map<string, number>();
-    for (const record of history) {
-      fiscalYearTotals.set(
-        record.memberId,
-        (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
-      );
-    }
-    const escapeCsv = (value: string | number) =>
-      '"' + String(value).replace(/"/g, '""') + '"';
-    const headers = [
-      "Member Name",
-      "Tier",
-      "Allocated Heads",
-      "Period Due (PHP)",
-      "Period Paid (PHP)",
-      "Total FY Contributions (PHP)",
-    ];
-    const rows = currentPeriod.members.map((line) => {
-      const assignment = fiscalYearAssignments.find(
-        (item) => item.memberId === line.memberId,
-      );
-      const tier = assignment?.tier;
-      const tierLabel = tier
-        ? tierOverview.find((item) => item.tier === tier)?.displayName ??
-          tier.charAt(0).toUpperCase() + tier.slice(1)
-        : "—";
-      return [
-        escapeCsv(line.memberName),
-        escapeCsv(tierLabel),
-        String(line.allocatedHeads),
-        (line.dueMinor / 100).toFixed(2),
-        (line.paidMinor / 100).toFixed(2),
-        ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
-      ].join(",");
-    });
-    const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
-    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download =
-      workspace.name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-") +
-      "-monthly-report-" +
-      new Date().toISOString().slice(0, 7) +
-      ".csv";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage("Monthly report downloaded.");
   };
+
   const connectDrive = async () => {
     setDriveConnecting(true);
     setError("");
@@ -1102,22 +1305,31 @@ export default function AdminWorkspaceConsole({
       setDriveConnecting(false);
     }
   };
+
   const backupToDrive = async () => {
     if (!workspace) return;
     if (!driveAccessToken) {
       setError("Connect Google Drive before uploading a backup.");
       return;
     }
-    const snapshot = await exportWorkspaceBackup(workspace.id);
-    await uploadWorkspaceBackupToDrive(
-      driveAccessToken,
-      snapshot,
-      workspace.name,
-    );
-    setMessage(
-      "A complete backup of " + workspace.name + " was saved to Google Drive.",
-    );
+    setDriveBackupUploading(true);
+    try {
+      const snapshot = await exportWorkspaceBackup(workspace.id);
+      await uploadWorkspaceBackupToDrive(
+        driveAccessToken,
+        snapshot,
+        workspace.name,
+      );
+      setMessage(
+        "A complete backup of " +
+          workspace.name +
+          " was saved to Google Drive.",
+      );
+    } finally {
+      setDriveBackupUploading(false);
+    }
   };
+
   const confirmBackupRestore = (value: unknown, source: string) => {
     const snapshot = validateWorkspaceBackup(value);
     const existingGroup = workspaces.find(
@@ -1157,18 +1369,31 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
-  const restoreFromDevice = async (file: File) => {
+
+  const restoreFromDrive = async (file: GoogleDriveBackupFile) => {
+    if (!driveAccessToken) {
+      setError("Connect Google Drive before restoring a backup.");
+      return;
+    }
+    setDriveRestoreLoadingId(file.id);
+    setError("");
     try {
-      const parsed = JSON.parse(await file.text()) as unknown;
-      confirmBackupRestore(parsed, "the selected device file");
+      const snapshot = await downloadWorkspaceBackupFromDrive(
+        driveAccessToken,
+        file.id,
+      );
+      confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : "The selected backup file could not be read.",
+          : "The Google Drive backup could not be restored.",
       );
+    } finally {
+      setDriveRestoreLoadingId("");
     }
   };
+
   const refreshDriveBackups = async () => {
     if (!driveAccessToken) {
       setError("Connect Google Drive before viewing its backups.");
@@ -1194,25 +1419,7 @@ export default function AdminWorkspaceConsole({
       setDriveBackupsLoading(false);
     }
   };
-  const restoreFromDrive = async (file: GoogleDriveBackupFile) => {
-    if (!driveAccessToken) {
-      setError("Connect Google Drive before restoring a backup.");
-      return;
-    }
-    try {
-      const snapshot = await downloadWorkspaceBackupFromDrive(
-        driveAccessToken,
-        file.id,
-      );
-      confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The Google Drive backup could not be restored.",
-      );
-    }
-  };
+
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || year.status !== "active") {
@@ -1374,6 +1581,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedContributionMember) return;
@@ -1396,18 +1604,10 @@ export default function AdminWorkspaceConsole({
       );
       return;
     }
-    requestConfirmation({
-      title: "Record this contribution?",
-      description:
-        "Record ₱" +
-        (amountMinor / 100).toFixed(2) +
-        " from " +
-        selectedContributionMember.name +
-        " for the week of " +
-        week +
-        "?",
-      confirmLabel: "Record a Contribution",
-      execute: async () => {
+    if (financialSubmissionLocksRef.current.contribution) return;
+    financialSubmissionLocksRef.current.contribution = true;
+    const executeContribution = async () => {
+      try {
         await recordWeeklyContribution(workspace.id, year.id, {
           memberId,
           weekStart: week,
@@ -1422,10 +1622,39 @@ export default function AdminWorkspaceConsole({
         setFiscalYearContributionTotals(
           await getFiscalYearContributionTotals(workspace.id, year.id),
         );
-        setMessage("Contribution recorded successfully.");
-      },
-    });
+        setMessage(
+          "Contribution of " +
+            money(amountMinor, workspace.currency) +
+            " recorded for " +
+            selectedContributionMember.name +
+            ".",
+        );
+      } finally {
+        financialSubmissionLocksRef.current.contribution = false;
+      }
+    };
+    if (amountMinor >= 10_000_000) {
+      requestConfirmation({
+        title: "Confirm unusually large contribution",
+        description:
+          "Record " +
+          money(amountMinor, workspace.currency) +
+          " from " +
+          selectedContributionMember.name +
+          " for the week of " +
+          week +
+          "?",
+        confirmLabel: "Record contribution",
+        onCancel: () => {
+          financialSubmissionLocksRef.current.contribution = false;
+        },
+        execute: executeContribution,
+      });
+    } else {
+      void run(executeContribution);
+    }
   };
+
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year) return;
@@ -1433,6 +1662,8 @@ export default function AdminWorkspaceConsole({
       setError("Enter a valid principal amount.");
       return;
     }
+    if (financialSubmissionLocksRef.current.loan) return;
+    financialSubmissionLocksRef.current.loan = true;
     requestConfirmation({
       title: "Create this loan?",
       description:
@@ -1445,23 +1676,31 @@ export default function AdminWorkspaceConsole({
         term +
         "-month term?",
       confirmLabel: "Create loan",
+      onCancel: () => {
+        financialSubmissionLocksRef.current.loan = false;
+      },
       execute: async () => {
-        const created = await createLoan(
-          workspace.id,
-          year.id,
-          loanMember,
-          requestedLoanMinor,
-          Number(term),
-        );
-        setShowLoanModal(false);
-        setMessage(
-          "Loan created. Total Amount to Repay: " +
-            money(created.totalDueMinor, workspace.currency),
-        );
-        await reload();
+        try {
+          const created = await createLoan(
+            workspace.id,
+            year.id,
+            loanMember,
+            requestedLoanMinor,
+            Number(term),
+          );
+          setShowLoanModal(false);
+          setMessage(
+            "Loan created. Total Amount to Repay: " +
+              money(created.totalDueMinor, workspace.currency),
+          );
+          await reload();
+        } finally {
+          financialSubmissionLocksRef.current.loan = false;
+        }
       },
     });
   };
+
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace || !year || !selectedRepaymentLoan) return;
@@ -1478,16 +1717,10 @@ export default function AdminWorkspaceConsole({
       );
       return;
     }
-    requestConfirmation({
-      title: "Record this loan repayment?",
-      description:
-        "Record a repayment of ₱" +
-        (repayMinor / 100).toFixed(2) +
-        " from " +
-        selectedRepaymentLoan.memberName +
-        "?",
-      confirmLabel: "Record repayment",
-      execute: async () => {
+    if (financialSubmissionLocksRef.current.repayment) return;
+    financialSubmissionLocksRef.current.repayment = true;
+    const executeRepayment = async () => {
+      try {
         await recordLoanRepayment(
           workspace.id,
           year.id,
@@ -1498,19 +1731,45 @@ export default function AdminWorkspaceConsole({
         setRepayAmount("");
         setRepaymentLoanId("");
         await reload();
-        setMessage("Loan repayment recorded.");
-      },
-    });
+        setMessage(
+          "Repayment of " +
+            money(repayMinor, workspace.currency) +
+            " recorded for " +
+            selectedRepaymentLoan.memberName +
+            ".",
+        );
+      } finally {
+        financialSubmissionLocksRef.current.repayment = false;
+      }
+    };
+    if (repayMinor >= 10_000_000) {
+      requestConfirmation({
+        title: "Confirm unusually large repayment",
+        description:
+          "Record " +
+          money(repayMinor, workspace.currency) +
+          " from " +
+          selectedRepaymentLoan.memberName +
+          "?",
+        confirmLabel: "Record repayment",
+        onCancel: () => {
+          financialSubmissionLocksRef.current.repayment = false;
+        },
+        execute: executeRepayment,
+      });
+    } else {
+      void run(executeRepayment);
+    }
   };
 
-  const openSampleWorkspace = (sample: WorkspaceRecord) => {
+  const openSampleWorkspace = (sample: WorkspaceRecord, startedAt: number) => {
     if (sample.isSample !== true || sample.isArchived) return;
     if (sample.id === workspaceId) {
       navigate("dashboard");
       return;
     }
     pendingSampleDashboardNavigationRef.current = true;
-    sampleSwitchStartedAtRef.current = Date.now();
+    sampleSwitchStartedAtRef.current = startedAt;
     setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
@@ -1549,24 +1808,22 @@ export default function AdminWorkspaceConsole({
 
   const resetCurrentSample = async () => {
     if (!workspace || workspace.isSample !== true) return;
-    await run(async () => {
-      const oldId = workspace.id;
-      const replacement = await createSampleWorkspace();
-      await deleteWorkspacePermanently(oldId);
-      const groups = await listWorkspaces();
-      setWorkspaces(groups);
-      setSampleWorkspaces(groups.filter((item) => item.isSample === true));
-      localStorage.setItem("sfm-workspace-id", replacement.id);
-      window.dispatchEvent(
-        new CustomEvent("sfm-workspace-change", {
-          detail: { workspaceId: replacement.id },
-        }),
-      );
-      navigate("dashboard");
-      setMessage(
-        "The sample group was reset with fresh example records. Your actual groups were not changed.",
-      );
-    });
+    const oldId = workspace.id;
+    const replacement = await createSampleWorkspace();
+    await deleteWorkspacePermanently(oldId);
+    const groups = await listWorkspaces();
+    setWorkspaces(groups);
+    setSampleWorkspaces(groups.filter((item) => item.isSample === true));
+    localStorage.setItem("sfm-workspace-id", replacement.id);
+    window.dispatchEvent(
+      new CustomEvent("sfm-workspace-change", {
+        detail: { workspaceId: replacement.id },
+      }),
+    );
+    navigate("dashboard");
+    setMessage(
+      "The sample group was reset with fresh example records. Your actual groups were not changed.",
+    );
   };
 
   const clearAllSampleData = async () => {
@@ -1687,6 +1944,7 @@ export default function AdminWorkspaceConsole({
       },
     });
   };
+
   const createFiscalYearRecord = async () => {
     if (!workspace) throw new Error("Select a group first.");
     const startsOn = fiscalYearStartsOn;
@@ -1736,7 +1994,7 @@ export default function AdminWorkspaceConsole({
         onClick={() => navigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-medium transition-colors sm:px-4 " +
+          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm sm:py-3.5 " +
           responsiveClass +
           (active
             ? "border-emerald-600 text-emerald-700"
@@ -1751,7 +2009,7 @@ export default function AdminWorkspaceConsole({
               : "text-slate-400 group-hover:text-slate-600"
           }
         />
-        {tab.label}
+        <span>{tab.label}</span>
       </button>
     );
   };
@@ -1759,7 +2017,7 @@ export default function AdminWorkspaceConsole({
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       {message && (
-        <div className="fixed bottom-5 right-5 z-[90] w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
+        <div className="fixed bottom-5 right-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
           <div
             role="status"
             aria-live="polite"
@@ -1778,275 +2036,32 @@ export default function AdminWorkspaceConsole({
           </div>
         </div>
       )}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 xl:px-8">
-          <div className="flex flex-col gap-3 py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-            <div className="flex shrink-0 items-center gap-3">
-              <div className="size-10 shrink-0 overflow-hidden rounded-xl shadow-sm">
-                <Image
-                  src="/sf-logo.svg"
-                  alt="Sinking Fund Monitoring"
-                  width={40}
-                  height={40}
-                  priority
-                  className="size-full object-cover"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">
-                    Sinking Fund Monitoring
-                  </h1>
-                  <span className="hidden shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline-flex">
-                    GROUP FUND MANAGER
-                  </span>
-                  {isSampleWorkspace && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      <FlaskConical size={11} /> SAMPLE
-                    </span>
-                  )}
-                </div>
-                <p className="whitespace-nowrap text-xs text-slate-500">
-                  Group Fund Management · Philippine Peso (₱ PHP) Only
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-start gap-2 xl:flex-nowrap xl:justify-end">
-              {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
-                  <TailwindDropdown
-                    ariaLabel="Sinking Fund Group"
-                    value={workspaceId}
-                    onChange={setWorkspaceId}
-                    options={workspaces
-                      .filter((item) => !item.isArchived)
-                      .map((item) => ({
-                        value: item.id,
-                        label: item.isSample
-                          ? "SAMPLE · " + item.name
-                          : item.name,
-                      }))}
-                    className="min-w-44 max-w-56"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError("");
-                      setMessage("");
-                      setShowGroupSetup(true);
-                    }}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-                  >
-                    <Plus size={14} />
-                    <span className="hidden sm:inline">New Group</span>
-                    <span className="sm:hidden">New</span>
-                  </button>
-                </div>
-              )}
-
-              {workspace && years.length > 0 && (
-                  <div className="flex shrink-0 items-center">
-                    {years.find((item) => item.status === "active") ? (
-                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                        <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                        {fiscalYearLabel(
-                          years.find((item) => item.status === "active")!,
-                        )}{" "}
-                        · Active
-                      </div>
-                    ) : (
-                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                        No current fiscal year
-                      </div>
-                    )}
-                  </div>
-                )}
-
-              {workspace && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate("demo-space")}
-                    aria-label="Open Demo Space"
-                    className="inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
-                  >
-                    <FlaskConical size={15} className="text-amber-600" />
-                    Demo Space
-                  </button>
-                  <button
-                    type="button"
-                    className={secondary + " min-h-10 shrink-0 whitespace-nowrap"}
-                    onClick={() => navigate("settings")}
-                    aria-label="Open Settings"
-                  >
-                    <Settings2 size={15} /> Settings
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          <nav
-            ref={navigationRef}
-            aria-label="Main navigation"
-            className="-mb-px relative flex min-w-0 items-center gap-1 overflow-visible"
-          >
-            {workspace
-              ? (() => {
-                  const navigationOrder: Section[] = [
-                    "dashboard",
-                    "contributions",
-                    "loans",
-                    "distribution",
-                    "members",
-                    "audit",
-                  ];
-                  const navigationTabs = navigationOrder
-                    .map((id) => tabs.find((tab) => tab.id === id))
-                    .filter((tab): tab is (typeof tabs)[number] =>
-                      Boolean(tab),
-                    );
-                  const items = navigationTabs.map((tab) => ({ id: tab.id, tab }));
-                  const visibleItems = items.slice(0, visibleNavigationCount);
-                  const overflowItems = items.slice(visibleNavigationCount);
-                  const moreActive = overflowItems.some(
-                    (item) => item.id === activeSection,
-                  );
-                  return (
-                    <>
-                      {visibleItems.map((item) =>
-                        item.tab ? (
-                          navButton(item.tab)
-                        ) : (
-                          <button
-                            key="demo-space"
-                            type="button"
-                            onClick={() => navigate("demo-space")}
-                            aria-label="Open Demo Space"
-                            className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:px-4"
-                          >
-                            <FlaskConical
-                              size={16}
-                              className="text-amber-600"
-                            />
-                            Demo Space
-                          </button>
-                        ),
-                      )}
-                      {overflowItems.length > 0 && (
-                        <details className="group relative shrink-0">
-                          <summary
-                            className={
-                              "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
-                              (moreActive
-                                ? "border-emerald-600 text-emerald-700"
-                                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
-                            }
-                          >
-                            <MoreHorizontal
-                              size={16}
-                              className="text-slate-400"
-                            />
-                            More
-                            <ChevronDown
-                              size={14}
-                              className="text-slate-400 transition-transform group-open:rotate-180"
-                            />
-                          </summary>
-                          <div className="absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-                            {overflowItems.map((item) => {
-                              if (!item.tab) {
-                                return (
-                                  <button
-                                    key="demo-space"
-                                    type="button"
-                                    onClick={() => {
-                                      navigate("demo-space");
-                                      const menu =
-                                        document.querySelector("details[open]");
-                                      if (menu instanceof HTMLDetailsElement)
-                                        menu.open = false;
-                                    }}
-                                    className="flex min-h-10 w-full items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
-                                  >
-                                    <FlaskConical
-                                      size={16}
-                                      className="text-amber-600"
-                                    />
-                                    Demo Space
-                                  </button>
-                                );
-                              }
-                              const Icon = item.tab.icon;
-                              const active = activeSection === item.tab.id;
-                              return (
-                                <button
-                                  key={item.tab.id}
-                                  type="button"
-                                  onClick={(event) => {
-                                    navigate(item.tab!.id);
-                                    const menu =
-                                      event.currentTarget.closest("details");
-                                    if (menu) menu.open = false;
-                                  }}
-                                  aria-current={active ? "page" : undefined}
-                                  className={
-                                    "flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
-                                    (active
-                                      ? "bg-emerald-50 text-emerald-800"
-                                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
-                                  }
-                                >
-                                  <Icon
-                                    size={16}
-                                    className={
-                                      active
-                                        ? "text-emerald-600"
-                                        : "text-slate-400"
-                                    }
-                                  />
-                                  {item.tab.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </details>
-                      )}
-                      <div
-                        ref={navigationMeasureRef}
-                        aria-hidden="true"
-                        className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap"
-                      >
-                        {navigationTabs.map((tab) => (
-                          <span
-                            key={tab.id}
-                            data-nav-measure
-                            className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"
-                          >
-                            <tab.icon size={16} />
-                            {tab.label}
-                          </span>
-                        ))}
-                        <span
-                          data-nav-more-measure
-                          className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"
-                        >
-                          <MoreHorizontal size={16} />
-                          More
-                          <ChevronDown size={14} />
-                        </span>
-                      </div>
-                    </>
-                  );
-                })()
-              : null}
-          </nav>
-        </div>
-      </header>
+      <Header
+        isSampleWorkspace={isSampleWorkspace}
+        workspaces={workspaces}
+        workspaceId={workspaceId}
+        workspace={workspace}
+        years={years}
+        activeSection={activeSection}
+        tabs={tabs}
+        fiscalYearLabel={fiscalYearLabel}
+        onNavigate={navigate}
+        onOpenNewGroup={() => {
+          setError("");
+          setMessage("");
+          setShowGroupSetup(true);
+        }}
+        onSelectWorkspace={(nextId) => {
+          if (!nextId || nextId === workspaceId) return;
+          localStorage.setItem("sfm-workspace-id", nextId);
+          window.dispatchEvent(new Event("sfm-workspace-change"));
+        }}
+      />
 
       <main
         className={
-          "sfm-app-main mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8 " +
+          "sfm-app-main mx-auto w-full max-w-360 px-4 py-6 sm:px-6 xl:px-8 " +
+          (workspace ? "pb-6 " : "") +
           (activeSection === "dashboard" && isSampleWorkspace
             ? "sfm-dashboard-enter "
             : "") +
@@ -2062,7 +2077,8 @@ export default function AdminWorkspaceConsole({
             <div className="flex items-center gap-2">
               <FlaskConical size={17} className="shrink-0 text-amber-700" />
               <span>
-                <strong>SAMPLE GROUP</strong> · Practice data only. Your actual group records are not affected.
+                <strong>SAMPLE GROUP</strong> · Practice data only. Your actual
+                group records are not affected.
               </span>
             </div>
             <button
@@ -2109,7 +2125,9 @@ export default function AdminWorkspaceConsole({
                 Create your first Sinking Fund Group
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-                Set your group size, contribution rules, loan terms, and member tiers. Your group&apos;s financial records are saved in this browser.
+                Set your group size, contribution rules, loan terms, and member
+                tiers. Your group&apos;s financial records are saved in this
+                browser.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button
@@ -2137,7 +2155,7 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white p-5 sm:p-6">
+            <section className="rounded-2xl border border-amber-200 bg-linear-to-br from-amber-50 via-white to-white p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                   <FlaskConical size={21} />
@@ -2147,7 +2165,9 @@ export default function AdminWorkspaceConsole({
                     Sample data only — not real funds
                   </p>
                   <p className="mt-1 text-sm leading-6 text-amber-900">
-                    Demo Space creates a separate sample group in this browser. It stays separate from your actual groups and uses sample records only.
+                    Demo Space creates a separate sample group in this browser.
+                    It stays separate from your actual groups and uses sample
+                    records only.
                   </p>
                 </div>
               </div>
@@ -2165,7 +2185,15 @@ export default function AdminWorkspaceConsole({
                     type="button"
                     className={secondary}
                     disabled={busy}
-                    onClick={() => void resetCurrentSample()}
+                    onClick={() =>
+                      requestConfirmation({
+                        title: "Reset this sample group?",
+                        description:
+                          "The current sample group's records will be replaced with fresh sample records. This affects only this sample group; all real groups and their financial records remain untouched.",
+                        confirmLabel: "Reset sample group",
+                        execute: resetCurrentSample,
+                      })
+                    }
                   >
                     <RefreshCw size={15} /> Reset current sample
                   </button>
@@ -2175,10 +2203,8 @@ export default function AdminWorkspaceConsole({
             <section className={card + " overflow-hidden"}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
-                  <h2 className="font-bold text-slate-900">
-                    Sample Groups
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <h2 className="font-bold text-slate-900">Sample Groups</h2>
+                  <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
                     Open any sample group to use Overview, Contributions, Loans,
                     Distribution, Members, and Audit inside this console.
                   </p>
@@ -2218,7 +2244,9 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={secondary}
-                            onClick={() => openSampleWorkspace(sample)}
+                            onClick={() =>
+                              openSampleWorkspace(sample, Date.now())
+                            }
                           >
                             Select Group <ArrowDownRight size={15} />
                           </button>
@@ -2233,7 +2261,8 @@ export default function AdminWorkspaceConsole({
                     No sample group yet
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
-                    Create a sample group to explore the app with example Philippine sinking fund records.
+                    Create a sample group to explore the app with example
+                    Philippine sinking fund records.
                   </p>
                 </div>
               )}
@@ -2245,7 +2274,8 @@ export default function AdminWorkspaceConsole({
                     Clear All Sample Groups
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Removes only sample groups and their records. Your actual groups and financial records will not be affected.
+                    Removes only sample groups and their records. Your actual
+                    groups and financial records will not be affected.
                   </p>
                 </div>
                 <button
@@ -2487,19 +2517,41 @@ export default function AdminWorkspaceConsole({
                   setError("");
                   setShowMemberModal(true);
                 }}
-                onUpdateHeads={(selectedMemberId, selectedTier, nextHeads) => {
-                  if (!year || year.status !== "active") return;
-                  void run(async () => {
-                    await assignMemberToFiscalYear(
-                      workspace.id,
-                      year.id,
-                      selectedMemberId,
-                      selectedTier,
-                      nextHeads,
-                    );
-                    await reload();
-                    setMessage("Member share updated.");
-                  });
+                onUpdateHeads={async (
+                  selectedMemberId,
+                  selectedTier,
+                  nextHeads,
+                ) => {
+                  if (
+                    !year ||
+                    year.status !== "active" ||
+                    shareUpdateLockRef.current
+                  )
+                    return;
+                  shareUpdateLockRef.current = true;
+                  const selectedMemberName =
+                    members.find((member) => member.id === selectedMemberId)
+                      ?.name ?? "Member";
+                  try {
+                    await run(async () => {
+                      await assignMemberToFiscalYear(
+                        workspace.id,
+                        year.id,
+                        selectedMemberId,
+                        selectedTier,
+                        nextHeads,
+                      );
+                      await reload();
+                      setMessage(
+                        selectedMemberName +
+                          "'s shares updated to " +
+                          nextHeads +
+                          ".",
+                      );
+                    });
+                  } finally {
+                    shareUpdateLockRef.current = false;
+                  }
                 }}
                 onToggleStatus={(item) =>
                   requestConfirmation({
@@ -2511,7 +2563,41 @@ export default function AdminWorkspaceConsole({
                       "?",
                     description:
                       item.status === "active"
-                        ? "This member will no longer be included in active contribution and loan workflows."
+                        ? (() => {
+                            const memberLoans = loans.filter(
+                              (loan) =>
+                                loan.loan.memberId === item.id &&
+                                loan.remainingMinor > 0,
+                            );
+                            const outstandingLoanMinor = memberLoans.reduce(
+                              (total, loan) => total + loan.remainingMinor,
+                              0,
+                            );
+                            const unpaidContributionMinor = Math.max(
+                              0,
+                              summary?.members.find(
+                                (line) => line.memberId === item.id,
+                              )?.remainingMinor ?? 0,
+                            );
+                            const assignedHeads =
+                              fiscalYearAssignments.find(
+                                (assignment) => assignment.memberId === item.id,
+                              )?.allocatedHeads ?? 0;
+                            return (
+                              "This member will no longer be included in active contribution and loan workflows. Current fiscal year: " +
+                              memberLoans.length +
+                              " outstanding loan(s) totaling " +
+                              money(outstandingLoanMinor, workspace.currency) +
+                              ", unpaid contributions of " +
+                              money(
+                                unpaidContributionMinor,
+                                workspace.currency,
+                              ) +
+                              " for the selected collection week, and " +
+                              assignedHeads +
+                              " assigned active share(s)."
+                            );
+                          })()
                         : "Restore this member to active group workflows.",
                     confirmLabel:
                       item.status === "active"
@@ -2523,7 +2609,12 @@ export default function AdminWorkspaceConsole({
                           item.status === "active" ? "inactive" : "active",
                       });
                       await reload();
-                      setMessage("Member status updated.");
+                      setMessage(
+                        item.name +
+                          (item.status === "active"
+                            ? " was deactivated."
+                            : " was reactivated."),
+                      );
                     },
                   })
                 }
@@ -2574,6 +2665,7 @@ export default function AdminWorkspaceConsole({
                 />
               </div>
             )}
+
             {activeSection === "settings" && (
               <div className="space-y-6 animate-content-enter">
                 <PageHeading
@@ -2592,7 +2684,9 @@ export default function AdminWorkspaceConsole({
                       Fiscal Year Management
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Only one fiscal year can be active at a time. Close an active year before deleting it. Closed years can be deleted when they are no longer needed.
+                      Only one fiscal year can be active at a time. Close an
+                      active year before deleting it. Closed years can be
+                      deleted when they are no longer needed.
                     </p>
                   </div>
                   <div className="space-y-2.5">
@@ -2616,13 +2710,15 @@ export default function AdminWorkspaceConsole({
                               : "Not set"}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                           {yearId !== item.id && (
                             <button
                               type="button"
                               className={
-                                secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                                secondary +
+                                " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                               }
+                              disabled={busy}
                               onClick={() => setYearId(item.id)}
                             >
                               View Fiscal Year
@@ -2632,12 +2728,14 @@ export default function AdminWorkspaceConsole({
                             <>
                               <button
                                 type="button"
-                                className="min-h-9 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                                className="min-h-10 w-full rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
                                     title:
-                                      "Start Year " + fiscalYearLabel(item) + "?",
+                                      "Start Year " +
+                                      fiscalYearLabel(item) +
+                                      "?",
                                     description:
                                       "Make this the single active fiscal year for " +
                                       workspace.name +
@@ -2658,25 +2756,13 @@ export default function AdminWorkspaceConsole({
                               </button>
                               <button
                                 type="button"
-                                className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                                className="min-h-10 w-full rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
-                                  requestConfirmation({
-                                    title:
-                                      "Delete " + fiscalYearLabel(item) + "?",
-                                    description:
-                                      "Permanently delete this draft fiscal year and its associated financial records and assignments? This cannot be undone.",
-                                    confirmLabel: "Delete fiscal year",
-                                    destructive: true,
-                                    execute: async () => {
-                                      await deleteFiscalYear(
-                                        workspace.id,
-                                        item.id,
-                                      );
-                                      await refresh(workspace.id);
-                                      setMessage("Fiscal year deleted.");
-                                    },
-                                  })
+                                  void requestFiscalYearImpactConfirmation(
+                                    item,
+                                    "delete",
+                                  )
                                 }
                               >
                                 <Trash2 size={13} className="mr-1 inline" />{" "}
@@ -2687,25 +2773,13 @@ export default function AdminWorkspaceConsole({
                           {item.status === "active" && (
                             <button
                               type="button"
-                              className="min-h-9 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                              className="min-h-10 w-full rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
-                                requestConfirmation({
-                                  title: "Close " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept.",
-                                  confirmLabel: "Close Fiscal Year",
-                                  execute: async () => {
-                                    await closeFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage(
-                                      "Fiscal year closed. All financial records were kept.",
-                                    );
-                                  },
-                                })
+                                void requestFiscalYearImpactConfirmation(
+                                  item,
+                                  "close",
+                                )
                               }
                             >
                               Close Year
@@ -2717,22 +2791,10 @@ export default function AdminWorkspaceConsole({
                               className="min-h-9 rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
                               disabled={busy}
                               onClick={() =>
-                                requestConfirmation({
-                                  title:
-                                    "Delete " + fiscalYearLabel(item) + "?",
-                                  description:
-                                    "Permanently delete this closed fiscal year and its associated financial records and assignments? This cannot be undone.",
-                                  confirmLabel: "Delete fiscal year",
-                                  destructive: true,
-                                  execute: async () => {
-                                    await deleteFiscalYear(
-                                      workspace.id,
-                                      item.id,
-                                    );
-                                    await refresh(workspace.id);
-                                    setMessage("Closed fiscal year deleted.");
-                                  },
-                                })
+                                void requestFiscalYearImpactConfirmation(
+                                  item,
+                                  "delete",
+                                )
                               }
                             >
                               <Trash2 size={13} className="mr-1 inline" />{" "}
@@ -2752,12 +2814,18 @@ export default function AdminWorkspaceConsole({
                   <div className="flex justify-start border-t border-slate-100 pt-4">
                     <button
                       type="button"
-                      className={secondary}
+                      className={secondary + " w-full sm:w-auto"}
+                      disabled={busy || hasActiveFiscalYear}
                       onClick={() => setShowFiscalYearModal(true)}
                     >
                       <Plus size={15} /> Create Fiscal Year
                     </button>
                   </div>
+                  {hasActiveFiscalYear && (
+                    <p className="text-xs text-slate-500">
+                      Close the active fiscal year before creating the next one.
+                    </p>
+                  )}
                 </section>
 
                 <section className={card + " p-5 sm:p-6"}>
@@ -2772,11 +2840,12 @@ export default function AdminWorkspaceConsole({
                         for reporting.
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
                       <button
                         type="button"
                         className={
-                          primary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                          primary +
+                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
                         disabled={busy}
                         onClick={() => void run(downloadBackup)}
@@ -2786,18 +2855,24 @@ export default function AdminWorkspaceConsole({
                       <button
                         type="button"
                         className={
-                          secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                          secondary +
+                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
                         }
-                        disabled={busy}
+                        disabled={busy || reportExporting}
                         onClick={() => void run(exportMonthlyReport)}
                       >
-                        <FileText size={15} /> Monthly CSV
+                        {reportExporting ? (
+                          <RefreshCw size={15} className="animate-spin" />
+                        ) : (
+                          <FileText size={15} />
+                        )}
+                        {reportExporting ? "Generating CSV…" : "Monthly CSV"}
                       </button>
                       <button
                         type="button"
                         className={
                           driveAccessToken
-                            ? "inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                            ? "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
                             : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
                         }
                         disabled={
@@ -2829,17 +2904,26 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={
-                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                              secondary +
+                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
-                            disabled={busy}
+                            disabled={busy || driveBackupUploading}
                             onClick={() => void run(backupToDrive)}
                           >
-                            <Cloud size={14} /> Back up now
+                            {driveBackupUploading ? (
+                              <RefreshCw size={14} className="animate-spin" />
+                            ) : (
+                              <Cloud size={14} />
+                            )}{" "}
+                            {driveBackupUploading
+                              ? "Uploading backup…"
+                              : "Back up now"}
                           </button>
                           <button
                             type="button"
                             className={
-                              secondary + " !min-h-9 !px-3 !py-1.5 text-xs"
+                              secondary +
+                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupsLoading}
                             onClick={() => void refreshDriveBackups()}
@@ -2863,12 +2947,21 @@ export default function AdminWorkspaceConsole({
                               className={
                                 secondary + " w-full justify-start truncate"
                               }
-                              disabled={busy}
+                              disabled={busy || Boolean(driveRestoreLoadingId)}
                               onClick={() => void restoreFromDrive(backupFile)}
                             >
-                              <FileUp size={14} />{" "}
+                              {driveRestoreLoadingId === backupFile.id ? (
+                                <RefreshCw
+                                  size={14}
+                                  className="shrink-0 animate-spin"
+                                />
+                              ) : (
+                                <FileUp size={14} />
+                              )}{" "}
                               <span className="truncate">
-                                Restore {backupFile.name}
+                                {driveRestoreLoadingId === backupFile.id
+                                  ? "Downloading backup…"
+                                  : "Restore " + backupFile.name}
                               </span>
                             </button>
                           ))}
@@ -2885,7 +2978,10 @@ export default function AdminWorkspaceConsole({
                         Archive or Delete Group
                       </h3>
                       <p className="mt-1 text-xs leading-5 text-slate-500">
-                        Archiving keeps this group&apos;s financial records in this browser but removes it from your active group list. Permanent deletion requires a backup decision and confirmation of the group name.
+                        Archiving keeps this group&apos;s financial records in
+                        this browser but removes it from your active group list.
+                        Permanent deletion requires a backup decision and
+                        confirmation of the group name.
                       </p>
                     </div>
                     {!workspace.isSample && (
@@ -2957,13 +3053,14 @@ export default function AdminWorkspaceConsole({
                   </div>
                   {workspace.isSample ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-                      This is a sample group. Manage archiving and deletion through Demo Space to protect your actual group data.
+                      This is a sample group. Manage archiving and deletion
+                      through Demo Space to protect your actual group data.
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/60 p-4">
                       <p className="text-xs leading-5 text-rose-950">
-                        <strong>Delete Group:</strong> This permanently removes the
-                        group and its members, fiscal years, contributions,
+                        <strong>Delete Group:</strong> This permanently removes
+                        the group and its members, fiscal years, contributions,
                         loans, repayments, and audit history from this browser.
                         You can download a JSON backup in the section above or
                         in the confirmation dialog before proceeding.
@@ -3026,6 +3123,7 @@ export default function AdminWorkspaceConsole({
           </button>
         </div>
       )}
+
       {pendingAction && (
         <Modal
           title={pendingAction.title}
@@ -3051,12 +3149,6 @@ export default function AdminWorkspaceConsole({
                 }
               >
                 {pendingAction.description}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-emerald-700">
-                Distribution date:{" "}
-                {fiscalYearDistributionOn
-                  ? formalDate(fiscalYearDistributionOn)
-                  : "Select a date"}
               </p>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
@@ -3087,9 +3179,10 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
+
       {showGroupSetup && (
         <div
-          className="animate-modal-backdrop fixed inset-0 z-70 flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/60 p-2 backdrop-blur-sm sm:p-6"
+          className="animate-modal-backdrop fixed inset-0 z-70 flex items-stretch justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:overflow-y-auto sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy)
               setShowGroupSetup(false);
@@ -3099,7 +3192,7 @@ export default function AdminWorkspaceConsole({
             role="dialog"
             aria-modal="true"
             aria-label="Create Sinking Fund Group"
-            className="animate-modal-panel flex sfm-modal-viewport w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+            className="animate-modal-panel flex h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-none sfm-modal-viewport sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
           >
             <GroupSetupWizard
               busy={busy}
@@ -3187,8 +3280,8 @@ export default function AdminWorkspaceConsole({
             </div>
             {(!year || year.status !== "active") && (
               <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-                Start Year a fiscal year before registering a member and assigning
-                a tier.
+                Start Year a fiscal year before registering a member and
+                assigning a tier.
               </p>
             )}
             {error && (
@@ -3660,7 +3753,11 @@ export default function AdminWorkspaceConsole({
             historyLoan.loan.termMonths +
             "-month loan"
           }
-          onClose={() => setHistoryLoan(null)}
+          onClose={() => {
+            loanHistoryRequestRef.current += 1;
+            setLoanHistoryLoading(false);
+            setHistoryLoan(null);
+          }}
         >
           <div className="space-y-4 p-5">
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm">
@@ -3689,17 +3786,36 @@ export default function AdminWorkspaceConsole({
                 </p>
               </div>
             </div>
-            {loanHistory.length ? (
+            {loanHistory.length || loanHistoryLoading ? (
               <DataTable
                 data={loanHistory}
+                loading={loanHistoryLoading}
+                loadingMessage="Loading repayment history..."
+                emptyMessage="No repayments yet"
                 getRowKey={(item) => item.id}
                 tableClassName="w-full text-left text-sm"
                 thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500"
                 tdClassName="border-b border-slate-100 px-4 py-3"
                 columns={[
-                  { key: "date", header: "Payment Date", render: (item) => formalDate(item.paidAt) },
-                  { key: "reference", header: "Payment Reference", cellClassName: "text-slate-500", render: (item) => item.reference || "—" },
-                  { key: "amount", header: "Amount", headerClassName: "text-right", cellClassName: "text-right font-semibold tabular-nums", render: (item) => money(item.amountMinor, workspace.currency) },
+                  {
+                    key: "date",
+                    header: "Payment Date",
+                    render: (item) => formalDate(item.paidAt),
+                  },
+                  {
+                    key: "reference",
+                    header: "Payment Reference",
+                    cellClassName: "text-slate-500",
+                    render: (item) => item.reference || "—",
+                  },
+                  {
+                    key: "amount",
+                    header: "Amount",
+                    headerClassName: "text-right",
+                    cellClassName: "text-right font-semibold tabular-nums",
+                    render: (item) =>
+                      money(item.amountMinor, workspace.currency),
+                  },
                 ]}
               />
             ) : (
@@ -3854,9 +3970,9 @@ export default function AdminWorkspaceConsole({
         >
           <div className="space-y-4 p-5">
             <p className="text-sm leading-6 text-slate-600">
-              Only sample groups and their records will be deleted. Your actual groups,
-              contributions, loans, repayments, and audit history will remain
-              untouched.
+              Only sample groups and their records will be deleted. Your actual
+              groups, contributions, loans, repayments, and audit history will
+              remain untouched.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -3976,6 +4092,7 @@ export default function AdminWorkspaceConsole({
           </div>
         </Modal>
       )}
+
       {sampleCreating && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
@@ -3990,11 +4107,35 @@ export default function AdminWorkspaceConsole({
               Setting up your demo group
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Preparing the sample fiscal year, members, contributions, and loan records. This will only take a moment.
+              Preparing the sample fiscal year, members, contributions, and loan
+              records. This will only take a moment.
             </p>
           </div>
         </div>
       )}
+
+      {groupSwitching && (
+        <div
+          className="fixed inset-0 z-[109] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
+          role="status"
+          aria-live="polite"
+          aria-label="Switching groups"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-50">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-emerald-600 border-r-transparent" />
+            </div>
+            <h2 className="mt-4 text-base font-bold text-slate-900">
+              Switching groups
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Loading the selected group&apos;s fiscal year, members,
+              contributions, loans, and reports.
+            </p>
+          </div>
+        </div>
+      )}
+
       {sampleSwitching && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
@@ -4009,33 +4150,14 @@ export default function AdminWorkspaceConsole({
               Opening your demo group
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Loading the group's fiscal year, members, and financial records. This will only take a moment.
+              Loading the group&apos;s fiscal year, members, and financial
+              records. This will only take a moment.
             </p>
           </div>
         </div>
       )}
-      <footer className="mt-auto border-t border-slate-200 bg-white py-4 sm:py-5">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
-          <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
-          <nav
-            aria-label="Legal information"
-            className="flex items-center gap-4"
-          >
-            <a
-              href="/privacy-policy"
-              className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href="/terms-of-service"
-              className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline"
-            >
-              Terms of Service
-            </a>
-          </nav>
-        </div>
-      </footer>
+
+      <Footer />
     </div>
   );
 }
@@ -4060,12 +4182,13 @@ function Modal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
   return (
     <div
       className={
         "animate-modal-backdrop fixed inset-0 " +
         (layer === "confirmation" ? "z-[100]" : "z-[80]") +
-        " flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
+        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 [padding-top:max(0.5rem,env(safe-area-inset-top))] [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -4075,22 +4198,24 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="animate-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl [&>form]:min-h-0 [&>form]:overflow-y-auto [&>div]:min-h-0 [&>div]:overflow-y-auto"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh_-_1rem_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-950">
+        <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-5">
+          <div className="min-w-0 flex-1">
+            <h2 className="min-w-0 break-words text-lg font-bold tracking-tight text-slate-950 [overflow-wrap:anywhere]">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
+              <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+                {subtitle}
+              </p>
             )}
           </div>
           <button
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={18} />
           </button>
@@ -4100,6 +4225,7 @@ function Modal({
     </div>
   );
 }
+
 function PageHeading({
   eyebrow,
   title,
@@ -4126,54 +4252,7 @@ function PageHeading({
     </div>
   );
 }
-function MetricCard({
-  label,
-  value,
-  note,
-  icon,
-  tone,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-  icon: ReactNode;
-  tone: "emerald" | "blue" | "amber" | "violet";
-}) {
-  const tones = {
-    emerald: "bg-emerald-50 text-emerald-700",
-    blue: "bg-sky-50 text-sky-700",
-    amber: "bg-amber-50 text-amber-700",
-    violet: "bg-violet-50 text-violet-700",
-  };
-  return (
-    <div className={card + " p-4 sm:p-5"}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold text-slate-500">{label}</p>
-        <span
-          className={
-            "flex size-9 items-center justify-center rounded-xl " + tones[tone]
-          }
-        >
-          {icon}
-        </span>
-      </div>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950 tabular-nums">
-        {value}
-      </p>
-      {note && <p className="mt-1 text-xs text-slate-400">{note}</p>}
-    </div>
-  );
-}
-function SnapshotRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-      <span className="text-xs text-slate-500">{label}</span>
-      <strong className="text-sm font-semibold tabular-nums text-slate-800">
-        {value}
-      </strong>
-    </div>
-  );
-}
+
 function StatusPill({ value }: { value: string }) {
   const normalized = value.toLowerCase();
   const style =
@@ -4197,6 +4276,7 @@ function StatusPill({ value }: { value: string }) {
     </span>
   );
 }
+
 function EmptyState({
   title,
   description,

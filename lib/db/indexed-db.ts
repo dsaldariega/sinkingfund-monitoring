@@ -83,6 +83,8 @@ export interface MemberFiscalYearRecord extends WorkspaceOwnedRecord {
 }
 
 export interface ContributionRecord extends WorkspaceOwnedRecord {
+  /** Generated human-readable payment reference, preserved in backups. */
+  referenceId?: string;
   fiscalYearId: string;
   memberId: string;
   weekStart: string;
@@ -94,6 +96,8 @@ export interface ContributionRecord extends WorkspaceOwnedRecord {
 }
 
 export interface LoanRecord extends WorkspaceOwnedRecord {
+  /** Generated human-readable loan reference, preserved in backups. */
+  referenceId?: string;
   fiscalYearId: string;
   memberId: string;
   principalMinor: number;

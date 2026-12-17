@@ -8,9 +8,15 @@ const viewports = [
   // Tablet landscape and portrait.
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
-  // Common mobile sizes.
+  // Common mobile portrait sizes.
   { width: 375, height: 812 },
   { width: 390, height: 844 },
+  { width: 414, height: 896 },
+  { width: 430, height: 932 },
+  // Mobile landscape: narrow and wider phones after rotation.
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 932, height: 430 },
 ];
 
 const routes = [
@@ -27,12 +33,23 @@ for (const viewport of viewports) {
   test.describe(`responsive layout at ${viewport.width}px`, () => {
     test.use({ viewport });
 
+    test("uses the expected viewport orientation without forcing rotation", async ({ page }) => {
+      const isLandscape = viewport.width > viewport.height;
+      await page.goto("/dashboard");
+      await expect.poll(() =>
+        page.evaluate(() => window.matchMedia("(orientation: landscape)").matches),
+      ).toBe(isLandscape);
+      await expect.poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    });
+
     test("keeps every main route within the viewport", async ({ page }) => {
       for (const route of routes) {
         await page.goto(route);
         await expect(page.locator("main")).toBeVisible();
         await expect.poll(() =>
-          page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
         ).toBe(true);
 
         const legalNav = page.getByRole("navigation", { name: "Legal information" });
@@ -48,6 +65,70 @@ for (const viewport of viewports) {
       }
     });
 
+    test("keeps DataTable mobile cards and long content within the viewport", async ({ page }) => {
+      test.skip(viewport.width >= 1024, "DataTable card layout is mobile-only");
+      for (const route of routes) {
+        await page.goto(route);
+        await expect(page.locator("main")).toBeVisible();
+        await expect.poll(() => page.evaluate(() =>
+          document.documentElement.scrollWidth <= window.innerWidth &&
+          document.body.scrollWidth <= window.innerWidth,
+        )).toBe(true);
+
+        const cards = page.locator("main article, main [data-testid*='mobile-card'], main [data-testid*='record-card']");
+        for (const card of await cards.all()) {
+          if (!(await card.isVisible())) continue;
+          const bounds = await card.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+          const overflowing = await card.evaluate((element) => {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            let node: Node | null;
+            while ((node = walker.nextNode())) {
+              if (!(node.textContent ?? "").trim()) continue;
+              const parent = node.parentElement;
+              if (!parent) continue;
+              const style = getComputedStyle(parent);
+              if (parent.scrollWidth > parent.clientWidth + 1 &&
+                  style.overflowX !== "auto" && style.overflowX !== "scroll" &&
+                  style.overflowWrap !== "anywhere" && style.overflowWrap !== "break-word" &&
+                  style.whiteSpace !== "normal") return true;
+            }
+            return false;
+          });
+          expect(overflowing, `Long text/amount clipped in ${route}`).toBe(false);
+        }
+      }
+    });
+
+    test("checks mobile member, modal, and payment touch targets", async ({ page }) => {
+      test.skip(viewport.width >= 768);
+      for (const route of ["/members", "/payments", "/loans", "/distribution"]) {
+        await page.goto(route);
+        await expect(page.locator("main")).toBeVisible();
+        const selectors = [
+          'main button[aria-label*="head" i]',
+          'main article button',
+          'main button:has-text("Record Payment")',
+          'main button:has-text("Deactivate")',
+          'main button:has-text("Reactivate")',
+          'main button:has-text("Delete")',
+          'main button:has-text("Confirm Payment")',
+          'main button:has-text("Cancel")',
+          'main [role="dialog"] button',
+        ];
+        for (const button of await page.locator(selectors.join(",")).all()) {
+          if (!(await button.isVisible())) continue;
+          const bounds = await button.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.width, `Touch target too narrow on ${route}`).toBeGreaterThanOrEqual(44);
+          expect(bounds!.height, `Touch target too short on ${route}`).toBeGreaterThanOrEqual(44);
+          expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+        }
+      }
+    });
     test("centers the first-group empty state within the available main area", async ({ page }) => {
       await page.goto("/dashboard");
       const heading = page.getByRole("heading", { name: "Create your first Sinking Fund Group" });
@@ -92,15 +173,39 @@ for (const viewport of viewports) {
 
       const dialog = page.getByRole("dialog", { name: "Create Sinking Fund Group" });
       await expect(dialog).toBeVisible();
-      await dialog.getByLabel("Sinking Fund Group Name").fill("Responsive Test Group");
+      await dialog.getByRole("textbox", { name: "Group Name" }).fill("Responsive Test Group");
       await expect.poll(() =>
-        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
       ).toBe(true);
 
       const continueButton = dialog.getByRole("button", { name: "Continue" });
       const cancelButton = dialog.getByRole("button", { name: "Cancel" });
+      const assertWizardActionsReachable = async () => {
+        const actions = dialog.locator("form > div").last();
+        await expect(actions).toBeVisible();
+        for (const button of await actions.getByRole("button").all()) {
+          await expect(button).toBeVisible();
+          await expect(button).toBeEnabled();
+          const bounds = await button.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.width).toBeGreaterThanOrEqual(44);
+          expect(bounds!.height).toBeGreaterThanOrEqual(44);
+          expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+          const currentViewport = page.viewportSize();
+          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual((currentViewport?.width ?? viewport.width) + 1);
+          expect(bounds!.y).toBeGreaterThanOrEqual(-1);
+          expect(bounds!.y + bounds!.height).toBeLessThanOrEqual((currentViewport?.height ?? viewport.height) + 1);
+          await button.click({ trial: true });
+        }
+      };
       await expect(continueButton).toBeVisible();
       await expect(cancelButton).toBeVisible();
+      await assertWizardActionsReachable();
+
+      // Simulate the reduced visual viewport commonly produced by an on-screen keyboard.
+      await page.setViewportSize({ width: viewport.width, height: 480 });
+      await assertWizardActionsReachable();
+      await page.setViewportSize(viewport);
 
       // Measure final interactive dimensions, not the modal's entrance scale animation.
       await dialog.evaluate(async (element) => {
@@ -119,12 +224,81 @@ for (const viewport of viewports) {
       }
 
       await continueButton.click();
-      await expect(dialog.getByRole("heading", { name: "Contribution rules" })).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "Contribution Rules" })).toBeVisible();
+      await assertWizardActionsReachable();
       await expect.poll(() =>
-        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth),
       ).toBe(true);
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
+      await assertWizardActionsReachable();
+      await expect(dialog.getByRole("button", { name: "Continue" })).toBeVisible();
+
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog.getByRole("heading", { name: "Member Tiers" })).toBeVisible();
+      await assertWizardActionsReachable();
+      await expect(dialog.getByRole("button", { name: "Continue" })).toBeVisible();
+
+      await dialog.getByRole("button", { name: "Continue" }).click();
+      await expect(dialog.getByRole("heading", { name: "Review & Create" })).toBeVisible();
+      await assertWizardActionsReachable();
+      await expect(dialog.getByRole("button", { name: "Create group" })).toBeVisible();
+
+      const wizardForm = dialog.locator("form");
+      const wizardContent = wizardForm.locator(":scope > div").first();
+      const wizardFooter = wizardForm.locator(":scope > div").last();
+      await expect(wizardFooter).toBeVisible();
+      const [contentBounds, footerBounds] = await Promise.all([
+        wizardContent.boundingBox(),
+        wizardFooter.boundingBox(),
+      ]);
+      expect(contentBounds).not.toBeNull();
+      expect(footerBounds).not.toBeNull();
+      expect(footerBounds!.y + footerBounds!.height).toBeLessThanOrEqual(viewport.height);
+      expect(footerBounds!.y).toBeGreaterThanOrEqual(contentBounds!.y);
+
       await dialog.getByRole("button", { name: "Back" }).click();
-      await expect(dialog.getByRole("heading", { name: "Group information" })).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "Member Tiers" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Loan Rules" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Contribution Rules" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("heading", { name: "Group Details" })).toBeVisible();
+    });
+  });
+}
+
+
+for (const viewport of viewports.filter((item) => item.width < 768)) {
+  test.describe(`mobile navigation at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("keeps section navigation anchored and reachable", async ({ page }) => {
+      await page.goto("/dashboard");
+      const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
+      await expect(mobileNav).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
+
+      for (const label of ["Overview", "Contributions", "Loans", "Members", "More sections"]) {
+        await expect(mobileNav.getByRole("button", { name: label })).toBeVisible();
+      }
+
+      const navBounds = await mobileNav.boundingBox();
+      expect(navBounds).not.toBeNull();
+      expect(navBounds!.y + navBounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(navBounds!.height).toBeGreaterThanOrEqual(56);
+
+      await mobileNav.getByRole("button", { name: "More sections" }).click();
+      const moreMenu = page.locator("#sfm-mobile-more-menu");
+      await expect(moreMenu).toBeVisible();
+      await page.locator("main").click({ position: { x: 12, y: 12 } });
+      await expect(moreMenu).toBeHidden();
+      await mobileNav.getByRole("button", { name: "More sections" }).click();
+      await expect(moreMenu).toBeVisible();
+      await moreMenu.getByRole("button", { name: "Distribution" }).click();
+      await expect(page).toHaveURL(/\/distribution$/);
+      await expect(mobileNav.getByRole("button", { name: "More sections" })).toHaveAttribute("aria-expanded", "false");
     });
   });
 }

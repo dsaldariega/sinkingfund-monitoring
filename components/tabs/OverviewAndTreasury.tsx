@@ -114,19 +114,24 @@ function MetricCard({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           {label}
         </span>
-        <span className={"flex size-8 shrink-0 items-center justify-center rounded-lg " + tones[tone]}>
+        <span
+          className={
+            "flex size-8 shrink-0 items-center justify-center rounded-lg " +
+            tones[tone]
+          }
+        >
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
+      <p className="mt-3 min-w-0 break-words text-xl font-bold tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
         {value}
       </p>
-      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+      <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
     </section>
   );
 }
@@ -170,41 +175,86 @@ export default function OverviewAndTreasury({
       ? Math.min(100, Math.round((allocatedHeads / totalAvailableHeads) * 100))
       : 0;
   const canTransact = fiscalYear?.status === "active";
-  const memberNames = new Map(members.map((member) => [member.id, member.name]));
+  const memberNames = new Map(
+    members.map((member) => [member.id, member.name]),
+  );
   const activityDetails = (log: AuditLogRecord) => {
     const details = log.details ?? {};
-    const memberId = typeof details.memberId === "string" ? details.memberId : "";
+    const memberId =
+      typeof details.memberId === "string" ? details.memberId : "";
     const memberName =
       (typeof details.memberName === "string" && details.memberName) ||
+      (typeof details.borrowerName === "string" && details.borrowerName) ||
       (memberId ? memberNames.get(memberId) : undefined);
+    const action = log.action.toLowerCase();
     const parts: string[] = [];
     if (memberName) parts.push(memberName);
-    if (typeof details.amountMinor === "number") {
-      parts.push(money(details.amountMinor, workspace.currency));
+    const amount =
+      typeof details.amountMinor === "number" &&
+      Number.isFinite(details.amountMinor)
+        ? details.amountMinor
+        : typeof details.principalMinor === "number" &&
+            Number.isFinite(details.principalMinor)
+          ? details.principalMinor
+          : null;
+    if (amount !== null) {
+      const label = /repay|payment|contribut|payout|distribut/.test(action)
+        ? "Amount"
+        : "Principal";
+      parts.push(label + ": " + money(amount, workspace.currency));
     }
-    if (typeof details.principalMinor === "number") {
-      parts.push("Principal " + money(details.principalMinor, workspace.currency));
-    }
-    if (typeof details.totalDueMinor === "number") {
-      parts.push("Total due " + money(details.totalDueMinor, workspace.currency));
-    }
+    const before = details.previousHeads ?? details.oldHeads;
+    const after = details.allocatedHeads ?? details.newHeads ?? details.heads;
+    if (typeof before === "number" && typeof after === "number")
+      parts.push("Shares: " + before + " → " + after);
+    else if (typeof after === "number") parts.push("Shares: " + after);
+    const balance =
+      details.balanceAfterMinor ??
+      details.remainingMinor ??
+      details.balanceMinor;
+    if (typeof balance === "number" && Number.isFinite(balance))
+      parts.push("Balance after: " + money(balance, workspace.currency));
+    const state = details.newStatus ?? details.status ?? details.state;
+    if (typeof state === "string") parts.push("State: " + state);
     if (typeof details.weekStart === "string") {
-      parts.push("Week of " + new Date(details.weekStart + "T00:00:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }));
+      const date = new Date(details.weekStart + "T00:00:00");
+      if (!Number.isNaN(date.getTime()))
+        parts.push(
+          "Week of " +
+            date.toLocaleDateString("en-PH", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+        );
     }
-    if (typeof details.reference === "string") parts.push("Ref. " + details.reference);
+    if (typeof details.reference === "string")
+      parts.push("Ref. " + details.reference);
+    if (!parts.length && /fiscal.?year/.test(action)) {
+      parts.push(
+        typeof details.fiscalYearName === "string"
+          ? details.fiscalYearName
+          : "Fiscal year settings updated",
+      );
+      if (
+        typeof details.startsOn === "string" &&
+        typeof details.endsOn === "string"
+      )
+        parts.push(details.startsOn + " to " + details.endsOn);
+    }
     return parts.length ? parts.join(" · ") : "Group record updated";
   };
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:flex-row md:items-center">
+    <div className="space-y-6 animate-content-enter">
+      <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
             <span>Group Fund Overview</span>
             <span aria-hidden="true">•</span>
             <span>{currentWeekLabel}</span>
           </div>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">
+          <h2 className="mt-1 min-w-0 break-words text-xl font-bold text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
             {workspace.name}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -221,42 +271,43 @@ export default function OverviewAndTreasury({
             ) : null}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+
+        <div className="grid w-full grid-cols-1 gap-2.5 border-t border-slate-100 pt-4 sm:flex sm:flex-wrap sm:items-center">
           <button
             type="button"
             onClick={onBulkGenerate}
             disabled={busy || !canTransact}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            <RefreshCw size={16} />
-            Bulk Generate Dues
+            <RefreshCw size={16} className="shrink-0" />
+            <span>Bulk Generate Dues</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate("contributions")}
             disabled={!canTransact}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            <Wallet size={16} className="text-emerald-600" />
-            Record Contribution
+            <Wallet size={16} className="shrink-0 text-emerald-600" />
+            <span>Record Contribution</span>
           </button>
           <button
             type="button"
             onClick={onExportMonthlyReport}
             disabled={busy || !fiscalYear}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            <FileText size={16} className="text-emerald-600" />
-            Export Monthly Report
+            <FileText size={16} className="shrink-0 text-emerald-600" />
+            <span>Export Monthly Report</span>
           </button>
           <button
             type="button"
             onClick={onNewLoan}
             disabled={busy || !canTransact || activeMembers.length === 0}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            <HandCoins size={16} className="text-amber-400" />
-            New Loan Application
+            <HandCoins size={16} className="shrink-0 text-amber-400" />
+            <span>New Loan Application</span>
           </button>
         </div>
       </section>
@@ -264,14 +315,26 @@ export default function OverviewAndTreasury({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Available Group Funds"
-          value={availableFundsMinor === null ? "—" : money(availableFundsMinor, workspace.currency)}
+          value={
+            availableFundsMinor === null
+              ? "—"
+              : money(availableFundsMinor, workspace.currency)
+          }
           note="Contributions + loan repayments − loans released"
           icon={<Landmark size={16} />}
           tone="emerald"
         />
         <MetricCard
-          label={fiscalYearLabel ? fiscalYearLabel + " Contributions" : "Fiscal Year Contributions"}
-          value={totalFiscalYearContributionsMinor === null ? "—" : money(totalFiscalYearContributionsMinor, workspace.currency)}
+          label={
+            fiscalYearLabel
+              ? fiscalYearLabel + " Contributions"
+              : "Fiscal Year Contributions"
+          }
+          value={
+            totalFiscalYearContributionsMinor === null
+              ? "—"
+              : money(totalFiscalYearContributionsMinor, workspace.currency)
+          }
           note="Used to calculate Gold-tier loan limits"
           icon={<ArrowUpRight size={16} />}
           tone="sky"
@@ -293,7 +356,10 @@ export default function OverviewAndTreasury({
           note={
             totalMemberCapacity === null
               ? activeMembers.length + " active members"
-              : activeMembers.length + " / " + totalMemberCapacity + " Members registered"
+              : activeMembers.length +
+                " / " +
+                totalMemberCapacity +
+                " Members registered"
           }
           icon={<Users size={16} />}
           tone="violet"
@@ -310,13 +376,15 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-5">
+        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
                 Current Period Balances
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">{currentWeekLabel}</p>
+              <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                {currentWeekLabel}
+              </p>
             </div>
             <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
               {pendingMembers.length} Pending
@@ -325,50 +393,82 @@ export default function OverviewAndTreasury({
 
           <DataTable
             data={summary ? pendingMembers : []}
-            columns={[
-              {
-                key: "member",
-                header: "Member",
-                render: (member) => (
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900">{member.memberName}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{member.allocatedHeads} head(s)</p>
-                  </div>
-                ),
-              },
-              {
-                key: "remaining",
-                header: "Remaining",
-                render: (member) => (
-                  <span className="font-semibold tabular-nums text-rose-600">
-                    {money(member.remainingMinor, workspace.currency)}
-                  </span>
-                ),
-              },
-              {
-                key: "action",
-                header: "Action",
-                headerClassName: "text-right",
-                cellClassName: "text-right",
-                render: (member) => (
-                  <button
-                    type="button"
-                    onClick={() => onRecordContribution(member.memberId)}
-                    disabled={busy || !canTransact}
-                    className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Collect
-                  </button>
-                ),
-              },
-            ] satisfies DataTableColumn<ContributionLine>[]}
+            columns={
+              [
+                {
+                  key: "member",
+                  header: "Member",
+                  render: (member) => (
+                    <div className="min-w-0">
+                      <p className="min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                        {member.memberName}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                        {member.allocatedHeads} head(s)
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "remaining",
+                  header: "Remaining",
+                  render: (member) => (
+                    <span className="font-semibold tabular-nums text-rose-600">
+                      {money(member.remainingMinor, workspace.currency)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "action",
+                  header: "Action",
+                  headerClassName: "text-right",
+                  cellClassName: "text-right",
+                  render: (member) => (
+                    <button
+                      type="button"
+                      onClick={() => onRecordContribution(member.memberId)}
+                      disabled={busy || !canTransact}
+                      className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Collect
+                    </button>
+                  ),
+                },
+              ] satisfies DataTableColumn<ContributionLine>[]
+            }
             getRowKey={(member) => member.memberId}
             emptyContent={
               !summary ? (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
-                  <p className="text-sm font-semibold text-slate-700">Collection summary unavailable</p>
+                  <p className="text-sm font-semibold text-slate-700">
+                    Collection summary unavailable
+                  </p>
                   <p className="max-w-xs text-xs text-slate-500">
-                    Select a fiscal year in Settings to review this period&apos;s balances.
+                    Select a fiscal year in Settings to review this
+                    period&apos;s balances.
+                  </p>
+                </div>
+              ) : members.length === 0 || activeMembers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
+                  <Users size={30} className="mb-1 text-slate-400" />
+                  <p className="text-sm font-semibold text-slate-800">
+                    No active members to collect from
+                  </p>
+                  <p className="max-w-xs text-xs leading-5 text-slate-500">
+                    Add a member or reactivate an existing member, then assign
+                    their shares in Members to start weekly collections.
+                  </p>
+                </div>
+              ) : summary.members.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
+                  <Wallet size={30} className="mb-1 text-slate-400" />
+                  <p className="text-sm font-semibold text-slate-800">
+                    No collection records for this fiscal year yet
+                  </p>
+                  <p className="max-w-xs text-xs leading-5 text-slate-500">
+                    Assign active members to this fiscal year, then generate
+                    weekly dues or record the first contribution. Their balances
+                    will appear here.
                   </p>
                 </div>
               ) : (
@@ -378,7 +478,8 @@ export default function OverviewAndTreasury({
                     All Members Settled for This Period!
                   </p>
                   <p className="text-xs text-emerald-700">
-                    Every active head has been paid in full.
+                    Every active head has been paid in full. New collection
+                    entries will appear here.
                   </p>
                 </div>
               )
@@ -391,14 +492,15 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="flex h-[620px] min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-xs lg:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
                 Recent Group Activity
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">
-                Latest contributions, loan payments, payouts, and changes to group records.
+                Latest contributions, loan payments, payouts, and changes to
+                group records.
               </p>
             </div>
             <button
@@ -412,49 +514,59 @@ export default function OverviewAndTreasury({
 
           <DataTable
             data={audit}
-            columns={[
-              {
-                key: "activity",
-                header: "Activity",
-                render: (log) => (
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-800">{actionLabel(log.action)}</p>
-                    <span className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                      {log.entityType}
-                    </span>
-                  </div>
-                ),
-              },
-              {
-                key: "details",
-                header: "Transaction Details",
-                render: (log) => (
-                  <p className="min-w-0 whitespace-normal text-xs leading-5 text-slate-600">
-                    {activityDetails(log)}
-                  </p>
-                ),
-              },
-              {
-                key: "date",
-                header: "Date & Time",
-                headerClassName: "text-right",
-                cellClassName: "whitespace-nowrap text-right text-xs text-slate-500",
-                render: (log) => dateTime(log.occurredAt),
-              },
-            ] satisfies DataTableColumn<AuditLogRecord>[]}
+            pageSize={10}
+            columns={
+              [
+                {
+                  key: "activity",
+                  header: "Activity",
+                  render: (log) => (
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">
+                        {actionLabel(log.action)}
+                      </p>
+                      <span className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                        {log.entityType}
+                      </span>
+                    </div>
+                  ),
+                },
+                {
+                  key: "details",
+                  header: "Transaction Details",
+                  render: (log) => (
+                    <p className="min-w-0 break-words whitespace-normal text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">
+                      {activityDetails(log)}
+                    </p>
+                  ),
+                },
+                {
+                  key: "date",
+                  header: "Date & Time",
+                  headerClassName: "text-right",
+                  cellClassName:
+                    "break-words text-right text-xs text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",
+                  render: (log) => dateTime(log.occurredAt),
+                },
+              ] satisfies DataTableColumn<AuditLogRecord>[]
+            }
             getRowKey={(log) => log.id}
             emptyMessage="No activities recorded yet."
             emptyContent={
               <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
-                <p className="text-sm font-semibold text-slate-700">No activities recorded yet</p>
-                <p className="text-xs text-slate-500">Recorded group actions will appear here.</p>
+                <p className="text-sm font-semibold text-slate-700">
+                  No activities recorded yet
+                </p>
+                <p className="text-xs text-slate-500">
+                  Recorded group actions will appear here.
+                </p>
               </div>
             }
             tableClassName="w-full min-w-[620px] table-auto text-left text-sm"
             thClassName="border-b border-slate-200/80 bg-slate-50/90 px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 align-top text-sm text-slate-700"
             fillHeight
-            />
+          />
         </section>
       </div>
     </div>

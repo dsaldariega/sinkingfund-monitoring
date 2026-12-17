@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CheckCircle2,
   CircleDollarSign,
@@ -18,7 +18,7 @@ const money = (minor: number, currency = "PHP") =>
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(minor / 100);
+  }).format((Number.isFinite(minor) ? minor : 0) / 100);
 const dateLabel = (value: string) =>
   new Date(value + "T12:00:00").toLocaleDateString("en-PH", {
     month: "long",
@@ -40,21 +40,41 @@ export default function SinkingFundDistribution({
   const [loadFailedRequest, setLoadFailedRequest] = useState<string | null>(
     null,
   );
+  const [previewLoadingVisible, setPreviewLoadingVisible] = useState(false);
+  const [previewRetry, setPreviewRetry] = useState(0);
   const fiscalYearId = fiscalYear?.id;
   const requestKey = fiscalYearId ? `${workspace.id}:${fiscalYearId}` : "";
   const [saving, setSaving] = useState(false);
+  const payoutLockRef = useRef(false);
   const [confirmingMemberId, setConfirmingMemberId] = useState("");
   const [recordingMemberId, setRecordingMemberId] = useState("");
   useEffect(() => {
     let cancelled = false;
     if (!fiscalYearId) {
       Promise.resolve().then(() => {
-        if (!cancelled) setPreview(null);
+        if (!cancelled) {
+          setPreview(null);
+          setPreviewLoadingVisible(false);
+        }
       });
       return () => {
         cancelled = true;
       };
     }
+
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoadFailedRequest(null);
+    });
+    Promise.resolve().then(() => {
+      if (!cancelled) setPreviewLoadingVisible(false);
+    });
+    onError("");
+    const loadingTimer = window.setTimeout(
+      () => {
+        if (!cancelled) setPreviewLoadingVisible(true);
+      },
+      180,
+    );
     getSinkingFundDistributionPreview(workspace.id, fiscalYearId)
       .then((result) => {
         if (!cancelled) setPreview(result);
@@ -67,13 +87,21 @@ export default function SinkingFundDistribution({
             ? cause.message
             : "Unable to calculate the distribution.",
         );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          window.clearTimeout(loadingTimer);
+          setPreviewLoadingVisible(false);
+        }
       });
     return () => {
       cancelled = true;
+      window.clearTimeout(loadingTimer);
     };
-  }, [workspace.id, fiscalYearId, requestKey, onError]);
+  }, [workspace.id, fiscalYearId, requestKey, previewRetry, onError]);
   const record = async (memberId: string) => {
-    if (!fiscalYear || saving) return;
+    if (!fiscalYear || saving || payoutLockRef.current) return;
+    payoutLockRef.current = true;
     setSaving(true);
     setRecordingMemberId(memberId);
     onError("");
@@ -94,6 +122,7 @@ export default function SinkingFundDistribution({
           : "Unable to record the member payout.",
       );
     } finally {
+      payoutLockRef.current = false;
       setSaving(false);
       setRecordingMemberId("");
     }
@@ -106,16 +135,37 @@ export default function SinkingFundDistribution({
     );
   return (
     <div className="space-y-5 animate-content-enter">
-      {!preview && (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          {loadFailedRequest === requestKey
-            ? "The distribution preview could not be loaded. Refresh the page to try again."
-            : "Calculating distribution…"}
+      {!preview && previewLoadingVisible && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" role="status" aria-label="Calculating distribution">
+          <span className="block h-4 w-48 animate-pulse rounded-full bg-slate-100" />
+          <span className="block h-3 w-full animate-pulse rounded-full bg-slate-100" />
+          <span className="block h-3 w-4/5 animate-pulse rounded-full bg-slate-100" />
+          <span className="block h-24 w-full animate-pulse rounded-xl bg-slate-50" />
+          <span className="sr-only">
+            {loadFailedRequest === requestKey
+              ? "The distribution preview could not be loaded."
+              : "Calculating distribution…"}
+          </span>
+        </div>
+      )}
+      {!preview && loadFailedRequest === requestKey && !previewLoadingVisible && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+          <p>The distribution preview could not be loaded. You can retry without leaving this page.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setPreview(null);
+              setPreviewRetry((attempt) => attempt + 1);
+            }}
+            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+          >
+            Try again
+          </button>
         </div>
       )}
       {preview && (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric
               label="Total Member Contributions"
               value={money(preview.totalContributionsMinor, workspace.currency)}
@@ -149,11 +199,11 @@ export default function SinkingFundDistribution({
             />
           </section>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-5 py-4">
+            <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <h3 className="font-bold text-slate-900">
                 {fiscalYear.name} · Member Payout Breakdown
               </h3>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs leading-5 text-slate-600">
                 Payout Date:{" "}
                 {preview.distributionOn
                   ? dateLabel(preview.distributionOn)
@@ -166,20 +216,29 @@ export default function SinkingFundDistribution({
               data={preview.lines}
               getRowKey={(line) => line.memberId}
               emptyMessage="No member contributions recorded for this fiscal year."
+              emptyContent={
+                <div className="mx-auto flex max-w-md flex-col items-center gap-2 px-4 py-8 text-center">
+                  <p className="text-sm font-semibold text-slate-800">No members are eligible for a distribution yet</p>
+                  <p className="text-xs leading-5 text-slate-500">
+                    Add members, assign their shares, and record contributions during this fiscal year. The preview will list each member once eligible contribution records exist.
+                  </p>
+                </div>
+              }
               tableClassName="w-full min-w-220 text-left text-sm"
+              mobileColumns={["member", "contributions", "earnings", "payout", "status"]}
               thClassName="border-b border-slate-200 bg-slate-50 px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               tdClassName="border-b border-slate-100 px-5 py-3.5"
               columns={[
-                { key: "member", header: "Member", render: (line) => <span className="font-semibold text-slate-800">{line.memberName}</span> },
-                { key: "contributions", header: "Contributions", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.contributionMinor, workspace.currency) },
+                { key: "member", header: "Member", render: (line) => <span className="min-w-0 break-words font-semibold text-slate-800 [overflow-wrap:anywhere]">{line.memberName}</span> },
+                { key: "contributions", header: "Contributions", headerClassName: "text-right", cellClassName: "break-words text-right tabular-nums [overflow-wrap:anywhere]", render: (line) => money(line.contributionMinor, workspace.currency) },
                 { key: "earnings", header: "Share of Earnings", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.earningsShareMinor, workspace.currency) },
-                { key: "payout", header: "Total Payout", headerClassName: "text-right", cellClassName: "text-right font-bold tabular-nums text-slate-950", render: (line) => money(line.totalMinor, workspace.currency) },
-                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-[11px] text-slate-400">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex flex-wrap justify-end gap-1.5"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
+                { key: "payout", header: "Total Payout", headerClassName: "text-right", cellClassName: "break-words text-right font-bold tabular-nums text-slate-950 [overflow-wrap:anywhere]", render: (line) => money(line.totalMinor, workspace.currency) },
+                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-xs leading-5 text-slate-600">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-col items-end gap-2 sm:w-auto"><span className="max-w-full min-w-0 break-words text-right text-xs font-medium leading-5 text-slate-700 [overflow-wrap:anywhere]">Record {money(line.totalMinor, workspace.currency)} as paid to {line.memberName}?</span><span className="inline-flex flex-wrap justify-end gap-2"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
               ]}
               footerContent={
-                <div className="grid grid-cols-5 items-center gap-3 px-5 py-3 text-sm font-bold text-slate-800">
+                <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
                   <span>Total</span>
-                  <span className="text-right tabular-nums">{money(preview.totalContributionsMinor, workspace.currency)}</span>
+                  <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">{money(preview.totalContributionsMinor, workspace.currency)}</span>
                   <span className="text-right tabular-nums">{money(preview.realizedLoanInterestMinor, workspace.currency)}</span>
                   <span className="text-right tabular-nums">{money(preview.totalDistributionMinor, workspace.currency)}</span>
                   <span className="text-right text-xs font-medium text-slate-500">{preview.lines.filter((line) => line.paidAt).length} paid</span>
@@ -187,11 +246,11 @@ export default function SinkingFundDistribution({
               }
             />
           </section>
-          <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
+          <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm font-bold text-slate-900">
               Payout Status
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm leading-5 text-slate-600">
               {preview.alreadyDistributed
                 ? "All member payouts have been recorded."
                 : preview.eligibleToDistribute
@@ -203,12 +262,12 @@ export default function SinkingFundDistribution({
                 {preview.outstandingLoans} unpaid loan(s) remain.
               </p>
             )}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs leading-5 text-slate-600">
               {preview.lines.filter((line) => line.paidAt).length} of{" "}
               {preview.lines.length} member payouts recorded.
             </p>
           </section>
-          <p className="text-xs leading-5 text-slate-400">
+          <p className="text-xs leading-5 text-slate-600">
             Calculation note: only loan interest already collected through
             repayments is included. Interest still owed is excluded. The current
             ledger has no expense entries, so operating expenses are not
@@ -240,7 +299,7 @@ function Metric({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           {label}
@@ -254,10 +313,10 @@ function Metric({
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">
+      <p className="mt-3 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
         {value}
       </p>
-      <p className="mt-1.5 text-xs text-slate-500">{note}</p>
+      <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
     </section>
   );
 }

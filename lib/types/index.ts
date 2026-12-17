@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LoanPortfolioItem } from "../db/loans";
 
 /** Shared domain and API types used by dashboard pages and components. */
 export type Toast = {
@@ -171,6 +172,7 @@ export type DataTableProps<T> = {
   footerContent?: ReactNode;
   showPagination?: boolean;
   fillHeight?: boolean;
+  mobileColumns?: string[];
 };
 
 export type MemberProfile = {
@@ -185,4 +187,32 @@ export type DashboardShellProps = {
 export type TableLoadingProps = {
   message: string;
   colSpan?: number;
+};
+
+export type Section =
+  | "dashboard"
+  | "members"
+  | "contributions"
+  | "loans"
+  | "distribution"
+  | "audit"
+  | "settings"
+  | "demo-space";
+export type LoanRow = LoanPortfolioItem;
+export type PendingAction = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  execute: () => Promise<void>;
+  onCancel?: () => void;
+};
+export type TierOverviewItem = {
+  tier: "bronze" | "silver" | "gold";
+  displayName: string;
+  enabled: boolean;
+  loanEligible: boolean;
+  maxHeadsPerMember: number | null;
+  memberCount: number;
+  loanLimitMode: string;
 };

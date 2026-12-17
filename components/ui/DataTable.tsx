@@ -1,18 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import type { DataTableProps } from "@/lib/types";
 
 export type { DataTableColumn } from "@/lib/types";
 
-const PAGE_SIZES = [30, 50, 100];
+const PAGE_SIZES = [10, 30, 50, 100];
+
+const getResponsivePageSize = () => {
+  if (typeof window === "undefined") return 50;
+  if (window.matchMedia("(max-width: 1023px)").matches) return 10;
+  return 50;
+};
 
 export default function DataTable<T>({
   data,
   columns,
   tableClassName = "w-full min-w-175 table-auto text-left text-sm",
-  thClassName = "border-b border-slate-200/80 bg-slate-50/90 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500",
+  thClassName = "border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600",
   tdClassName = "border-b border-slate-100 px-5 py-3.5 align-middle text-sm text-slate-700",
   loading = false,
   loadingMessage = "",
@@ -20,118 +26,464 @@ export default function DataTable<T>({
   tbodyClassName = "divide-y divide-slate-100",
   emptyContent,
   loadingRow,
+  loadingContent,
   getRowKey,
-  pageSize = 30,
+  pageSize,
   footerContent,
   showPagination = true,
   fillHeight = false,
+  mobileColumns,
 }: DataTableProps<T>) {
-  const [selectedPageSize, setSelectedPageSize] = useState(pageSize);
+  const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
+  const mobileVisibleColumns = mobileColumns?.length
+    ? columns.filter((column) => mobileColumns.includes(column.key))
+    : columns;
+  const [hasManualPageSize, setHasManualPageSize] = useState(false);
+  const [selectedPageSize, setSelectedPageSize] = useState<number>(() =>
+    typeof pageSize === "number" ? pageSize : getResponsivePageSize(),
+  );
   const [page, setPage] = useState(1);
-  const effectivePageSize = Math.max(1, selectedPageSize);
-  const totalPages = Math.max(1, Math.ceil(data.length / effectivePageSize));
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loadingVisible, setLoadingVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof pageSize === "number" || hasManualPageSize) return;
+
+    const syncPageSize = () => {
+      setSelectedPageSize(getResponsivePageSize());
+      setPage(1);
+    };
+
+    const initialSync = window.setTimeout(syncPageSize, 0);
+    const compactQuery = window.matchMedia("(max-width: 1023px)");
+    compactQuery.addEventListener("change", syncPageSize);
+    return () => {
+      window.clearTimeout(initialSync);
+      compactQuery.removeEventListener("change", syncPageSize);
+    };
+  }, [pageSize, hasManualPageSize]);
+
+  useEffect(() => {
+    if (!loading) {
+      const timeout = window.setTimeout(() => setLoadingVisible(false), 0);
+      return () => window.clearTimeout(timeout);
+    }
+    const timeout = window.setTimeout(() => setLoadingVisible(true), 180);
+    return () => window.clearTimeout(timeout);
+  }, [loading]);
+
+  const filteredData = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return safeData;
+    return safeData.filter((row) => {
+      try {
+        return JSON.stringify(row).toLocaleLowerCase().includes(query);
+      } catch {
+        return Object.values(row as unknown as Record<string, unknown>).some(
+          (value) =>
+            String(value ?? "")
+              .toLocaleLowerCase()
+              .includes(query),
+        );
+      }
+    });
+  }, [safeData, searchQuery]);
+
+  const rows = useMemo(
+    () => (Array.isArray(filteredData) ? filteredData : []),
+    [filteredData],
+  );
+  const effectiveEmptyContent = searchQuery.trim() ? undefined : emptyContent;
+  const effectivePageSize = Math.max(1, typeof pageSize === "number" ? pageSize : selectedPageSize);
+  const totalPages = Math.max(1, Math.ceil(rows.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
   const paginatedData = useMemo(
-    () => data.slice((safePage - 1) * effectivePageSize, safePage * effectivePageSize),
-    [data, effectivePageSize, safePage],
+    () =>
+      rows.slice(
+        (safePage - 1) * effectivePageSize,
+        safePage * effectivePageSize,
+      ),
+    [rows, effectivePageSize, safePage],
   );
 
-  const firstItem = data.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
-  const lastItem = Math.min(safePage * effectivePageSize, data.length);
+  const firstItem =
+    rows.length === 0 ? 0 : (safePage - 1) * effectivePageSize + 1;
+  const lastItem = Math.min(safePage * effectivePageSize, rows.length);
   const visiblePageNumbers = useMemo(() => {
     const start = Math.max(0, safePage - 3);
     const end = Math.min(totalPages, safePage + 2);
-    return Array.from({ length: totalPages }, (_, index) => index + 1).slice(start, end);
+    return Array.from({ length: totalPages }, (_, index) => index + 1).slice(
+      start,
+      end,
+    );
   }, [safePage, totalPages]);
 
   return (
-    <div className={`w-full min-w-0 ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-      <div className={fillHeight ? "min-h-0 flex-1 overflow-auto overscroll-contain" : "h-[400px] overflow-auto overscroll-contain"}>
-        <table className={`${tableClassName} relative border-separate border-spacing-0`} style={{ width: "100%" }}>
-          <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
-            <tr>
-              {columns.map((column) => (
-                <th key={column.key} className={`${thClassName} ${column.headerClassName ?? ""}`}>
-                  <div>{column.header}</div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className={tbodyClassName}>
-            {loading ? (
-              loadingRow ?? (
-                <tr>
-                  <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
-                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 py-8" aria-live="polite">
-                      <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" role="status" aria-label="Loading" />
-                      <span className="text-sm text-slate-500">{loadingMessage || "Loading..."}</span>
-                    </div>
-                  </td>
-                </tr>
-              )
-            ) : data.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className={`${tdClassName} h-[340px] text-center align-middle`}>
-                  {emptyContent ?? (
-                    <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 py-8">
-                      <Inbox size={30} className="text-slate-300" aria-hidden="true" />
-                      <span className="text-sm font-medium text-slate-500">{emptyMessage}</span>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ) : (
-              paginatedData.map((row, index) => (
-                <tr key={getRowKey(row)} className="transition-colors duration-150 hover:bg-slate-50/80">
-                  {columns.map((column) => (
-                    <td key={column.key} className={`${tdClassName} ${column.cellClassName ?? ""}`}>
-                      <div>{column.render(row, (safePage - 1) * effectivePageSize + index)}</div>
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+    <div
+      className={`w-full min-w-0 ${
+        fillHeight
+          ? "flex min-h-0 flex-1 flex-col"
+          : "overflow-hidden rounded-xl border border-slate-200/80 bg-white"
+      }`}
+    >
+      <div
+        className={`flex min-w-0 shrink-0 items-center justify-between gap-2 ${
+          fillHeight
+            ? "pb-3"
+            : "border-b border-slate-200/80 bg-slate-50/50 px-3 py-2 sm:px-4"
+        }`}
+      >
+        <div className="relative min-w-0 flex-1">
+          <Search
+            size={15}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search all columns..."
+            aria-label="Search table"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-8 pl-8.5 text-sm text-slate-800 shadow-2xs outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setPage(1);
+              }}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-600"
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {searchQuery.trim() && (
+          <span
+            className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800"
+            aria-live="polite"
+          >
+            {rows.length} match{rows.length === 1 ? "" : "es"}
+          </span>
+        )}
       </div>
 
-      {footerContent && <div className="shrink-0 overflow-x-auto border-t border-slate-100 bg-slate-50/60">{footerContent}</div>}
+      <div className="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        <div
+          className={
+            fillHeight
+              ? "min-h-0 flex-1 overflow-auto overscroll-contain rounded-t-xl border-t border-x border-slate-200/80"
+              : "h-100 overflow-auto overscroll-contain"
+          }
+        >
+          <table
+            className={`${tableClassName} relative border-separate border-spacing-0`}
+            style={{ width: "100%" }}
+          >
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs">
+              <tr>
+                {columns.map((column) => (
+                  <th
+                    key={column.key}
+                    className={`${thClassName} ${column.headerClassName ?? ""}`}
+                  >
+                    <div>{column.header}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className={tbodyClassName}>
+              {loading ? (
+                loadingVisible ? (
+                  (loadingRow ?? (
+                    <tr>
+                      <td
+                        colSpan={columns.length}
+                        className={`${tdClassName} h-85 align-middle`}
+                      >
+                        {loadingContent ?? (
+                          <div
+                            className="space-y-4 px-3 py-8"
+                            role="status"
+                            aria-label={loadingMessage || "Loading records"}
+                          >
+                            {Array.from({ length: 5 }, (_, row) => (
+                              <div
+                                key={row}
+                                className="flex items-center gap-4"
+                              >
+                                {columns.map((column, columnIndex) => (
+                                  <span
+                                    key={column.key}
+                                    className={
+                                      columnIndex === 0
+                                        ? "h-3 w-1/4 animate-pulse rounded-full bg-slate-100"
+                                        : "h-3 flex-1 animate-pulse rounded-full bg-slate-100"
+                                    }
+                                  />
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={columns.length} className="h-85" />
+                  </tr>
+                )
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columns.length}
+                    className={`${tdClassName} h-85 text-center align-middle`}
+                  >
+                    {effectiveEmptyContent ?? (
+                      <div className="flex min-h-75 flex-col items-center justify-center gap-2 py-8">
+                        <Inbox
+                          size={30}
+                          className="text-slate-300"
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-medium text-slate-500">
+                          {searchQuery.trim()
+                            ? "No matching records found."
+                            : emptyMessage}
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                paginatedData.map((row, index) => (
+                  <tr
+                    key={getRowKey(row)}
+                    className="transition-colors duration-150 hover:bg-slate-50/80"
+                  >
+                    {columns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={`${tdClassName} ${column.cellClassName ?? ""}`}
+                      >
+                        <div className="min-w-0 wrap-anywhere">
+                          {column.render(
+                            row,
+                            (safePage - 1) * effectivePageSize + index,
+                          )}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div
+        className={`lg:hidden overflow-y-auto overscroll-contain ${fillHeight ? "max-h-[26rem] sm:max-h-[32rem]" : "max-h-[22rem] sm:max-h-[28rem]"}`}
+      >
+        {loading ? (
+          loadingVisible ? (
+            (loadingContent ?? (
+              <div
+                className="space-y-3 p-3"
+                role="status"
+                aria-label={loadingMessage || "Loading records"}
+              >
+                {Array.from({ length: 3 }, (_, row) => (
+                  <div
+                    key={row}
+                    className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                  >
+                    <span className="block h-3 w-2/5 animate-pulse rounded-full bg-slate-100" />
+                    {Array.from({ length: 3 }, (_, line) => (
+                      <span
+                        key={line}
+                        className="block h-3 animate-pulse rounded-full bg-slate-100"
+                        style={{ width: ["88%", "75%", "62%"][line] }}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))
+          ) : (
+            <div className="min-h-40" aria-hidden="true" />
+          )
+        ) : rows.length === 0 ? (
+          <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+            {emptyContent ?? (
+              <>
+                <Inbox
+                  size={28}
+                  className="text-slate-300"
+                  aria-hidden="true"
+                />
+                <span className="text-sm font-medium text-slate-500">
+                  {searchQuery.trim()
+                    ? "No matching records found."
+                    : emptyMessage}
+                </span>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2.5 p-3">
+            {paginatedData.map((row, index) => {
+              const renderedCells = mobileVisibleColumns.map((column) => ({
+                column,
+                content: column.render(
+                  row,
+                  (safePage - 1) * effectivePageSize + index,
+                ),
+              }));
+              const primaryCell = renderedCells[0];
+              const detailCells = renderedCells.slice(1);
+              const hasOddDetails = detailCells.length % 2 === 1;
+
+              return (
+                <article
+                  key={getRowKey(row)}
+                  className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
+                >
+                  {primaryCell && (
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/80 px-3.5 py-2">
+                      <span className="shrink-0 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                        {primaryCell.column.header}
+                      </span>
+                      <div
+                        className={`min-w-0 flex-1 text-right text-sm font-bold text-slate-900 wrap-anywhere [&>div]:flex [&>div]:flex-col [&>div]:items-end [&>div]:gap-0.5 ${primaryCell.column.cellClassName ?? ""}`}
+                      >
+                        {primaryCell.content}
+                      </div>
+                    </div>
+                  )}
+
+                  {detailCells.length > 0 && (
+                    <dl className="grid grid-cols-1 divide-y divide-slate-100 px-3.5 py-1 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-3 sm:gap-y-2 sm:py-2.5">
+                      {detailCells.map(({ column, content }, detailIndex) => {
+                        const isLastOddItem =
+                          hasOddDetails &&
+                          detailIndex === detailCells.length - 1;
+                        return (
+                          <div
+                            key={column.key}
+                            className={`flex items-center justify-between gap-2 py-2 sm:flex-col sm:items-start sm:justify-start sm:gap-1 sm:rounded-lg sm:bg-slate-50/60 sm:px-3 sm:py-2 ${isLastOddItem ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between" : ""}`}
+                          >
+                            <dt className="shrink-0 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                              {column.header}
+                            </dt>
+                            <dd
+                              className={`flex min-w-0 items-center justify-end gap-2 text-right text-xs font-medium text-slate-800 wrap-anywhere ${isLastOddItem ? "sm:w-auto sm:text-right" : "sm:w-full sm:justify-between sm:text-left sm:text-sm"} [&_button]:min-h-9 [&_button]:shrink-0 ${column.cellClassName ?? ""}`}
+                            >
+                              {content}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {footerContent && (
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/60 [&>*]:max-w-full [&>*]:min-w-0">
+          {footerContent}
+        </div>
+      )}
 
       {!loading && showPagination && (
-        <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-slate-200/90 bg-slate-50/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
             <p className="text-xs text-slate-500" aria-live="polite">
-              Showing <span className="font-semibold text-slate-700">{firstItem}–{lastItem}</span> of <span className="font-semibold text-slate-700">{data.length}</span>
+              <span className="font-semibold text-slate-700">
+                {firstItem}–{lastItem}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-slate-700">
+                {rows.length}
+              </span>
             </p>
             <div className="flex items-center gap-1" aria-label="Rows per page">
-              <span className="mr-1 text-xs text-slate-500">Rows:</span>
+              <span className="mr-0.5 text-[11px] font-medium text-slate-400">
+                Rows
+              </span>
               {PAGE_SIZES.map((size) => (
                 <button
                   key={size}
                   type="button"
-                  onClick={() => { setSelectedPageSize(size); setPage(1); }}
+                  onClick={() => {
+                    setHasManualPageSize(true);
+                    setSelectedPageSize(size);
+                    setPage(1);
+                  }}
                   aria-pressed={effectivePageSize === size}
-                  className={effectivePageSize === size
-                    ? "rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
-                    : "rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"}
+                  className={
+                    effectivePageSize === size
+                      ? "h-8 rounded-md bg-emerald-700 px-2 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-emerald-800/30"
+                      : "h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                  }
                 >
                   {size}
                 </button>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-1" role="navigation" aria-label="Table pagination">
-            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1} className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page">
-              <ChevronLeft size={16} />
+
+          <div
+            className="flex min-w-0 items-center justify-end gap-1"
+            role="navigation"
+            aria-label="Table pagination"
+          >
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={safePage === 1}
+              className="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={15} />
             </button>
             {visiblePageNumbers.map((pageNumber) => (
-              <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-current={safePage === pageNumber ? "page" : undefined} className={safePage === pageNumber ? "inline-flex size-9 items-center justify-center rounded-lg bg-emerald-700 text-xs font-semibold text-white shadow-sm" : "inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:bg-slate-50"}>
+              <button
+                key={pageNumber}
+                type="button"
+                onClick={() => setPage(pageNumber)}
+                aria-current={safePage === pageNumber ? "page" : undefined}
+                className={
+                  safePage === pageNumber
+                    ? "inline-flex size-8 items-center justify-center rounded-md bg-emerald-700 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-emerald-800/30"
+                    : "inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                }
+              >
                 {pageNumber}
               </button>
             ))}
-            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage === totalPages} className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">
-              <ChevronRight size={16} />
+            <button
+              type="button"
+              onClick={() =>
+                setPage((current) => Math.min(totalPages, current + 1))
+              }
+              disabled={safePage === totalPages}
+              className="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Next page"
+            >
+              <ChevronRight size={15} />
             </button>
           </div>
         </div>

@@ -4,6 +4,7 @@ import {
   SUPPORTED_LOAN_TERMS,
   type LoanQuote,
 } from "@/lib/db/loan-calculations";
+import { nextDailyReferenceId } from "@/lib/db/reference-ids";
 import {
   openDatabase,
   type FiscalYearRecord,
@@ -28,6 +29,7 @@ export interface LoanEligibility {
   memberContributionMinor: number;
   totalContributionMinor: number;
   loanLimitMinor: number;
+  outstandingLoanId?: string;
 }
 
 function now(): string {
@@ -298,7 +300,7 @@ export async function checkLoanEligibility(
       : mode === "total_contribution" || (!mode && assignment?.tier === "gold")
         ? totalContributionMinor
         : memberContributionMinor;
-  const outstanding = context.loans.some(
+  const outstandingLoan = context.loans.find(
     (item) =>
       item.memberId === memberId &&
       !["paid", "rejected", "cancelled"].includes(item.status),
@@ -316,7 +318,8 @@ export async function checkLoanEligibility(
     groupTier?.loanEligible === false
   )
     reason = "The member's assigned tier is not eligible for loans.";
-  else if (outstanding) reason = "The member already has an outstanding loan.";
+  else if (outstandingLoan)
+    reason = "The member already has an outstanding loan (" + (outstandingLoan.referenceId ?? outstandingLoan.id) + ").";
   return {
     eligible: !reason,
     ...(reason ? { reason } : {}),
@@ -324,6 +327,7 @@ export async function checkLoanEligibility(
     memberContributionMinor,
     totalContributionMinor,
     loanLimitMinor,
+    ...(outstandingLoan ? { outstandingLoanId: outstandingLoan.referenceId ?? outstandingLoan.id } : {}),
   };
 }
 
@@ -403,6 +407,7 @@ export async function createLoan(
     details: {
       memberId,
       memberName: member.name,
+      referenceId: loan.referenceId ?? null,
       principalMinor,
       interestMinor: quote.interestMinor,
       totalDueMinor: quote.totalDueMinor,
@@ -443,7 +448,16 @@ export async function createLoan(
       (item) =>
         item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId,
     );
-    const loans = (loansRequest.result as LoanRecord[]).filter(
+    const allLoans = loansRequest.result as LoanRecord[];
+    const loanDate = new Date(timestamp);
+    const localTransactionDate = [
+      loanDate.getFullYear(),
+      String(loanDate.getMonth() + 1).padStart(2, "0"),
+      String(loanDate.getDate()).padStart(2, "0"),
+    ].join("-");
+    loan.referenceId = nextDailyReferenceId("LN", localTransactionDate, allLoans);
+    audit.details.referenceId = loan.referenceId;
+    const loans = allLoans.filter(
       (item) =>
         item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId,
     );

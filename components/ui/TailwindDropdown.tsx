@@ -9,15 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Plus } from "lucide-react";
-
-export type DropdownOption = { value: string; label: string };
-
-type MenuPosition = {
-  top: number;
-  left: number;
-  width: number;
-  maxHeight: number;
-};
+import { DropdownOption, MenuPosition } from "@/lib/types/ui";
 
 export default function TailwindDropdown({
   ariaLabel,
@@ -86,28 +78,35 @@ export default function TailwindDropdown({
       const trigger = triggerRef.current?.getBoundingClientRect();
       if (!trigger) return;
 
+      const viewport = window.visualViewport;
+      const viewportLeft = viewport?.offsetLeft ?? 0;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const viewportWidth = viewport?.width ?? window.innerWidth;
+      const viewportHeight = viewport?.height ?? window.innerHeight;
       const viewportPadding = 12;
       const gap = 8;
-      const availableBelow = window.innerHeight - trigger.bottom - gap - viewportPadding;
-      const availableAbove = trigger.top - gap - viewportPadding;
+      const availableBelow =
+        viewportTop + viewportHeight - trigger.bottom - gap - viewportPadding;
+      const availableAbove = trigger.top - viewportTop - gap - viewportPadding;
       const shouldOpenAbove =
-        availableBelow < Math.min(288, 220) &&
-        availableAbove > availableBelow;
+        availableBelow < Math.min(288, 220) && availableAbove > availableBelow;
       const available = shouldOpenAbove ? availableAbove : availableBelow;
-      const maxHeight = Math.max(120, Math.min(288, available));
+      const maxHeight = Math.max(
+        80,
+        Math.min(288, available, viewportHeight - viewportPadding * 2),
+      );
       const width = Math.min(
         Math.max(trigger.width, 160),
-        window.innerWidth - viewportPadding * 2,
+        Math.max(120, viewportWidth - viewportPadding * 2),
       );
-      const left = Math.max(
-        viewportPadding,
-        Math.min(trigger.left, window.innerWidth - width - viewportPadding),
-      );
+      const minLeft = viewportLeft + viewportPadding;
+      const maxLeft = viewportLeft + viewportWidth - width - viewportPadding;
+      const left = Math.max(minLeft, Math.min(trigger.left, maxLeft));
       const top = shouldOpenAbove
-        ? Math.max(viewportPadding, trigger.top - gap - maxHeight)
+        ? Math.max(viewportTop + viewportPadding, trigger.top - gap - maxHeight)
         : Math.min(
             trigger.bottom + gap,
-            window.innerHeight - maxHeight - viewportPadding,
+            viewportTop + viewportHeight - maxHeight - viewportPadding,
           );
 
       setMenuPosition({ top, left, width, maxHeight });
@@ -116,11 +115,15 @@ export default function TailwindDropdown({
     const frame = window.requestAnimationFrame(updatePosition);
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
+    window.visualViewport?.addEventListener("resize", updatePosition);
+    window.visualViewport?.addEventListener("scroll", updatePosition);
 
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
+      window.visualViewport?.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("scroll", updatePosition);
     };
   }, [open, options.length, onCreate]);
 
@@ -129,15 +132,12 @@ export default function TailwindDropdown({
     const selectedOption = listboxRef.current?.querySelector<HTMLButtonElement>(
       '[role="option"][aria-selected="true"]',
     );
-    const firstOption = listboxRef.current?.querySelector<HTMLButtonElement>(
-      '[role="option"]',
-    );
+    const firstOption =
+      listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
     (selectedOption ?? firstOption)?.focus();
   }, [open]);
 
-  const handleListboxKeyDown = (
-    event: ReactKeyboardEvent<HTMLDivElement>,
-  ) => {
+  const handleListboxKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
         '[role="option"]',
@@ -194,7 +194,7 @@ export default function TailwindDropdown({
         className={
           "flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white text-left font-medium text-slate-800 shadow-sm outline-none transition hover:border-slate-300 hover:bg-slate-50 focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 " +
           (compact
-            ? "min-w-[132px] px-3 py-2 text-xs"
+            ? "min-w-0 w-full px-3 py-2 text-xs"
             : "px-3.5 py-2.5 text-sm")
         }
       >
@@ -243,7 +243,7 @@ export default function TailwindDropdown({
                   triggerRef.current?.focus();
                 }}
                 className={
-                  "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition " +
+                  "flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition " +
                   (option.value === value
                     ? "bg-emerald-50 font-semibold text-emerald-800"
                     : "font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950")
@@ -268,7 +268,7 @@ export default function TailwindDropdown({
                     closeMenu();
                     onCreate();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                 >
                   <Plus size={14} />
                   {createLabel}
