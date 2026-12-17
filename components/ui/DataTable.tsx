@@ -94,7 +94,10 @@ export default function DataTable<T>({
     [filteredData],
   );
   const effectiveEmptyContent = searchQuery.trim() ? undefined : emptyContent;
-  const effectivePageSize = Math.max(1, typeof pageSize === "number" ? pageSize : selectedPageSize);
+  const effectivePageSize = Math.max(
+    1,
+    typeof pageSize === "number" ? pageSize : selectedPageSize,
+  );
   const totalPages = Math.max(1, Math.ceil(rows.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
@@ -379,13 +382,21 @@ export default function DataTable<T>({
                         return (
                           <div
                             key={column.key}
-                            className={`flex items-center justify-between gap-2 py-2 sm:flex-col sm:items-start sm:justify-start sm:gap-1 sm:rounded-lg sm:bg-slate-50/60 sm:px-3 sm:py-2 ${isLastOddItem ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between" : ""}`}
+                            className={`flex items-center justify-between gap-2 py-2 sm:rounded-lg sm:bg-slate-50/60 sm:px-3 sm:py-2 ${
+                              isLastOddItem
+                                ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"
+                                : "sm:flex-col sm:items-start sm:justify-start sm:gap-1"
+                            }`}
                           >
                             <dt className="shrink-0 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                               {column.header}
                             </dt>
                             <dd
-                              className={`flex min-w-0 items-center justify-end gap-2 text-right text-xs font-medium text-slate-800 wrap-anywhere ${isLastOddItem ? "sm:w-auto sm:text-right" : "sm:w-full sm:justify-between sm:text-left sm:text-sm"} [&_button]:min-h-9 [&_button]:shrink-0 ${column.cellClassName ?? ""}`}
+                              className={`flex min-w-0 items-center justify-end gap-2 text-right text-xs font-medium text-slate-800 wrap-anywhere ${
+                                isLastOddItem
+                                  ? "sm:w-auto sm:text-right"
+                                  : "sm:w-full sm:justify-between sm:text-left sm:text-sm"
+                              } [&_button]:min-h-9 [&_button]:shrink-0 ${column.cellClassName ?? ""}`}
                             >
                               {content}
                             </dd>
