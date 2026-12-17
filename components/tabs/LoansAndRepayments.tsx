@@ -249,7 +249,7 @@ export default function LoansAndRepayments({
           />
         </section>
       </div>
-      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Repayment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-600">Loan approval depends on the member's tier, loan limit, current loans, and available group funds. Each repayment is checked against the balance due and required monthly amount. All transactions are recorded.</p></div></section>
+      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" /><div><h3 className="text-sm font-bold text-slate-900">Loan Rules & Repayment Checks</h3><p className="mt-1 text-xs leading-5 text-slate-600">Loan approval depends on the member&apos;s tier, loan limit, current loans, and available group funds. Each repayment is checked against the balance due and required monthly amount. All transactions are recorded.</p></div></section>
     </div>
   );
 }

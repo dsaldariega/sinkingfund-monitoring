@@ -47,30 +47,26 @@ export default function DataTable<T>({
   const [loadingVisible, setLoadingVisible] = useState(false);
 
   useEffect(() => {
-    if (typeof pageSize === "number") {
-      setSelectedPageSize(pageSize);
-      return;
-    }
-    if (hasManualPageSize) return;
+    if (typeof pageSize === "number" || hasManualPageSize) return;
 
     const syncPageSize = () => {
       setSelectedPageSize(getResponsivePageSize());
       setPage(1);
     };
 
-    syncPageSize();
-
+    const initialSync = window.setTimeout(syncPageSize, 0);
     const compactQuery = window.matchMedia("(max-width: 1023px)");
     compactQuery.addEventListener("change", syncPageSize);
     return () => {
+      window.clearTimeout(initialSync);
       compactQuery.removeEventListener("change", syncPageSize);
     };
   }, [pageSize, hasManualPageSize]);
 
   useEffect(() => {
     if (!loading) {
-      setLoadingVisible(false);
-      return;
+      const timeout = window.setTimeout(() => setLoadingVisible(false), 0);
+      return () => window.clearTimeout(timeout);
     }
     const timeout = window.setTimeout(() => setLoadingVisible(true), 180);
     return () => window.clearTimeout(timeout);
@@ -98,7 +94,7 @@ export default function DataTable<T>({
     [filteredData],
   );
   const effectiveEmptyContent = searchQuery.trim() ? undefined : emptyContent;
-  const effectivePageSize = Math.max(1, selectedPageSize);
+  const effectivePageSize = Math.max(1, typeof pageSize === "number" ? pageSize : selectedPageSize);
   const totalPages = Math.max(1, Math.ceil(rows.length / effectivePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 

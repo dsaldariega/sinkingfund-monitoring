@@ -151,7 +151,6 @@ const tabs: {
   },
 ];
 
-const SAMPLE_GROUP_LIST_EFFECT_KEY = "sample-group-list";
 const localCalendarDate = (date = new Date()) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -159,6 +158,7 @@ const localCalendarDate = (date = new Date()) => {
   return year + "-" + month + "-" + day;
 };
 const today = () => localCalendarDate();
+const getCurrentTimestamp = () => Date.now();
 const sunday = () => {
   const date = new Date();
   date.setDate(date.getDate() - date.getDay());
@@ -714,13 +714,19 @@ export default function AdminWorkspaceConsole({
     if (!initialLoadComplete || activeSection !== "settings" || workspace)
       return;
 
-    setActiveSection("dashboard");
-    window.history.replaceState({}, "", "/dashboard");
-    setShowGroupSetup(true);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setActiveSection("dashboard");
+      window.history.replaceState({}, "", "/dashboard");
+      setShowGroupSetup(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialLoadComplete, activeSection, workspace]);
 
-  const navigate = (next: Section) => {
-    dismissDesktopMore(true);
+  const navigate = useCallback((next: Section) => {
     setActiveSection(next);
     const target =
       next === "settings"
@@ -730,7 +736,12 @@ export default function AdminWorkspaceConsole({
           : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
     if (window.location.pathname !== target)
       window.history.pushState({}, "", target);
-  };
+  }, []);
+
+  const navigateFromDesktopMore = useCallback((next: Section) => {
+    dismissDesktopMore(true);
+    navigate(next);
+  }, [dismissDesktopMore, navigate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -829,7 +840,9 @@ export default function AdminWorkspaceConsole({
   useEffect(() => {
     if (activeSection !== "demo-space") return;
     let cancelled = false;
-    setSampleLoading(true);
+    Promise.resolve().then(() => {
+      if (!cancelled) setSampleLoading(true);
+    });
     void listSampleWorkspaces()
       .then((items) => {
         if (!cancelled) setSampleWorkspaces(items);
@@ -848,17 +861,21 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [activeSection, SAMPLE_GROUP_LIST_EFFECT_KEY]);
+  }, [activeSection]);
 
   useEffect(() => {
     const selectedFiscalYear = years.find(
       (item) => item.id === yearId && item.workspaceId === workspaceId,
     );
-    if (!workspaceId || !yearId || !selectedFiscalYear) {
-      setCollectionWeekNumber(1);
-      return;
-    }
     let cancelled = false;
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setCollectionWeekNumber(1);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void getCollectionWeekNumber(workspaceId, yearId, week)
       .then((number) => {
         if (!cancelled) setCollectionWeekNumber(number);
@@ -875,15 +892,20 @@ export default function AdminWorkspaceConsole({
     const selectedFiscalYear = years.find(
       (item) => item.id === yearId && item.workspaceId === workspaceId,
     );
-    if (!workspaceId || !yearId || !selectedFiscalYear) {
-      setGroupSwitching(false);
-      setTreasurySnapshot(null);
-      setFiscalYearAssignments([]);
-      setFiscalYearContributionTotals({});
-      setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
-      return;
-    }
     let cancelled = false;
+    if (!workspaceId || !yearId || !selectedFiscalYear) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setGroupSwitching(false);
+        setTreasurySnapshot(null);
+        setFiscalYearAssignments([]);
+        setFiscalYearContributionTotals({});
+        setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void Promise.all([
       getWeeklyContributionSummary(workspaceId, yearId, week),
       getFiscalYearContributionTotals(workspaceId, yearId),
@@ -1038,9 +1060,14 @@ export default function AdminWorkspaceConsole({
   }, [workspaceId, yearId, week, members, years]);
 
   useEffect(() => {
-    if (activeSection === "loans" && !loanMember && activeMembers[0]) {
-      setLoanMember(activeMembers[0].id);
-    }
+    if (activeSection !== "loans" || loanMember || !activeMembers[0]) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoanMember(activeMembers[0].id);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeSection, loanMember, activeMembers]);
 
   useEffect(() => {
@@ -1050,9 +1077,15 @@ export default function AdminWorkspaceConsole({
       !yearId ||
       !loanMember
     ) {
-      setLoanEligibility(null);
-      setLoanEligibilityLoading(false);
-      return;
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setLoanEligibility(null);
+        setLoanEligibilityLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     let cancelled = false;
     setLoanEligibilityLoading(true);
@@ -1733,7 +1766,7 @@ export default function AdminWorkspaceConsole({
       return;
     }
     pendingSampleDashboardNavigationRef.current = true;
-    sampleSwitchStartedAtRef.current = Date.now();
+    sampleSwitchStartedAtRef.current = getCurrentTimestamp();
     setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
@@ -2240,10 +2273,7 @@ export default function AdminWorkspaceConsole({
                                   <button
                                     key="demo-space"
                                     type="button"
-                                    onClick={() => {
-                                      navigate("demo-space");
-                                      dismissDesktopMore(true);
-                                    }}
+                                    onClick={() => navigateFromDesktopMore("demo-space")}
                                     className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
                                   >
                                     <FlaskConical
@@ -2260,10 +2290,7 @@ export default function AdminWorkspaceConsole({
                                 <button
                                   key={item.tab.id}
                                   type="button"
-                                  onClick={() => {
-                                    navigate(item.tab!.id);
-                                    dismissDesktopMore(true);
-                                  }}
+                                  onClick={() => navigateFromDesktopMore(item.tab!.id)}
                                   aria-current={active ? "page" : undefined}
                                   className={
                                     "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +

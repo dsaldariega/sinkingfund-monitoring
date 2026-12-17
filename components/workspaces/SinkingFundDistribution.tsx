@@ -62,7 +62,6 @@ export default function SinkingFundDistribution({
       };
     }
 
-    setLoadFailedRequest(null);
     onError("");
     setPreviewLoadingVisible(false);
     const loadingTimer = window.setTimeout(
