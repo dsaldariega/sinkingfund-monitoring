@@ -63,6 +63,9 @@ import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
 import MembersAndTiers from "@/components/tabs/MembersAndTiers";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+
 import {
   listFiscalYears,
   createFiscalYear as createFiscalYearInDb,
@@ -894,7 +897,11 @@ export default function AdminWorkspaceConsole({
         setTreasurySnapshot(null);
         setFiscalYearAssignments([]);
         setFiscalYearContributionTotals({});
-        setHeadPool({ allocated: 0, totalAvailable: null, memberCapacity: null });
+        setHeadPool({
+          allocated: 0,
+          totalAvailable: null,
+          memberCapacity: null,
+        });
       });
       return () => {
         cancelled = true;
@@ -2029,325 +2036,27 @@ export default function AdminWorkspaceConsole({
           </div>
         </div>
       )}
-      <header className="sticky top-0 z-40 overflow-x-clip border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
-          <div className="flex min-w-0 flex-row flex-nowrap items-center justify-between gap-2 py-2 sm:py-3 lg:gap-4 xl:gap-6">
-            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-              <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-sm sm:size-10">
-                <Image
-                  src="/sf-logo.svg"
-                  alt="Sinking Fund Monitoring"
-                  width={40}
-                  height={40}
-                  priority
-                  className="block size-full object-cover"
-                />
-              </div>
-              <div className="hidden min-w-0 xl:block">
-                <div className="flex items-center gap-2">
-                  <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-slate-900">
-                    Sinking Fund Monitoring
-                  </h1>
-                  <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                    GROUP FUND MANAGER
-                  </span>
-                  {isSampleWorkspace && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      <FlaskConical size={11} aria-hidden="true" /> SAMPLE
-                    </span>
-                  )}
-                </div>
-                <p className="whitespace-nowrap text-xs text-slate-500">
-                  Group Fund Management · Philippine Peso (₱ PHP) Only
-                </p>
-              </div>
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
-              {workspaces.some((item) => !item.isArchived) && (
-                <div className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-0.5 sm:p-1 md:flex-1 xl:flex-none">
-                  <TailwindDropdown
-                    ariaLabel="Sinking Fund Group"
-                    value={workspaceId}
-                    onChange={(nextId) => {
-                      if (!nextId || nextId === workspaceId) return;
-                      localStorage.setItem("sfm-workspace-id", nextId);
-                      window.dispatchEvent(new Event("sfm-workspace-change"));
-                    }}
-                    options={workspaces
-                      .filter((item) => !item.isArchived)
-                      .map((item) => ({
-                        value: item.id,
-                        label: item.isSample
-                          ? "SAMPLE · " + item.name
-                          : item.name,
-                      }))}
-                    className="min-w-0 flex-1 md:w-36 lg:w-auto lg:flex-1 xl:w-56 xl:flex-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label="New Group"
-                    onClick={() => {
-                      setError("");
-                      setMessage("");
-                      setShowGroupSetup(true);
-                    }}
-                    className="inline-flex size-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 md:h-9 md:w-auto md:px-2.5 lg:px-3"
-                  >
-                    <Plus size={14} aria-hidden="true" />
-                    <span className="hidden md:inline">New Group</span>
-                  </button>
-                </div>
-              )}
-
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                {workspace && years.length > 0 && (
-                  <div className="flex shrink-0 items-center">
-                    {(() => {
-                      const activeYear = years.find(
-                        (item) => item.status === "active",
-                      );
-                      if (!activeYear) {
-                        return (
-                          <div className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-600 md:px-2.5 md:text-xs lg:px-3">
-                            <span className="md:hidden">No FY</span>
-                            <span className="hidden md:inline">
-                              No current fiscal year
-                            </span>
-                          </div>
-                        );
-                      }
-
-                      const fullLabel = fiscalYearLabel(activeYear);
-                      const shortLabel = fullLabel
-                        .replace(/^FY\s*20(\d{2})$/i, "FY$1")
-                        .replace(/\s+/g, "");
-
-                      return (
-                        <div className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-800 md:gap-1.5 md:px-2.5 md:text-xs lg:px-3">
-                          <span className="size-1.5 animate-pulse rounded-full bg-emerald-500 md:size-2" />
-                          <span className="md:hidden">{shortLabel}</span>
-                          <span className="hidden md:inline">
-                            {fullLabel} · Active
-                          </span>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                )}
-
-                {workspace && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => navigate("demo-space")}
-                      aria-label="Demo Space"
-                      className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
-                    >
-                      <FlaskConical
-                        size={15}
-                        aria-hidden="true"
-                        className="text-amber-600"
-                      />
-                      <span className="hidden md:inline">Demo Space</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={
-                        secondary +
-                        " min-h-0 size-10 shrink-0 whitespace-nowrap p-0 md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
-                      }
-                      onClick={() => navigate("settings")}
-                      aria-label="Settings"
-                    >
-                      <Settings2 size={15} aria-hidden="true" />
-                      <span className="hidden md:inline">Settings</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <nav
-            ref={navigationRef}
-            aria-label="Main navigation"
-            className="-mb-px relative flex w-full min-w-0 items-center justify-between gap-1 overflow-visible"
-          >
-            {workspace
-              ? (() => {
-                  const navigationOrder: Section[] = [
-                    "dashboard",
-                    "contributions",
-                    "loans",
-                    "distribution",
-                    "members",
-                    "audit",
-                  ];
-                  const navigationTabs = navigationOrder
-                    .map((id) => tabs.find((tab) => tab.id === id))
-                    .filter((tab): tab is (typeof tabs)[number] =>
-                      Boolean(tab),
-                    );
-                  const items = navigationTabs.map((tab) => ({
-                    id: tab.id,
-                    tab,
-                  }));
-                  const visibleItems = items.slice(0, visibleNavigationCount);
-                  const overflowItems = items.slice(visibleNavigationCount);
-                  const moreActive = overflowItems.some(
-                    (item) => item.id === activeSection,
-                  );
-                  return (
-                    <>
-                      {visibleItems.map((item) =>
-                        item.tab ? (
-                          navButton(item.tab)
-                        ) : (
-                          <button
-                            key="demo-space"
-                            type="button"
-                            onClick={() => navigate("demo-space")}
-                            aria-label="Open Demo Space"
-                            className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:px-4"
-                          >
-                            <FlaskConical
-                              size={16}
-                              className="text-amber-600"
-                            />
-                            Demo Space
-                          </button>
-                        ),
-                      )}
-                      {overflowItems.length > 0 && (
-                        <details
-                          ref={desktopMoreRef}
-                          data-closing={closingDesktopMore ? "true" : "false"}
-                          onToggle={(event) => {
-                            if (!event.currentTarget.open) {
-                              setClosingDesktopMore(false);
-                            }
-                          }}
-                          className="group relative shrink-0"
-                        >
-                          <summary
-                            onClick={(event) => {
-                              if (closingDesktopMore) {
-                                event.preventDefault();
-                                if (
-                                  desktopMoreCloseTimeoutRef.current !== null
-                                ) {
-                                  window.clearTimeout(
-                                    desktopMoreCloseTimeoutRef.current,
-                                  );
-                                  desktopMoreCloseTimeoutRef.current = null;
-                                }
-                                setClosingDesktopMore(false);
-                              }
-                            }}
-                            className={
-                              "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
-                              (moreActive
-                                ? "border-emerald-600 text-emerald-700"
-                                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
-                            }
-                          >
-                            <MoreHorizontal
-                              size={16}
-                              className="text-slate-400"
-                            />
-                            More
-                            <ChevronDown
-                              size={14}
-                              className="text-slate-400 transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
-                            />
-                          </summary>
-                          <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 sm:w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
-                            {overflowItems.map((item) => {
-                              if (!item.tab) {
-                                return (
-                                  <button
-                                    key="demo-space"
-                                    type="button"
-                                    onClick={(event) => {
-                                      event.currentTarget.closest("details")?.removeAttribute("open");
-                                      navigate("demo-space");
-                                    }}
-                                    className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
-                                  >
-                                    <FlaskConical
-                                      size={16}
-                                      className="shrink-0 text-amber-600"
-                                    />
-                                    <span>Demo Space</span>
-                                  </button>
-                                );
-                              }
-                              const Icon = item.tab.icon;
-                              const active = activeSection === item.tab.id;
-                              return (
-                                <button
-                                  key={item.tab.id}
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.currentTarget.closest("details")?.removeAttribute("open");
-                                    navigate(item.tab!.id);
-                                  }}
-                                  aria-current={active ? "page" : undefined}
-                                  className={
-                                    "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
-                                    (active
-                                      ? "bg-emerald-50 text-emerald-800"
-                                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
-                                  }
-                                >
-                                  <Icon
-                                    size={16}
-                                    className={
-                                      "shrink-0 " +
-                                      (active
-                                        ? "text-emerald-600"
-                                        : "text-slate-400")
-                                    }
-                                  />
-                                  <span>{item.tab.label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </details>
-                      )}
-                      <div
-                        ref={navigationMeasureRef}
-                        aria-hidden="true"
-                        className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex items-center gap-1 whitespace-nowrap"
-                      >
-                        {navigationTabs.map((tab) => (
-                          <span
-                            key={tab.id}
-                            data-nav-measure
-                            className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"
-                          >
-                            <tab.icon size={16} />
-                            {tab.label}
-                          </span>
-                        ))}
-                        <span
-                          data-nav-more-measure
-                          className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"
-                        >
-                          <MoreHorizontal size={16} />
-                          More
-                          <ChevronDown size={14} />
-                        </span>
-                      </div>
-                    </>
-                  );
-                })()
-              : null}
-          </nav>
-        </div>
-      </header>
+      <Header
+        isSampleWorkspace={isSampleWorkspace}
+        workspaces={workspaces}
+        workspaceId={workspaceId}
+        workspace={workspace}
+        years={years}
+        activeSection={activeSection}
+        tabs={tabs}
+        fiscalYearLabel={fiscalYearLabel}
+        onNavigate={navigate}
+        onOpenNewGroup={() => {
+          setError("");
+          setMessage("");
+          setShowGroupSetup(true);
+        }}
+        onSelectWorkspace={(nextId) => {
+          if (!nextId || nextId === workspaceId) return;
+          localStorage.setItem("sfm-workspace-id", nextId);
+          window.dispatchEvent(new Event("sfm-workspace-change"));
+        }}
+      />
 
       <main
         className={
@@ -2535,7 +2244,9 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={secondary}
-                            onClick={() => openSampleWorkspace(sample, Date.now())}
+                            onClick={() =>
+                              openSampleWorkspace(sample, Date.now())
+                            }
                           >
                             Select Group <ArrowDownRight size={15} />
                           </button>
@@ -4446,28 +4157,7 @@ export default function AdminWorkspaceConsole({
         </div>
       )}
 
-      <footer className="mt-auto border-t border-slate-200 bg-white py-2.5 md:py-4">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-1 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left xl:px-8">
-          <p>© {new Date().getFullYear()} Sinking Fund Monitoring</p>
-          <nav
-            aria-label="Legal information"
-            className="flex items-center gap-4"
-          >
-            <a
-              href="/privacy-policy"
-              className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href="/terms-of-service"
-              className="font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline"
-            >
-              Terms of Service
-            </a>
-          </nav>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
