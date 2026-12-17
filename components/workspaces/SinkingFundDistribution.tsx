@@ -65,8 +65,10 @@ export default function SinkingFundDistribution({
     Promise.resolve().then(() => {
       if (!cancelled) setLoadFailedRequest(null);
     });
+    Promise.resolve().then(() => {
+      if (!cancelled) setPreviewLoadingVisible(false);
+    });
     onError("");
-    setPreviewLoadingVisible(false);
     const loadingTimer = window.setTimeout(
       () => {
         if (!cancelled) setPreviewLoadingVisible(true);

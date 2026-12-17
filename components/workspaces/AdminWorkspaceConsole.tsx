@@ -737,11 +737,6 @@ export default function AdminWorkspaceConsole({
       window.history.pushState({}, "", target);
   }, []);
 
-  const navigateFromDesktopMore = useCallback((next: Section) => {
-    dismissDesktopMore(true);
-    navigate(next);
-  }, [dismissDesktopMore, navigate]);
-
   useEffect(() => {
     let cancelled = false;
     const loadInitialWorkspace = async () => {
@@ -1087,7 +1082,9 @@ export default function AdminWorkspaceConsole({
       };
     }
     let cancelled = false;
-    setLoanEligibilityLoading(true);
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoanEligibilityLoading(true);
+    });
     void checkLoanEligibility(workspaceId, yearId, loanMember)
       .then((result) => {
         if (!cancelled) {
@@ -2272,7 +2269,10 @@ export default function AdminWorkspaceConsole({
                                   <button
                                     key="demo-space"
                                     type="button"
-                                    onClick={() => navigateFromDesktopMore("demo-space")}
+                                    onClick={(event) => {
+                                      event.currentTarget.closest("details")?.removeAttribute("open");
+                                      navigate("demo-space");
+                                    }}
                                     className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
                                   >
                                     <FlaskConical
@@ -2289,7 +2289,10 @@ export default function AdminWorkspaceConsole({
                                 <button
                                   key={item.tab.id}
                                   type="button"
-                                  onClick={() => navigateFromDesktopMore(item.tab!.id)}
+                                  onClick={(event) => {
+                                    event.currentTarget.closest("details")?.removeAttribute("open");
+                                    navigate(item.tab!.id);
+                                  }}
                                   aria-current={active ? "page" : undefined}
                                   className={
                                     "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
