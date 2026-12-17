@@ -158,7 +158,6 @@ const localCalendarDate = (date = new Date()) => {
   return year + "-" + month + "-" + day;
 };
 const today = () => localCalendarDate();
-const getCurrentTimestamp = () => Date.now();
 const sunday = () => {
   const date = new Date();
   date.setDate(date.getDate() - date.getDay());
@@ -1759,14 +1758,14 @@ export default function AdminWorkspaceConsole({
     }
   };
 
-  const openSampleWorkspace = (sample: WorkspaceRecord) => {
+  const openSampleWorkspace = (sample: WorkspaceRecord, startedAt: number) => {
     if (sample.isSample !== true || sample.isArchived) return;
     if (sample.id === workspaceId) {
       navigate("dashboard");
       return;
     }
     pendingSampleDashboardNavigationRef.current = true;
-    sampleSwitchStartedAtRef.current = getCurrentTimestamp();
+    sampleSwitchStartedAtRef.current = startedAt;
     setSampleSwitching(true);
     localStorage.setItem("sfm-workspace-id", sample.id);
     window.dispatchEvent(
@@ -2533,7 +2532,7 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={secondary}
-                            onClick={() => openSampleWorkspace(sample)}
+                            onClick={() => openSampleWorkspace(sample, Date.now())}
                           >
                             Select Group <ArrowDownRight size={15} />
                           </button>
