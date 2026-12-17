@@ -41,9 +41,6 @@ type HeaderProps = {
   onSelectWorkspace: (nextId: string) => void;
 };
 
-const secondaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-
 export default function Header({
   isSampleWorkspace,
   workspaces,
@@ -188,7 +185,7 @@ export default function Header({
         onClick={() => handleNavigate(tab.id)}
         aria-current={active ? "page" : undefined}
         className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm sm:py-3.5 " +
+          "group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-2 py-3 text-xs font-medium transition-colors sm:gap-2 sm:px-3.5 sm:py-3.5 sm:text-sm " +
           responsiveClass +
           (active
             ? "border-emerald-600 text-emerald-700"
@@ -196,11 +193,12 @@ export default function Header({
         }
       >
         <Icon
-          size={16}
+          size={15}
           className={
-            active
+            "shrink-0 sm:size-4 " +
+            (active
               ? "text-emerald-600"
-              : "text-slate-400 group-hover:text-slate-600"
+              : "text-slate-400 group-hover:text-slate-600")
           }
         />
         <span>{tab.label}</span>
@@ -239,24 +237,32 @@ export default function Header({
                 className="block size-full object-cover"
               />
             </div>
-            <div className="hidden min-w-0 xl:block">
-              <div className="flex items-center gap-2">
-                <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-slate-900">
+            {!workspace ? (
+              <div className="min-w-0">
+                <h1 className="min-w-0 whitespace-nowrap text-base font-bold leading-5 tracking-tight text-slate-900 sm:text-lg">
                   Sinking Fund Monitoring
                 </h1>
-                <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                  GROUP FUND MANAGER
-                </span>
-                {isSampleWorkspace && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                    <FlaskConical size={11} aria-hidden="true" /> SAMPLE
-                  </span>
-                )}
               </div>
-              <p className="whitespace-nowrap text-xs text-slate-500">
-                Group Fund Management · Philippine Peso (₱ PHP) Only
-              </p>
-            </div>
+            ) : (
+              <div className="hidden min-w-0 xl:block">
+                <div className="flex items-center gap-2">
+                  <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-slate-900">
+                    Sinking Fund Monitoring
+                  </h1>
+                  <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                    GROUP FUND MANAGER
+                  </span>
+                  {isSampleWorkspace && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      <FlaskConical size={11} aria-hidden="true" /> SAMPLE
+                    </span>
+                  )}
+                </div>
+                <p className="whitespace-nowrap text-xs text-slate-500">
+                  Group Fund Management · Philippine Peso (₱ PHP) Only
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
@@ -333,22 +339,23 @@ export default function Header({
                     className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
                   >
                     <FlaskConical
-                      size={15}
+                      size={16}
                       aria-hidden="true"
-                      className="text-amber-600"
+                      className="shrink-0 text-amber-600"
                     />
                     <span className="hidden md:inline">Demo Space</span>
                   </button>
                   <button
                     type="button"
-                    className={
-                      secondaryButtonClass +
-                      " min-h-0 size-10 shrink-0 whitespace-nowrap p-0 md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
-                    }
                     onClick={() => handleNavigate("settings")}
                     aria-label="Settings"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
                   >
-                    <Settings2 size={15} aria-hidden="true" />
+                    <Settings2
+                      size={18}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
                     <span className="hidden md:inline">Settings</span>
                   </button>
                 </>
@@ -443,19 +450,19 @@ export default function Header({
                   <span
                     key={tab.id}
                     data-nav-measure
-                    className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium sm:px-4"
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 border-b-2 px-2 py-3 text-xs font-medium sm:gap-2 sm:px-3.5 sm:py-3.5 sm:text-sm"
                   >
-                    <tab.icon size={16} />
-                    {tab.label}
+                    <tab.icon size={15} className="shrink-0 sm:size-4" />
+                    <span>{tab.label}</span>
                   </span>
                 ))}
                 <span
                   data-nav-more-measure
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-xs font-medium sm:gap-2 sm:px-3 sm:py-3.5 sm:text-sm"
                 >
-                  <MoreHorizontal size={16} />
-                  More
-                  <ChevronDown size={14} />
+                  <MoreHorizontal size={15} className="shrink-0 sm:size-4" />
+                  <span>More</span>
+                  <ChevronDown size={14} className="shrink-0" />
                 </span>
               </div>
             </>

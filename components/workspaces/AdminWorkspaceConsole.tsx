@@ -2139,10 +2139,11 @@ export default function AdminWorkspaceConsole({
                 </button>
                 <button
                   type="button"
-                  className={secondary}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
                   onClick={() => navigate("demo-space")}
                 >
-                  <FlaskConical size={16} /> Explore Demo Space
+                  <FlaskConical size={16} className="shrink-0 text-amber-600" />
+                  Explore Demo Space
                 </button>
               </div>
             </section>
