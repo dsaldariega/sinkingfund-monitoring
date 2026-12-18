@@ -41,6 +41,9 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try { const saved = localStorage.getItem("pondota-theme"); if (saved === "dark") { document.documentElement.classList.add("dark"); document.documentElement.style.colorScheme = "dark"; } } catch {}` }} />
+      </head>
       <body className="sfm-document-body">
         <ThemeProvider>{children}</ThemeProvider>
         <Analytics />
