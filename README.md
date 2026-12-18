@@ -276,7 +276,7 @@ The deployed application can use Vercel Web Analytics and Vercel Speed Insights.
 2. Open **Speed Insights** and enable it.
 3. Deploy the application. The root layout loads Vercel's first-party collection scripts only on production deployments.
 
-No PostHog account, analytics project token, or analytics environment variables are required.
+No external analytics account, project token, or analytics environment variables are required.
 
 ### What is collected
 
