@@ -2143,16 +2143,16 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-warning/30 bg-linear-to-br from-warning via-white to-white p-5 sm:p-6">
+            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-100 text-amber-800">
                   <FlaskConical size={21} />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-warning">
+                  <p className="text-sm font-bold text-amber-950">
                     Sample data only — not real funds
                   </p>
-                  <p className="mt-1 text-sm leading-6 text-warning">
+                  <p className="mt-1 text-sm leading-6 text-amber-900">
                     Demo Space creates a separate sample group in this browser.
                     It stays separate from your actual groups and uses sample
                     records only.
@@ -2293,7 +2293,7 @@ export default function AdminWorkspaceConsole({
                   </p>
                   <button
                     type="button"
-                    className={secondary + " shrink-0"}
+                    className={(years.length ? secondary : primary) + " shrink-0"}
                     onClick={() =>
                       years.length
                         ? navigate("settings")
