@@ -237,7 +237,7 @@ export default function GroupRulesAndAuditTrail({
   );
 
   const ruleCard =
-    "flex h-full flex-col justify-between rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5";
+    "flex h-full flex-col justify-between rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5";
   const rowClass = "flex items-baseline justify-between gap-3 text-sm";
 
   return (
@@ -355,7 +355,7 @@ export default function GroupRulesAndAuditTrail({
         </section>
       </div>
 
-      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
             <Database className="size-4 shrink-0 text-primary" />
@@ -382,7 +382,7 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportCSV}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FileSpreadsheet className="size-3.5 shrink-0" /> Monthly Report
           </button>
@@ -394,7 +394,7 @@ export default function GroupRulesAndAuditTrail({
               "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " +
               (driveConnected
                 ? "border-primary/25 bg-primary-soft text-primary"
-                : "border-border bg-white text-text-primary hover:border-border hover:bg-background")
+                : "border-border bg-surface text-text-primary hover:border-border hover:bg-background")
             }
           >
             <Cloud className="size-3.5 shrink-0 text-primary" />
@@ -403,7 +403,7 @@ export default function GroupRulesAndAuditTrail({
         </div>
       </section>
 
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
         <div className="flex min-w-0 flex-col gap-1 border-b border-border p-4 sm:p-5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ShieldCheck className="size-4 text-primary" />
