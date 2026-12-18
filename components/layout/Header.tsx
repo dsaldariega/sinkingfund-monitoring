@@ -232,38 +232,18 @@ export default function Header({
       <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
         <div className="flex min-w-0 flex-row flex-nowrap items-center justify-between gap-2 py-2 sm:py-3 lg:gap-4 xl:gap-6">
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-surface shadow-sm sm:size-10">
-              <Image
-                src="/pondota-logo.webp"
-                alt="PondoTa"
-                width={40}
-                height={40}
-                priority
-                className="block size-full object-cover"
-              />
-            </div>
-            {!workspace ? (
-              <div className="min-w-0">
-                <h1 className="min-w-0 whitespace-nowrap text-base font-bold leading-5 tracking-tight text-text-primary sm:text-lg">
-                  PondoTa
-                </h1>
-              </div>
-            ) : (
-              <div className="hidden min-w-0 xl:block">
-                <div className="flex items-center gap-2">
-                  <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-text-primary">
-                    PondoTa
-                  </h1>
-                  {isSampleWorkspace && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning">
-                      <FlaskConical size={11} aria-hidden="true" /> SAMPLE
-                    </span>
-                  )}
-                </div>
-                <p className="whitespace-nowrap text-xs text-text-muted">
-                  Group Fund Management
-                </p>
-              </div>
+            <Image
+              src="/PondoTaLogo.svg"
+              alt="PondoTa"
+              width={180}
+              height={52}
+              priority
+              className="h-10 w-auto sm:h-11 md:h-12"
+            />
+            {workspace && isSampleWorkspace && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning">
+                <FlaskConical size={11} aria-hidden="true" /> SAMPLE
+              </span>
             )}
           </div>
 
@@ -324,11 +304,23 @@ export default function Header({
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={
+                  theme === "dark"
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+                }
+                title={
+                  theme === "dark"
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+                }
                 className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition hover:bg-surface-hover"
               >
-                {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+                {theme === "dark" ? (
+                  <Sun size={18} aria-hidden="true" />
+                ) : (
+                  <Moon size={18} aria-hidden="true" />
+                )}
               </button>
               {workspace && (
                 <>
@@ -410,7 +402,7 @@ export default function Header({
                       className="text-text-muted transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
                     />
                   </summary>
-                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 sm:w-60 rounded-xl border border-border bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-slate-900/10 sm:w-60">
                     {overflowItems.map((item) => {
                       const Icon = item.tab.icon;
                       const active = activeSection === item.tab.id;
@@ -458,7 +450,7 @@ export default function Header({
                 ))}
                 <span
                   data-nav-more-measure
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-xs font-medium sm:gap-2 sm:px-3 sm:py-3.5 sm:text-sm"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-xs font-medium sm:gap-2 sm:px-3.5 sm:py-3.5 sm:text-sm"
                 >
                   <MoreHorizontal size={15} className="shrink-0 sm:size-4" />
                   <span>More</span>
