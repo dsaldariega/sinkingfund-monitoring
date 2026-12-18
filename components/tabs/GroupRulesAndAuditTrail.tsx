@@ -420,7 +420,7 @@ export default function GroupRulesAndAuditTrail({
           data={safeAudit}
           getRowKey={(log) => log.id}
           emptyMessage="No activity has been recorded yet."
-          tableClassName="w-full min-w-[760px] text-left"
+          tableClassName="w-full min-w-[820px] table-fixed border-collapse text-left"
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500"
           tdClassName="border-b border-slate-100 px-4 py-3 text-xs"
           tbodyClassName="divide-y divide-slate-100 text-xs"
@@ -429,6 +429,8 @@ export default function GroupRulesAndAuditTrail({
             {
               key: "activity",
               header: "Activity",
+              minWidth: 150,
+              weight: 1.0,
               cellClassName:
                 "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]",
               render: (log) => actionLabel(log.action),
@@ -436,8 +438,12 @@ export default function GroupRulesAndAuditTrail({
             {
               key: "type",
               header: "Record Type",
+              minWidth: 130,
+              weight: 0.8,
+              headerClassName: "text-center",
+              cellClassName: "text-center",
               render: (log) => (
-                <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">
+                <span className="inline-flex whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">
                   {detailLabel(log.entityType)}
                 </span>
               ),
@@ -445,8 +451,10 @@ export default function GroupRulesAndAuditTrail({
             {
               key: "details",
               header: "Transaction Details",
+              minWidth: 260,
+              weight: 2.3,
               cellClassName:
-                "max-w-[32rem] break-words text-slate-700 [overflow-wrap:anywhere]",
+                "break-words text-slate-700 [overflow-wrap:anywhere]",
               render: (log) =>
                 auditSummary(
                   log,
@@ -457,6 +465,8 @@ export default function GroupRulesAndAuditTrail({
             {
               key: "year",
               header: "Fiscal Year",
+              minWidth: 140,
+              weight: 0.95,
               cellClassName:
                 "break-words text-slate-600 [overflow-wrap:anywhere]",
               render: (log) =>
@@ -470,6 +480,8 @@ export default function GroupRulesAndAuditTrail({
             {
               key: "date",
               header: "Date & Time",
+              minWidth: 155,
+              weight: 0.95,
               headerClassName: "text-right",
               cellClassName:
                 "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",

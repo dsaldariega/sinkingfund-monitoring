@@ -148,10 +148,14 @@ export type UnderDevelopmentProps = {
 
 export type DataTableColumn<T> = {
   key: string;
-  header: string;
-  render: (row: T, index: number) => ReactNode;
+  header: ReactNode;
   headerClassName?: string;
   cellClassName?: string;
+  /** Minimum pixel width before horizontal scroll kicks in */
+  minWidth?: number;
+  /** Relative flex weight for distributing extra container width */
+  weight?: number;
+  render: (row: T, index: number) => ReactNode;
 };
 
 export type DataTableProps<T> = {

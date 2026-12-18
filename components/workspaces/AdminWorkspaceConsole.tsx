@@ -719,19 +719,22 @@ export default function AdminWorkspaceConsole({
     };
   }, [initialLoadComplete, activeSection, workspace]);
 
-  const navigate = useCallback((next: Section) => {
-    if (next === "demo-space" && activeSection !== "demo-space") {
-    }
-    setActiveSection(next);
-    const target =
-      next === "settings"
-        ? "/settings"
-        : next === "demo-space"
-          ? "/demo-space"
-          : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
-    if (window.location.pathname !== target)
-      window.history.pushState({}, "", target);
-  }, [activeSection]);
+  const navigate = useCallback(
+    (next: Section) => {
+      if (next === "demo-space" && activeSection !== "demo-space") {
+      }
+      setActiveSection(next);
+      const target =
+        next === "settings"
+          ? "/settings"
+          : next === "demo-space"
+            ? "/demo-space"
+            : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
+      if (window.location.pathname !== target)
+        window.history.pushState({}, "", target);
+    },
+    [activeSection],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -2844,7 +2847,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           secondary +
-                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
+                          " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy || reportExporting}
                         onClick={() => void run(exportMonthlyReport)}
@@ -2860,8 +2863,8 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           driveAccessToken
-                            ? "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
-                            : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
+                            : secondary + " min-h-10.5! px-3.5! py-2! text-xs"
                         }
                         disabled={
                           busy || driveConnecting || Boolean(driveAccessToken)
@@ -2893,7 +2896,7 @@ export default function AdminWorkspaceConsole({
                             type="button"
                             className={
                               secondary +
-                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                              " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupUploading}
                             onClick={() => void run(backupToDrive)}
@@ -2911,7 +2914,7 @@ export default function AdminWorkspaceConsole({
                             type="button"
                             className={
                               secondary +
-                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                              " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupsLoading}
                             onClick={() => void refreshDriveBackups()}
@@ -2977,7 +2980,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           secondary +
-                          " self-start !min-h-[42px] !px-4 !py-2 text-xs"
+                          " self-start min-h-10.5! px-4! py-2! text-xs"
                         }
                         disabled={busy}
                         onClick={() =>
@@ -3055,7 +3058,7 @@ export default function AdminWorkspaceConsole({
                       </p>
                       <button
                         type="button"
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
                         onClick={() => {
                           setDeleteConfirmation("");
                           setBackupPrepared(false);
@@ -3180,7 +3183,7 @@ export default function AdminWorkspaceConsole({
             role="dialog"
             aria-modal="true"
             aria-label="Create Sinking Fund Group"
-            className="animate-modal-panel flex h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-none sfm-modal-viewport sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
+            className="animate-modal-panel flex h-dvh max-h-dvh min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-none sfm-modal-viewport sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
           >
             <GroupSetupWizard
               busy={busy}
@@ -4111,7 +4114,7 @@ export default function AdminWorkspaceConsole({
 
       {sampleCreating && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
           role="status"
           aria-live="polite"
         >
@@ -4132,7 +4135,7 @@ export default function AdminWorkspaceConsole({
 
       {groupSwitching && (
         <div
-          className="fixed inset-0 z-[109] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-109 flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
           aria-label="Switching groups"
@@ -4154,7 +4157,7 @@ export default function AdminWorkspaceConsole({
 
       {sampleSwitching && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
         >

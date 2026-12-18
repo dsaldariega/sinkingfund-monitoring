@@ -243,7 +243,7 @@ export default function ContributionsLedger({
               </div>
             )
           }
-          tableClassName="w-full min-w-[1120px] border-collapse text-left text-sm"
+          tableClassName="w-full min-w-[1060px] table-fixed border-collapse text-left text-sm"
           mobileColumns={[
             "member",
             "due",
@@ -253,13 +253,15 @@ export default function ContributionsLedger({
             "action",
           ]}
           thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
-          tdClassName="border-b border-slate-100 px-4 py-3.5"
+          tdClassName="border-b border-slate-100 px-4 py-3.5 align-middle"
           columns={[
             {
               key: "member",
               header: "Member",
+              minWidth: 160,
+              weight: 1.5,
               render: (member) => (
-                <span className="break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                <span className="wrap-break-word font-semibold text-slate-900">
                   {member.name}
                 </span>
               ),
@@ -267,8 +269,12 @@ export default function ContributionsLedger({
             {
               key: "tier",
               header: "Tier",
+              minWidth: 100,
+              weight: 0.7,
+              headerClassName: "text-center",
+              cellClassName: "text-center",
               render: (member) => (
-                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">
+                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">
                   {member.tierLabel}
                 </span>
               ),
@@ -276,6 +282,8 @@ export default function ContributionsLedger({
             {
               key: "heads",
               header: "Heads",
+              minWidth: 85,
+              weight: 0.6,
               headerClassName: "text-center",
               cellClassName:
                 "text-center font-medium text-slate-700 tabular-nums",
@@ -284,6 +292,8 @@ export default function ContributionsLedger({
             {
               key: "due",
               header: "Amount Due",
+              minWidth: 120,
+              weight: 0.9,
               headerClassName: "text-right",
               cellClassName:
                 "text-right font-medium text-slate-800 tabular-nums",
@@ -292,6 +302,8 @@ export default function ContributionsLedger({
             {
               key: "paid",
               header: "Paid This Week",
+              minWidth: 125,
+              weight: 0.95,
               headerClassName: "text-right",
               cellClassName:
                 "text-right font-semibold text-emerald-700 tabular-nums",
@@ -300,6 +312,8 @@ export default function ContributionsLedger({
             {
               key: "balance",
               header: "Balance Due",
+              minWidth: 135,
+              weight: 1.0,
               headerClassName: "text-right",
               cellClassName:
                 "break-words text-right font-semibold tabular-nums [overflow-wrap:anywhere]",
@@ -321,6 +335,8 @@ export default function ContributionsLedger({
             {
               key: "yearPaid",
               header: "Total Paid This Year",
+              minWidth: 145,
+              weight: 1.05,
               headerClassName: "text-right",
               cellClassName:
                 "text-right font-medium text-slate-600 tabular-nums",
@@ -330,6 +346,8 @@ export default function ContributionsLedger({
             {
               key: "status",
               header: "Status",
+              minWidth: 105,
+              weight: 0.75,
               headerClassName: "text-center",
               cellClassName: "text-center",
               render: (member) => {
@@ -337,7 +355,7 @@ export default function ContributionsLedger({
                 return (
                   <span
                     className={
-                      "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold " +
+                      "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold " +
                       statusStyles[status]
                     }
                   >
@@ -355,6 +373,8 @@ export default function ContributionsLedger({
             {
               key: "action",
               header: "Action",
+              minWidth: 145,
+              weight: 1.0,
               headerClassName: "text-right",
               cellClassName: "text-right",
               render: (member) => (
@@ -364,7 +384,7 @@ export default function ContributionsLedger({
                   onClick={() =>
                     onOpenPaymentModal(member.id, member.remainingMinor)
                   }
-                  className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                  className="min-h-11 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
                   {member.remainingMinor < 0
                     ? "Overpaid"
