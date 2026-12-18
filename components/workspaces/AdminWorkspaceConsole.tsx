@@ -263,7 +263,7 @@ export default function AdminWorkspaceConsole({
   const [years, setYears] = useState<FiscalYearRecord[]>([]);
   const [yearId, setYearId] = useState("");
   const [members, setMembers] = useState<MemberRecord[]>([]);
-  const [summary, setSummary] = useState<Awaited<
+  const [loadedSummary, setSummary] = useState<Awaited<
     ReturnType<typeof getWeeklyContributionSummary>
   > | null>(null);
   const [loans, setLoans] = useState<LoanRow[]>([]);
@@ -472,6 +472,29 @@ export default function AdminWorkspaceConsole({
 
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
+  // Selection changes render before the next IndexedDB effect runs.
+  const matchingYear =
+    loadedSummary?.workspaceId === workspaceId &&
+    loadedSummary.fiscalYearId === yearId;
+  const summary = matchingYear && loadedSummary.weekStart === week
+    ? loadedSummary
+    : null;
+  const waitingForYear = Boolean(yearId || loadedSummary) && !matchingYear;
+  const waitingForWeek = waitingForYear || Boolean(yearId && !summary);
+  const [failedPeriod, setFailedPeriod] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const period = JSON.stringify([workspaceId, yearId, week]);
+  const periodFailed = failedPeriod === period;
+  const showPeriodStatus =
+    (activeSection === "dashboard" && waitingForWeek) ||
+    (waitingForYear && ["loans", "members", "audit"].includes(activeSection));
+  const weekLabel = waitingForWeek
+    ? !week
+      ? "Select a collection week"
+      : periodFailed
+        ? "Collection week unavailable"
+        : "Loading collection week…"
+    : collectionWeekHeading(week, collectionWeekNumber);
   const reportScope = year
     ? "The contribution CSV shows dues and payments for the week of " +
       formalDate(week) +
@@ -882,31 +905,6 @@ export default function AdminWorkspaceConsole({
     let cancelled = false;
     if (!workspaceId || !yearId || !selectedFiscalYear) {
       Promise.resolve().then(() => {
-        if (!cancelled) setCollectionWeekNumber(1);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-    void getCollectionWeekNumber(workspaceId, yearId, week)
-      .then((number) => {
-        if (!cancelled) setCollectionWeekNumber(number);
-      })
-      .catch(() => {
-        if (!cancelled) setCollectionWeekNumber(1);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [workspaceId, yearId, week, years]);
-
-  useEffect(() => {
-    const selectedFiscalYear = years.find(
-      (item) => item.id === yearId && item.workspaceId === workspaceId,
-    );
-    let cancelled = false;
-    if (!workspaceId || !yearId || !selectedFiscalYear) {
-      Promise.resolve().then(() => {
         if (cancelled) return;
         setGroupSwitching(false);
         setSummary(null);
@@ -926,8 +924,10 @@ export default function AdminWorkspaceConsole({
         cancelled = true;
       };
     }
+    if (!week) return;
     void Promise.all([
       getWeeklyContributionSummary(workspaceId, yearId, week),
+      getCollectionWeekNumber(workspaceId, yearId, week).catch(() => 1),
       getFiscalYearContributionTotals(workspaceId, yearId),
       getTreasurySnapshot(workspaceId, yearId),
       getLoanPortfolio(workspaceId, yearId),
@@ -938,6 +938,7 @@ export default function AdminWorkspaceConsole({
       .then(
         ([
           collectionSummary,
+          weekNumber,
           memberContributionTotals,
           treasury,
           portfolio,
@@ -946,6 +947,8 @@ export default function AdminWorkspaceConsole({
           fyConfiguration,
         ]) => {
           if (cancelled) return;
+          setFailedPeriod(null);
+          setCollectionWeekNumber(weekNumber);
           setSummary(collectionSummary);
           setFiscalYearContributionTotals(memberContributionTotals);
           setFiscalYearAssignments(
@@ -1064,6 +1067,7 @@ export default function AdminWorkspaceConsole({
       )
       .catch((cause) => {
         if (!cancelled) {
+          setFailedPeriod(period);
           pendingSampleDashboardNavigationRef.current = false;
           setSampleSwitching(false);
           setGroupSwitching(false);
@@ -1077,7 +1081,7 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, yearId, week, members, years]);
+  }, [workspaceId, yearId, week, members, years, period, retry]);
 
   useEffect(() => {
     if (activeSection !== "loans" || loanMember || !activeMembers[0]) return;
@@ -2299,15 +2303,40 @@ export default function AdminWorkspaceConsole({
                   before recording contributions, loans, or repayments.
                 </div>
               )}
-            {activeSection === "dashboard" && (
+            {(showPeriodStatus ||
+              (activeSection === "contributions" && waitingForWeek && periodFailed)) && (
+              <div role="status" className="rounded-xl border border-border bg-surface p-4 text-text-muted">
+                {!week ? (
+                  <button
+                    type="button"
+                    className={secondary}
+                    onClick={() => navigate("contributions")}
+                  >
+                    Select a collection week
+                  </button>
+                ) : periodFailed ? (
+                  <>
+                    Could not load the selected records.{" "}
+                    <button
+                      type="button"
+                      className={secondary}
+                      onClick={() => {
+                        setFailedPeriod(null);
+                        setRetry((value) => value + 1);
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </>
+                ) : "Loading selected records…"}
+              </div>
+            )}
+            {activeSection === "dashboard" && !waitingForWeek && (
               <OverviewAndTreasury
                 workspace={workspace}
                 fiscalYear={year}
                 fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
-                currentWeekLabel={collectionWeekHeading(
-                  week,
-                  collectionWeekNumber,
-                )}
+                currentWeekLabel={weekLabel}
                 contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
                 contributionFrequencyLabel="Weekly (Sunday-start)"
                 loanInterestRatePercent={Number(interest) || 0}
@@ -2374,17 +2403,15 @@ export default function AdminWorkspaceConsole({
               <ContributionsLedger
                 workspace={workspace}
                 fiscalYear={year}
-                currentWeekLabel={collectionWeekHeading(
-                  week,
-                  collectionWeekNumber,
-                )}
+                currentWeekLabel={weekLabel}
                 weekStart={week}
                 paymentDate={paidAt}
                 perHeadMinor={
                   summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)
                 }
                 members={contributionLedgerMembers}
-                loading={!summary && Boolean(workspaceId && yearId) && !error}
+                loading={waitingForWeek}
+                loadFailed={periodFailed && waitingForWeek}
                 busy={busy}
                 onWeekChange={setSelectedWeek}
                 onPaymentDateChange={setPaidAt}
@@ -2431,7 +2458,7 @@ export default function AdminWorkspaceConsole({
               />
             )}
 
-            {activeSection === "loans" && (
+            {activeSection === "loans" && !waitingForYear && (
               <LoansAndRepayments
                 currency={workspace.currency}
                 members={activeMembers}
@@ -2469,7 +2496,7 @@ export default function AdminWorkspaceConsole({
               />
             )}
 
-            {activeSection === "members" && workspace && (
+            {activeSection === "members" && !waitingForYear && workspace && (
               <MembersAndTiers
                 workspace={workspace}
                 fiscalYear={year}
@@ -2616,7 +2643,7 @@ export default function AdminWorkspaceConsole({
               />
             )}
 
-            {activeSection === "audit" && (
+            {activeSection === "audit" && !waitingForYear && (
               <div className="space-y-6 animate-content-enter">
                 <GroupRulesAndAuditTrail
                   workspace={workspace}

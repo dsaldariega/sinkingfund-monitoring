@@ -30,6 +30,7 @@ type Props = {
   perHeadMinor: number;
   members: LedgerMember[];
   loading: boolean;
+  loadFailed: boolean;
   busy: boolean;
   onWeekChange: (week: string) => void;
   onPaymentDateChange: (date: string) => void;
@@ -73,6 +74,7 @@ export default function ContributionsLedger({
   perHeadMinor,
   members,
   loading,
+  loadFailed,
   busy,
   onWeekChange,
   onPaymentDateChange,
@@ -128,7 +130,7 @@ export default function ContributionsLedger({
             </span>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2">
               <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold leading-6 text-text-primary sm:text-base">
-                {money(perHeadMinor, workspace.currency)} / head
+                {loading ? "—" : money(perHeadMinor, workspace.currency)} / head
                 <span className="text-text-muted">•</span>
                 Weekly (Sunday-start)
                 <span className="text-text-muted">•</span>
@@ -175,7 +177,7 @@ export default function ContributionsLedger({
                     : "rounded-lg bg-background text-text-muted hover:bg-border")
                 }
               >
-                {status} <span className="ml-1 opacity-70">{count}</span>
+                {status} <span className="ml-1 opacity-70">{loading ? "—" : count}</span>
               </button>
             );
           })}
@@ -233,6 +235,13 @@ export default function ContributionsLedger({
           getRowKey={(member) => member.id}
           loading={loading}
           loadingMessage="Loading contribution records..."
+          loadingContent={
+            !weekStart ? (
+              <p>Select a collection week to view records.</p>
+            ) : loadFailed ? (
+              <p>Records unavailable.</p>
+            ) : undefined
+          }
           emptyMessage={
             members.length
               ? "No members match the selected status"
@@ -412,7 +421,7 @@ export default function ContributionsLedger({
             },
           ]}
           footerContent={
-            <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            !loading && <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-text-muted">
                 Showing {filteredMembers.length} of {members.length} assigned
                 member(s)
