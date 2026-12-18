@@ -485,12 +485,12 @@ export default function LoansAndRepayments({
                 {
                   key: "actions",
                   header: "Actions",
-                  minWidth: 195,
-                  weight: 1.3,
+                  minWidth: 245,
+                  weight: 1.5,
                   headerClassName: "text-right",
                   cellClassName: "text-right",
                   render: (item) => (
-                    <div className="flex w-full min-w-0 flex-wrap justify-start gap-2 sm:justify-end">
+                    <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onViewHistory(item)}
@@ -540,7 +540,7 @@ export default function LoansAndRepayments({
               </div>
             }
             emptyMessage="No loans given yet."
-            tableClassName="w-full min-w-[860px] table-fixed border-collapse text-left text-sm"
+            tableClassName="w-full min-w-[910px] table-fixed border-collapse text-left text-sm"
             mobileColumns={[
               "loan",
               "loanAmount",
