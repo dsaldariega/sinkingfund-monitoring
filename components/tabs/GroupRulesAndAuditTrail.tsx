@@ -374,7 +374,7 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportJSON}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="size-3.5 shrink-0" /> Group Backup
           </button>
