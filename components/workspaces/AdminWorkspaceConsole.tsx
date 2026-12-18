@@ -220,12 +220,12 @@ const formalDate = (value: string) =>
     year: "numeric",
   });
 const field =
-  "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-text-primary shadow-sm outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
+  "mt-1.5 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary shadow-sm outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
 const primary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 const secondary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
-const card = "rounded-2xl border border-border bg-white shadow-sm";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
+const card = "rounded-2xl border border-border bg-surface shadow-sm";
 const pathToSection = (path: string): Section =>
   path.startsWith("/payments")
     ? "contributions"
@@ -2258,7 +2258,7 @@ export default function AdminWorkspaceConsole({
               )}
             </section>
             {sampleWorkspaces.length > 0 && (
-              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/25 bg-white p-5">
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/25 bg-surface p-5">
                 <div>
                   <h3 className="font-bold text-text-primary">
                     Clear All Sample Groups
@@ -2270,7 +2270,7 @@ export default function AdminWorkspaceConsole({
                 </div>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-xl border border-danger/25 bg-white px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
+                  className="inline-flex items-center gap-2 rounded-xl border border-danger/25 bg-surface px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
                   disabled={busy}
                   onClick={() => setConfirmClearSamples(true)}
                 >
@@ -2764,7 +2764,7 @@ export default function AdminWorkspaceConsole({
                               </button>
                               <button
                                 type="button"
-                                className="min-h-10 w-full rounded-xl border border-danger/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
+                                className="min-h-10 w-full rounded-xl border border-danger/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   void requestFiscalYearImpactConfirmation(
@@ -2796,7 +2796,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "closed" && (
                             <button
                               type="button"
-                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2964,7 +2964,7 @@ export default function AdminWorkspaceConsole({
                   )}
                 </section>
 
-                <section className="space-y-4 rounded-2xl border border-danger/25 bg-white p-5 sm:p-6">
+                <section className="space-y-4 rounded-2xl border border-danger/25 bg-surface p-5 sm:p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="text-base font-bold text-danger">
@@ -3060,7 +3060,7 @@ export default function AdminWorkspaceConsole({
                       </p>
                       <button
                         type="button"
-                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-danger/25 bg-white px-4 py-2 text-xs font-bold text-danger transition hover:bg-danger-soft"
+                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-danger/25 bg-surface px-4 py-2 text-xs font-bold text-danger transition hover:bg-danger-soft"
                         onClick={() => {
                           setDeleteConfirmation("");
                           setBackupPrepared(false);
@@ -3086,8 +3086,8 @@ export default function AdminWorkspaceConsole({
           className={
             "animate-toast-pop fixed bottom-5 right-5 z-110 flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " +
             (error
-              ? "border-danger/25 bg-white text-danger"
-              : "border-primary/25 bg-white text-primary")
+              ? "border-danger/25 bg-surface text-danger"
+              : "border-primary/25 bg-surface text-primary")
           }
         >
           <span
@@ -4044,7 +4044,7 @@ export default function AdminWorkspaceConsole({
             </div>
 
             {!backupPrepared ? (
-              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <button
                   type="button"
                   className={
@@ -4086,7 +4086,7 @@ export default function AdminWorkspaceConsole({
                 </div>
               </div>
             ) : (
-              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <button
                   type="button"
                   className={
@@ -4120,7 +4120,7 @@ export default function AdminWorkspaceConsole({
           role="status"
           aria-live="polite"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-white p-7 text-center shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-7 text-center shadow-2xl">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warning-soft">
               <span className="size-6 animate-spin rounded-full border-[3px] border-warning border-r-transparent" />
             </div>
@@ -4142,7 +4142,7 @@ export default function AdminWorkspaceConsole({
           aria-live="polite"
           aria-label="Switching groups"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-7 text-center shadow-2xl shadow-black/20">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft">
               <span className="size-6 animate-spin rounded-full border-[3px] border-primary border-r-transparent" />
             </div>
@@ -4163,7 +4163,7 @@ export default function AdminWorkspaceConsole({
           role="status"
           aria-live="polite"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-warning/30 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+          <div className="w-full max-w-sm rounded-2xl border border-warning/30 bg-surface p-7 text-center shadow-2xl shadow-black/20">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warning-soft">
               <span className="size-6 animate-spin rounded-full border-[3px] border-warning border-r-transparent" />
             </div>
@@ -4219,7 +4219,7 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
         <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5">
           <div className="min-w-0 flex-1">
