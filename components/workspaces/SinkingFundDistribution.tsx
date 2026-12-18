@@ -126,7 +126,7 @@ export default function SinkingFundDistribution({
   };
   if (!fiscalYear)
     return (
-      <section className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-text-muted">
+      <section className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted">
         Select a fiscal year to review its sinking fund distribution.
       </section>
     );
@@ -134,7 +134,7 @@ export default function SinkingFundDistribution({
     <div className="space-y-5 animate-content-enter">
       {!preview && previewLoadingVisible && (
         <div
-          className="space-y-4 rounded-xl border border-border bg-white p-5"
+          className="space-y-4 rounded-xl border border-border bg-surface p-5"
           role="status"
           aria-label="Calculating distribution"
         >
@@ -166,7 +166,7 @@ export default function SinkingFundDistribution({
                 setPreview(null);
                 setPreviewRetry((attempt) => attempt + 1);
               }}
-              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-danger/25 bg-white px-3 py-2 text-xs font-semibold text-danger transition hover:bg-danger-soft"
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-danger/25 bg-surface px-3 py-2 text-xs font-semibold text-danger transition hover:bg-danger-soft"
             >
               Try again
             </button>
@@ -207,7 +207,7 @@ export default function SinkingFundDistribution({
               tone="violet"
             />
           </section>
-          <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+          <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
             <div className="border-b border-border px-4 py-4 sm:px-5">
               <h3 className="font-bold text-text-primary">
                 {fiscalYear.name} · Member Payout Breakdown
@@ -329,7 +329,7 @@ export default function SinkingFundDistribution({
                         type="button"
                         disabled={!preview.eligibleToDistribute || saving}
                         onClick={() => setConfirmingMemberId(line.memberId)}
-                        className="min-h-11 rounded-lg border border-primary/25 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary-hover-soft disabled:cursor-not-allowed disabled:opacity-40"
+                        className="min-h-11 rounded-lg border border-primary/25 bg-surface px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary-hover-soft disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Record Payout
                       </button>
@@ -410,7 +410,7 @@ function Metric({
   };
 
   return (
-    <section className="min-w-0 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
+    <section className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
           {label}
