@@ -16,13 +16,19 @@ Choose **New Group** and complete the five-step wizard:
 4. **Member Tiers** — Bronze, Silver, Gold tier names/settings, loan eligibility and loan-limit configuration.
 5. **Review & Create** — review the configuration and create the group.
 
-The currency is PHP. Group creation saves the group and its initial configuration, but does not automatically create a fiscal year or members. Create/activate a fiscal year next.
+The currency is PHP. Group creation saves the group and its initial configuration, but does not automatically create a fiscal year or members. Create a fiscal year next.
 
 ## Fiscal years
 
-Use **Settings** to create and manage fiscal years. The fiscal-year record has a name/number, start date, end date, optional Sinking Fund Distribution Date, and status (draft, active, or closed).
+Use **Settings → Fiscal Year Management** to create and manage fiscal years. A fiscal-year record has a year name/number, start date, end date, optional Sinking Fund Distribution Date, and status (draft, active, or closed).
 
-The current Settings creation flow uses the normal active-year workflow. Only one active fiscal year may exist per group. Close the active year before creating another. Closed years remain available for historical review but are not reactivated merely by selecting them. Active fiscal years cannot be deleted; draft and closed fiscal years may be deleted after confirmation. Deleting a fiscal year removes its associated year-specific financial records and member assignments; review the confirmation summary carefully.
+The normal Settings creation flow creates the fiscal year as **active**. Only one active fiscal year may exist per group, so the Create Fiscal Year action is disabled while one is active. Close the active year before creating the next one.
+
+A draft fiscal year can be started with **Start Year**. Starting a draft assigns existing, unassigned members to the first enabled tier and carries over each member's current head count. The current activation operation rejects the start if another fiscal year is active; close that year first. Note: the confirmation copy currently says the active year will be closed automatically, but the operation does not do that. See [Known limitations](./known-limitations.md).
+
+Closing an active year retains its financial records. Closed years remain available for historical review but the current UI does not offer a way to reactivate them. The UI offers deletion for draft and closed years after an impact summary and confirmation. Deletion permanently removes the selected year's tier settings, member assignments, contributions, loans, and repayments; a deletion audit event is recorded. Active fiscal years cannot be deleted.
+
+On initial load and after refresh, the selected fiscal year defaults to the active year when one exists; otherwise the newest year by start date is selected. Selecting a closed year is for historical review only.
 
 ## Members
 
