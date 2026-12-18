@@ -17,7 +17,7 @@
   --color-text-primary: var(--text-primary);
   --color-text-muted: var(--text-muted);
   --color-success: var(--success);
-  --color-success-soft: var(--success-tint);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-soft: var(--warning-soft);
@@ -41,25 +41,21 @@
     --primary: #045B45;
     --primary-hover: #034A38;
     --primary-foreground: #FFFFFF;
-    --primary-tint: #E6F3EE;
-    --primary-soft: #E6F3EE;
+        --primary-soft: #E6F3EE;
     --accent: #22C58B;
     --accent-hover: #19A372;
     --accent-foreground: #033629;
-    --accent-tint: #E6FAF3;
-    --accent-soft: #E6FAF3;
+        --accent-soft: #E6FAF3;
     --text-primary: #0A241E;
     --text-muted: #53736A;
     --success: #10B981;
-    --success-tint: #E6F7F1;
+    --success-soft: #E6F7F1;
     --warning: #D97706;
-    --warning-tint: #FEF3C7;
-    --warning-soft: #FEF3C7;
+        --warning-soft: #FEF3C7;
     --danger: #DC2626;
     --danger-foreground: #FFFFFF;
     --warning-foreground: #422006;
-    --danger-tint: #FEE2E2;
-    --danger-soft: #FEE2E2;
+        --danger-soft: #FEE2E2;
     --foreground: var(--text-primary);
   }
   .dark {
@@ -71,25 +67,21 @@
     --primary: #5CE2B3;
     --primary-hover: #48D0A1;
     --primary-foreground: #02231A;
-    --primary-tint: rgb(92 226 179 / 14%);
-    --primary-soft: rgb(92 226 179 / 14%);
+        --primary-soft: rgb(92 226 179 / 14%);
     --accent: #5CE2B3;
     --accent-hover: #48D0A1;
     --accent-foreground: #02231A;
-    --accent-tint: rgb(92 226 179 / 12%);
-    --accent-soft: rgb(92 226 179 / 12%);
+        --accent-soft: rgb(92 226 179 / 12%);
     --text-primary: #ECF5F1;
     --text-muted: #9BB0A8;
     --success: #34D399;
-    --success-tint: rgb(52 211 153 / 13%);
+    --success-soft: rgb(52 211 153 / 13%);
     --warning: #F59E0B;
-    --warning-tint: rgb(245 158 11 / 14%);
-    --warning-soft: rgb(245 158 11 / 14%);
+        --warning-soft: rgb(245 158 11 / 14%);
     --danger: #F87171;
     --danger-foreground: #2B1111;
     --warning-foreground: #271A00;
-    --danger-tint: rgb(248 113 113 / 14%);
-    --danger-soft: rgb(248 113 113 / 14%);
+        --danger-soft: rgb(248 113 113 / 14%);
     --foreground: var(--text-primary);
   }
 }
@@ -111,7 +103,7 @@ button, a { -webkit-tap-highlight-color:transparent; }
 button { cursor:pointer; }
 /* Ghost controls intentionally use a transparent fill and an authored semantic text color. */
 button:not([class*="bg-"]) { background-color:transparent; }
-::selection { background:var(--primary-tint); color:var(--primary); }
+::selection { background:var(--primary-soft); color:var(--primary); }
 .dark .bg-white, .dark .bg-white\/95 { background-color:var(--surface) !important; }
 .dark .bg-primary.text-white, .dark .bg-primary-hover.text-white { color:var(--primary-foreground) !important; }
 /* Keep solid action labels readable when semantic fills change between themes. */
@@ -122,14 +114,8 @@ button.bg-primary, a.bg-primary, button.bg-primary-hover, a.bg-primary-hover,
 button.bg-accent, a.bg-accent { color:var(--primary-foreground); }
 button.bg-danger, a.bg-danger { color:var(--danger-foreground); }
 button.bg-warning, a.bg-warning { color:var(--warning-foreground); }
-button:disabled { opacity:.75; }
-button:disabled.bg-primary, button:disabled.bg-danger, button:disabled.bg-warning { opacity:.72; }
-button:disabled.bg-primary, button:disabled.bg-danger, button:disabled.bg-warning { cursor:not-allowed; }
-.dark .bg-slate-50, .dark .bg-gray-50, .dark .bg-neutral-50, .dark .bg-slate-100, .dark .bg-gray-100, .dark .bg-neutral-100, .dark .bg-slate-200, .dark .bg-gray-200, .dark .bg-neutral-200 { background-color:var(--surface-hover) !important; }
-.dark .text-slate-900, .dark .text-slate-800, .dark .text-gray-900, .dark .text-gray-800 { color:var(--text-primary) !important; }
-.dark .text-slate-700, .dark .text-slate-600, .dark .text-gray-700, .dark .text-gray-600, .dark .text-slate-500, .dark .text-gray-500, .dark .text-slate-400, .dark .text-gray-400 { color:var(--text-muted) !important; }
-.dark .border-slate-100, .dark .border-slate-200, .dark .border-slate-300, .dark .border-gray-100, .dark .border-gray-200, .dark .border-gray-300 { border-color:var(--border) !important; }
-.dark .shadow-slate-900\/10 { --tw-shadow-color: rgb(0 0 0 / .3); }
+button:disabled { cursor:not-allowed; opacity:1 !important; }
+button:disabled:not([class*="disabled:bg-"]) { background-color:var(--surface-hover); border-color:var(--border); color:var(--text-muted); }
 .dark header { --tw-shadow-color: rgb(0 0 0 / .22); }
 .dark header img[alt="PondoTa"], .dark .pondota-splash img { filter: brightness(0) invert(1); }
 .dark .pondota-splash-bar { background: var(--accent); }
