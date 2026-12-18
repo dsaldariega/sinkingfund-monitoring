@@ -6,24 +6,25 @@ const readProjectFile = (path: string) =>
   readFile(resolve(process.cwd(), path), "utf8");
 
 test.describe("analytics configuration and privacy", () => {
-  test("loads Vercel analytics only for production deployments", async () => {
-    const [integration, layout] = await Promise.all([
-      readProjectFile("components/analytics/VercelAnalytics.tsx"),
+  test("uses the official Vercel SDK components in the root layout", async () => {
+    const [layout, packageJson] = await Promise.all([
       readProjectFile("app/layout.tsx"),
+      readProjectFile("package.json"),
     ]);
+    const pkg = JSON.parse(packageJson);
 
-    expect(integration).toContain('process.env.NODE_ENV !== "production"');
-    expect(integration).toContain('process.env.VERCEL_ENV !== "production"');
-    expect(integration).toContain('src="/_vercel/insights/script.js"');
-    expect(integration).toContain('src="/_vercel/speed-insights/script.js"');
-    expect(layout).toContain('import VercelAnalytics from "@/components/analytics/VercelAnalytics"');
-    expect(layout).toContain("<VercelAnalytics />");
+    expect(pkg.dependencies["@vercel/analytics"]).toBeTruthy();
+    expect(pkg.dependencies["@vercel/speed-insights"]).toBeTruthy();
+    expect(layout).toContain('import { Analytics } from "@vercel/analytics/next"');
+    expect(layout).toContain('import { SpeedInsights } from "@vercel/speed-insights/next"');
+    expect(layout).toContain("<Analytics />");
+    expect(layout).toContain("<SpeedInsights />");
+    expect(layout).not.toContain("VercelAnalytics");
   });
 
-  test("does not retain PostHog or custom product-event tracking", async () => {
+  test("does not retain the manual script loader, PostHog, or custom product-event tracking", async () => {
     const paths = [
       "app/layout.tsx",
-      "components/analytics/VercelAnalytics.tsx",
       "components/workspaces/AdminWorkspaceConsole.tsx",
       "README.md",
       ".env.example",
@@ -34,10 +35,12 @@ test.describe("analytics configuration and privacy", () => {
     for (const source of files) {
       expect(source).not.toMatch(/posthog|post-hog|NEXT_PUBLIC_POSTHOG/i);
       expect(source).not.toContain("trackAnalyticsEvent");
+      expect(source).not.toContain("/_vercel/insights/script.js");
+      expect(source).not.toContain("/_vercel/speed-insights/script.js");
     }
   });
 
-  test("documents Vercel analytics without implying custom event support", async () => {
+  test("documents the official Vercel integrations and privacy limits", async () => {
     const [readme, privacyPolicy] = await Promise.all([
       readProjectFile("README.md"),
       readProjectFile("app/privacy-policy/page.tsx"),
@@ -45,17 +48,18 @@ test.describe("analytics configuration and privacy", () => {
 
     expect(readme).toContain("Vercel Web Analytics");
     expect(readme).toContain("Vercel Speed Insights");
+    expect(readme).toContain("@vercel/analytics");
+    expect(readme).toContain("@vercel/speed-insights");
     expect(readme).toContain("does not send custom product-usage events");
     expect(privacyPolicy).toContain("Vercel Web Analytics");
     expect(privacyPolicy).toContain("Vercel Speed Insights");
     expect(privacyPolicy).not.toMatch(/PostHog/i);
   });
 
-  test("does not inject analytics scripts into the local development app", async ({ page }) => {
+  test("does not inject Vercel analytics scripts into the local development app", async ({ page }) => {
     await page.goto("/dashboard");
 
-    await expect(page.locator('script[src="/_vercel/insights/script.js"]')).toHaveCount(0);
-    await expect(page.locator('script[src="/_vercel/speed-insights/script.js"]')).toHaveCount(0);
-    await expect(page.locator('script[id="sfm-posthog"]')).toHaveCount(0);
+    await expect(page.locator('script[src*="/_vercel/insights/"]')).toHaveCount(0);
+    await expect(page.locator('script[src*="/_vercel/speed-insights/"]')).toHaveCount(0);
   });
 });
