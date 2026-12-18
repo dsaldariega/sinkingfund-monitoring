@@ -295,7 +295,7 @@ export default function TailwindDatePicker({
                     onClick={() => chooseDate(day)}
                     aria-pressed={selected}
                     className={
-                      "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-border " +
+                      "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-40 " +
                       (selected
                         ? "bg-primary text-white shadow-sm"
                         : today
