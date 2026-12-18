@@ -86,10 +86,7 @@ export default function TailwindDatePicker({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setEntered(false);
-      return;
-    }
+    if (!open) return;
 
     const updatePosition = () => {
       const trigger = rootRef.current?.getBoundingClientRect();
@@ -203,6 +200,7 @@ export default function TailwindDatePicker({
         aria-expanded={open}
         onClick={() => {
           if (!open) {
+            setEntered(false);
             if (value) setVisibleMonth(parseIso(value));
           }
           setOpen((current) => !current);
