@@ -1,6 +1,6 @@
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-border bg-white py-2.5 md:py-4">
+    <footer className="mt-auto border-t border-border bg-surface py-2.5 md:py-4">
       <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-1 px-4 text-center text-xs text-text-muted sm:flex-row sm:px-6 sm:text-left xl:px-8">
         <p>© {new Date().getFullYear()} PondoTa</p>
         <nav aria-label="Legal information" className="flex items-center gap-4">
