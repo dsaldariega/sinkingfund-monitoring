@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -14,7 +13,6 @@ import {
   AlertCircle,
   ArrowDownRight,
   CheckCircle2,
-  ChevronDown,
   CircleDollarSign,
   Cloud,
   Download,
@@ -23,7 +21,6 @@ import {
   RefreshCw,
   HandCoins,
   Landmark,
-  MoreHorizontal,
   Plus,
   Settings2,
   ShieldCheck,
@@ -368,14 +365,11 @@ export default function AdminWorkspaceConsole({
   const navigationRef = useRef<HTMLElement>(null);
   const desktopMoreRef = useRef<HTMLDetailsElement>(null);
   const desktopMoreCloseTimeoutRef = useRef<number | null>(null);
-  const [closingDesktopMore, setClosingDesktopMore] = useState(false);
   const workspaceSwitchRequestRef = useRef(0);
   const pendingSampleDashboardNavigationRef = useRef(false);
   const sampleSwitchStartedAtRef = useRef(0);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
-  const [visibleNavigationCount, setVisibleNavigationCount] = useState(
-    tabs.length,
-  );
+  const [, setVisibleNavigationCount] = useState(tabs.length);
 
   const dismissDesktopMore = useCallback((immediate = false) => {
     const details = desktopMoreRef.current;
@@ -391,12 +385,10 @@ export default function AdminWorkspaceConsole({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (immediate || prefersReducedMotion) {
-      setClosingDesktopMore(false);
       details.open = false;
       return;
     }
 
-    setClosingDesktopMore(true);
     desktopMoreCloseTimeoutRef.current = window.setTimeout(() => {
       desktopMoreCloseTimeoutRef.current = null;
       setClosingDesktopMore(false);
@@ -740,7 +732,7 @@ export default function AdminWorkspaceConsole({
           : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
     if (window.location.pathname !== target)
       window.history.pushState({}, "", target);
-  }, []);
+  }, [activeSection]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1984,36 +1976,6 @@ export default function AdminWorkspaceConsole({
       distributionOn,
     });
     return created;
-  };
-
-  const navButton = (tab: (typeof tabs)[number], responsiveClass = "") => {
-    const Icon = tab.icon;
-    const active = activeSection === tab.id;
-    return (
-      <button
-        key={tab.id}
-        type="button"
-        onClick={() => navigate(tab.id)}
-        aria-current={active ? "page" : undefined}
-        className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm sm:py-3.5 " +
-          responsiveClass +
-          (active
-            ? "border-emerald-600 text-emerald-700"
-            : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
-        }
-      >
-        <Icon
-          size={16}
-          className={
-            active
-              ? "text-emerald-600"
-              : "text-slate-400 group-hover:text-slate-600"
-          }
-        />
-        <span>{tab.label}</span>
-      </button>
-    );
   };
 
   return (
