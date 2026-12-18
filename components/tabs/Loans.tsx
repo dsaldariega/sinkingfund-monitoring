@@ -149,7 +149,7 @@ export default function LoansAndRepayments({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-white shadow-sm xl:col-span-5">
+        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm xl:col-span-5">
           <div className="flex shrink-0 items-center gap-3 border-b border-border px-5 pb-4 pt-5">
             <span className="flex size-10 items-center justify-center rounded-xl bg-warning-soft text-warning">
               <Calculator size={19} />
@@ -245,7 +245,7 @@ export default function LoansAndRepayments({
                   <label className="block text-xs font-bold uppercase tracking-wider text-text-muted">
                     Loan Amount (₱)
                     <NumberInput
-                      className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-border bg-white px-3 py-2.5 text-sm font-medium text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:bg-background"
+                      className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-medium text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:bg-background"
                       min="500"
                       step="500"
                       value={principal}
@@ -360,7 +360,7 @@ export default function LoansAndRepayments({
           </div>
         </section>
 
-        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-white shadow-sm xl:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm xl:col-span-7">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
               <h3 className="font-bold text-text-primary">
@@ -555,7 +555,7 @@ export default function LoansAndRepayments({
           />
         </section>
       </div>
-      <section className="flex items-start gap-3 rounded-2xl border border-border bg-white p-5">
+      <section className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-5">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
         <div>
           <h3 className="text-sm font-bold text-text-primary">
@@ -594,7 +594,7 @@ function Metric({
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
           {label}
