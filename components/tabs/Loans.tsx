@@ -485,7 +485,7 @@ export default function LoansAndRepayments({
                 {
                   key: "actions",
                   header: "Actions",
-                  minWidth: 245,
+                  minWidth: 270,
                   weight: 1.5,
                   headerClassName: "text-right",
                   cellClassName: "text-right",
@@ -540,7 +540,7 @@ export default function LoansAndRepayments({
               </div>
             }
             emptyMessage="No loans given yet."
-            tableClassName="w-full min-w-[910px] table-fixed border-collapse text-left text-sm"
+            tableClassName="w-full min-w-[960px] table-fixed border-collapse text-left text-sm"
             mobileColumns={[
               "loan",
               "loanAmount",
