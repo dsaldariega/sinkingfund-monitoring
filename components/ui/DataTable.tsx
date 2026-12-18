@@ -515,7 +515,7 @@ export default function DataTable<T>({
                   aria-pressed={effectivePageSize === size}
                   className={
                     effectivePageSize === size
-                      ? "h-8 rounded-md bg-primary px-2 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-primary/30"
+                      ? "h-8 rounded-md bg-primary px-2 text-xs font-semibold text-primary-foreground shadow-2xs ring-1 ring-inset ring-primary/30"
                       : "h-8 rounded-md border border-border bg-surface px-2 text-xs font-medium text-text-muted transition hover:border-border hover:bg-background"
                   }
                 >
@@ -547,7 +547,7 @@ export default function DataTable<T>({
                 aria-current={safePage === pageNumber ? "page" : undefined}
                 className={
                   safePage === pageNumber
-                    ? "inline-flex size-8 items-center justify-center rounded-md bg-primary text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-primary/30"
+                    ? "inline-flex size-8 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-2xs ring-1 ring-inset ring-primary/30"
                     : "inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface text-xs font-medium text-text-muted transition hover:bg-background"
                 }
               >
