@@ -277,7 +277,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onBulkGenerate}
             disabled={busy || !canTransact}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={16} className="shrink-0" />
             <span>Bulk Generate Dues</span>
@@ -304,7 +304,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onNewLoan}
             disabled={busy || !canTransact || activeMembers.length === 0}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <HandCoins size={16} className="shrink-0 text-warning" />
             <span>New Loan Application</span>
@@ -436,7 +436,7 @@ export default function OverviewAndTreasury({
                       type="button"
                       onClick={() => onRecordContribution(member.memberId)}
                       disabled={busy || !canTransact}
-                      className="shrink-0 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      className="shrink-0 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Collect
                     </button>
