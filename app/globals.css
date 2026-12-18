@@ -56,7 +56,6 @@
     --danger-foreground: #FFFFFF;
     --warning-foreground: #422006;
     --danger-soft: #FEE2E2;
-    --foreground: var(--text-primary);
   }
   .dark {
     color-scheme: dark;
@@ -82,7 +81,6 @@
     --danger-foreground: #2B1111;
     --warning-foreground: #271A00;
     --danger-soft: rgb(248 113 113 / 14%);
-    --foreground: var(--text-primary);
   }
 }
 html, body { min-height: 100%; margin: 0; }
@@ -98,7 +96,7 @@ html { scrollbar-gutter: stable; }
 body.sfm-document-body, .sfm-route-shell, .sfm-app-shell { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
 .sfm-document-body, .sfm-route-shell { flex:1 0 auto; }
 .sfm-app-main { flex:1 0 auto; }
-body { background:var(--background); color:var(--foreground); font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif; }
+body { background:var(--background); color:var(--text-primary); font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif; }
 button, a { -webkit-tap-highlight-color:transparent; }
 button { cursor:pointer; }
 /* Ghost controls intentionally use a transparent fill and an authored semantic text color. */
