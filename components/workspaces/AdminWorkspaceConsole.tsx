@@ -790,6 +790,23 @@ export default function AdminWorkspaceConsole({
       if (workspaceId) setGroupSwitching(true);
       setError("");
       setMessage("");
+      // Clear the previous group's derived data immediately so sample records
+      // cannot remain visible while the newly selected group is loading.
+      setSummary(null);
+      setLoans([]);
+      setTierOverview([]);
+      setFiscalYearAssignments([]);
+      setFiscalYearContributionTotals({});
+      setAudit([]);
+      setTreasurySnapshot(null);
+      setHeadPool({
+        allocated: 0,
+        totalAvailable: null,
+        memberCapacity: null,
+      });
+      setYears([]);
+      setMembers([]);
+      setYearId("");
       try {
         const [groups, fiscalYears, groupMembers] = await Promise.all([
           listWorkspaces(),
@@ -887,6 +904,10 @@ export default function AdminWorkspaceConsole({
       Promise.resolve().then(() => {
         if (cancelled) return;
         setGroupSwitching(false);
+        setSummary(null);
+        setLoans([]);
+        setTierOverview([]);
+        setAudit([]);
         setTreasurySnapshot(null);
         setFiscalYearAssignments([]);
         setFiscalYearContributionTotals({});
