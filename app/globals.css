@@ -109,6 +109,8 @@ body.sfm-document-body, .sfm-route-shell, .sfm-app-shell { display:flex; flex-di
 body { background:var(--background); color:var(--foreground); font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif; }
 button, a { -webkit-tap-highlight-color:transparent; }
 button { cursor:pointer; }
+/* Ghost controls intentionally use a transparent fill and an authored semantic text color. */
+button:not([class*="bg-"]) { background-color:transparent; }
 ::selection { background:var(--primary-tint); color:var(--primary); }
 .dark .bg-white, .dark .bg-white\/95 { background-color:var(--surface) !important; }
 .dark .bg-primary.text-white, .dark .bg-primary-hover.text-white { color:var(--primary-foreground) !important; }
