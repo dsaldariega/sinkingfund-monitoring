@@ -48,10 +48,13 @@ This reference is for application behavior checked against the current TypeScrip
 - The monthly interest rate must be between 0 and 100 percent.
 - The live quote is flat/simple interest: `interest = principal × monthly rate × term in months`; `total due = principal + interest`; monthly due is the rounded total divided by the term.
 - The live quote calculator rejects unsupported terms and invalid/less-than-minimum principal.
-- The loan repository calculates available funds from contributions plus repayments minus active principal, bounded at zero.
-- Loan creation checks selected workspace/fiscal-year ownership, available funds, member/year assignment, tier eligibility and limits, and existing outstanding loan conditions. Confirm any more specific eligibility detail against `checkLoanEligibility` before giving an individual eligibility explanation.
-- Repayments are associated with a loan and fiscal year; the live workflow prevents a repayment above the remaining loan balance.
-- Several options in the setup wizard (including declining-balance interest, repayment frequency, late fees, approval requirements, and advanced eligibility settings) are not fully enforced by the live workflow.
+- The loan repository calculates available funds per selected workspace and fiscal year as recorded contributions plus all recorded loan repayments (including interest) minus the principal of loans whose status is not `paid`, `rejected`, or `cancelled`. The displayed/usable balance is bounded at zero. The loan-creation transaction recalculates this balance while writing, so it does not rely only on a previously loaded eligibility preview.
+- A borrower must be an active workspace member with an assignment in the selected fiscal year. The assigned tier must be enabled and loan-eligible in the saved tier settings and group tier policy. A borrower may have only one outstanding loan under the live workflow.
+- Tier loan limits are based on the member's fiscal-year contributions, all group contributions for that fiscal year, or a configured custom amount, depending on the tier's selected loan-limit mode. The loan amount must also fit the available fund balance.
+- The shared quote calculator enforces a minimum principal of PHP 500 and terms of 1, 2, 3, 4, 5, 6, or 9 months. When group loan configuration is present, loan creation also enforces its minimum amount, optional maximum amount, and allowed repayment terms. The monthly rate is read from the workspace loan-rate setting, then the saved group rate, then defaults to 5% if neither is present.
+- Loan creation immediately stores the loan with `active` status and writes a `loan.created` audit event. The current workflow does not create a pending approval state.
+- Repayments require an active fiscal year and active loan, a positive amount, and a valid payment date no later than today. The date is not checked against the loan term or fiscal-year date range. Each repayment must be at least the rounded monthly installment, except that the final remaining balance may be smaller, and cannot exceed the remaining total due. A loan becomes `paid` when cumulative repayments reach its total due.
+- Loan and repayment history is scoped to the selected workspace and fiscal year. Repayment history is listed newest payment date first. Each repayment writes an audit event in the same transaction.
 
 ## Distribution
 
