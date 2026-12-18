@@ -24,9 +24,9 @@ export const metadata: Metadata = {
   description:
     "PondoTa — a shared fund and loan tracker.",
   icons: {
-    icon: "/sf-logo.svg",
-    shortcut: "/sf-logo.svg",
-    apple: "/sf-logo.svg",
+    icon: "/pondota-logo.webp",
+    shortcut: "/pondota-logo.webp",
+    apple: "/pondota-logo.webp",
   },
 };
 

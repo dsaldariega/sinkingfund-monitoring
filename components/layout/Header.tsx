@@ -234,7 +234,7 @@ export default function Header({
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-surface shadow-sm sm:size-10">
               <Image
-                src="/sf-logo.svg"
+                src="/pondota-logo.webp"
                 alt="PondoTa"
                 width={40}
                 height={40}
