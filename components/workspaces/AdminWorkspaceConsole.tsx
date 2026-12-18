@@ -391,7 +391,6 @@ export default function AdminWorkspaceConsole({
 
     desktopMoreCloseTimeoutRef.current = window.setTimeout(() => {
       desktopMoreCloseTimeoutRef.current = null;
-      setClosingDesktopMore(false);
       if (desktopMoreRef.current) {
         desktopMoreRef.current.open = false;
       }
