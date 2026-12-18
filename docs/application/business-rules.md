@@ -16,9 +16,13 @@ This reference is for application behavior checked against the current TypeScrip
 - Each fiscal year belongs to one workspace.
 - Status values are draft, active, and closed.
 - Only one active fiscal year is allowed for a workspace.
-- The repository creation function defaults to activation unless `activate: false` is supplied. The current normal Settings flow creates an active fiscal year.
-- The repository supports closing and deleting eligible fiscal years. Active fiscal years cannot be deleted; draft and closed years can be deleted through the supported workflow.
-- Selecting a closed fiscal year is historical review, not reactivation.
+- Fiscal years are listed newest start date first. On initial load and after refresh, the UI prefers the currently active year; if none is active, it selects the newest year by start date.
+- The normal Settings creation flow creates and activates the fiscal year immediately. The repository also supports creating a draft when explicitly called with `activate: false`.
+- A draft can be started from Settings. Starting it automatically assigns existing, not-yet-assigned workspace members to the first enabled tier, retaining each member's current head count.
+- A second active year is not created implicitly. The current activation operation rejects starting a draft while another year is active; close the current active year first. The confirmation text currently says the active year will be closed, but that automatic closure does not occur (see [Known limitations](./known-limitations.md)).
+- Closing an active year changes its status to closed and retains its financial history.
+- The UI offers deletion for draft and closed years, but not active years. Deletion removes that year's tier settings, member assignments, contributions, loans, and repayments, then records a fiscal-year deletion audit event.
+- Selecting a closed fiscal year is historical review, not reactivation through the current UI. Only draft years display the Start Year action.
 - Year-specific transactions and assignments are linked to a fiscal-year ID.
 
 ## Contributions
@@ -41,7 +45,7 @@ This reference is for application behavior checked against the current TypeScrip
 - The loan repository calculates available funds from contributions plus repayments minus active principal, bounded at zero.
 - Loan creation checks selected workspace/fiscal-year ownership, available funds, member/year assignment, tier eligibility and limits, and existing outstanding loan conditions. Confirm any more specific eligibility detail against `checkLoanEligibility` before giving an individual eligibility explanation.
 - Repayments are associated with a loan and fiscal year; the live workflow prevents a repayment above the remaining loan balance.
-- Several options in the setup wizard (including declining-balance interest, repayment frequency, late charges, approval requirements, and advanced eligibility settings) are not fully enforced by the live workflow.
+- Several options in the setup wizard (including declining-balance interest, repayment frequency, late fees, approval requirements, and advanced eligibility settings) are not fully enforced by the live workflow.
 
 ## Distribution
 
