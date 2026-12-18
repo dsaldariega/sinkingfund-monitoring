@@ -120,3 +120,17 @@ button,a,input,select,textarea { transition-duration:160ms; }
 @supports(height:100dvh) { .sfm-modal-viewport { max-height:calc(100dvh - 1.5rem); } }
 @media(orientation:landscape) and (max-height:480px) { .sfm-modal-panel,.sfm-modal-viewport { max-height:calc(100dvh - .75rem); min-height:0; } .sfm-date-picker-popover { max-height:calc(100dvh - 1rem); } .sfm-modal-viewport { max-height:calc(100dvh - .75rem); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; } }
 @media(max-width:767px) { .sfm-app-shell { min-height:100vh; min-height:100dvh; } .sfm-app-main { min-width:0; } footer { margin-top:auto; padding-top:.625rem; padding-bottom:.625rem; } nav[aria-label="Mobile navigation"] { padding-bottom:max(.5rem,env(safe-area-inset-bottom)); } }
+
+@keyframes pondota-splash-float { 0%,100%{opacity:1;transform:translate3d(0,0,0)} 50%{opacity:.94;transform:translate3d(0,-3px,0)} }
+@keyframes pondota-splash-bar { 0%,100%{transform:scaleY(.45);opacity:.55} 50%{transform:scaleY(1);opacity:1} }
+.pondota-splash { transition:opacity 280ms ease-out; }
+.pondota-splash-visible { opacity:1; pointer-events:auto; }
+.pondota-splash-hidden { opacity:0; pointer-events:none; }
+.pondota-splash img { animation:pondota-splash-float 2.8s ease-in-out infinite; }
+.pondota-splash-bar { display:block;width:5px;height:13px;border-radius:999px;background:#22C58B;transform-origin:center bottom;animation:pondota-splash-bar 900ms ease-in-out infinite; }
+.pondota-splash-bar-two { height:18px;background:#5CE2B3;animation-delay:140ms; }
+.pondota-splash-bar-three { animation-delay:280ms; }
+@media(prefers-reduced-motion:reduce) {
+  .pondota-splash,.pondota-splash img,.pondota-splash-bar { animation:none!important;transition:none!important; }
+  .pondota-splash-hidden { opacity:0; }
+}
