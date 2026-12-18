@@ -137,7 +137,7 @@ export default function TailwindDatePicker({
 
     updatePosition();
 
-    let rafId: number | null = window.requestAnimationFrame(() => {
+    const rafId = window.requestAnimationFrame(() => {
       setEntered(true);
     });
 
@@ -147,7 +147,7 @@ export default function TailwindDatePicker({
     window.visualViewport?.addEventListener("scroll", updatePosition);
 
     return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
       window.visualViewport?.removeEventListener("resize", updatePosition);
