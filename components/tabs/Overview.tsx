@@ -114,7 +114,7 @@ function MetricCard({
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
           {label}
@@ -247,7 +247,7 @@ export default function OverviewAndTreasury({
 
   return (
     <div className="space-y-6 animate-content-enter">
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
             <span>Group Fund Overview</span>
@@ -286,7 +286,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={() => onNavigate("contributions")}
             disabled={!canTransact}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Wallet size={16} className="shrink-0 text-primary" />
             <span>Record Contribution</span>
@@ -295,7 +295,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onExportMonthlyReport}
             disabled={busy || !fiscalYear}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FileText size={16} className="shrink-0 text-primary" />
             <span>Export Monthly Report</span>
@@ -376,7 +376,7 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex h-auto min-h-0 flex-col rounded-2xl border border-border bg-white px-5 pt-5 pb-0 shadow-sm lg:h-155 lg:col-span-5">
+        <section className="flex h-auto min-h-0 flex-col rounded-2xl border border-border bg-surface px-5 pt-5 pb-0 shadow-sm lg:h-155 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-text-primary">
@@ -500,7 +500,7 @@ export default function OverviewAndTreasury({
           />
         </section>
 
-        <section className="flex h-auto min-h-0 flex-col rounded-2xl border border-border bg-white px-5 pt-5 pb-0 shadow-sm lg:h-155 lg:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col rounded-2xl border border-border bg-surface px-5 pt-5 pb-0 shadow-sm lg:h-155 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-text-primary">
