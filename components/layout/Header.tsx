@@ -228,7 +228,7 @@ export default function Header({
   const activeWorkspaces = workspaces.filter((item) => !item.isArchived);
 
   return (
-    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface/95 shadow-[0_1px_5px_rgba(0,0,0,.06)] backdrop-blur-xl">
       <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
         <div className="flex min-w-0 flex-row flex-nowrap items-center justify-between gap-2 py-2 sm:py-3 lg:gap-4 xl:gap-6">
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
@@ -402,7 +402,7 @@ export default function Header({
                       className="text-text-muted transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
                     />
                   </summary>
-                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-slate-900/10 sm:w-60">
+                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 sm:w-60">
                     {overflowItems.map((item) => {
                       const Icon = item.tab.icon;
                       const active = activeSection === item.tab.id;
