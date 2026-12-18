@@ -110,6 +110,11 @@ button { cursor:pointer; }
 .dark .text-slate-700, .dark .text-slate-600, .dark .text-gray-700, .dark .text-gray-600 { color:var(--text-muted) !important; }
 .dark .border-slate-100, .dark .border-slate-200, .dark .border-gray-100, .dark .border-gray-200 { border-color:var(--border) !important; }
 .dark .shadow-slate-900\/10 { --tw-shadow-color: rgb(0 0 0 / .3); }
+.dark header { --tw-shadow-color: rgb(0 0 0 / .22); }
+.dark header img[alt="PondoTa"], .dark .pondota-splash img { filter: brightness(0) invert(1); }
+.dark .pondota-splash-bar { background: var(--accent); }
+.dark .pondota-splash-bar-two { background: var(--primary); }
+.dark .text-slate-500, .dark .text-slate-400, .dark .text-gray-500, .dark .text-gray-400 { color: var(--text-muted) !important; }
 @keyframes sfm-backdrop-in { from{opacity:0} to{opacity:1} }
 @keyframes sfm-modal-in { from{opacity:0;transform:translate3d(0,18px,0) scale(.975)} to{opacity:1;transform:translate3d(0,0,0) scale(1)} }
 .sfm-dashboard-enter { animation:sfm-dashboard-enter 520ms cubic-bezier(.22,1,.36,1) both; will-change:opacity,transform; }
