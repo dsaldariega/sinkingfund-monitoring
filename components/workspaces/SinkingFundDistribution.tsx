@@ -126,7 +126,7 @@ export default function SinkingFundDistribution({
   };
   if (!fiscalYear)
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+      <section className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-text-muted">
         Select a fiscal year to review its sinking fund distribution.
       </section>
     );
@@ -134,14 +134,14 @@ export default function SinkingFundDistribution({
     <div className="space-y-5 animate-content-enter">
       {!preview && previewLoadingVisible && (
         <div
-          className="space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+          className="space-y-4 rounded-xl border border-border bg-white p-5"
           role="status"
           aria-label="Calculating distribution"
         >
-          <span className="block h-4 w-48 animate-pulse rounded-full bg-slate-100" />
-          <span className="block h-3 w-full animate-pulse rounded-full bg-slate-100" />
-          <span className="block h-3 w-4/5 animate-pulse rounded-full bg-slate-100" />
-          <span className="block h-24 w-full animate-pulse rounded-xl bg-slate-50" />
+          <span className="block h-4 w-48 animate-pulse rounded-full bg-background" />
+          <span className="block h-3 w-full animate-pulse rounded-full bg-background" />
+          <span className="block h-3 w-4/5 animate-pulse rounded-full bg-background" />
+          <span className="block h-24 w-full animate-pulse rounded-xl bg-background" />
           <span className="sr-only">
             {loadFailedRequest === requestKey
               ? "The distribution preview could not be loaded."
@@ -153,7 +153,7 @@ export default function SinkingFundDistribution({
         loadFailedRequest === requestKey &&
         !previewLoadingVisible && (
           <div
-            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+            className="rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger"
             role="alert"
           >
             <p>
@@ -166,7 +166,7 @@ export default function SinkingFundDistribution({
                 setPreview(null);
                 setPreviewRetry((attempt) => attempt + 1);
               }}
-              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-danger/25 bg-white px-3 py-2 text-xs font-semibold text-danger transition hover:bg-danger-soft"
             >
               Try again
             </button>
@@ -207,12 +207,12 @@ export default function SinkingFundDistribution({
               tone="violet"
             />
           </section>
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
-              <h3 className="font-bold text-slate-900">
+          <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+            <div className="border-b border-border px-4 py-4 sm:px-5">
+              <h3 className="font-bold text-text-primary">
                 {fiscalYear.name} · Member Payout Breakdown
               </h3>
-              <p className="mt-1 text-xs leading-5 text-slate-600">
+              <p className="mt-1 text-xs leading-5 text-text-muted">
                 Payout Date:{" "}
                 {preview.distributionOn
                   ? dateLabel(preview.distributionOn)
@@ -227,10 +227,10 @@ export default function SinkingFundDistribution({
               emptyMessage="No member contributions recorded for this fiscal year."
               emptyContent={
                 <div className="mx-auto flex max-w-md flex-col items-center gap-2 px-4 py-8 text-center">
-                  <p className="text-sm font-semibold text-slate-800">
+                  <p className="text-sm font-semibold text-text-primary">
                     No members are eligible for a distribution yet
                   </p>
-                  <p className="text-xs leading-5 text-slate-500">
+                  <p className="text-xs leading-5 text-text-muted">
                     Add members, assign their shares, and record contributions
                     during this fiscal year. The preview will list each member
                     once eligible contribution records exist.
@@ -245,14 +245,14 @@ export default function SinkingFundDistribution({
                 "payout",
                 "status",
               ]}
-              thClassName="border-b border-slate-200 bg-slate-50 px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
-              tdClassName="border-b border-slate-100 px-5 py-3.5"
+              thClassName="border-b border-border bg-background px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-text-muted"
+              tdClassName="border-b border-border px-5 py-3.5"
               columns={[
                 {
                   key: "member",
                   header: "Member",
                   render: (line) => (
-                    <span className="min-w-0 break-words font-semibold text-slate-800 [overflow-wrap:anywhere]">
+                    <span className="min-w-0 break-words font-semibold text-text-primary [overflow-wrap:anywhere]">
                       {line.memberName}
                     </span>
                   ),
@@ -279,7 +279,7 @@ export default function SinkingFundDistribution({
                   header: "Total Payout",
                   headerClassName: "text-right",
                   cellClassName:
-                    "break-words text-right font-bold tabular-nums text-slate-950 [overflow-wrap:anywhere]",
+                    "break-words text-right font-bold tabular-nums text-text-primary [overflow-wrap:anywhere]",
                   render: (line) => money(line.totalMinor, workspace.currency),
                 },
                 {
@@ -290,16 +290,16 @@ export default function SinkingFundDistribution({
                   render: (line) =>
                     line.paidAt ? (
                       <span className="inline-flex flex-col items-end">
-                        <span className="text-xs font-semibold text-emerald-700">
+                        <span className="text-xs font-semibold text-primary">
                           Paid
                         </span>
-                        <span className="text-xs leading-5 text-slate-600">
+                        <span className="text-xs leading-5 text-text-muted">
                           {dateLabel(line.paidAt)}
                         </span>
                       </span>
                     ) : confirmingMemberId === line.memberId ? (
                       <span className="inline-flex w-full min-w-0 flex-col items-end gap-2 sm:w-auto">
-                        <span className="max-w-full min-w-0 break-words text-right text-xs font-medium leading-5 text-slate-700 [overflow-wrap:anywhere]">
+                        <span className="max-w-full min-w-0 break-words text-right text-xs font-medium leading-5 text-text-primary [overflow-wrap:anywhere]">
                           Record {money(line.totalMinor, workspace.currency)} as
                           paid to {line.memberName}?
                         </span>
@@ -308,7 +308,7 @@ export default function SinkingFundDistribution({
                             type="button"
                             disabled={saving}
                             onClick={() => setConfirmingMemberId("")}
-                            className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600"
+                            className="min-h-11 rounded-lg border border-border px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-text-muted"
                           >
                             Cancel
                           </button>
@@ -316,7 +316,7 @@ export default function SinkingFundDistribution({
                             type="button"
                             disabled={saving}
                             onClick={() => void record(line.memberId)}
-                            className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50"
+                            className="min-h-11 rounded-lg bg-primary px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50"
                           >
                             {recordingMemberId === line.memberId
                               ? "Saving…"
@@ -329,7 +329,7 @@ export default function SinkingFundDistribution({
                         type="button"
                         disabled={!preview.eligibleToDistribute || saving}
                         onClick={() => setConfirmingMemberId(line.memberId)}
-                        className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="min-h-11 rounded-lg border border-primary/25 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Record Payout
                       </button>
@@ -337,7 +337,7 @@ export default function SinkingFundDistribution({
                 },
               ]}
               footerContent={
-                <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
+                <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-text-primary sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
                   <span>Total</span>
                   <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">
                     {money(preview.totalContributionsMinor, workspace.currency)}
@@ -351,16 +351,16 @@ export default function SinkingFundDistribution({
                   <span className="text-right tabular-nums">
                     {money(preview.totalDistributionMinor, workspace.currency)}
                   </span>
-                  <span className="text-right text-xs font-medium text-slate-500">
+                  <span className="text-right text-xs font-medium text-text-muted">
                     {preview.lines.filter((line) => line.paidAt).length} paid
                   </span>
                 </div>
               }
             />
           </section>
-          <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold text-slate-900">Payout Status</p>
-            <p className="text-sm leading-5 text-slate-600">
+          <section className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4">
+            <p className="text-sm font-bold text-text-primary">Payout Status</p>
+            <p className="text-sm leading-5 text-text-muted">
               {preview.alreadyDistributed
                 ? "All member payouts have been recorded."
                 : preview.eligibleToDistribute
@@ -368,16 +368,16 @@ export default function SinkingFundDistribution({
                   : preview.unavailableReason}
             </p>
             {preview.outstandingLoans > 0 && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-warning">
                 {preview.outstandingLoans} unpaid loan(s) remain.
               </p>
             )}
-            <p className="text-xs leading-5 text-slate-600">
+            <p className="text-xs leading-5 text-text-muted">
               {preview.lines.filter((line) => line.paidAt).length} of{" "}
               {preview.lines.length} member payouts recorded.
             </p>
           </section>
-          <p className="text-xs leading-5 text-slate-600">
+          <p className="text-xs leading-5 text-text-muted">
             Calculation note: only loan interest already collected through
             repayments is included. Interest still owed is excluded. The current
             ledger has no expense entries, so operating expenses are not
@@ -403,16 +403,16 @@ function Metric({
   tone: "emerald" | "blue" | "amber" | "violet";
 }) {
   const tones = {
-    emerald: "bg-emerald-50 text-emerald-700",
-    blue: "bg-sky-50 text-sky-700",
-    amber: "bg-amber-50 text-amber-700",
-    violet: "bg-violet-50 text-violet-700",
+    emerald: "bg-success-soft text-success",
+    blue: "bg-primary/10 text-primary",
+    amber: "bg-warning-soft text-warning",
+    violet: "bg-primary/10 text-primary",
   };
 
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="min-w-0 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
           {label}
         </span>
         <span
@@ -424,10 +424,10 @@ function Metric({
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
+      <p className="mt-3 text-xl font-bold tabular-nums text-text-primary sm:text-2xl">
         {value}
       </p>
-      <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
+      <p className="mt-1.5 text-xs leading-5 text-text-muted">{note}</p>
     </section>
   );
 }

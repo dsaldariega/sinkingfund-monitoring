@@ -219,12 +219,12 @@ const formalDate = (value: string) =>
     year: "numeric",
   });
 const field =
-  "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
+  "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-text-primary shadow-sm outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
 const primary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
 const secondary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
+const card = "rounded-2xl border border-border bg-white shadow-sm";
 const pathToSection = (path: string): Section =>
   path.startsWith("/payments")
     ? "contributions"
@@ -1424,7 +1424,7 @@ export default function AdminWorkspaceConsole({
       setMessage(
         files.length
           ? files.length + " Google Drive backup file(s) found."
-          : "No Sinking Fund Monitoring backups were found in this Google Drive account.",
+          : "No PondoTa backups were found in this Google Drive account.",
       );
     } catch (cause) {
       setError(
@@ -2002,21 +2002,21 @@ export default function AdminWorkspaceConsole({
   };
 
   return (
-    <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
+    <div className="sfm-app-shell bg-background/90 text-text-primary antialiased">
       {message && (
         <div className="fixed bottom-5 right-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
           <div
             role="status"
             aria-live="polite"
-            className="flex items-start gap-3 rounded-xl border border-emerald-800 bg-emerald-950 px-4 py-3 text-sm font-medium text-emerald-50 shadow-xl shadow-slate-900/15"
+            className="flex items-start gap-3 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-medium text-white shadow-xl shadow-slate-900/15"
           >
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" />
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
             <p className="min-w-0 flex-1 leading-5">{message}</p>
             <button
               type="button"
               onClick={() => setMessage("")}
               aria-label="Dismiss notification"
-              className="shrink-0 text-emerald-200/70 transition hover:text-white"
+              className="shrink-0 text-white/70 transition hover:text-white"
             >
               <X size={16} />
             </button>
@@ -2060,9 +2060,9 @@ export default function AdminWorkspaceConsole({
         }
       >
         {isSampleWorkspace && activeSection !== "demo-space" && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
             <div className="flex items-center gap-2">
-              <FlaskConical size={17} className="shrink-0 text-amber-700" />
+              <FlaskConical size={17} className="shrink-0 text-warning" />
               <span>
                 <strong>SAMPLE GROUP</strong> · Practice data only. Your actual
                 group records are not affected.
@@ -2070,7 +2070,7 @@ export default function AdminWorkspaceConsole({
             </div>
             <button
               type="button"
-              className="text-xs font-semibold text-amber-800 underline underline-offset-2"
+              className="text-xs font-semibold text-warning underline underline-offset-2"
               onClick={() => navigate("demo-space")}
             >
               Manage Demo Space
@@ -2084,11 +2084,11 @@ export default function AdminWorkspaceConsole({
             <section
               className={
                 card +
-                " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-slate-500"
+                " mx-auto flex max-w-3xl items-center justify-center gap-3 px-6 py-14 text-sm text-text-muted"
               }
               role="status"
             >
-              <span className="size-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
+              <span className="size-5 animate-spin rounded-full border-2 border-border border-t-emerald-600" />
               Loading your groups…
             </section>
           )}
@@ -2102,16 +2102,16 @@ export default function AdminWorkspaceConsole({
                 card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
               }
             >
-              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Landmark size={30} />
               </div>
-              <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">
+              <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-primary">
                 Start Managing Your Group Fund
               </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-text-primary">
                 Create your first Sinking Fund Group
               </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-text-muted">
                 Set your group size, contribution rules, loan terms, and member
                 tiers. Your group&apos;s financial records are saved in this
                 browser.
@@ -2126,10 +2126,10 @@ export default function AdminWorkspaceConsole({
                 </button>
                 <button
                   type="button"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-sm font-semibold text-warning transition-colors hover:bg-warning-soft"
                   onClick={() => navigate("demo-space")}
                 >
-                  <FlaskConical size={16} className="shrink-0 text-amber-600" />
+                  <FlaskConical size={16} className="shrink-0 text-warning" />
                   Explore Demo Space
                 </button>
               </div>
@@ -2143,16 +2143,16 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-amber-200 bg-linear-to-br from-amber-50 via-white to-white p-5 sm:p-6">
+            <section className="rounded-2xl border border-warning/30 bg-linear-to-br from-warning via-white to-white p-5 sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
                   <FlaskConical size={21} />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-amber-950">
+                  <p className="text-sm font-bold text-warning">
                     Sample data only — not real funds
                   </p>
-                  <p className="mt-1 text-sm leading-6 text-amber-900">
+                  <p className="mt-1 text-sm leading-6 text-warning">
                     Demo Space creates a separate sample group in this browser.
                     It stays separate from your actual groups and uses sample
                     records only.
@@ -2189,34 +2189,34 @@ export default function AdminWorkspaceConsole({
               </div>
             </section>
             <section className={card + " overflow-hidden"}>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
                 <div>
-                  <h2 className="font-bold text-slate-900">Sample Groups</h2>
-                  <p className="mt-1 wrap-break-word text-xs text-slate-500">
+                  <h2 className="font-bold text-text-primary">Sample Groups</h2>
+                  <p className="mt-1 wrap-break-word text-xs text-text-muted">
                     Open any sample group to use Overview, Contributions, Loans,
                     Distribution, Members, and Audit inside this console.
                   </p>
                 </div>
-                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-800">
+                <span className="rounded-lg border border-warning/30 bg-warning-soft px-2.5 py-1 text-[10px] font-bold tracking-wide text-warning">
                   SAMPLE ONLY
                 </span>
               </div>
               {sampleLoading ? (
-                <p className="px-5 py-10 text-center text-sm text-slate-500">
+                <p className="px-5 py-10 text-center text-sm text-text-muted">
                   Loading sample groups…
                 </p>
               ) : sampleWorkspaces.length ? (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-border">
                   {sampleWorkspaces.map((sample) => (
                     <div
                       key={sample.id}
                       className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
                     >
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-900">
+                        <p className="font-semibold text-text-primary">
                           {sample.name}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-text-muted">
                           PHP · Sample Group · Created{" "}
                           {new Date(sample.createdAt).toLocaleDateString(
                             "en-PH",
@@ -2225,7 +2225,7 @@ export default function AdminWorkspaceConsole({
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {workspaceId === sample.id ? (
-                          <span className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900">
+                          <span className="rounded-lg bg-warning-soft px-3 py-2 text-xs font-bold text-warning">
                             Currently selected
                           </span>
                         ) : (
@@ -2245,10 +2245,10 @@ export default function AdminWorkspaceConsole({
                 </div>
               ) : (
                 <div className="px-5 py-10 text-center">
-                  <p className="font-semibold text-slate-800">
+                  <p className="font-semibold text-text-primary">
                     No sample group yet
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-text-muted">
                     Create a sample group to explore the app with example
                     Philippine sinking fund records.
                   </p>
@@ -2256,19 +2256,19 @@ export default function AdminWorkspaceConsole({
               )}
             </section>
             {sampleWorkspaces.length > 0 && (
-              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white p-5">
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/25 bg-white p-5">
                 <div>
-                  <h3 className="font-bold text-slate-900">
+                  <h3 className="font-bold text-text-primary">
                     Clear All Sample Groups
                   </h3>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-text-muted">
                     Removes only sample groups and their records. Your actual
                     groups and financial records will not be affected.
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                  className="inline-flex items-center gap-2 rounded-xl border border-danger/25 bg-white px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
                   disabled={busy}
                   onClick={() => setConfirmClearSamples(true)}
                 >
@@ -2284,7 +2284,7 @@ export default function AdminWorkspaceConsole({
             {activeSection !== "settings" &&
               activeSection !== "demo-space" &&
               !hasActiveFiscalYear && (
-                <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
                   <p>
                     <strong>Fiscal year required.</strong>{" "}
                     {years.length
@@ -2310,7 +2310,7 @@ export default function AdminWorkspaceConsole({
               activeSection !== "demo-space" &&
               hasActiveFiscalYear &&
               year?.status !== "active" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
                   The selected fiscal year is not active. This view is
                   read-only. Select the active fiscal year in the group settings
                   before recording contributions, loans, or repayments.
@@ -2669,16 +2669,16 @@ export default function AdminWorkspaceConsole({
                 <section className={card + " space-y-4 p-5 sm:p-6"}>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-text-primary">
                         Fiscal Year Management
                       </h3>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-text-muted">
                         Only one fiscal year can be active at a time. Close an
                         active year before deleting it. Closed years can be
                         deleted when they are no longer needed.
                       </p>
                       {hasActiveFiscalYear && (
-                        <p className="mt-1.5 text-xs font-medium text-amber-700">
+                        <p className="mt-1.5 text-xs font-medium text-warning">
                           Close the active fiscal year before creating the next
                           one.
                         </p>
@@ -2686,7 +2686,7 @@ export default function AdminWorkspaceConsole({
                     </div>
                     <button
                       type="button"
-                      className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                      className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       disabled={busy || hasActiveFiscalYear}
                       onClick={() => setShowFiscalYearModal(true)}
                     >
@@ -2699,16 +2699,16 @@ export default function AdminWorkspaceConsole({
                     {years.map((item) => (
                       <div
                         key={item.id}
-                        className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 rounded-xl border border-border p-3.5 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-slate-900">
+                            <span className="font-bold text-text-primary">
                               {fiscalYearLabel(item)}
                             </span>
                             <StatusPill value={item.status} />
                           </div>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-text-muted">
                             {formalDate(item.startsOn)} to{" "}
                             {formalDate(item.endsOn)} · Distribution Date:{" "}
                             {item.distributionOn
@@ -2734,7 +2734,7 @@ export default function AdminWorkspaceConsole({
                             <>
                               <button
                                 type="button"
-                                className="min-h-10 w-full rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:w-auto"
+                                className="min-h-10 w-full rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
@@ -2762,7 +2762,7 @@ export default function AdminWorkspaceConsole({
                               </button>
                               <button
                                 type="button"
-                                className="min-h-10 w-full rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:w-auto"
+                                className="min-h-10 w-full rounded-xl border border-danger/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   void requestFiscalYearImpactConfirmation(
@@ -2779,7 +2779,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "active" && (
                             <button
                               type="button"
-                              className="min-h-10 w-full rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2794,7 +2794,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "closed" && (
                             <button
                               type="button"
-                              className="min-h-10 w-full rounded-xl border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2822,10 +2822,10 @@ export default function AdminWorkspaceConsole({
                 <section className={card + " p-5 sm:p-6"}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-text-primary">
                         Group Backups &amp; Reports
                       </h3>
-                      <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
+                      <p className="mt-1 max-w-2xl text-xs leading-5 text-text-muted">
                         Full-group JSON backups preserve the group&apos;s
                         records for restore. Monthly CSV exports are intended
                         for reporting.
@@ -2863,7 +2863,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           driveAccessToken
-                            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
+                            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10 sm:w-auto"
                             : secondary + " min-h-10.5! px-3.5! py-2! text-xs"
                         }
                         disabled={
@@ -2881,13 +2881,13 @@ export default function AdminWorkspaceConsole({
                     </div>
                   </div>
                   {driveAccessToken && (
-                    <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/60 p-4">
+                    <div className="mt-4 rounded-xl border border-primary/25 bg-primary/10/60 p-4">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="text-sm font-semibold text-sky-950">
+                          <p className="text-sm font-semibold text-primary">
                             Google Drive connected
                           </p>
-                          <p className="mt-0.5 text-xs text-sky-800">
+                          <p className="mt-0.5 text-xs text-primary">
                             Connected as {driveEmail || "Google account"}
                           </p>
                         </div>
@@ -2930,7 +2930,7 @@ export default function AdminWorkspaceConsole({
                         </div>
                       </div>
                       {driveBackups.length > 0 && (
-                        <div className="mt-3 space-y-2 border-t border-sky-100 pt-3">
+                        <div className="mt-3 space-y-2 border-t border-primary/25 pt-3">
                           {driveBackups.map((backupFile) => (
                             <button
                               key={backupFile.id}
@@ -2962,13 +2962,13 @@ export default function AdminWorkspaceConsole({
                   )}
                 </section>
 
-                <section className="space-y-4 rounded-2xl border border-rose-200 bg-white p-5 sm:p-6">
+                <section className="space-y-4 rounded-2xl border border-danger/25 bg-white p-5 sm:p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-rose-900">
+                      <h3 className="text-base font-bold text-danger">
                         Archive or Delete Group
                       </h3>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                      <p className="mt-1 text-xs leading-5 text-text-muted">
                         Archiving keeps this group&apos;s financial records in
                         this browser but removes it from your active group list.
                         Permanent deletion requires a backup decision and
@@ -3043,13 +3043,13 @@ export default function AdminWorkspaceConsole({
                     )}
                   </div>
                   {workspace.isSample ? (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
+                    <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-xs leading-5 text-warning">
                       This is a sample group. Manage archiving and deletion
                       through Demo Space to protect your actual group data.
                     </div>
                   ) : (
-                    <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/60 p-4">
-                      <p className="text-xs leading-5 text-rose-950">
+                    <div className="space-y-3 rounded-xl border border-danger/25 bg-danger-soft/60 p-4">
+                      <p className="text-xs leading-5 text-danger">
                         <strong>Delete Group:</strong> This permanently removes
                         the group and its members, fiscal years, contributions,
                         loans, repayments, and audit history from this browser.
@@ -3058,7 +3058,7 @@ export default function AdminWorkspaceConsole({
                       </p>
                       <button
                         type="button"
-                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-danger/25 bg-white px-4 py-2 text-xs font-bold text-danger transition hover:bg-danger-soft"
                         onClick={() => {
                           setDeleteConfirmation("");
                           setBackupPrepared(false);
@@ -3084,20 +3084,20 @@ export default function AdminWorkspaceConsole({
           className={
             "animate-toast-pop fixed bottom-5 right-5 z-110 flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " +
             (error
-              ? "border-rose-200 bg-white text-rose-950"
-              : "border-emerald-200 bg-white text-emerald-950")
+              ? "border-danger/25 bg-white text-danger"
+              : "border-primary/25 bg-white text-primary")
           }
         >
           <span
             className={
               "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg " +
-              (error ? "bg-rose-50" : "bg-emerald-50")
+              (error ? "bg-danger-soft" : "bg-primary/10")
             }
           >
             {error ? (
-              <AlertCircle size={18} className="text-rose-600" />
+              <AlertCircle size={18} className="text-danger" />
             ) : (
-              <CheckCircle2 size={18} className="text-emerald-600" />
+              <CheckCircle2 size={18} className="text-primary" />
             )}
           </span>
           <p className="flex-1 self-center leading-5">{error || message}</p>
@@ -3108,7 +3108,7 @@ export default function AdminWorkspaceConsole({
               setError("");
               setMessage("");
             }}
-            className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="shrink-0 rounded-lg p-1 text-text-muted transition hover:bg-background hover:text-text-primary"
           >
             <X size={16} />
           </button>
@@ -3127,22 +3127,22 @@ export default function AdminWorkspaceConsole({
               className={
                 "rounded-xl border p-4 " +
                 (pendingAction.destructive
-                  ? "border-rose-200 bg-rose-50"
-                  : "border-slate-200 bg-slate-50")
+                  ? "border-danger/25 bg-danger-soft"
+                  : "border-border bg-background")
               }
             >
               <p
                 className={
                   "text-sm leading-6 " +
                   (pendingAction.destructive
-                    ? "text-rose-900"
-                    : "text-slate-700")
+                    ? "text-danger"
+                    : "text-text-primary")
                 }
               >
                 {pendingAction.description}
               </p>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 className={secondary}
@@ -3155,7 +3155,7 @@ export default function AdminWorkspaceConsole({
                 type="button"
                 className={
                   pendingAction.destructive
-                    ? "inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    ? "inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-50"
                     : primary
                 }
                 disabled={busy}
@@ -3173,7 +3173,7 @@ export default function AdminWorkspaceConsole({
 
       {showGroupSetup && (
         <div
-          className="animate-modal-backdrop fixed inset-0 z-70 flex items-stretch justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:overflow-y-auto sm:p-6"
+          className="animate-modal-backdrop fixed inset-0 z-70 flex items-stretch justify-center overflow-hidden overscroll-contain bg-text-muted/60 p-0 backdrop-blur-sm sm:items-center sm:overflow-y-auto sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy)
               setShowGroupSetup(false);
@@ -3210,7 +3210,7 @@ export default function AdminWorkspaceConsole({
           onClose={() => setShowMemberModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Full name
               <input
                 className={field}
@@ -3223,7 +3223,7 @@ export default function AdminWorkspaceConsole({
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-primary">
                 Member Tier
                 <TailwindDropdown
                   ariaLabel="Member Tier"
@@ -3240,7 +3240,7 @@ export default function AdminWorkspaceConsole({
                   className="mt-1.5 w-full"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-primary">
                 Initial heads
                 <NumberInput
                   className={field}
@@ -3257,7 +3257,7 @@ export default function AdminWorkspaceConsole({
                 />
               </label>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+            <div className="rounded-xl border border-border bg-background p-3 text-xs text-text-muted">
               <div className="flex justify-between">
                 <span>Default Shares</span>
                 <strong>{defaultHeadsPerMember} head(s)</strong>
@@ -3270,15 +3270,15 @@ export default function AdminWorkspaceConsole({
               </div>
             </div>
             {(!year || year.status !== "active") && (
-              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+              <p className="rounded-xl bg-warning-soft p-3 text-xs text-warning">
                 Start Year a fiscal year before registering a member and
                 assigning a tier.
               </p>
             )}
             {error && (
-              <p className="text-xs font-medium text-rose-600">{error}</p>
+              <p className="text-xs font-medium text-danger">{error}</p>
             )}
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 className={secondary}
@@ -3315,13 +3315,13 @@ export default function AdminWorkspaceConsole({
           onClose={() => setShowContributionModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={recordContribution}>
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+            <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Member</span>
+                <span className="text-text-muted">Member</span>
                 <strong>{selectedContributionMember.name}</strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Assigned Shares</span>
+                <span className="text-text-muted">Assigned Shares</span>
                 <strong>
                   {(selectedContributionLine?.allocatedHeads ?? 0) +
                     " × " +
@@ -3329,7 +3329,7 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Amount Due</span>
+                <span className="text-text-muted">Amount Due</span>
                 <strong>
                   {money(
                     selectedContributionLine?.dueMinor ?? 0,
@@ -3338,7 +3338,7 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Paid This Period</span>
+                <span className="text-text-muted">Paid This Period</span>
                 <strong>
                   {money(
                     selectedContributionLine?.paidMinor ?? 0,
@@ -3346,14 +3346,14 @@ export default function AdminWorkspaceConsole({
                   )}
                 </strong>
               </div>
-              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
-                <span className="text-slate-500">Balance Due</span>
-                <strong className="text-rose-700">
+              <div className="flex justify-between gap-3 border-t border-border pt-2">
+                <span className="text-text-muted">Balance Due</span>
+                <strong className="text-danger">
                   {money(remainingContributionMinor, workspace.currency)}
                 </strong>
               </div>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Payment amount (₱ PHP)
               <NumberInput
                 className={field}
@@ -3378,7 +3378,7 @@ export default function AdminWorkspaceConsole({
                     setAmount((remainingContributionMinor / 100).toFixed(2));
                     setError("");
                   }}
-                  className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                  className="rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
                 >
                   Full remaining (
                   {money(remainingContributionMinor, workspace.currency)})
@@ -3394,7 +3394,7 @@ export default function AdminWorkspaceConsole({
                       );
                       setError("");
                     }}
-                    className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                    className="rounded-lg bg-background px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-border"
                   >
                     50% partial (
                     {money(
@@ -3407,12 +3407,12 @@ export default function AdminWorkspaceConsole({
               </div>
             )}
             {!allowPartialPayments && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-text-muted">
                 Partial contributions are disabled. Pay the full remaining
                 period due.
               </p>
             )}
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Payment Date
               <TailwindDatePicker
                 value={paidAt}
@@ -3422,9 +3422,9 @@ export default function AdminWorkspaceConsole({
               />
             </label>
             {error && (
-              <p className="text-xs font-medium text-rose-600">{error}</p>
+              <p className="text-xs font-medium text-danger">{error}</p>
             )}
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 className={secondary}
@@ -3455,7 +3455,7 @@ export default function AdminWorkspaceConsole({
           onClose={() => setShowLoanModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Borrower
               <TailwindDropdown
                 ariaLabel="Borrower"
@@ -3470,7 +3470,7 @@ export default function AdminWorkspaceConsole({
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-primary">
                 Loan Amount (₱)
                 <NumberInput
                   className={field}
@@ -3481,7 +3481,7 @@ export default function AdminWorkspaceConsole({
                   onChange={setLoanAmount}
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-primary">
                 Repayment Term
                 <TailwindDropdown
                   ariaLabel="Repayment Term"
@@ -3495,7 +3495,7 @@ export default function AdminWorkspaceConsole({
                 />
               </label>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">
+            <div className="rounded-xl border border-border bg-background p-3 text-xs leading-5 text-text-primary">
               {loanEligibilityLoading ? (
                 "Checking borrower eligibility…"
               ) : loanEligibility ? (
@@ -3503,8 +3503,8 @@ export default function AdminWorkspaceConsole({
                   <p
                     className={
                       loanEligibility.eligible
-                        ? "font-semibold text-emerald-700"
-                        : "font-semibold text-rose-700"
+                        ? "font-semibold text-primary"
+                        : "font-semibold text-danger"
                     }
                   >
                     {loanEligibility.eligible
@@ -3513,13 +3513,13 @@ export default function AdminWorkspaceConsole({
                   </p>
                   {loanEligibility.eligible &&
                     requestedLoanMinor > loanEligibility.loanLimitMinor && (
-                      <p className="mt-1 font-semibold text-rose-700">
+                      <p className="mt-1 font-semibold text-danger">
                         The requested amount exceeds this member’s loan limit.
                       </p>
                     )}
                   {loanEligibility.eligible &&
                     requestedLoanMinor > loanEligibility.availableFundMinor && (
-                      <p className="mt-1 font-semibold text-rose-700">
+                      <p className="mt-1 font-semibold text-danger">
                         The requested amount exceeds the available group fund.
                       </p>
                     )}
@@ -3558,11 +3558,11 @@ export default function AdminWorkspaceConsole({
               )}
             </div>
             {loanQuote && (
-              <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs">
-                <p className="font-semibold text-emerald-900">
+              <div className="rounded-xl border border-primary/25 bg-primary/10/70 p-3 text-xs">
+                <p className="font-semibold text-primary">
                   Estimated repayment summary
                 </p>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-emerald-950">
+                <div className="mt-2 grid grid-cols-2 gap-2 text-primary">
                   <span>Interest ({interest}% monthly)</span>
                   <strong className="text-right">
                     {money(loanQuote.interestMinor, workspace.currency)}
@@ -3578,7 +3578,7 @@ export default function AdminWorkspaceConsole({
                 </div>
               </div>
             )}
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 className={secondary}
@@ -3614,9 +3614,9 @@ export default function AdminWorkspaceConsole({
           onClose={() => setRepaymentLoanId("")}
         >
           <form className="space-y-4 p-5" onSubmit={recordRepayment}>
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+            <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Total Amount to Repay</span>
+                <span className="text-text-muted">Total Amount to Repay</span>
                 <strong>
                   {money(
                     selectedRepaymentLoan.loan.totalDueMinor,
@@ -3625,14 +3625,14 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">Amount Paid</span>
+                <span className="text-text-muted">Amount Paid</span>
                 <strong>
                   {money(selectedRepaymentLoan.paidMinor, workspace.currency)}
                 </strong>
               </div>
-              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
-                <span className="text-slate-500">Balance Due</span>
-                <strong className="text-amber-700">
+              <div className="flex justify-between gap-3 border-t border-border pt-2">
+                <span className="text-text-muted">Balance Due</span>
+                <strong className="text-warning">
                   {money(
                     selectedRepaymentLoan.remainingMinor,
                     workspace.currency,
@@ -3640,7 +3640,7 @@ export default function AdminWorkspaceConsole({
                 </strong>
               </div>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Repayment amount (₱ PHP)
               <NumberInput
                 className={field}
@@ -3671,7 +3671,7 @@ export default function AdminWorkspaceConsole({
                   setRepayAmount((installment / 100).toFixed(2));
                   setError("");
                 }}
-                className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                className="rounded-lg bg-background px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-border"
               >
                 1 installment (
                 {money(
@@ -3694,7 +3694,7 @@ export default function AdminWorkspaceConsole({
                   );
                   setError("");
                 }}
-                className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                className="rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
               >
                 Full settlement (
                 {money(
@@ -3704,7 +3704,7 @@ export default function AdminWorkspaceConsole({
                 )
               </button>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Payment Date
               <TailwindDatePicker
                 value={paidAt}
@@ -3713,9 +3713,9 @@ export default function AdminWorkspaceConsole({
               />
             </label>
             {error && (
-              <p className="text-xs font-medium text-rose-600">{error}</p>
+              <p className="text-xs font-medium text-danger">{error}</p>
             )}
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 className={secondary}
@@ -3751,27 +3751,27 @@ export default function AdminWorkspaceConsole({
           }}
         >
           <div className="space-y-4 p-5">
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm">
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-background p-4 text-sm">
               <div>
-                <p className="text-xs text-slate-500">Original Loan Amount</p>
+                <p className="text-xs text-text-muted">Original Loan Amount</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.loan.principalMinor, workspace.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Total Amount to Repay</p>
+                <p className="text-xs text-text-muted">Total Amount to Repay</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.loan.totalDueMinor, workspace.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Total Repaid</p>
+                <p className="text-xs text-text-muted">Total Repaid</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.paidMinor, workspace.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Balance Due</p>
+                <p className="text-xs text-text-muted">Balance Due</p>
                 <p className="mt-1 font-bold">
                   {money(historyLoan.remainingMinor, workspace.currency)}
                 </p>
@@ -3785,8 +3785,8 @@ export default function AdminWorkspaceConsole({
                 emptyMessage="No repayments yet"
                 getRowKey={(item) => item.id}
                 tableClassName="w-full text-left text-sm"
-                thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500"
-                tdClassName="border-b border-slate-100 px-4 py-3"
+                thClassName="border-b border-border bg-background px-4 py-3 text-xs font-semibold text-text-muted"
+                tdClassName="border-b border-border px-4 py-3"
                 columns={[
                   {
                     key: "date",
@@ -3796,7 +3796,7 @@ export default function AdminWorkspaceConsole({
                   {
                     key: "reference",
                     header: "Payment Reference",
-                    cellClassName: "text-slate-500",
+                    cellClassName: "text-text-muted",
                     render: (item) => item.reference || "—",
                   },
                   {
@@ -3815,7 +3815,7 @@ export default function AdminWorkspaceConsole({
                 description="Repayments recorded against this loan will appear here."
               />
             )}
-            <div className="flex justify-end border-t border-slate-100 pt-3">
+            <div className="flex justify-end border-t border-border pt-3">
               <button
                 type="button"
                 className={secondary}
@@ -3835,7 +3835,7 @@ export default function AdminWorkspaceConsole({
           onClose={() => setShowFiscalYearModal(false)}
         >
           <form className="space-y-4 p-5" onSubmit={submitFiscalYear}>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Fiscal Year
               <TailwindDropdown
                 ariaLabel="Fiscal year number"
@@ -3848,12 +3848,12 @@ export default function AdminWorkspaceConsole({
                 placeholder="Select a Fiscal Year"
                 className="mt-1.5 w-full"
               />
-              <span className="mt-1 block text-[11px] font-normal text-slate-400">
+              <span className="mt-1 block text-[11px] font-normal text-text-muted">
                 Choose the FY identifier independently of the date range below.
               </span>
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-primary">
                 From
                 <TailwindDatePicker
                   value={fiscalYearStartsOn}
@@ -3877,12 +3877,12 @@ export default function AdminWorkspaceConsole({
                   required
                   sundayOnly
                 />
-                <span className="mt-1 block text-[11px] font-normal text-slate-400">
+                <span className="mt-1 block text-[11px] font-normal text-text-muted">
                   Choose a Sunday to align the fiscal year with weekly
                   collections.
                 </span>
               </label>
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-primary">
                 To
                 <TailwindDatePicker
                   value={fiscalYearEndsOn}
@@ -3902,7 +3902,7 @@ export default function AdminWorkspaceConsole({
                 />
               </label>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">
+            <label className="block text-sm font-semibold text-text-primary">
               Sinking Fund Distribution Date
               <TailwindDatePicker
                 value={fiscalYearDistributionOn}
@@ -3910,21 +3910,21 @@ export default function AdminWorkspaceConsole({
                 className={field}
                 required
               />
-              <span className="mt-1 block text-[11px] font-normal text-slate-400">
+              <span className="mt-1 block text-[11px] font-normal text-text-muted">
                 This date is independent of the FY identifier and date range.
                 Choose the actual planned distribution date for this group.
               </span>
             </label>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-sm font-semibold text-slate-800">
+            <div className="rounded-xl border border-border bg-background p-4">
+              <p className="text-sm font-semibold text-text-primary">
                 Fiscal year: FY {fiscalYearYear}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-text-muted">
                 Choose a Sunday start date. The end date is suggested as one
                 calendar year later, minus one day, and can still be adjusted if
                 needed.
               </p>
-              <p className="mt-2 text-xs font-medium text-slate-600">
+              <p className="mt-2 text-xs font-medium text-text-muted">
                 {fiscalYearStartsOn
                   ? new Date(
                       fiscalYearStartsOn + "T12:00:00",
@@ -3937,7 +3937,7 @@ export default function AdminWorkspaceConsole({
                 – {fiscalYearEndsOn ? formalDate(fiscalYearEndsOn) : "End date"}
               </p>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 className={secondary}
@@ -3960,7 +3960,7 @@ export default function AdminWorkspaceConsole({
           onClose={() => !busy && setConfirmClearSamples(false)}
         >
           <div className="space-y-4 p-5">
-            <p className="text-sm leading-6 text-slate-600">
+            <p className="text-sm leading-6 text-text-muted">
               Only sample groups and their records will be deleted. Your actual
               groups, contributions, loans, repayments, and audit history will
               remain untouched.
@@ -3976,7 +3976,7 @@ export default function AdminWorkspaceConsole({
               </button>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white hover:bg-danger disabled:opacity-50"
                 disabled={busy}
                 onClick={() => void clearAllSampleData()}
               >
@@ -3995,17 +3995,17 @@ export default function AdminWorkspaceConsole({
         >
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
-              <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 sm:p-4">
+              <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft p-3.5 sm:p-4">
                 <AlertCircle
                   size={18}
                   aria-hidden="true"
-                  className="mt-0.5 shrink-0 text-amber-700"
+                  className="mt-0.5 shrink-0 text-warning"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-amber-950">
+                  <p className="text-sm font-bold text-warning">
                     Download a backup before deleting
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-amber-900">
+                  <p className="mt-1 text-xs leading-5 text-warning">
                     The JSON backup contains this group&apos;s members, fiscal
                     years, contributions, loans, repayments, settings, and audit
                     history.
@@ -4015,9 +4015,9 @@ export default function AdminWorkspaceConsole({
 
               {backupPrepared && (
                 <>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label className="block text-sm font-semibold text-text-primary">
                     Type{" "}
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-900">
+                    <span className="rounded bg-background px-1.5 py-0.5 font-mono text-xs text-text-primary">
                       {workspace.name}
                     </span>{" "}
                     to confirm
@@ -4031,7 +4031,7 @@ export default function AdminWorkspaceConsole({
                       placeholder="Enter the group name exactly"
                     />
                   </label>
-                  <p className="text-xs leading-5 text-slate-500">
+                  <p className="text-xs leading-5 text-text-muted">
                     {backupDownloaded
                       ? "Backup downloaded. "
                       : "You chose to continue without a backup. "}
@@ -4042,7 +4042,7 @@ export default function AdminWorkspaceConsole({
             </div>
 
             {!backupPrepared ? (
-              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <button
                   type="button"
                   className={
@@ -4073,7 +4073,7 @@ export default function AdminWorkspaceConsole({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-3.5"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-3.5"
                     onClick={() => {
                       setBackupDownloaded(false);
                       setBackupPrepared(true);
@@ -4084,7 +4084,7 @@ export default function AdminWorkspaceConsole({
                 </div>
               </div>
             ) : (
-              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <button
                   type="button"
                   className={
@@ -4099,7 +4099,7 @@ export default function AdminWorkspaceConsole({
                 </button>
                 <button
                   type="button"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-4"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-4"
                   disabled={busy || deleteConfirmation !== workspace.name}
                   onClick={() => void deleteGroup()}
                 >
@@ -4114,18 +4114,18 @@ export default function AdminWorkspaceConsole({
 
       {sampleCreating && (
         <div
-          className="fixed inset-0 z-110 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-text-muted/45 p-4 backdrop-blur-sm"
           role="status"
           aria-live="polite"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50">
-              <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-white p-7 text-center shadow-2xl">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warning-soft">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-warning border-r-transparent" />
             </div>
-            <h2 className="mt-4 text-base font-bold text-slate-900">
+            <h2 className="mt-4 text-base font-bold text-text-primary">
               Setting up your demo group
             </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
+            <p className="mt-2 text-sm leading-6 text-text-muted">
               Preparing the sample fiscal year, members, contributions, and loan
               records. This will only take a moment.
             </p>
@@ -4135,19 +4135,19 @@ export default function AdminWorkspaceConsole({
 
       {groupSwitching && (
         <div
-          className="fixed inset-0 z-109 flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-109 flex items-center justify-center bg-text-muted/20 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
           aria-label="Switching groups"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-50">
-              <span className="size-6 animate-spin rounded-full border-[3px] border-emerald-600 border-r-transparent" />
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-primary border-r-transparent" />
             </div>
-            <h2 className="mt-4 text-base font-bold text-slate-900">
+            <h2 className="mt-4 text-base font-bold text-text-primary">
               Switching groups
             </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
+            <p className="mt-2 text-sm leading-6 text-text-muted">
               Loading the selected group&apos;s fiscal year, members,
               contributions, loans, and reports.
             </p>
@@ -4157,18 +4157,18 @@ export default function AdminWorkspaceConsole({
 
       {sampleSwitching && (
         <div
-          className="fixed inset-0 z-110 flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-text-muted/15 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-amber-200 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-50">
-              <span className="size-6 animate-spin rounded-full border-[3px] border-amber-600 border-r-transparent" />
+          <div className="w-full max-w-sm rounded-2xl border border-warning/30 bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warning-soft">
+              <span className="size-6 animate-spin rounded-full border-[3px] border-warning border-r-transparent" />
             </div>
-            <h2 className="mt-4 text-base font-bold text-slate-900">
+            <h2 className="mt-4 text-base font-bold text-text-primary">
               Opening your demo group
             </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
+            <p className="mt-2 text-sm leading-6 text-text-muted">
               Loading the group&apos;s fiscal year, members, and financial
               records. This will only take a moment.
             </p>
@@ -4207,7 +4207,7 @@ function Modal({
       className={
         "animate-modal-backdrop fixed inset-0 " +
         (layer === "confirmation" ? "z-100" : "z-80") +
-        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
+        " flex items-center justify-center overflow-y-auto overscroll-contain bg-text-muted/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -4217,15 +4217,15 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
-        <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-5">
+        <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5">
           <div className="min-w-0 flex-1">
-            <h2 className="min-w-0 wrap-break-word text-lg font-bold tracking-tight text-slate-950">
+            <h2 className="min-w-0 wrap-break-word text-lg font-bold tracking-tight text-text-primary">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 wrap-break-word text-xs text-slate-500">
+              <p className="mt-1 wrap-break-word text-xs text-text-muted">
                 {subtitle}
               </p>
             )}
@@ -4234,7 +4234,7 @@ function Modal({
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text-primary"
           >
             <X size={18} />
           </button>
@@ -4259,13 +4259,13 @@ function PageHeading({
   return (
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-700">
+        <p className="text-[11px] font-bold uppercase tracking-[.16em] text-primary">
           {eyebrow}
         </p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-text-primary">
           {title}
         </h2>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        <p className="mt-1 text-sm text-text-muted">{subtitle}</p>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -4276,14 +4276,14 @@ function StatusPill({ value }: { value: string }) {
   const normalized = value.toLowerCase();
   const style =
     normalized === "active" || normalized === "paid"
-      ? "bg-emerald-50 text-emerald-700 ring-emerald-600/15"
+      ? "bg-primary/10 text-primary ring-primary/15"
       : normalized === "partial" || normalized === "draft"
-        ? "bg-amber-50 text-amber-700 ring-amber-600/15"
+        ? "bg-warning-soft text-warning ring-warning/15"
         : normalized === "closed" ||
             normalized === "inactive" ||
             normalized === "unpaid"
-          ? "bg-slate-100 text-slate-600 ring-slate-500/10"
-          : "bg-sky-50 text-sky-700 ring-sky-600/15";
+          ? "bg-background text-text-muted ring-text-primary/10"
+          : "bg-primary/10 text-primary ring-primary/15";
   return (
     <span
       className={
@@ -4305,11 +4305,11 @@ function EmptyState({
 }) {
   return (
     <div className="px-5 py-12 text-center">
-      <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+      <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-background text-text-muted">
         <FileText size={19} />
       </div>
-      <p className="mt-3 text-sm font-semibold text-slate-800">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500">
+      <p className="mt-3 text-sm font-semibold text-text-primary">{title}</p>
+      <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-text-muted">
         {description}
       </p>
     </div>

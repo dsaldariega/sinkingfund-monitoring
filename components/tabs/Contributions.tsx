@@ -58,10 +58,10 @@ const statusFor = (member: LedgerMember): PaymentStatus => {
 };
 
 const statusStyles: Record<PaymentStatus, string> = {
-  PAID: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  PARTIAL: "border-amber-200 bg-amber-50 text-amber-800",
-  UNPAID: "border-rose-200 bg-rose-50 text-rose-700",
-  OVERPAID: "border-violet-200 bg-violet-50 text-violet-800",
+  PAID: "border-success/20 bg-success-soft text-success",
+  PARTIAL: "border-warning/30 bg-warning-soft text-warning",
+  UNPAID: "border-danger/25 bg-danger-soft text-danger",
+  OVERPAID: "border-primary/25 bg-primary/10 text-primary",
 };
 
 export default function ContributionsLedger({
@@ -117,30 +117,30 @@ export default function ContributionsLedger({
 
   return (
     <div className="space-y-5 animate-content-enter">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl bg-emerald-950 p-4 text-emerald-50 sm:flex-row sm:items-center sm:p-5">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl bg-primary p-4 text-white sm:flex-row sm:items-center sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700 bg-emerald-900">
-            <CalendarDays size={19} className="text-emerald-300" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary bg-primary">
+            <CalendarDays size={19} className="text-primary" />
           </span>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">
                 Current Contribution Rules
               </span>
               {fiscalYear && (
-                <span className="inline-flex items-center rounded-full border border-emerald-700 bg-emerald-900 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+                <span className="inline-flex items-center rounded-full border border-primary bg-primary px-2.5 py-1 text-xs font-semibold text-white">
                   {fiscalYear.name} · {fiscalYear.status}
                 </span>
               )}
             </div>
             <p className="mt-1 text-sm font-semibold sm:text-base">
               {money(perHeadMinor, workspace.currency)} / head
-              <span className="mx-2 text-emerald-700">•</span>
+              <span className="mx-2 text-primary">•</span>
               Weekly (Sunday-start)
-              <span className="mx-2 text-emerald-700">•</span>
+              <span className="mx-2 text-primary">•</span>
               Partial payments enabled
             </p>
-            <p className="mt-1 text-xs text-emerald-300/80">
+            <p className="mt-1 text-xs text-primary/80">
               {currentWeekLabel}
             </p>
           </div>
@@ -149,14 +149,14 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
         </button>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {(
             ["ALL", "PAID", "PARTIAL", "UNPAID", "OVERPAID"] as StatusFilter[]
@@ -171,8 +171,8 @@ export default function ContributionsLedger({
                 className={
                   "min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-h-0 sm:py-1.5 " +
                   (statusFilter === status
-                    ? "bg-emerald-700 text-white"
-                    : "rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200")
+                    ? "bg-primary text-white"
+                    : "rounded-lg bg-background text-text-muted hover:bg-border")
                 }
               >
                 {status} <span className="ml-1 opacity-70">{count}</span>
@@ -182,19 +182,19 @@ export default function ContributionsLedger({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex min-w-0 flex-col gap-3.5 border-b border-slate-100 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+      <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+        <div className="flex min-w-0 flex-col gap-3.5 border-b border-border px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h3 className="font-bold text-slate-900">
+            <h3 className="font-bold text-text-primary">
               Weekly Contribution Records
             </h3>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-text-muted">
               Track each member&apos;s weekly amount due, payments received,
               remaining balance, and total contributions for the year.
             </p>
           </div>
           <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:w-auto lg:shrink-0">
-            <label className="min-w-0 text-xs font-semibold text-slate-600">
+            <label className="min-w-0 text-xs font-semibold text-text-muted">
               <span className="block truncate">Collection Week</span>
               <TailwindDatePicker
                 value={weekStart}
@@ -203,7 +203,7 @@ export default function ContributionsLedger({
                 sundayOnly
               />
             </label>
-            <label className="min-w-0 text-xs font-semibold text-slate-600">
+            <label className="min-w-0 text-xs font-semibold text-text-muted">
               <span className="block truncate">Payment Date</span>
               <TailwindDatePicker
                 value={paymentDate}
@@ -230,12 +230,12 @@ export default function ContributionsLedger({
           emptyContent={
             members.length ? undefined : (
               <div className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 py-8 text-center">
-                <p className="text-sm font-semibold text-slate-800">
+                <p className="text-sm font-semibold text-text-primary">
                   {fiscalYear
                     ? "No collection records yet"
                     : "Set up a fiscal year first"}
                 </p>
-                <p className="text-xs leading-5 text-slate-500">
+                <p className="text-xs leading-5 text-text-muted">
                   {fiscalYear
                     ? "Add members and assign their shares in Members. Then generate weekly dues or record the first contribution to begin this fiscal year's collection history."
                     : "Create and activate a fiscal year in Settings, then add members and assign their shares before recording weekly contributions."}
@@ -252,8 +252,8 @@ export default function ContributionsLedger({
             "status",
             "action",
           ]}
-          thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"
-          tdClassName="border-b border-slate-100 px-4 py-3.5 align-middle"
+          thClassName="border-b border-border bg-background px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-text-muted"
+          tdClassName="border-b border-border px-4 py-3.5 align-middle"
           columns={[
             {
               key: "member",
@@ -261,7 +261,7 @@ export default function ContributionsLedger({
               minWidth: 160,
               weight: 1.5,
               render: (member) => (
-                <span className="wrap-break-word font-semibold text-slate-900">
+                <span className="wrap-break-word font-semibold text-text-primary">
                   {member.name}
                 </span>
               ),
@@ -274,7 +274,7 @@ export default function ContributionsLedger({
               headerClassName: "text-center",
               cellClassName: "text-center",
               render: (member) => (
-                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">
+                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold capitalize text-text-primary">
                   {member.tierLabel}
                 </span>
               ),
@@ -286,7 +286,7 @@ export default function ContributionsLedger({
               weight: 0.6,
               headerClassName: "text-center",
               cellClassName:
-                "text-center font-medium text-slate-700 tabular-nums",
+                "text-center font-medium text-text-primary tabular-nums",
               render: (member) => member.allocatedHeads,
             },
             {
@@ -296,7 +296,7 @@ export default function ContributionsLedger({
               weight: 0.9,
               headerClassName: "text-right",
               cellClassName:
-                "text-right font-medium text-slate-800 tabular-nums",
+                "text-right font-medium text-text-primary tabular-nums",
               render: (member) => money(member.dueMinor, workspace.currency),
             },
             {
@@ -306,7 +306,7 @@ export default function ContributionsLedger({
               weight: 0.95,
               headerClassName: "text-right",
               cellClassName:
-                "text-right font-semibold text-emerald-700 tabular-nums",
+                "text-right font-semibold text-primary tabular-nums",
               render: (member) => money(member.paidMinor, workspace.currency),
             },
             {
@@ -321,10 +321,10 @@ export default function ContributionsLedger({
                 <span
                   className={
                     member.remainingMinor < 0
-                      ? "text-violet-800"
+                      ? "text-primary"
                       : member.remainingMinor === 0
-                        ? "text-emerald-700"
-                        : "text-rose-600"
+                        ? "text-primary"
+                        : "text-danger"
                   }
                 >
                   {member.remainingMinor < 0 ? "Overpaid " : ""}
@@ -339,7 +339,7 @@ export default function ContributionsLedger({
               weight: 1.05,
               headerClassName: "text-right",
               cellClassName:
-                "text-right font-medium text-slate-600 tabular-nums",
+                "text-right font-medium text-text-muted tabular-nums",
               render: (member) =>
                 money(member.fiscalYearPaidMinor, workspace.currency),
             },
@@ -384,7 +384,7 @@ export default function ContributionsLedger({
                   onClick={() =>
                     onOpenPaymentModal(member.id, member.remainingMinor)
                   }
-                  className="min-h-11 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                  className="min-h-11 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:bg-background disabled:text-text-muted"
                 >
                   {member.remainingMinor < 0
                     ? "Overpaid"
@@ -397,24 +397,24 @@ export default function ContributionsLedger({
           ]}
           footerContent={
             <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-text-muted">
                 Showing {filteredMembers.length} of {members.length} assigned
                 member(s)
               </p>
               <div className="flex flex-wrap gap-4 text-xs font-semibold tabular-nums">
-                <span className="text-slate-600">
+                <span className="text-text-muted">
                   Due: {money(totalDue, workspace.currency)}
                 </span>
-                <span className="text-emerald-700">
+                <span className="text-primary">
                   Paid: {money(totalPaid, workspace.currency)}
                 </span>
                 <span
                   className={
                     totalRemaining < 0
-                      ? "text-violet-800"
+                      ? "text-primary"
                       : totalRemaining === 0
-                        ? "text-emerald-700"
-                        : "text-rose-600"
+                        ? "text-primary"
+                        : "text-danger"
                   }
                 >
                   {totalRemaining < 0 ? "Net Overpaid: " : "Balance Due: "}

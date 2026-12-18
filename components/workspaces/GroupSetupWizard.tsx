@@ -19,11 +19,11 @@ import {
 } from "@/lib/db/group-configuration";
 
 const inputClass =
-  "mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
+  "mt-1 min-h-11 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/10";
 const buttonPrimary =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
 const steps = [
   "Group Details",
@@ -76,11 +76,11 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="block text-sm font-semibold text-slate-700">
+    <label className="block text-sm font-semibold text-text-primary">
       {label}
       {children}
       {hint && (
-        <span className="mt-1 block text-xs font-normal text-slate-400">
+        <span className="mt-1 block text-xs font-normal text-text-muted">
           {hint}
         </span>
       )}
@@ -119,7 +119,7 @@ function NumberField({
           onChange={onChange}
         />
         {suffix && (
-          <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">
+          <span className="pointer-events-none absolute right-3 top-3 text-xs text-text-muted">
             {suffix}
           </span>
         )}
@@ -140,7 +140,7 @@ function Toggle({
   hint?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-2.5">
+    <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border p-2.5">
       <input
         className="mt-1 size-4 accent-emerald-700"
         type="checkbox"
@@ -148,11 +148,11 @@ function Toggle({
         onChange={(e) => onChange(e.target.checked)}
       />
       <span>
-        <span className="block text-sm font-medium text-slate-800">
+        <span className="block text-sm font-medium text-text-primary">
           {label}
         </span>
         {hint && (
-          <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>
+          <span className="mt-0.5 block text-xs text-text-muted">{hint}</span>
         )}
       </span>
     </label>
@@ -197,13 +197,13 @@ function TierEditor({
   onChange: (value: GroupTierPolicy) => void;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="rounded-2xl border border-border bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-semibold capitalize text-slate-900">
+          <h3 className="font-semibold capitalize text-text-primary">
             {tierKey} tier
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-text-muted">
             Set the rules for members at this level.
           </p>
         </div>
@@ -526,24 +526,24 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
   };
 
   return (
-    <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-      <div className="relative shrink-0 bg-linear-to-br from-emerald-950 to-emerald-800 px-3 py-3 pr-14 text-white sm:px-7 sm:py-5">
+    <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-xl">
+      <div className="relative shrink-0 bg-linear-to-br from-primary to-primary px-3 py-3 pr-14 text-white sm:px-7 sm:py-5">
         <button
           type="button"
           aria-label="Close group setup"
           onClick={onClose}
           disabled={busy}
-          className="absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-emerald-100 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+          className="absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-white transition hover:bg-white/10 hover:text-white disabled:opacity-40"
         >
           <X size={18} />
         </button>
-        <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-200">
+        <p className="text-xs font-bold uppercase tracking-[.2em] text-white">
           New sinking fund group
         </p>
         <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
           Set up your group
         </h2>
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-emerald-50/90">
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-white/90">
           Add your group details and choose how contributions and loans will
           work. You can review everything before saving.
         </p>
@@ -575,8 +575,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   (index === step
                     ? "font-semibold text-white"
                     : index < step
-                      ? "text-emerald-100"
-                      : "text-emerald-100/70")
+                      ? "text-white"
+                      : "text-white/70")
                 }
               >
                 {index + 1}. {label}
@@ -586,7 +586,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   "mt-1 text-center text-[9px] leading-tight sm:hidden " +
                   (index === step
                     ? "font-semibold text-white"
-                    : "text-emerald-100/70")
+                    : "text-white/70")
                 }
               >
                 {["Group", "Contrib.", "Loans", "Tiers", "Review"][index]}
@@ -612,14 +612,14 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           <div key={step} className="animate-content-enter">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                   Step {step + 1} of {steps.length}
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-slate-900">
+                <h3 className="mt-1 text-lg font-bold text-text-primary">
                   {steps[step]}
                 </h3>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-text-muted">
                 Currency: <strong>PHP (₱)</strong>
               </p>
             </div>
@@ -733,7 +733,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ]}
                   />
                 </div>
-                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
                   Maximum Number of Members and head capacity are separate
                   limits. For example, 30 members may share a pool of 50 heads.
                 </p>
@@ -843,7 +843,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     hint="Contribution due is based on the member's allocated heads."
                   />
                 </div>
-                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
                   This schedule applies to future contributions. Payments
                   already recorded will stay as they are.
                 </p>
@@ -943,7 +943,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <div>
-                  <p className="mb-2 text-sm font-semibold text-slate-800">
+                  <p className="mb-2 text-sm font-semibold text-text-primary">
                     Choose repayment lengths
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -953,8 +953,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         className={
                           "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm " +
                           (selectedTerms.has(term)
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-900"
-                            : "border-slate-200 text-slate-600")
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border text-text-muted")
                         }
                       >
                         <input
@@ -995,7 +995,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                   />
                 </div>
-                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
                   Changes to these rules apply to new loans only. Existing loans
                   keep their original terms.
                 </p>
@@ -1044,10 +1044,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 />
                 <div className="space-y-3">
                   <div>
-                    <h4 className="font-semibold text-slate-900">
+                    <h4 className="font-semibold text-text-primary">
                       Member levels
                     </h4>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-text-muted">
                       Choose which member levels can apply for loans and set a
                       loan limit for each level.
                     </p>
@@ -1074,15 +1074,15 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
             {step === 4 && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h4 className="font-semibold text-slate-900">
+                <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
+                  <h4 className="font-semibold text-text-primary">
                     Group Information
                   </h4>
-                  <p className="mt-2 text-sm text-slate-700">
+                  <p className="mt-2 text-sm text-text-primary">
                     {name || "Untitled group"}
                   </p>
                   {description && (
-                    <p className="text-xs text-slate-500">{description}</p>
+                    <p className="text-xs text-text-muted">{description}</p>
                   )}
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <Summary
@@ -1101,44 +1101,44 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
                     <h4 className="font-semibold">Contribution Rules</h4>
-                    <p className="mt-2 text-sm text-slate-700">
+                    <p className="mt-2 text-sm text-text-primary">
                       ₱{pesoInput(contribution.amountPerHeadMinor)} per head ·{" "}
                       {contribution.frequency}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-text-muted">
                       Effective {contribution.effectiveFrom} ·{" "}
                       {contribution.allowPartialPayments
                         ? "Partial payments allowed"
                         : "Full payments only"}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
                     <h4 className="font-semibold">Loans</h4>
-                    <p className="mt-2 text-sm text-slate-700">
+                    <p className="mt-2 text-sm text-text-primary">
                       {loan.monthlyInterestRatePercent}% monthly ·{" "}
                       {loan.calculationMethod === "flat"
                         ? "Flat/simple"
                         : "Declining balance"}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-text-muted">
                       ₱{pesoInput(loan.minimumLoanMinor)} minimum ·{" "}
                       {loan.repaymentTermsMonths.length} available terms
                     </p>
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
                   <h4 className="font-semibold">
                     Member Tiers & Loan Eligibility
                   </h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
-                      <div key={key} className="rounded-lg bg-slate-50 p-3">
+                      <div key={key} className="rounded-lg bg-background p-3">
                         <p className="text-sm font-semibold">
                           {configuration.tiers[key].displayName}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-text-muted">
                           {configuration.tiers[key].enabled
                             ? "Enabled"
                             : "Disabled"}{" "}
@@ -1147,7 +1147,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                             ? "Loan eligible"
                             : "Not loan eligible"}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-text-muted">
                           {configuration.tiers[key].loanLimitMode ===
                           "member_contribution"
                             ? "Member contributions"
@@ -1159,27 +1159,27 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-3 text-xs text-slate-500">
+                  <p className="mt-3 text-xs text-text-muted">
                     Waiting period: {eligibility.minimumMembershipDays} days ·
                     Paid periods: {eligibility.minimumPaidPeriods} · Max
                     outstanding loans:{" "}
                     {eligibility.maximumOutstandingLoansPerMember}
                   </p>
                 </div>
-                <p className="rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">
+                <p className="rounded-lg bg-primary/10 p-3 text-xs leading-5 text-primary">
                   Creating this group saves its initial configuration together
                   with the group record. No members or fiscal years are created
                   automatically.
                 </p>
 
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                <div className="rounded-2xl border border-primary/25 bg-primary/10 p-5">
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
                     <div>
-                      <h4 className="font-semibold text-emerald-950">
+                      <h4 className="font-semibold text-primary">
                         Your group is ready to be created
                       </h4>
-                      <p className="mt-1 text-sm leading-6 text-emerald-900/80">
+                      <p className="mt-1 text-sm leading-6 text-primary/80">
                         Your group details, contribution policy, loan rules,
                         eligibility requirements, and tier settings will be
                         saved together in this browser&apos;s IndexedDB.
@@ -1187,11 +1187,11 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h4 className="font-semibold text-slate-900">
+                <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
+                  <h4 className="font-semibold text-text-primary">
                     Before you continue
                   </h4>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-text-muted">
                     <li>Review the group details and financial rules above.</li>
                     <li>
                       After creating the group, set up its first fiscal year in
@@ -1203,7 +1203,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     </li>
                   </ul>
                 </div>
-                <p className="text-xs leading-5 text-slate-500">
+                <p className="text-xs leading-5 text-text-muted">
                   Group creation does not automatically create a fiscal year or
                   member. This keeps the existing fiscal-year activation and
                   member-assignment workflow intact.
@@ -1215,7 +1215,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               <div
                 role="alert"
                 aria-live="polite"
-                className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
+                className="mt-4 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-sm text-danger"
               >
                 <p className="font-semibold">Please review the following:</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
@@ -1228,7 +1228,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-7 sm:py-3">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-white px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-7 sm:py-3">
           <button
             type="button"
             className={buttonSecondary}
@@ -1243,7 +1243,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
             {step === 0 ? "Cancel" : "Back"}
           </button>
           <div className="flex items-center gap-2">
-            <span className="mr-2 text-xs text-slate-400">
+            <span className="mr-2 text-xs text-text-muted">
               Step {step + 1} / {steps.length}
             </span>
             {step < steps.length - 1 ? (
@@ -1276,10 +1276,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 function Summary({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+      <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
         {label}
       </p>
-      <p className="mt-1 min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">
+      <p className="mt-1 min-w-0 break-words font-semibold text-text-primary [overflow-wrap:anywhere]">
         {value}
       </p>
     </div>

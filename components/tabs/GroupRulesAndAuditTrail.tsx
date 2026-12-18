@@ -237,7 +237,7 @@ export default function GroupRulesAndAuditTrail({
   );
 
   const ruleCard =
-    "flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
+    "flex h-full flex-col justify-between rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5";
   const rowClass = "flex items-baseline justify-between gap-3 text-sm";
 
   return (
@@ -245,24 +245,24 @@ export default function GroupRulesAndAuditTrail({
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
         <section className={ruleCard}>
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-text-primary">
               1. Group Size &amp; Currency
             </h3>
             <div className="space-y-2.5">
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Currency</span>
-                <span className="text-right font-bold text-emerald-700">
+                <span className="shrink-0 text-text-muted">Currency</span>
+                <span className="text-right font-bold text-primary">
                   Philippine Peso (₱ PHP)
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Member capacity</span>
+                <span className="shrink-0 text-text-muted">Member capacity</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
                   {headPool.memberCapacity ?? "Not set"}
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Total Available Shares
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
@@ -272,7 +272,7 @@ export default function GroupRulesAndAuditTrail({
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Shares Assigned</span>
+                <span className="shrink-0 text-text-muted">Shares Assigned</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
                   {headPool.allocated}
                 </span>
@@ -283,12 +283,12 @@ export default function GroupRulesAndAuditTrail({
 
         <section className={ruleCard}>
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-text-primary">
               2. Contribution Policy
             </h3>
             <div className="space-y-2.5">
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Contribution per Share
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
@@ -296,13 +296,13 @@ export default function GroupRulesAndAuditTrail({
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Schedule</span>
+                <span className="shrink-0 text-text-muted">Schedule</span>
                 <span className="whitespace-nowrap text-right font-semibold">
                   Weekly
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Contribution Rules
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
@@ -311,7 +311,7 @@ export default function GroupRulesAndAuditTrail({
               </div>
             </div>
           </div>
-          <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-5 text-slate-500">
+          <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
             The current application records weekly contributions. Historical
             transactions retain their recorded amounts.
           </p>
@@ -319,22 +319,22 @@ export default function GroupRulesAndAuditTrail({
 
         <section className={ruleCard}>
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">3. Loan Rules</h3>
+            <h3 className="text-sm font-bold text-text-primary">3. Loan Rules</h3>
             <div className="space-y-2.5">
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Interest rate</span>
+                <span className="shrink-0 text-text-muted">Interest rate</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
                   {monthlyLoanInterestRatePercent}% monthly
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Interest Method</span>
+                <span className="shrink-0 text-text-muted">Interest Method</span>
                 <span className="whitespace-nowrap text-right font-semibold">
                   Flat / Simple
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Member Tier Rules
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
@@ -342,7 +342,7 @@ export default function GroupRulesAndAuditTrail({
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Who Can Apply for a Loan
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
@@ -355,15 +355,15 @@ export default function GroupRulesAndAuditTrail({
         </section>
       </div>
 
-      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            <Database className="size-4 shrink-0 text-emerald-600" />
-            <h3 className="text-base font-bold text-slate-900">
+            <Database className="size-4 shrink-0 text-primary" />
+            <h3 className="text-base font-bold text-text-primary">
               Group Records &amp; Backups
             </h3>
           </div>
-          <p className="text-xs leading-5 text-slate-500">
+          <p className="text-xs leading-5 text-text-muted">
             Records for <strong>{workspace.name}</strong> are saved in this
             browser. Download a backup copy or connect Google Drive to store a
             backup.
@@ -374,7 +374,7 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportJSON}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="size-3.5 shrink-0" /> Group Backup
           </button>
@@ -382,7 +382,7 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportCSV}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FileSpreadsheet className="size-3.5 shrink-0" /> Monthly Report
           </button>
@@ -393,25 +393,25 @@ export default function GroupRulesAndAuditTrail({
             className={
               "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " +
               (driveConnected
-                ? "border-sky-300 bg-sky-50 text-sky-800"
-                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50")
+                ? "border-primary/25 bg-primary/10 text-primary"
+                : "border-border bg-white text-text-primary hover:border-border hover:bg-background")
             }
           >
-            <Cloud className="size-3.5 shrink-0 text-sky-600" />
+            <Cloud className="size-3.5 shrink-0 text-primary" />
             {driveConnected ? "Drive Connected" : "Connect Drive"}
           </button>
         </div>
       </section>
 
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex min-w-0 flex-col gap-1 border-b border-slate-200 p-4 sm:p-5">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+        <div className="flex min-w-0 flex-col gap-1 border-b border-border p-4 sm:p-5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <ShieldCheck className="size-4 text-emerald-600" />
-            <h3 className="min-w-0 wrap-break-word text-base font-bold text-slate-900">
+            <ShieldCheck className="size-4 text-primary" />
+            <h3 className="min-w-0 wrap-break-word text-base font-bold text-text-primary">
               Recent Activity &amp; Transaction History
             </h3>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-text-muted">
             A history of group changes, payments, loans, and other financial
             activities.
           </p>
@@ -421,9 +421,9 @@ export default function GroupRulesAndAuditTrail({
           getRowKey={(log) => log.id}
           emptyMessage="No activity has been recorded yet."
           tableClassName="w-full min-w-[820px] table-fixed border-collapse text-left"
-          thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500"
-          tdClassName="border-b border-slate-100 px-4 py-3 text-xs"
-          tbodyClassName="divide-y divide-slate-100 text-xs"
+          thClassName="border-b border-border bg-background px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-text-muted"
+          tdClassName="border-b border-border px-4 py-3 text-xs"
+          tbodyClassName="divide-y divide-border text-xs"
           mobileColumns={["activity", "type", "details", "year", "date"]}
           columns={[
             {
@@ -432,7 +432,7 @@ export default function GroupRulesAndAuditTrail({
               minWidth: 150,
               weight: 1.0,
               cellClassName:
-                "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]",
+                "break-words font-semibold text-text-primary [overflow-wrap:anywhere]",
               render: (log) => actionLabel(log.action),
             },
             {
@@ -443,7 +443,7 @@ export default function GroupRulesAndAuditTrail({
               headerClassName: "text-center",
               cellClassName: "text-center",
               render: (log) => (
-                <span className="inline-flex whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">
+                <span className="inline-flex whitespace-nowrap rounded-md border border-border bg-background px-2 py-1 font-bold text-text-primary">
                   {detailLabel(log.entityType)}
                 </span>
               ),
@@ -454,7 +454,7 @@ export default function GroupRulesAndAuditTrail({
               minWidth: 260,
               weight: 2.3,
               cellClassName:
-                "break-words text-slate-700 [overflow-wrap:anywhere]",
+                "break-words text-text-primary [overflow-wrap:anywhere]",
               render: (log) =>
                 auditSummary(
                   log,
@@ -468,7 +468,7 @@ export default function GroupRulesAndAuditTrail({
               minWidth: 140,
               weight: 0.95,
               cellClassName:
-                "break-words text-slate-600 [overflow-wrap:anywhere]",
+                "break-words text-text-muted [overflow-wrap:anywhere]",
               render: (log) =>
                 log.fiscalYearId
                   ? (fiscalYearNames.get(log.fiscalYearId) ??
@@ -484,7 +484,7 @@ export default function GroupRulesAndAuditTrail({
               weight: 0.95,
               headerClassName: "text-right",
               cellClassName:
-                "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",
+                "break-words text-right text-text-muted [overflow-wrap:anywhere] sm:whitespace-nowrap",
               render: (log) => timestamp(log.occurredAt),
             },
           ]}

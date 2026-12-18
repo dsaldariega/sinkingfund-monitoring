@@ -17,12 +17,12 @@ export default function DataTable<T>({
   data,
   columns,
   tableClassName = "w-full min-w-[920px] table-fixed text-left text-sm",
-  thClassName = "border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600",
-  tdClassName = "border-b border-slate-100 px-4 py-3.5 align-middle text-sm text-slate-700",
+  thClassName = "border-b border-border bg-background px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-muted",
+  tdClassName = "border-b border-border px-4 py-3.5 align-middle text-sm text-text-primary",
   loading = false,
   loadingMessage = "",
   emptyMessage = "No data available.",
-  tbodyClassName = "divide-y divide-slate-100",
+  tbodyClassName = "divide-y divide-border",
   emptyContent,
   loadingRow,
   loadingContent,
@@ -179,21 +179,21 @@ export default function DataTable<T>({
       className={`w-full min-w-0 ${
         fillHeight
           ? "flex min-h-0 flex-1 flex-col"
-          : "overflow-hidden rounded-xl border border-slate-200/80 bg-white"
+          : "overflow-hidden rounded-xl border border-border/80 bg-white"
       }`}
     >
       <div
         className={`flex min-w-0 shrink-0 items-center justify-between gap-2 ${
           fillHeight
             ? "pb-3"
-            : "border-b border-slate-200/80 bg-slate-50/50 px-3 py-2 sm:px-4"
+            : "border-b border-border/80 bg-background/50 px-3 py-2 sm:px-4"
         }`}
       >
         <div className="relative min-w-0 flex-1">
           <Search
             size={15}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
           />
           <input
             type="search"
@@ -204,7 +204,7 @@ export default function DataTable<T>({
             }}
             placeholder="Search all columns..."
             aria-label="Search table"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-8 pl-8.5 text-sm text-slate-800 shadow-2xs outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+            className="h-9 w-full rounded-lg border border-border bg-white pr-8 pl-8.5 text-sm text-text-primary shadow-2xs outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/15"
           />
           {searchQuery && (
             <button
@@ -214,7 +214,7 @@ export default function DataTable<T>({
                 setPage(1);
               }}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-600"
+              className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition hover:bg-border/70 hover:text-text-muted"
             >
               <X size={13} aria-hidden="true" />
             </button>
@@ -222,7 +222,7 @@ export default function DataTable<T>({
         </div>
         {searchQuery.trim() && (
           <span
-            className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800"
+            className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary"
             aria-live="polite"
           >
             {rows.length} match{rows.length === 1 ? "" : "es"}
@@ -235,7 +235,7 @@ export default function DataTable<T>({
           ref={tableViewportRef}
           className={
             fillHeight
-              ? "min-h-0 flex-1 overflow-auto overscroll-contain rounded-t-xl border-t border-x border-slate-200/80"
+              ? "min-h-0 flex-1 overflow-auto overscroll-contain rounded-t-xl border-t border-x border-border/80"
               : "h-100 overflow-auto overscroll-contain"
           }
         >
@@ -259,7 +259,7 @@ export default function DataTable<T>({
                 />
               ))}
             </colgroup>
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs">
+            <thead className="sticky top-0 z-10 bg-background/95 backdrop-blur-xs">
               <tr>
                 {columns.map((column) => (
                   <th
@@ -296,8 +296,8 @@ export default function DataTable<T>({
                                     key={column.key}
                                     className={
                                       columnIndex === 0
-                                        ? "h-3 w-1/4 animate-pulse rounded-full bg-slate-100"
-                                        : "h-3 flex-1 animate-pulse rounded-full bg-slate-100"
+                                        ? "h-3 w-1/4 animate-pulse rounded-full bg-background"
+                                        : "h-3 flex-1 animate-pulse rounded-full bg-background"
                                     }
                                   />
                                 ))}
@@ -323,10 +323,10 @@ export default function DataTable<T>({
                       <div className="flex min-h-75 flex-col items-center justify-center gap-2 py-8">
                         <Inbox
                           size={30}
-                          className="text-slate-300"
+                          className="text-border"
                           aria-hidden="true"
                         />
-                        <span className="text-sm font-medium text-slate-500">
+                        <span className="text-sm font-medium text-text-muted">
                           {searchQuery.trim()
                             ? "No matching records found."
                             : emptyMessage}
@@ -339,7 +339,7 @@ export default function DataTable<T>({
                 paginatedData.map((row, index) => (
                   <tr
                     key={getRowKey(row)}
-                    className="transition-colors duration-150 hover:bg-slate-50/80"
+                    className="transition-colors duration-150 hover:bg-background/80"
                   >
                     {columns.map((column) => (
                       <td
@@ -376,13 +376,13 @@ export default function DataTable<T>({
                 {Array.from({ length: 3 }, (_, row) => (
                   <div
                     key={row}
-                    className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                    className="space-y-3 rounded-xl border border-border bg-white p-4"
                   >
-                    <span className="block h-3 w-2/5 animate-pulse rounded-full bg-slate-100" />
+                    <span className="block h-3 w-2/5 animate-pulse rounded-full bg-background" />
                     {Array.from({ length: 3 }, (_, line) => (
                       <span
                         key={line}
-                        className="block h-3 animate-pulse rounded-full bg-slate-100"
+                        className="block h-3 animate-pulse rounded-full bg-background"
                         style={{ width: ["88%", "75%", "62%"][line] }}
                       />
                     ))}
@@ -399,10 +399,10 @@ export default function DataTable<T>({
               <>
                 <Inbox
                   size={28}
-                  className="text-slate-300"
+                  className="text-border"
                   aria-hidden="true"
                 />
-                <span className="text-sm font-medium text-slate-500">
+                <span className="text-sm font-medium text-text-muted">
                   {searchQuery.trim()
                     ? "No matching records found."
                     : emptyMessage}
@@ -427,15 +427,15 @@ export default function DataTable<T>({
               return (
                 <article
                   key={getRowKey(row)}
-                  className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
+                  className="overflow-hidden rounded-xl border border-border bg-white shadow-2xs"
                 >
                   {primaryCell && (
-                    <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/80 px-3.5 py-2">
-                      <span className="shrink-0 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                    <div className="flex items-center justify-between gap-3 border-b border-border/80 bg-background/80 px-3.5 py-2">
+                      <span className="shrink-0 text-[10px] font-bold tracking-wider text-text-muted uppercase">
                         {primaryCell.column.header}
                       </span>
                       <div
-                        className={`min-w-0 flex-1 text-right text-sm font-bold text-slate-900 wrap-anywhere [&>div]:flex [&>div]:flex-col [&>div]:items-end [&>div]:gap-0.5 ${primaryCell.column.cellClassName ?? ""}`}
+                        className={`min-w-0 flex-1 text-right text-sm font-bold text-text-primary wrap-anywhere [&>div]:flex [&>div]:flex-col [&>div]:items-end [&>div]:gap-0.5 ${primaryCell.column.cellClassName ?? ""}`}
                       >
                         {primaryCell.content}
                       </div>
@@ -443,7 +443,7 @@ export default function DataTable<T>({
                   )}
 
                   {detailCells.length > 0 && (
-                    <dl className="grid grid-cols-1 divide-y divide-slate-100 px-3.5 py-1 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-3 sm:gap-y-2 sm:py-2.5">
+                    <dl className="grid grid-cols-1 divide-y divide-border px-3.5 py-1 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-3 sm:gap-y-2 sm:py-2.5">
                       {detailCells.map(({ column, content }, detailIndex) => {
                         const isLastOddItem =
                           hasOddDetails &&
@@ -451,17 +451,17 @@ export default function DataTable<T>({
                         return (
                           <div
                             key={column.key}
-                            className={`flex items-center justify-between gap-2 py-2 sm:rounded-lg sm:bg-slate-50/60 sm:px-3 sm:py-2 ${
+                            className={`flex items-center justify-between gap-2 py-2 sm:rounded-lg sm:bg-background/60 sm:px-3 sm:py-2 ${
                               isLastOddItem
                                 ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"
                                 : "sm:flex-col sm:items-start sm:justify-start sm:gap-1"
                             }`}
                           >
-                            <dt className="shrink-0 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                            <dt className="shrink-0 text-[10px] font-bold tracking-wider text-text-muted uppercase">
                               {column.header}
                             </dt>
                             <dd
-                              className={`flex min-w-0 items-center justify-end gap-2 text-right text-xs font-medium text-slate-800 wrap-anywhere ${
+                              className={`flex min-w-0 items-center justify-end gap-2 text-right text-xs font-medium text-text-primary wrap-anywhere ${
                                 isLastOddItem
                                   ? "sm:w-auto sm:text-right"
                                   : "sm:w-full sm:justify-between sm:text-left sm:text-sm"
@@ -482,25 +482,25 @@ export default function DataTable<T>({
       </div>
 
       {footerContent && (
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/60 *:max-w-full *:min-w-0">
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-t border-border bg-background/60 *:max-w-full *:min-w-0">
           {footerContent}
         </div>
       )}
 
       {!loading && showPagination && (
-        <div className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-slate-200/90 bg-slate-50/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-border/90 bg-background/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
-            <p className="text-xs text-slate-500" aria-live="polite">
-              <span className="font-semibold text-slate-700">
+            <p className="text-xs text-text-muted" aria-live="polite">
+              <span className="font-semibold text-text-primary">
                 {firstItem}–{lastItem}
               </span>{" "}
               of{" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-text-primary">
                 {rows.length}
               </span>
             </p>
             <div className="flex items-center gap-1" aria-label="Rows per page">
-              <span className="mr-0.5 text-[11px] font-medium text-slate-400">
+              <span className="mr-0.5 text-[11px] font-medium text-text-muted">
                 Rows
               </span>
               {PAGE_SIZES.map((size) => (
@@ -515,8 +515,8 @@ export default function DataTable<T>({
                   aria-pressed={effectivePageSize === size}
                   className={
                     effectivePageSize === size
-                      ? "h-8 rounded-md bg-emerald-700 px-2 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-emerald-800/30"
-                      : "h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                      ? "h-8 rounded-md bg-primary px-2 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-primary/30"
+                      : "h-8 rounded-md border border-border bg-white px-2 text-xs font-medium text-text-muted transition hover:border-border hover:bg-background"
                   }
                 >
                   {size}
@@ -534,7 +534,7 @@ export default function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={safePage === 1}
-              className="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-white text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous page"
             >
               <ChevronLeft size={15} />
@@ -547,8 +547,8 @@ export default function DataTable<T>({
                 aria-current={safePage === pageNumber ? "page" : undefined}
                 className={
                   safePage === pageNumber
-                    ? "inline-flex size-8 items-center justify-center rounded-md bg-emerald-700 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-emerald-800/30"
-                    : "inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                    ? "inline-flex size-8 items-center justify-center rounded-md bg-primary text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-primary/30"
+                    : "inline-flex size-8 items-center justify-center rounded-md border border-border bg-white text-xs font-medium text-text-muted transition hover:bg-background"
                 }
               >
                 {pageNumber}
@@ -560,7 +560,7 @@ export default function DataTable<T>({
                 setPage((current) => Math.min(totalPages, current + 1))
               }
               disabled={safePage === totalPages}
-              className="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-white text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight size={15} />

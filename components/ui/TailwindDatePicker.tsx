@@ -201,7 +201,7 @@ export default function TailwindDatePicker({
           " flex cursor-pointer items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
         }
       >
-        <span className={value ? "text-slate-800" : "text-slate-400"}>
+        <span className={value ? "text-text-primary" : "text-text-muted"}>
           {selectedDate
             ? selectedDate.toLocaleDateString("en-PH", {
                 day: "numeric",
@@ -210,7 +210,7 @@ export default function TailwindDatePicker({
               })
             : "Select date"}
         </span>
-        <CalendarDays size={16} className="shrink-0 text-slate-400" />
+        <CalendarDays size={16} className="shrink-0 text-text-muted" />
       </button>
 
       {required && (
@@ -240,7 +240,7 @@ export default function TailwindDatePicker({
               visibility: calendarPosition ? "visible" : "hidden",
             }}
             className={
-              "sfm-date-picker-popover z-[9999] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none " +
+              "sfm-date-picker-popover z-[9999] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-white p-3 shadow-2xl shadow-slate-900/20 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none " +
               (entered ? openMotionClass : closedOffsetClass)
             }
           >
@@ -249,16 +249,16 @@ export default function TailwindDatePicker({
                 type="button"
                 aria-label="Previous month"
                 onClick={() => moveMonth(-1)}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text-primary"
               >
                 <ChevronLeft size={18} />
               </button>
-              <p className="text-sm font-bold text-slate-800">{monthLabel}</p>
+              <p className="text-sm font-bold text-text-primary">{monthLabel}</p>
               <button
                 type="button"
                 aria-label="Next month"
                 onClick={() => moveMonth(1)}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text-primary"
               >
                 <ChevronRight size={18} />
               </button>
@@ -268,7 +268,7 @@ export default function TailwindDatePicker({
               {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
                 <span
                   key={day}
-                  className="py-2 text-[10px] font-bold uppercase tracking-wide text-slate-400"
+                  className="py-2 text-[10px] font-bold uppercase tracking-wide text-text-muted"
                 >
                   {day}
                 </span>
@@ -295,14 +295,14 @@ export default function TailwindDatePicker({
                     onClick={() => chooseDate(day)}
                     aria-pressed={selected}
                     className={
-                      "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-slate-200 " +
+                      "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-border " +
                       (selected
-                        ? "bg-emerald-600 text-white shadow-sm"
+                        ? "bg-primary text-white shadow-sm"
                         : today
-                          ? "border border-emerald-300 bg-emerald-50 text-emerald-800"
+                          ? "border border-primary/25 bg-primary/10 text-primary"
                           : unavailable
                             ? ""
-                            : "text-slate-700 hover:bg-slate-100")
+                            : "text-text-primary hover:bg-background")
                     }
                   >
                     {day}
@@ -311,14 +311,14 @@ export default function TailwindDatePicker({
               })}
             </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
               <button
                 type="button"
                 onClick={() => {
                   onChange("");
                   setOpen(false);
                 }}
-                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100"
+                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-text-muted transition hover:bg-background"
               >
                 Clear
               </button>
@@ -358,7 +358,7 @@ export default function TailwindDatePicker({
                   onChange(chosen);
                   setOpen(false);
                 }}
-                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-30"
+                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-30"
               >
                 {sundayOnly ? "This week" : "Today"}
               </button>

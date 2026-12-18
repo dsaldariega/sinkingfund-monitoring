@@ -17,11 +17,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Sinking Fund Monitoring",
-    template: "%s | Sinking Fund Monitoring",
+    default: "PondoTa",
+    template: "%s | PondoTa",
   },
   description:
-    "A simple way to manage sinking fund groups, member contributions, and loans.",
+    "PondoTa — a shared fund and loan tracker.",
   icons: {
     icon: "/sf-logo.svg",
     shortcut: "/sf-logo.svg",
