@@ -1,24 +1,41 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type SplashScreenProps = {
   visible: boolean;
 };
 
-const MINIMUM_SPLASH_DURATION = 1400;
+const SESSION_KEY = "pondota.initial-splash-shown";
+const MINIMUM_SPLASH_DURATION = 3000;
 const FADE_OUT_DURATION = 280;
 
 export default function SplashScreen({ visible }: SplashScreenProps) {
   const [mounted, setMounted] = useState(true);
   const [hiding, setHiding] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const startedAt = useRef<number | null>(null);
+  const shouldShow = useRef(true);
 
-  useEffect(() => {
-    if (startedAt.current === null) {
+  useLayoutEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(SESSION_KEY) === "true") {
+        shouldShow.current = false;
+        setMounted(false);
+      } else {
+        window.sessionStorage.setItem(SESSION_KEY, "true");
+        startedAt.current = Date.now();
+      }
+    } catch {
+      // If session storage is unavailable, fall back to showing the splash.
       startedAt.current = Date.now();
     }
+    setSessionChecked(true);
+  }, []);
+
+  useEffect(() => {
+    if (!sessionChecked || !shouldShow.current) return;
 
     if (visible) {
       setMounted(true);
@@ -26,7 +43,9 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
       return;
     }
 
-    const elapsed = Date.now() - startedAt.current;
+    const elapsed = startedAt.current
+      ? Date.now() - startedAt.current
+      : MINIMUM_SPLASH_DURATION;
     const remaining = Math.max(0, MINIMUM_SPLASH_DURATION - elapsed);
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -34,9 +53,7 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
 
     const hideTimeout = window.setTimeout(() => {
       setHiding(true);
-      if (reducedMotion) {
-        setMounted(false);
-      }
+      if (reducedMotion) setMounted(false);
     }, remaining);
 
     const unmountTimeout = reducedMotion
@@ -48,13 +65,11 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
 
     return () => {
       window.clearTimeout(hideTimeout);
-      if (unmountTimeout !== null) {
-        window.clearTimeout(unmountTimeout);
-      }
+      if (unmountTimeout !== null) window.clearTimeout(unmountTimeout);
     };
-  }, [visible]);
+  }, [visible, sessionChecked]);
 
-  if (!mounted) return null;
+  if (!mounted || !sessionChecked) return null;
 
   return (
     <div
@@ -67,20 +82,20 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
       aria-label="Getting things ready"
       aria-hidden={hiding}
     >
-      <div className="flex w-full max-w-xs flex-col items-center text-center">
+      <div className="flex w-full max-w-md flex-col items-center text-center">
         <Image
           src="/PondoTaLogo.svg"
           alt="PondoTa"
-          width={224}
-          height={96}
+          width={320}
+          height={138}
           priority
-          className="h-auto w-52 max-w-full object-contain sm:w-56"
+          className="h-auto w-60 max-w-full object-contain sm:w-72 lg:w-80"
         />
-        <p className="mt-7 text-sm font-medium tracking-wide text-text-muted">
+        <p className="mt-9 text-base font-medium tracking-wide text-text-muted sm:mt-10 sm:text-lg">
           Getting things ready...
         </p>
         <div
-          className="mt-5 flex h-5 items-end justify-center gap-1.5"
+          className="mt-6 flex h-6 items-end justify-center gap-2"
           aria-hidden="true"
         >
           <span className="pondota-splash-bar pondota-splash-bar-one" />
