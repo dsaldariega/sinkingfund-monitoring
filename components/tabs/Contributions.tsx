@@ -117,9 +117,9 @@ export default function ContributionsLedger({
 
   return (
     <div className="space-y-5 animate-content-enter">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#CBE3D8] bg-[#EDF5F1] text-[#0A241E] dark:border-border dark:bg-surface-hover dark:text-text-primary p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-primary-soft text-text-primary p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#CBE3D8] bg-white text-[#045B45] dark:border-border dark:bg-surface dark:text-primary">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-primary">
             <CalendarDays size={19} />
           </span>
           <div className="min-w-0">
@@ -129,13 +129,13 @@ export default function ContributionsLedger({
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2">
               <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold leading-6 text-text-primary sm:text-base">
                 {money(perHeadMinor, workspace.currency)} / head
-                <span className="text-[#53736A] dark:text-text-muted">•</span>
+                <span className="text-text-muted">•</span>
                 Weekly (Sunday-start)
                 <span className="text-text-muted">•</span>
                 Partial payments enabled
               </p>
               {fiscalYear && (
-                <span className="inline-flex min-h-7 items-center rounded-full border border-[#CBE3D8] bg-white px-2.5 py-1 text-xs font-semibold leading-none text-[#045B45] dark:border-border dark:bg-surface dark:text-primary">
+                <span className="inline-flex min-h-7 items-center rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-semibold leading-none text-primary">
                   {fiscalYear.name} · {fiscalYear.status}
                 </span>
               )}
@@ -149,7 +149,7 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#045B45] px-4 py-2.5 text-sm font-semibold text-white dark:bg-primary dark:text-primary-foreground shadow-sm transition hover:bg-[#034A38] dark:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
@@ -171,7 +171,7 @@ export default function ContributionsLedger({
                 className={
                   "min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-h-0 sm:py-1.5 " +
                   (statusFilter === status
-                    ? "bg-primary text-white"
+                    ? "border border-primary/20 bg-primary-soft text-primary"
                     : "rounded-lg bg-background text-text-muted hover:bg-border")
                 }
               >
@@ -199,7 +199,7 @@ export default function ContributionsLedger({
               <TailwindDatePicker
                 value={weekStart}
                 onChange={onWeekChange}
-                className="mt-1.5 w-full min-w-0 bg-white z-50"
+                className="z-50 mt-1.5 w-full min-w-0"
                 sundayOnly
               />
             </label>
