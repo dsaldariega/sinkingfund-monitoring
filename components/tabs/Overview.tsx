@@ -304,7 +304,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onNewLoan}
             disabled={busy || !canTransact || activeMembers.length === 0}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-text-muted px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-text-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <HandCoins size={16} className="shrink-0 text-warning" />
             <span>New Loan Application</span>
