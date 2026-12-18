@@ -58,10 +58,10 @@ const statusFor = (member: LedgerMember): PaymentStatus => {
 };
 
 const statusStyles: Record<PaymentStatus, string> = {
-  PAID: "border-success/20 bg-success-soft text-success",
-  PARTIAL: "border-warning/30 bg-warning-soft text-warning",
-  UNPAID: "border-danger/25 bg-danger-soft text-danger",
-  OVERPAID: "border-danger/25 bg-danger-soft text-danger",
+  PAID: "border-success/20 bg-success-soft text-success-text",
+  PARTIAL: "border-warning/30 bg-warning-soft text-warning-text",
+  UNPAID: "border-danger/25 bg-danger-soft text-danger-text",
+  OVERPAID: "border-danger/25 bg-danger-soft text-danger-text",
 };
 
 export default function ContributionsLedger({
@@ -324,7 +324,7 @@ export default function ContributionsLedger({
                       ? "text-primary"
                       : member.remainingMinor === 0
                         ? "text-primary"
-                        : "text-danger"
+                        : "text-danger-text"
                   }
                 >
                   {member.remainingMinor < 0 ? "Overpaid " : ""}
@@ -414,7 +414,7 @@ export default function ContributionsLedger({
                       ? "text-primary"
                       : totalRemaining === 0
                         ? "text-primary"
-                        : "text-danger"
+                        : "text-danger-text"
                   }
                 >
                   {totalRemaining < 0 ? "Net Overpaid: " : "Balance Due: "}

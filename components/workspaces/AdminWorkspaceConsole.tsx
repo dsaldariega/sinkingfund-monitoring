@@ -478,6 +478,13 @@ export default function AdminWorkspaceConsole({
 
   const year = years.find((item) => item.id === yearId);
   const week = selectedWeek;
+  const reportScope = year
+    ? "The contribution CSV shows dues and payments for the week of " +
+      formalDate(week) +
+      " and total contributions for " +
+      fiscalYearLabel(year) +
+      "."
+    : "Select a fiscal year to export a contribution CSV.";
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
   const activeMembers = useMemo(
     () => members.filter((member) => member.status === "active"),
@@ -1299,7 +1306,7 @@ export default function AdminWorkspaceConsole({
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setMessage("Monthly report downloaded.");
+      setMessage("Contribution CSV downloaded.");
     } finally {
       setReportExporting(false);
     }
@@ -2030,7 +2037,7 @@ export default function AdminWorkspaceConsole({
         workspaces={workspaces}
         workspaceId={workspaceId}
         workspace={workspace}
-        years={years}
+        selectedYear={year}
         activeSection={activeSection}
         tabs={tabs}
         fiscalYearLabel={fiscalYearLabel}
@@ -2062,9 +2069,9 @@ export default function AdminWorkspaceConsole({
         }
       >
         {isSampleWorkspace && activeSection !== "demo-space" && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning-text">
             <div className="flex items-center gap-2">
-              <FlaskConical size={17} className="shrink-0 text-warning" />
+              <FlaskConical size={17} className="shrink-0 text-warning-text" />
               <span>
                 <strong>SAMPLE GROUP</strong> · Practice data only. Your actual
                 group records are not affected.
@@ -2072,7 +2079,7 @@ export default function AdminWorkspaceConsole({
             </div>
             <button
               type="button"
-              className="text-xs font-semibold text-warning underline underline-offset-2"
+              className="text-xs font-semibold text-warning-text underline underline-offset-2"
               onClick={() => navigate("demo-space")}
             >
               Manage Demo Space
@@ -2128,10 +2135,10 @@ export default function AdminWorkspaceConsole({
                 </button>
                 <button
                   type="button"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-sm font-semibold text-warning transition-colors hover:bg-warning-soft"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-sm font-semibold text-warning-text transition-colors hover:bg-warning-soft"
                   onClick={() => navigate("demo-space")}
                 >
-                  <FlaskConical size={16} className="shrink-0 text-warning" />
+                  <FlaskConical size={16} className="shrink-0 text-warning-text" />
                   Explore Demo Space
                 </button>
               </div>
@@ -2147,11 +2154,11 @@ export default function AdminWorkspaceConsole({
             />
             <section className="rounded-2xl border border-warning/25 bg-warning-soft p-5 shadow-sm sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-warning/25 bg-surface text-warning">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-warning/25 bg-surface text-warning-text">
                   <FlaskConical size={21} />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-warning">
+                  <p className="text-sm font-bold text-warning-text">
                     Sample data only — not real funds
                   </p>
                   <p className="mt-1 text-sm leading-6 text-text-primary">
@@ -2199,7 +2206,7 @@ export default function AdminWorkspaceConsole({
                     Distribution, Members, and Audit inside this console.
                   </p>
                 </div>
-                <span className="rounded-lg border border-warning/30 bg-warning-soft px-2.5 py-1 text-[10px] font-bold tracking-wide text-warning">
+                <span className="rounded-lg border border-warning/30 bg-warning-soft px-2.5 py-1 text-[10px] font-bold tracking-wide text-warning-text">
                   SAMPLE ONLY
                 </span>
               </div>
@@ -2227,7 +2234,7 @@ export default function AdminWorkspaceConsole({
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {workspaceId === sample.id ? (
-                          <span className="rounded-lg bg-warning-soft px-3 py-2 text-xs font-bold text-warning">
+                          <span className="rounded-lg bg-warning-soft px-3 py-2 text-xs font-bold text-warning-text">
                             Currently selected
                           </span>
                         ) : (
@@ -2270,7 +2277,7 @@ export default function AdminWorkspaceConsole({
                 </div>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-xl border border-danger/25 bg-surface px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
+                  className="inline-flex items-center gap-2 rounded-xl border border-danger/25 bg-surface px-4 py-2.5 text-sm font-semibold text-danger-text hover:bg-danger-soft"
                   disabled={busy}
                   onClick={() => setConfirmClearSamples(true)}
                 >
@@ -2286,11 +2293,11 @@ export default function AdminWorkspaceConsole({
             {activeSection !== "settings" &&
               activeSection !== "demo-space" &&
               !hasActiveFiscalYear && (
-                <div className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning-text sm:flex-row sm:items-center sm:justify-between">
                   <p>
                     <strong>Fiscal year required.</strong>{" "}
                     {years.length
-                      ? "There is no current fiscal year. You can still review past records. Close the current year before starting another one."
+                      ? "No fiscal year is active. You can review past records or manage fiscal years in Settings."
                       : "Create your first fiscal year. It will start automatically so you can begin recording group activity."}
                   </p>
                   <button
@@ -2312,7 +2319,7 @@ export default function AdminWorkspaceConsole({
               activeSection !== "demo-space" &&
               hasActiveFiscalYear &&
               year?.status !== "active" && (
-                <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
+                <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning-text">
                   The selected fiscal year is not active. This view is
                   read-only. Select the active fiscal year in the group settings
                   before recording contributions, loans, or repayments.
@@ -2640,6 +2647,7 @@ export default function AdminWorkspaceConsole({
                 <GroupRulesAndAuditTrail
                   workspace={workspace}
                   audit={audit}
+                  reportScope={reportScope}
                   fiscalYears={years}
                   weeklyContributionPerHeadMinor={Math.round(
                     (Number(rate) || 0) * 100,
@@ -2680,7 +2688,7 @@ export default function AdminWorkspaceConsole({
                         deleted when they are no longer needed.
                       </p>
                       {hasActiveFiscalYear && (
-                        <p className="mt-1.5 text-xs font-medium text-warning">
+                        <p className="mt-1.5 text-xs font-medium text-warning-text">
                           Close the active fiscal year before creating the next
                           one.
                         </p>
@@ -2709,6 +2717,11 @@ export default function AdminWorkspaceConsole({
                               {fiscalYearLabel(item)}
                             </span>
                             <StatusPill value={item.status} />
+                            {yearId === item.id && (
+                              <span className="text-xs font-semibold text-primary">
+                                Viewing
+                              </span>
+                            )}
                           </div>
                           <p className="mt-1 text-xs text-text-muted">
                             {formalDate(item.startsOn)} to{" "}
@@ -2747,7 +2760,7 @@ export default function AdminWorkspaceConsole({
                                     description:
                                       "Make this the single active fiscal year for " +
                                       workspace.name +
-                                      "? Any currently active year will be closed.",
+                                      "? Close any active fiscal year before starting this one.",
                                     confirmLabel: "Start Fiscal Year",
                                     execute: async () => {
                                       await activateFiscalYear(
@@ -2764,7 +2777,7 @@ export default function AdminWorkspaceConsole({
                               </button>
                               <button
                                 type="button"
-                                className="min-h-10 w-full rounded-xl border border-danger/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
+                                className="min-h-10 w-full rounded-xl border border-danger/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-danger-text transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   void requestFiscalYearImpactConfirmation(
@@ -2781,7 +2794,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "active" && (
                             <button
                               type="button"
-                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-1.5 text-xs font-semibold text-danger-text transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2796,7 +2809,7 @@ export default function AdminWorkspaceConsole({
                           {item.status === "closed" && (
                             <button
                               type="button"
-                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-danger/25 bg-surface px-3.5 py-1.5 text-xs font-semibold text-danger-text transition hover:bg-danger-soft disabled:opacity-50 sm:w-auto"
                               disabled={busy}
                               onClick={() =>
                                 void requestFiscalYearImpactConfirmation(
@@ -2829,8 +2842,7 @@ export default function AdminWorkspaceConsole({
                       </h3>
                       <p className="mt-1 max-w-2xl text-xs leading-5 text-text-muted">
                         Full-group JSON backups preserve the group&apos;s
-                        records for restore. Monthly CSV exports are intended
-                        for reporting.
+                        records for restore. {reportScope}
                       </p>
                     </div>
                     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
@@ -2859,7 +2871,7 @@ export default function AdminWorkspaceConsole({
                         ) : (
                           <FileText size={15} />
                         )}
-                        {reportExporting ? "Generating CSV…" : "Monthly CSV"}
+                        {reportExporting ? "Generating CSV…" : "Contribution CSV"}
                       </button>
                       <button
                         type="button"
@@ -2967,7 +2979,7 @@ export default function AdminWorkspaceConsole({
                 <section className="space-y-4 rounded-2xl border border-danger/25 bg-surface p-5 sm:p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-danger">
+                      <h3 className="text-base font-bold text-danger-text">
                         Archive or Delete Group
                       </h3>
                       <p className="mt-1 text-xs leading-5 text-text-muted">
@@ -3045,13 +3057,13 @@ export default function AdminWorkspaceConsole({
                     )}
                   </div>
                   {workspace.isSample ? (
-                    <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-xs leading-5 text-warning">
+                    <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-xs leading-5 text-warning-text">
                       This is a sample group. Manage archiving and deletion
                       through Demo Space to protect your actual group data.
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-danger/25 bg-danger-soft/60 p-4">
-                      <p className="text-xs leading-5 text-danger">
+                      <p className="text-xs leading-5 text-danger-text">
                         <strong>Delete Group:</strong> This permanently removes
                         the group and its members, fiscal years, contributions,
                         loans, repayments, and audit history from this browser.
@@ -3060,7 +3072,7 @@ export default function AdminWorkspaceConsole({
                       </p>
                       <button
                         type="button"
-                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-danger/25 bg-surface px-4 py-2 text-xs font-bold text-danger transition hover:bg-danger-soft"
+                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-danger/25 bg-surface px-4 py-2 text-xs font-bold text-danger-text transition hover:bg-danger-soft"
                         onClick={() => {
                           setDeleteConfirmation("");
                           setBackupPrepared(false);
@@ -4280,7 +4292,7 @@ function StatusPill({ value }: { value: string }) {
     normalized === "active" || normalized === "paid"
       ? "bg-primary-soft text-primary ring-primary/15"
       : normalized === "partial" || normalized === "draft"
-        ? "bg-warning-soft text-warning ring-warning/15"
+        ? "bg-warning-soft text-warning-text ring-warning/15"
         : normalized === "closed" ||
             normalized === "inactive" ||
             normalized === "unpaid"

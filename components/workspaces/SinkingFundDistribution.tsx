@@ -153,7 +153,7 @@ export default function SinkingFundDistribution({
         loadFailedRequest === requestKey &&
         !previewLoadingVisible && (
           <div
-            className="rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger"
+            className="rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger-text"
             role="alert"
           >
             <p>
@@ -166,7 +166,7 @@ export default function SinkingFundDistribution({
                 setPreview(null);
                 setPreviewRetry((attempt) => attempt + 1);
               }}
-              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-danger/25 bg-surface px-3 py-2 text-xs font-semibold text-danger transition hover:bg-danger-soft"
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-danger/25 bg-surface px-3 py-2 text-xs font-semibold text-danger-text transition hover:bg-danger-soft"
             >
               Try again
             </button>
@@ -368,7 +368,7 @@ export default function SinkingFundDistribution({
                   : preview.unavailableReason}
             </p>
             {preview.outstandingLoans > 0 && (
-              <p className="text-xs text-warning">
+              <p className="text-xs text-warning-text">
                 {preview.outstandingLoans} unpaid loan(s) remain.
               </p>
             )}
@@ -403,9 +403,9 @@ function Metric({
   tone: "emerald" | "blue" | "amber" | "violet";
 }) {
   const tones = {
-    emerald: "bg-success-soft text-success",
+    emerald: "bg-success-soft text-success-text",
     blue: "bg-primary-soft text-primary",
-    amber: "bg-warning-soft text-warning",
+    amber: "bg-warning-soft text-warning-text",
     violet: "bg-primary-soft text-primary",
   };
 

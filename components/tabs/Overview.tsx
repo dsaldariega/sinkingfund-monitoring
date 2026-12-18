@@ -107,9 +107,9 @@ function MetricCard({
   tone: "emerald" | "sky" | "amber" | "violet";
 }) {
   const tones = {
-    emerald: "bg-success-soft text-success",
+    emerald: "bg-success-soft text-success-text",
     sky: "bg-primary-soft text-primary",
-    amber: "bg-warning-soft text-warning",
+    amber: "bg-warning-soft text-warning-text",
     violet: "bg-primary-soft text-primary",
   };
 
@@ -298,7 +298,7 @@ export default function OverviewAndTreasury({
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FileText size={16} className="shrink-0 text-primary" />
-            <span>Export Monthly Report</span>
+            <span>Contribution CSV</span>
           </button>
           <button
             type="button"
@@ -306,7 +306,7 @@ export default function OverviewAndTreasury({
             disabled={busy || !canTransact || activeMembers.length === 0}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <HandCoins size={16} className="shrink-0 text-warning" />
+            <HandCoins size={16} className="shrink-0 text-warning-text" />
             <span>New Loan Application</span>
           </button>
         </div>
@@ -386,7 +386,7 @@ export default function OverviewAndTreasury({
                 {currentWeekLabel}
               </p>
             </div>
-            <span className="rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
+            <span className="rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-text">
               {pendingMembers.length} Pending
             </span>
           </div>
@@ -419,7 +419,7 @@ export default function OverviewAndTreasury({
                   headerClassName: "text-right",
                   cellClassName: "text-right",
                   render: (member) => (
-                    <span className="font-semibold tabular-nums text-danger">
+                    <span className="font-semibold tabular-nums text-danger-text">
                       {money(member.remainingMinor, workspace.currency)}
                     </span>
                   ),

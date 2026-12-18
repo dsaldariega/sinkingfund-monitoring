@@ -27,6 +27,7 @@ type TierOverviewItem = {
 type Props = {
   workspace: WorkspaceRecord;
   audit: AuditLogRecord[];
+  reportScope: string;
   fiscalYears: FiscalYearRecord[];
   weeklyContributionPerHeadMinor: number;
   monthlyLoanInterestRatePercent: number;
@@ -213,6 +214,7 @@ const timestamp = (value: string) => {
 export default function GroupRulesAndAuditTrail({
   workspace,
   audit,
+  reportScope,
   fiscalYears,
   weeklyContributionPerHeadMinor,
   monthlyLoanInterestRatePercent,
@@ -368,6 +370,9 @@ export default function GroupRulesAndAuditTrail({
             browser. Download a backup copy or connect Google Drive to store a
             backup.
           </p>
+          <p className="text-xs leading-5 text-text-muted">
+            {reportScope}
+          </p>
         </div>
         <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3 xl:w-auto xl:shrink-0">
           <button
@@ -384,7 +389,7 @@ export default function GroupRulesAndAuditTrail({
             disabled={busy}
             className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <FileSpreadsheet className="size-3.5 shrink-0" /> Monthly Report
+            <FileSpreadsheet className="size-3.5 shrink-0" /> Contribution CSV
           </button>
           <button
             type="button"
@@ -408,18 +413,17 @@ export default function GroupRulesAndAuditTrail({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ShieldCheck className="size-4 text-primary" />
             <h3 className="min-w-0 wrap-break-word text-base font-bold text-text-primary">
-              Recent Activity &amp; Transaction History
+              Recent Activity
             </h3>
           </div>
           <p className="text-xs text-text-muted">
-            A history of group changes, payments, loans, and other financial
-            activities.
+            Up to 50 of the most recent activities for the selected fiscal year.
           </p>
         </div>
         <DataTable
           data={safeAudit}
           getRowKey={(log) => log.id}
-          emptyMessage="No activity has been recorded yet."
+          emptyMessage="No activity to show for the selected fiscal year."
           tableClassName="w-full min-w-[820px] table-fixed border-collapse text-left"
           thClassName="border-b border-border bg-background px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-text-muted"
           tdClassName="border-b border-border px-4 py-3 text-xs"

@@ -151,7 +151,7 @@ export default function LoansAndRepayments({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm xl:col-span-5">
           <div className="flex shrink-0 items-center gap-3 border-b border-border px-5 pb-4 pt-5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-warning-soft text-warning">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-warning-soft text-warning-text">
               <Calculator size={19} />
             </span>
             <div>
@@ -219,18 +219,18 @@ export default function LoansAndRepayments({
             )}
             {hasOutstandingLoan ? (
               <div
-                className="flex items-start gap-3 rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger"
+                className="flex items-start gap-3 rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger-text"
                 role="alert"
               >
                 <AlertCircle
                   size={19}
-                  className="mt-0.5 shrink-0 text-danger"
+                  className="mt-0.5 shrink-0 text-danger-text"
                 />
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {selectedMember?.name} already has an active loan.
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-danger">
+                  <p className="mt-1 text-xs leading-5 text-danger-text">
                     Outstanding loan reference:{" "}
                     <span className="font-mono font-semibold">
                       {eligibility?.outstandingLoanId}
@@ -273,10 +273,10 @@ export default function LoansAndRepayments({
                   </p>
                 ) : null}
                 {validationMessage ? (
-                  <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs leading-5 text-warning">
+                  <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs leading-5 text-warning-text">
                     <AlertCircle
                       size={16}
-                      className="mt-0.5 shrink-0 text-warning"
+                      className="mt-0.5 shrink-0 text-warning-text"
                     />
                     {validationMessage}
                   </div>
@@ -587,9 +587,9 @@ function Metric({
   tone: "emerald" | "sky" | "amber" | "violet";
 }) {
   const tones = {
-    emerald: "bg-success-soft text-success",
+    emerald: "bg-success-soft text-success-text",
     sky: "bg-primary-soft text-primary",
-    amber: "bg-warning-soft text-warning",
+    amber: "bg-warning-soft text-warning-text",
     violet: "bg-primary-soft text-primary",
   };
 
@@ -618,10 +618,10 @@ function Metric({
 
 function Status({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    active: "border-warning/30 bg-warning-soft text-warning",
-    paid: "border-success/20 bg-success-soft text-success",
-    pending: "border-warning/30 bg-warning-soft text-warning",
-    rejected: "border-danger/25 bg-danger-soft text-danger",
+    active: "border-warning/30 bg-warning-soft text-warning-text",
+    paid: "border-success/20 bg-success-soft text-success-text",
+    pending: "border-warning/30 bg-warning-soft text-warning-text",
+    rejected: "border-danger/25 bg-danger-soft text-danger-text",
     cancelled: "border-border bg-background text-text-muted",
   };
   return (

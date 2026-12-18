@@ -34,7 +34,7 @@ type HeaderProps = {
   workspaces: WorkspaceRecord[];
   workspaceId: string;
   workspace: WorkspaceRecord | undefined;
-  years: FiscalYearRecord[];
+  selectedYear: FiscalYearRecord | undefined;
   activeSection: Section;
   tabs: NavTabItem[];
   fiscalYearLabel: (fiscalYear: FiscalYearRecord) => string;
@@ -48,7 +48,7 @@ export default function Header({
   workspaces,
   workspaceId,
   workspace,
-  years,
+  selectedYear,
   activeSection,
   tabs,
   fiscalYearLabel,
@@ -241,7 +241,7 @@ export default function Header({
               className="h-10 w-auto sm:h-11 md:h-12"
             />
             {workspace && isSampleWorkspace && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning">
+              <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning-text">
                 <FlaskConical size={11} aria-hidden="true" /> SAMPLE
               </span>
             )}
@@ -266,38 +266,28 @@ export default function Header({
             )}
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {workspace && years.length > 0 && (
-                <div className="flex shrink-0 items-center">
-                  {(() => {
-                    const activeYear = years.find(
-                      (item) => item.status === "active",
-                    );
-                    if (!activeYear) {
-                      return (
-                        <div className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-background px-2 text-[11px] font-semibold text-text-muted md:px-2.5 md:text-xs lg:px-3">
-                          <span className="md:hidden">No FY</span>
-                          <span className="hidden md:inline">
-                            No current fiscal year
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    const fullLabel = fiscalYearLabel(activeYear);
-                    const shortLabel = fullLabel
-                      .replace(/^FY\s*20(\d{2})$/i, "FY$1")
-                      .replace(/\s+/g, "");
-
-                    return (
-                      <div className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-primary/25 bg-primary-soft px-2 text-[11px] font-semibold text-primary md:gap-1.5 md:px-2.5 md:text-xs lg:px-3">
-                        <span className="size-1.5 animate-pulse rounded-full bg-primary md:size-2" />
-                        <span className="md:hidden">{shortLabel}</span>
-                        <span className="hidden md:inline">
-                          {fullLabel} · Active
-                        </span>
-                      </div>
-                    );
-                  })()}
+              {workspace && (
+                <div
+                  className={
+                    "inline-flex h-10 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-xl border px-2 text-[11px] font-semibold leading-tight md:flex-row md:gap-1 md:text-xs " +
+                    (selectedYear?.status === "active"
+                      ? "border-primary/25 bg-primary-soft text-primary"
+                      : "border-border bg-background text-text-muted")
+                  }
+                >
+                  {selectedYear ? (
+                    <>
+                      <span className="sr-only">Viewing </span>
+                      <span>{fiscalYearLabel(selectedYear)}</span>
+                      <span className="hidden md:inline" aria-hidden="true">·</span>
+                      <span className="capitalize">{selectedYear.status}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="md:hidden">No FY</span>
+                      <span className="hidden md:inline">No fiscal year selected</span>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -328,12 +318,12 @@ export default function Header({
                     type="button"
                     onClick={() => handleNavigate("demo-space")}
                     aria-label="Demo Space"
-                    className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-warning/30 bg-warning-soft text-xs font-semibold text-warning transition-colors hover:bg-warning/20 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-warning/30 bg-warning-soft text-xs font-semibold text-warning-text transition-colors hover:bg-warning/20 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
                   >
                     <FlaskConical
                       size={16}
                       aria-hidden="true"
-                      className="shrink-0 text-warning"
+                      className="shrink-0 text-warning-text"
                     />
                     <span className="hidden md:inline">Demo Space</span>
                   </button>

@@ -66,9 +66,9 @@ const tierTone: Record<TierKey, string> = {
   gold: "border-warning/30 bg-warning-soft/40",
 };
 const tierBadge: Record<TierKey, string> = {
-  bronze: "border-warning/30 bg-warning-soft text-warning",
+  bronze: "border-warning/30 bg-warning-soft text-warning-text",
   silver: "border-border bg-background text-text-primary",
-  gold: "border-warning/30 bg-warning-soft text-warning",
+  gold: "border-warning/30 bg-warning-soft text-warning-text",
 };
 const loanBasisLabel = (mode: string) =>
   mode === "total_contribution"
@@ -121,7 +121,7 @@ export default function MembersAndTiers({
             </span>
           )}
           {!locked && fiscalYear && (
-            <span className="inline-flex items-center self-start rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
+            <span className="inline-flex items-center self-start rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-text">
               Not Yet Finalized
             </span>
           )}
@@ -458,7 +458,7 @@ export default function MembersAndTiers({
                           : "Permanently delete this inactive member."
                       }
                       onClick={() => onDeleteMember(member)}
-                      className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-danger/25 px-3 py-2 text-xs font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
+                      className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-danger/25 px-3 py-2 text-xs font-semibold text-danger-text transition hover:bg-danger-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                     >
                       Delete
                     </button>
