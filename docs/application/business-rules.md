@@ -27,12 +27,18 @@ This reference is for application behavior checked against the current TypeScrip
 
 ## Contributions
 
-- Live collection is weekly and collection weeks start on Sunday.
-- The live weekly amount due for a member is allocated heads multiplied by the workspace's weekly contribution per head.
-- Amounts must be positive whole minor currency units.
-- Weekly summary queries require a Sunday week-start date and active members assigned to the selected fiscal year.
-- Contributions are filtered by both workspace and fiscal-year IDs. The repository explicitly notes that collection dates may fall outside the fiscal year's configured date range; do not claim that the query itself enforces a date-range boundary.
-- Weekly summary calculates due, paid, and remaining values per assigned member. Remaining is never below zero; overpayment can therefore be reflected in paid exceeding due while remaining is zero.
+- The live contribution ledger is weekly. Collection weeks must be valid calendar dates that fall on Sunday (UTC day-of-week check).
+- The live weekly amount due for a member is allocated heads multiplied by the workspace's weekly contribution per head. The workspace setting defaults to PHP 50 per head per week (5,000 centavos) when no setting is present.
+- Monetary inputs are parsed to centavos and must be positive whole minor currency units.
+- The weekly summary includes active workspace members assigned to the selected fiscal year. It refuses to load if any active member in the workspace is not assigned to that fiscal year.
+- Contributions are filtered by both workspace and fiscal-year IDs, then by member and collection week for the weekly summary. The selected fiscal-year ID owns the record even if the collection week is outside the fiscal year's configured start/end dates.
+- The selected payment date is stored as `paidAt`. It must be a valid calendar date and cannot be in the future, but it is not required to fall within the selected collection week or fiscal-year date range.
+- Weekly summary calculates due, paid, and remaining values per assigned active member. Paid is the sum of contribution records for that member and selected collection week. Remaining is `max(due - paid, 0)`; it never becomes negative.
+- The ledger also shows each member's total paid in the selected fiscal year, calculated across all contribution records for that workspace and fiscal-year ID, independent of the selected collection week.
+- The administrator can filter the visible member rows by All, Paid, Partial, Unpaid, and Overpaid. Status is derived from the weekly due/paid/remaining values. Because remaining is clamped at zero and supported writes reject payments above the remaining due, Overpaid is not normally reachable through the current supported recording flow.
+- Manual recording requires an active fiscal year, an active member, a fiscal-year assignment, a positive amount, and an amount no greater than the remaining weekly due. The UI also respects the group's partial-payment setting: when partial payments are disabled, the administrator must pay the full remaining due.
+- Payments are recorded with an audit event in the same IndexedDB transaction. A daily contribution reference ID is generated.
+- Bulk generation requires an active fiscal year and all active members assigned to it. It creates only each assigned member's unpaid balance for the selected week, skips fully paid members, preserves existing payments, and writes audit events. Re-running it does not duplicate a fully covered week.
 - The setup wizard accepts weekly, biweekly, and monthly frequencies, but the current live ledger and bulk generation remain weekly.
 
 ## Loans
