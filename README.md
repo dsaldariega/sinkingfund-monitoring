@@ -266,39 +266,26 @@ Clearing sample data targets only groups marked as sample data and their associa
 
 Demo Space is a local demonstration environment, not a separate hosted sandbox or remote sample server.
 
-## Analytics and usage tracking
+## Analytics and performance monitoring
 
-The deployed application can use PostHog for anonymous visitor and product-usage analytics. Analytics is optional and does not change the IndexedDB data model or add a financial-data backend.
+The deployed application can use Vercel Web Analytics and Vercel Speed Insights. These services provide aggregate visitor/page-view reporting and real-world performance metrics without adding a financial-data backend or changing the IndexedDB data model.
 
-### Configure PostHog
+### Configure Vercel
 
-1. Create a PostHog Cloud project and copy its **Project API key** (the public project token, not a personal API key).
-2. Set these environment variables in the Vercel project and in a local `.env.local` file if needed:
+1. In the Vercel project dashboard, open **Analytics** and enable **Web Analytics**.
+2. Open **Speed Insights** and enable it.
+3. Deploy the application. The root layout loads Vercel's first-party collection scripts only on production deployments.
 
-~~~env
-NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=your-posthog-project-token
-NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
-~~~
+No PostHog account, analytics project token, or analytics environment variables are required.
 
-Use `https://eu.i.posthog.com` if the PostHog project is hosted in the EU. Restart the development server after changing environment variables. Analytics is enabled only in production and only when the project token is configured.
+### What is collected
 
-### What is tracked
+- Web Analytics: aggregate page views, visitor counts, top pages, referrers, and general browser/device/geographic reporting supplied by Vercel.
+- Speed Insights: real-world page performance and Web Vitals measurements, associated with the visited route.
 
-- Anonymous page views and sessions, including device/browser category and referrer information.
-- Application opened.
-- Demo Space opened.
-- Sinking Fund Group successfully created.
-- Member successfully added.
-- Contribution successfully recorded.
-- Loan successfully created.
-- Loan repayment successfully recorded.
-- Monthly CSV report exported.
+The application does not send custom product-usage events. It does not deliberately send group names, member names, account details, workspace/member/loan IDs, contribution or loan amounts, balances, dates, form values, or financial records to analytics. No session recordings or automatic form/click capture are configured.
 
-Events contain only fixed event names. The application does not send group names, member names, workspace/member/loan IDs, contribution or loan amounts, balances, dates, form values, or financial records. User identification, automatic click/form autocapture, and session recordings are disabled. No member or administrator account is created.
-
-PostHog uses an anonymous browser identifier to distinguish repeat visits. This is not a verified count of individual people: one person using multiple browsers/devices may appear as multiple visitors. Visitors who block analytics or decline network requests may not be counted.
-
-Review PostHog's data-retention and privacy settings before launch. The Privacy Policy describes this optional analytics collection. To disable analytics, remove the PostHog project token from the production environment and redeploy.
+Vercel processes analytics and performance data under its own privacy and data-processing terms. Review Vercel's current documentation and privacy terms before enabling these services. To stop collection, disable the corresponding feature in the Vercel project dashboard and/or remove its script integration from the application.
 
 ## Data storage and security
 
@@ -365,7 +352,7 @@ These are public-facing policy documents. Review them for legal and operational 
 - **Testing:** Playwright end-to-end tests, including responsive layout coverage.
 - **Currency:** Philippine Peso (PHP), stored as integer minor units (centavos) for financial calculations.
 - **Backup:** Full-group JSON download and optional Google Drive backup/restore.
-- **Analytics:** Optional anonymous PostHog page-view and product-event tracking; no financial or member data is sent.
+- **Analytics:** Optional Vercel Web Analytics for visitor/page-view reporting and Vercel Speed Insights for performance metrics; no custom product events or financial/member data are sent.
 - **Hosting:** Can be deployed as a Next.js web application; the financial database remains in each administrator's browser.
 
 There is no Express backend, Supabase database, hosted financial database, member login, or mobile application in this repository.
