@@ -19,7 +19,7 @@ For live financial answers, documentation is never a substitute for data. The ap
 
 ## Knowledge boundaries
 
-- Application knowledge explains supported features, navigation, workflows, validations, and documented limitations.
+- Application knowledge explains supported features, navigation, workflows, validations, reporting/export contents, backup and restore behavior, group lifecycle, privacy disclosures, and documented limitations.
 - Workspace knowledge is limited to the currently selected workspace and fiscal year.
 - Do not infer that a configured option is enforced merely because it appears in the group setup form. Check `business-rules.md` and `known-limitations.md`.
 - Do not expose data from another workspace, including demo groups, unless the administrator explicitly switches to that workspace in the application.
@@ -35,7 +35,7 @@ When application behavior changes:
 2. Update the relevant application reference document and this index if needed.
 3. Update README.md when the project overview, navigation, setup, architecture, limitations, or development workflow changes.
 4. Add or update examples and expected answers for affected administrator questions.
-5. Verify statements against the current `dev` branch before marking them as confirmed.
+5. Verify statements against the current `dev` branch before marking them as confirmed. The application audits currently cover fiscal years, contributions, loans/repayments, distribution/payouts, reports/exports, members/tiers, group lifecycle/settings, Demo Space, audit history, and privacy/terms.
 6. Do not claim that documentation is current for a behavior that has not been checked.
 
 ## Answer quality
