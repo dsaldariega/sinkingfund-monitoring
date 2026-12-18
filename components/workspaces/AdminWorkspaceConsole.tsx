@@ -2012,13 +2012,13 @@ export default function AdminWorkspaceConsole({
             aria-live="polite"
             className="flex items-start gap-3 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-medium text-white shadow-xl shadow-slate-900/15"
           >
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary-foreground" />
             <p className="min-w-0 flex-1 leading-5">{message}</p>
             <button
               type="button"
               onClick={() => setMessage("")}
               aria-label="Dismiss notification"
-              className="shrink-0 text-white/70 transition hover:text-white"
+              className="shrink-0 text-primary-foreground/70 transition hover:text-primary-foreground"
             >
               <X size={16} />
             </button>
