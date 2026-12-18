@@ -44,11 +44,16 @@ export default function PrivacyPolicyPage() {
             <p className={paragraph}>Administrators can manage or remove group records using the options available in the system. Removing information from the current browser does not automatically remove backup copies saved on a device or in Google Drive. Those copies must be deleted separately.</p>
           </section>
           <section className={section}>
-            <h2 className={heading}>6. Changes to this policy</h2>
+            <h2 className={heading}>6. Optional anonymous usage analytics</h2>
+            <p className={paragraph}>When enabled by the application administrator, Sinking Fund Monitoring uses PostHog to collect anonymous page views, session information, general device/browser information, referral information, and selected product-usage events such as successfully creating a group or recording an action. This helps the administrator understand whether the application is being visited and which features are being used.</p>
+            <p className={paragraph}>Analytics events do not include group names, member names, account details, record identifiers, contribution or loan amounts, balances, form contents, or other financial records. The application does not identify visitors by name or email, does not enable automatic click/form capture, and does not record user sessions. PostHog may use an anonymous browser identifier to distinguish repeat visits. Analytics is optional and may be disabled by the application administrator. PostHog processes analytics data under its own privacy and data-processing terms.</p>
+          </section>
+          <section className={section}>
+            <h2 className={heading}>7. Changes to this policy</h2>
             <p className={paragraph}>This policy may be updated when the system or its features change. The latest version will be available on this page.</p>
           </section>
           <section className={section}>
-            <h2 className={heading}>7. Questions or privacy concerns</h2>
+            <h2 className={heading}>8. Questions or privacy concerns</h2>
             <p className={paragraph}>For questions about this Privacy Policy or the handling of information in the system, contact <a className="font-semibold text-emerald-800 underline underline-offset-2" href="mailto:dsaldariega@gmail.com">dsaldariega@gmail.com</a>.</p>
           </section>
           <div className="mt-10 border-t border-slate-100 pt-6">

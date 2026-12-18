@@ -65,6 +65,7 @@ import MembersAndTiers from "@/components/tabs/Members";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 import {
   listFiscalYears,
@@ -291,6 +292,10 @@ export default function AdminWorkspaceConsole({
   }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (initialLoadComplete) trackAnalyticsEvent("app_opened");
+  }, [initialLoadComplete]);
 
   useEffect(() => {
     if (!message) return;
@@ -729,6 +734,9 @@ export default function AdminWorkspaceConsole({
   }, [initialLoadComplete, activeSection, workspace]);
 
   const navigate = useCallback((next: Section) => {
+    if (next === "demo-space" && activeSection !== "demo-space") {
+      trackAnalyticsEvent("demo_space_opened");
+    }
     setActiveSection(next);
     const target =
       next === "settings"
@@ -1173,6 +1181,7 @@ export default function AdminWorkspaceConsole({
         localStorage.setItem("sfm-workspace-id", created.id);
         await refresh(created.id);
         navigate("dashboard");
+        trackAnalyticsEvent("workspace_created");
         setMessage("Your Sinking Fund Group has been created successfully.");
       },
     });
@@ -1263,6 +1272,7 @@ export default function AdminWorkspaceConsole({
         ].join(",");
       });
       const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+      trackAnalyticsEvent("monthly_report_exported");
       const blob = new Blob(["\uFEFF", csv], {
         type: "text/csv;charset=utf-8;",
       });
@@ -1577,6 +1587,7 @@ export default function AdminWorkspaceConsole({
         setHeads("1");
         setShowMemberModal(false);
         await reload();
+        trackAnalyticsEvent("member_added");
         setMessage("Member added to the group.");
       },
     });
@@ -1614,6 +1625,7 @@ export default function AdminWorkspaceConsole({
           amountMinor,
           paidAt,
         });
+        trackAnalyticsEvent("contribution_recorded");
         setAmount("");
         setShowContributionModal(false);
         setSummary(
@@ -1688,6 +1700,7 @@ export default function AdminWorkspaceConsole({
             requestedLoanMinor,
             Number(term),
           );
+          trackAnalyticsEvent("loan_created");
           setShowLoanModal(false);
           setMessage(
             "Loan created. Total Amount to Repay: " +
@@ -1728,6 +1741,7 @@ export default function AdminWorkspaceConsole({
           repayMinor,
           paidAt,
         );
+        trackAnalyticsEvent("loan_repayment_recorded");
         setRepayAmount("");
         setRepaymentLoanId("");
         await reload();

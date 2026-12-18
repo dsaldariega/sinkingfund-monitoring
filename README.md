@@ -13,6 +13,7 @@ The application is designed for an administrator/custodian managing multiple ind
 - [Fiscal-year lifecycle](#fiscal-year-lifecycle)
 - [Settings, reports, and backups](#settings-reports-and-backups)
 - [Demo Space](#demo-space)
+- [Analytics and usage tracking](#analytics-and-usage-tracking)
 - [Data storage and security](#data-storage-and-security)
 - [Current behavior and limitations](#current-behavior-and-limitations)
 - [Technology](#technology)
@@ -265,6 +266,40 @@ Clearing sample data targets only groups marked as sample data and their associa
 
 Demo Space is a local demonstration environment, not a separate hosted sandbox or remote sample server.
 
+## Analytics and usage tracking
+
+The deployed application can use PostHog for anonymous visitor and product-usage analytics. Analytics is optional and does not change the IndexedDB data model or add a financial-data backend.
+
+### Configure PostHog
+
+1. Create a PostHog Cloud project and copy its **Project API key** (the public project token, not a personal API key).
+2. Set these environment variables in the Vercel project and in a local `.env.local` file if needed:
+
+~~~env
+NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=your-posthog-project-token
+NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
+~~~
+
+Use `https://eu.i.posthog.com` if the PostHog project is hosted in the EU. Restart the development server after changing environment variables. Analytics is enabled only in production and only when the project token is configured.
+
+### What is tracked
+
+- Anonymous page views and sessions, including device/browser category and referrer information.
+- Application opened.
+- Demo Space opened.
+- Sinking Fund Group successfully created.
+- Member successfully added.
+- Contribution successfully recorded.
+- Loan successfully created.
+- Loan repayment successfully recorded.
+- Monthly CSV report exported.
+
+Events contain only fixed event names. The application does not send group names, member names, workspace/member/loan IDs, contribution or loan amounts, balances, dates, form values, or financial records. User identification, automatic click/form autocapture, and session recordings are disabled. No member or administrator account is created.
+
+PostHog uses an anonymous browser identifier to distinguish repeat visits. This is not a verified count of individual people: one person using multiple browsers/devices may appear as multiple visitors. Visitors who block analytics or decline network requests may not be counted.
+
+Review PostHog's data-retention and privacy settings before launch. The Privacy Policy describes this optional analytics collection. To disable analytics, remove the PostHog project token from the production environment and redeploy.
+
 ## Data storage and security
 
 ### Browser database
@@ -330,6 +365,7 @@ These are public-facing policy documents. Review them for legal and operational 
 - **Testing:** Playwright end-to-end tests, including responsive layout coverage.
 - **Currency:** Philippine Peso (PHP), stored as integer minor units (centavos) for financial calculations.
 - **Backup:** Full-group JSON download and optional Google Drive backup/restore.
+- **Analytics:** Optional anonymous PostHog page-view and product-event tracking; no financial or member data is sent.
 - **Hosting:** Can be deployed as a Next.js web application; the financial database remains in each administrator's browser.
 
 There is no Express backend, Supabase database, hosted financial database, member login, or mobile application in this repository.
