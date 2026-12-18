@@ -137,18 +137,9 @@ export default function TailwindDatePicker({
 
     updatePosition();
 
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let rafId: number | null = null;
-    if (prefersReducedMotion) {
+    let rafId: number | null = window.requestAnimationFrame(() => {
       setEntered(true);
-    } else {
-      rafId = window.requestAnimationFrame(() => {
-        setEntered(true);
-      });
-    }
+    });
 
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
