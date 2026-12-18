@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -14,7 +13,6 @@ import {
   AlertCircle,
   ArrowDownRight,
   CheckCircle2,
-  ChevronDown,
   CircleDollarSign,
   Cloud,
   Download,
@@ -23,7 +21,6 @@ import {
   RefreshCw,
   HandCoins,
   Landmark,
-  MoreHorizontal,
   Plus,
   Settings2,
   ShieldCheck,
@@ -56,12 +53,12 @@ import {
   type GoogleDriveBackupFile,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
-import OverviewAndTreasury from "@/components/tabs/OverviewAndTreasury";
-import ContributionsLedger from "@/components/tabs/ContributionsLedger";
-import LoansAndRepayments from "@/components/tabs/LoansAndRepayments";
+import OverviewAndTreasury from "@/components/tabs/Overview";
+import ContributionsLedger from "@/components/tabs/Contributions";
+import LoansAndRepayments from "@/components/tabs/Loans";
 import GroupRulesAndAuditTrail from "@/components/tabs/GroupRulesAndAuditTrail";
 import SinkingFundDistribution from "@/components/workspaces/SinkingFundDistribution";
-import MembersAndTiers from "@/components/tabs/MembersAndTiers";
+import MembersAndTiers from "@/components/tabs/Members";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -142,7 +139,7 @@ const tabs: {
   { id: "members", label: "Members", icon: Users, path: "/members" },
   {
     id: "audit",
-    label: "Activity History",
+    label: "Rules and Audit",
     icon: ShieldCheck,
     path: "/audit",
   },
@@ -368,14 +365,11 @@ export default function AdminWorkspaceConsole({
   const navigationRef = useRef<HTMLElement>(null);
   const desktopMoreRef = useRef<HTMLDetailsElement>(null);
   const desktopMoreCloseTimeoutRef = useRef<number | null>(null);
-  const [closingDesktopMore, setClosingDesktopMore] = useState(false);
   const workspaceSwitchRequestRef = useRef(0);
   const pendingSampleDashboardNavigationRef = useRef(false);
   const sampleSwitchStartedAtRef = useRef(0);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
-  const [visibleNavigationCount, setVisibleNavigationCount] = useState(
-    tabs.length,
-  );
+  const [, setVisibleNavigationCount] = useState(tabs.length);
 
   const dismissDesktopMore = useCallback((immediate = false) => {
     const details = desktopMoreRef.current;
@@ -391,15 +385,12 @@ export default function AdminWorkspaceConsole({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (immediate || prefersReducedMotion) {
-      setClosingDesktopMore(false);
       details.open = false;
       return;
     }
 
-    setClosingDesktopMore(true);
     desktopMoreCloseTimeoutRef.current = window.setTimeout(() => {
       desktopMoreCloseTimeoutRef.current = null;
-      setClosingDesktopMore(false);
       if (desktopMoreRef.current) {
         desktopMoreRef.current.open = false;
       }
@@ -728,17 +719,22 @@ export default function AdminWorkspaceConsole({
     };
   }, [initialLoadComplete, activeSection, workspace]);
 
-  const navigate = useCallback((next: Section) => {
-    setActiveSection(next);
-    const target =
-      next === "settings"
-        ? "/settings"
-        : next === "demo-space"
-          ? "/demo-space"
-          : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
-    if (window.location.pathname !== target)
-      window.history.pushState({}, "", target);
-  }, []);
+  const navigate = useCallback(
+    (next: Section) => {
+      if (next === "demo-space" && activeSection !== "demo-space") {
+      }
+      setActiveSection(next);
+      const target =
+        next === "settings"
+          ? "/settings"
+          : next === "demo-space"
+            ? "/demo-space"
+            : (tabs.find((item) => item.id === next)?.path ?? "/dashboard");
+      if (window.location.pathname !== target)
+        window.history.pushState({}, "", target);
+    },
+    [activeSection],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -797,6 +793,23 @@ export default function AdminWorkspaceConsole({
       if (workspaceId) setGroupSwitching(true);
       setError("");
       setMessage("");
+      // Clear the previous group's derived data immediately so sample records
+      // cannot remain visible while the newly selected group is loading.
+      setSummary(null);
+      setLoans([]);
+      setTierOverview([]);
+      setFiscalYearAssignments([]);
+      setFiscalYearContributionTotals({});
+      setAudit([]);
+      setTreasurySnapshot(null);
+      setHeadPool({
+        allocated: 0,
+        totalAvailable: null,
+        memberCapacity: null,
+      });
+      setYears([]);
+      setMembers([]);
+      setYearId("");
       try {
         const [groups, fiscalYears, groupMembers] = await Promise.all([
           listWorkspaces(),
@@ -894,6 +907,10 @@ export default function AdminWorkspaceConsole({
       Promise.resolve().then(() => {
         if (cancelled) return;
         setGroupSwitching(false);
+        setSummary(null);
+        setLoans([]);
+        setTierOverview([]);
+        setAudit([]);
         setTreasurySnapshot(null);
         setFiscalYearAssignments([]);
         setFiscalYearContributionTotals({});
@@ -1984,36 +2001,6 @@ export default function AdminWorkspaceConsole({
     return created;
   };
 
-  const navButton = (tab: (typeof tabs)[number], responsiveClass = "") => {
-    const Icon = tab.icon;
-    const active = activeSection === tab.id;
-    return (
-      <button
-        key={tab.id}
-        type="button"
-        onClick={() => navigate(tab.id)}
-        aria-current={active ? "page" : undefined}
-        className={
-          "group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm sm:py-3.5 " +
-          responsiveClass +
-          (active
-            ? "border-emerald-600 text-emerald-700"
-            : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
-        }
-      >
-        <Icon
-          size={16}
-          className={
-            active
-              ? "text-emerald-600"
-              : "text-slate-400 group-hover:text-slate-600"
-          }
-        />
-        <span>{tab.label}</span>
-      </button>
-    );
-  };
-
   return (
     <div className="sfm-app-shell bg-slate-50/90 text-slate-900 antialiased">
       {message && (
@@ -2205,7 +2192,7 @@ export default function AdminWorkspaceConsole({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
                   <h2 className="font-bold text-slate-900">Sample Groups</h2>
-                  <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+                  <p className="mt-1 wrap-break-word text-xs text-slate-500">
                     Open any sample group to use Overview, Contributions, Loans,
                     Distribution, Members, and Audit inside this console.
                   </p>
@@ -2735,7 +2722,7 @@ export default function AdminWorkspaceConsole({
                               type="button"
                               className={
                                 secondary +
-                                " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                                " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                               }
                               disabled={busy}
                               onClick={() => setYearId(item.id)}
@@ -2849,7 +2836,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           primary +
-                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
+                          " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy}
                         onClick={() => void run(downloadBackup)}
@@ -2860,7 +2847,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           secondary +
-                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
+                          " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy || reportExporting}
                         onClick={() => void run(exportMonthlyReport)}
@@ -2876,8 +2863,8 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           driveAccessToken
-                            ? "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
-                            : secondary + " !min-h-[42px] !px-3.5 !py-2 text-xs"
+                            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 sm:w-auto"
+                            : secondary + " min-h-10.5! px-3.5! py-2! text-xs"
                         }
                         disabled={
                           busy || driveConnecting || Boolean(driveAccessToken)
@@ -2909,7 +2896,7 @@ export default function AdminWorkspaceConsole({
                             type="button"
                             className={
                               secondary +
-                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                              " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupUploading}
                             onClick={() => void run(backupToDrive)}
@@ -2927,7 +2914,7 @@ export default function AdminWorkspaceConsole({
                             type="button"
                             className={
                               secondary +
-                              " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                              " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupsLoading}
                             onClick={() => void refreshDriveBackups()}
@@ -2993,7 +2980,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           secondary +
-                          " self-start !min-h-[42px] !px-4 !py-2 text-xs"
+                          " self-start min-h-10.5! px-4! py-2! text-xs"
                         }
                         disabled={busy}
                         onClick={() =>
@@ -3071,7 +3058,7 @@ export default function AdminWorkspaceConsole({
                       </p>
                       <button
                         type="button"
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        className="inline-flex min-h-10.5 items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
                         onClick={() => {
                           setDeleteConfirmation("");
                           setBackupPrepared(false);
@@ -3196,7 +3183,7 @@ export default function AdminWorkspaceConsole({
             role="dialog"
             aria-modal="true"
             aria-label="Create Sinking Fund Group"
-            className="animate-modal-panel flex h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-none sfm-modal-viewport sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
+            className="animate-modal-panel flex h-dvh max-h-dvh min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-none sfm-modal-viewport sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
           >
             <GroupSetupWizard
               busy={busy}
@@ -4127,7 +4114,7 @@ export default function AdminWorkspaceConsole({
 
       {sampleCreating && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
           role="status"
           aria-live="polite"
         >
@@ -4148,7 +4135,7 @@ export default function AdminWorkspaceConsole({
 
       {groupSwitching && (
         <div
-          className="fixed inset-0 z-[109] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-109 flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
           aria-label="Switching groups"
@@ -4170,7 +4157,7 @@ export default function AdminWorkspaceConsole({
 
       {sampleSwitching && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-slate-950/15 p-4 backdrop-blur-[2px]"
           role="status"
           aria-live="polite"
         >
@@ -4219,8 +4206,8 @@ function Modal({
     <div
       className={
         "animate-modal-backdrop fixed inset-0 " +
-        (layer === "confirmation" ? "z-[100]" : "z-[80]") +
-        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 [padding-top:max(0.5rem,env(safe-area-inset-top))] [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
+        (layer === "confirmation" ? "z-100" : "z-80") +
+        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -4230,15 +4217,15 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh_-_1rem_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
         <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-5">
           <div className="min-w-0 flex-1">
-            <h2 className="min-w-0 break-words text-lg font-bold tracking-tight text-slate-950 [overflow-wrap:anywhere]">
+            <h2 className="min-w-0 wrap-break-word text-lg font-bold tracking-tight text-slate-950">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+              <p className="mt-1 wrap-break-word text-xs text-slate-500">
                 {subtitle}
               </p>
             )}

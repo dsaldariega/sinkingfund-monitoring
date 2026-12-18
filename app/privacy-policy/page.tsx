@@ -44,11 +44,16 @@ export default function PrivacyPolicyPage() {
             <p className={paragraph}>Administrators can manage or remove group records using the options available in the system. Removing information from the current browser does not automatically remove backup copies saved on a device or in Google Drive. Those copies must be deleted separately.</p>
           </section>
           <section className={section}>
-            <h2 className={heading}>6. Changes to this policy</h2>
+            <h2 className={heading}>6. Optional website analytics and performance monitoring</h2>
+            <p className={paragraph}>When enabled for the deployed application, Sinking Fund Monitoring uses Vercel&apos;s official Next.js integrations (`@vercel/analytics` and `@vercel/speed-insights`) to report aggregate website visits and page views and measure real-world page performance. These packages do not collect analytics data in local development mode. These services may process page/route information, referrer information, and general browser, device, or geographic information to provide their reports and performance measurements.</p>
+            <p className={paragraph}>The application does not configure custom product-usage events, session recordings, or automatic form/click capture. It does not deliberately send group names, member names, account details, record identifiers, contribution or loan amounts, balances, form contents, or other financial records to these services. Vercel processes collected data under its own privacy and data-processing terms. The application administrator can disable these services in the Vercel project settings or remove their integration from the application.</p>
+          </section>
+          <section className={section}>
+            <h2 className={heading}>7. Changes to this policy</h2>
             <p className={paragraph}>This policy may be updated when the system or its features change. The latest version will be available on this page.</p>
           </section>
           <section className={section}>
-            <h2 className={heading}>7. Questions or privacy concerns</h2>
+            <h2 className={heading}>8. Questions or privacy concerns</h2>
             <p className={paragraph}>For questions about this Privacy Policy or the handling of information in the system, contact <a className="font-semibold text-emerald-800 underline underline-offset-2" href="mailto:dsaldariega@gmail.com">dsaldariega@gmail.com</a>.</p>
           </section>
           <div className="mt-10 border-t border-slate-100 pt-6">

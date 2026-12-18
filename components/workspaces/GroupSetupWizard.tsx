@@ -18,11 +18,20 @@ import {
   type GroupTierPolicy,
 } from "@/lib/db/group-configuration";
 
-const inputClass = "mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
-const buttonPrimary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
-const buttonSecondary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+const inputClass =
+  "mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10";
+const buttonPrimary =
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+const buttonSecondary =
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
-const steps = ["Group Details", "Contribution Rules", "Loan Rules", "Member Tiers", "Review & Create"];
+const steps = [
+  "Group Details",
+  "Contribution Rules",
+  "Loan Rules",
+  "Member Tiers",
+  "Review & Create",
+];
 
 type Props = {
   busy: boolean;
@@ -35,7 +44,9 @@ type Props = {
 };
 
 function pesoInput(valueMinor: number | null): string {
-  return valueMinor === null || !Number.isFinite(valueMinor) ? "" : (valueMinor / 100).toFixed(2);
+  return valueMinor === null || !Number.isFinite(valueMinor)
+    ? ""
+    : (valueMinor / 100).toFixed(2);
 }
 
 function parseIntOrFallback(value: string, fallback = 0): number {
@@ -55,8 +66,26 @@ function parsePeso(value: string): number | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : null;
 }
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className="block text-sm font-semibold text-slate-700">{label}{children}{hint && <span className="mt-1 block text-xs font-normal text-slate-400">{hint}</span>}</label>;
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block text-sm font-semibold text-slate-700">
+      {label}
+      {children}
+      {hint && (
+        <span className="mt-1 block text-xs font-normal text-slate-400">
+          {hint}
+        </span>
+      )}
+    </label>
+  );
 }
 
 function NumberField({
@@ -78,7 +107,25 @@ function NumberField({
   hint?: string;
   suffix?: string;
 }) {
-  return <Field label={label} hint={hint}><div className="relative"><NumberInput className={inputClass + (suffix ? " pr-12" : "")} min={min} max={max} step={step} value={value} onChange={onChange} />{suffix && <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">{suffix}</span>}</div></Field>;
+  return (
+    <Field label={label} hint={hint}>
+      <div className="relative">
+        <NumberInput
+          className={inputClass + (suffix ? " pr-12" : "")}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={onChange}
+        />
+        {suffix && (
+          <span className="pointer-events-none absolute right-3 top-3 text-xs text-slate-400">
+            {suffix}
+          </span>
+        )}
+      </div>
+    </Field>
+  );
 }
 
 function Toggle({
@@ -125,7 +172,17 @@ function SelectField({
   options: Array<[string, string]>;
   hint?: string;
 }) {
-  return <Field label={label} hint={hint}><TailwindDropdown ariaLabel={label} value={value} onChange={onChange} options={options.map(([v, name]) => ({ value: v, label: name }))} className="mt-1.5 w-full"/></Field>;
+  return (
+    <Field label={label} hint={hint}>
+      <TailwindDropdown
+        ariaLabel={label}
+        value={value}
+        onChange={onChange}
+        options={options.map(([v, name]) => ({ value: v, label: name }))}
+        className="mt-1.5 w-full"
+      />
+    </Field>
+  );
 }
 
 function TierEditor({
@@ -259,53 +316,168 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
     const whole = (value: number) => Number.isSafeInteger(value);
     if (step === 0) {
       if (!name.trim()) issues.push("Enter a Group Name.");
-      if (name.trim().length > 80) issues.push("Group name must be 80 characters or fewer.");
-      if (!whole(info.maxMembers) || info.maxMembers < 1) issues.push("Maximum Number of Members must be a positive whole number.");
-      if (!whole(info.totalAvailableHeads) || info.totalAvailableHeads < 1) issues.push("Total Available Shares must be a positive whole number.");
-      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1) issues.push("Starting Shares per Member must be a positive whole number.");
-      if (info.defaultHeadsPerMember > info.totalAvailableHeads) issues.push("Starting Shares per Member cannot exceed the total available shares.");
-      if (!whole(info.minimumHeadsPerMember) || info.minimumHeadsPerMember < 1) issues.push("Minimum heads per member must be at least 1.");
-      if (info.maximumHeadsPerMember !== null && (!whole(info.maximumHeadsPerMember) || info.maximumHeadsPerMember < 1)) issues.push("Maximum shares per member must be a positive whole number.");
-      if (info.maximumHeadsPerMember !== null && info.defaultHeadsPerMember > info.maximumHeadsPerMember) issues.push("Starting Shares per Member cannot exceed the maximum heads per member.");
-      if (info.minimumHeadsPerMember * info.maxMembers > info.totalAvailableHeads) issues.push("Total Available Shares must cover the minimum allocation for every member slot.");
+      if (name.trim().length > 80)
+        issues.push("Group name must be 80 characters or fewer.");
+      if (!whole(info.maxMembers) || info.maxMembers < 1)
+        issues.push(
+          "Maximum Number of Members must be a positive whole number.",
+        );
+      if (!whole(info.totalAvailableHeads) || info.totalAvailableHeads < 1)
+        issues.push("Total Available Shares must be a positive whole number.");
+      if (!whole(info.defaultHeadsPerMember) || info.defaultHeadsPerMember < 1)
+        issues.push(
+          "Starting Shares per Member must be a positive whole number.",
+        );
+      if (info.defaultHeadsPerMember > info.totalAvailableHeads)
+        issues.push(
+          "Starting Shares per Member cannot exceed the total available shares.",
+        );
+      if (!whole(info.minimumHeadsPerMember) || info.minimumHeadsPerMember < 1)
+        issues.push("Minimum heads per member must be at least 1.");
+      if (
+        info.maximumHeadsPerMember !== null &&
+        (!whole(info.maximumHeadsPerMember) || info.maximumHeadsPerMember < 1)
+      )
+        issues.push(
+          "Maximum shares per member must be a positive whole number.",
+        );
+      if (
+        info.maximumHeadsPerMember !== null &&
+        info.defaultHeadsPerMember > info.maximumHeadsPerMember
+      )
+        issues.push(
+          "Starting Shares per Member cannot exceed the maximum heads per member.",
+        );
+      if (
+        info.minimumHeadsPerMember * info.maxMembers >
+        info.totalAvailableHeads
+      )
+        issues.push(
+          "Total Available Shares must cover the minimum allocation for every member slot.",
+        );
     }
     if (step === 1) {
-      if (!whole(contribution.amountPerHeadMinor) || contribution.amountPerHeadMinor < 1) issues.push("Contribution per head must be greater than ₱0.00.");
+      if (
+        !whole(contribution.amountPerHeadMinor) ||
+        contribution.amountPerHeadMinor < 1
+      )
+        issues.push("Contribution per head must be greater than ₱0.00.");
       if (!contribution.effectiveFrom) {
         issues.push("Choose a policy effective date.");
       } else {
         const date = new Date(contribution.effectiveFrom + "T00:00:00.000Z");
-        if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== contribution.effectiveFrom) {
+        if (
+          Number.isNaN(date.getTime()) ||
+          date.toISOString().slice(0, 10) !== contribution.effectiveFrom
+        ) {
           issues.push("Enter a valid policy effective date.");
         }
       }
       const maxDay = contribution.frequency === "monthly" ? 31 : 6;
       const minDay = contribution.frequency === "monthly" ? 1 : 0;
-      if (!whole(contribution.collectionDay) || contribution.collectionDay < minDay || contribution.collectionDay > maxDay) issues.push("Choose a valid collection day for the selected frequency.");
+      if (
+        !whole(contribution.collectionDay) ||
+        contribution.collectionDay < minDay ||
+        contribution.collectionDay > maxDay
+      )
+        issues.push(
+          "Choose a valid collection day for the selected frequency.",
+        );
     }
     if (step === 2) {
-      if (!Number.isFinite(loan.monthlyInterestRatePercent) || loan.monthlyInterestRatePercent < 0 || loan.monthlyInterestRatePercent > 100) issues.push("Monthly interest must be between 0% and 100%.");
-      if (!whole(loan.minimumLoanMinor) || loan.minimumLoanMinor < 1) issues.push("Minimum loan amount must be greater than ₱0.00.");
-      if (loan.maximumLoanMinor !== null && (!whole(loan.maximumLoanMinor) || loan.maximumLoanMinor < loan.minimumLoanMinor)) issues.push("Maximum loan amount cannot be below the minimum loan amount.");
-      if (!whole(loan.loanIncrementMinor) || loan.loanIncrementMinor < 1) issues.push("Loan increment must be greater than zero.");
-      if (!loan.repaymentTermsMonths.length) issues.push("Select at least one repayment term.");
-      if (new Set(loan.repaymentTermsMonths).size !== loan.repaymentTermsMonths.length || loan.repaymentTermsMonths.some((term) => !whole(term) || term < 1 || term > 9)) issues.push("Repayment terms must be unique values from 1 to 9 months.");
-      if (!Number.isFinite(loan.latePenaltyPercent) || loan.latePenaltyPercent < 0 || loan.latePenaltyPercent > 100) issues.push("Late payment charge must be between 0% and 100%.");
+      if (
+        !Number.isFinite(loan.monthlyInterestRatePercent) ||
+        loan.monthlyInterestRatePercent < 0 ||
+        loan.monthlyInterestRatePercent > 100
+      )
+        issues.push("Monthly interest must be between 0% and 100%.");
+      if (!whole(loan.minimumLoanMinor) || loan.minimumLoanMinor < 1)
+        issues.push("Minimum loan amount must be greater than ₱0.00.");
+      if (
+        loan.maximumLoanMinor !== null &&
+        (!whole(loan.maximumLoanMinor) ||
+          loan.maximumLoanMinor < loan.minimumLoanMinor)
+      )
+        issues.push(
+          "Maximum loan amount cannot be below the minimum loan amount.",
+        );
+      if (!whole(loan.loanIncrementMinor) || loan.loanIncrementMinor < 1)
+        issues.push("Loan increment must be greater than zero.");
+      if (!loan.repaymentTermsMonths.length)
+        issues.push("Select at least one repayment term.");
+      if (
+        new Set(loan.repaymentTermsMonths).size !==
+          loan.repaymentTermsMonths.length ||
+        loan.repaymentTermsMonths.some(
+          (term) => !whole(term) || term < 1 || term > 9,
+        )
+      )
+        issues.push(
+          "Repayment terms must be unique values from 1 to 9 months.",
+        );
+      if (
+        !Number.isFinite(loan.latePenaltyPercent) ||
+        loan.latePenaltyPercent < 0 ||
+        loan.latePenaltyPercent > 100
+      )
+        issues.push("Late payment charge must be between 0% and 100%.");
     }
     if (step === 3) {
-      if (!whole(eligibility.minimumMembershipDays) || eligibility.minimumMembershipDays < 0) issues.push("Minimum membership days must be zero or a positive whole number.");
-      if (!whole(eligibility.minimumPaidPeriods) || eligibility.minimumPaidPeriods < 0) issues.push("Minimum paid contributions must be zero or a positive whole number.");
-      if (!whole(eligibility.maximumOutstandingLoansPerMember) || eligibility.maximumOutstandingLoansPerMember < 1) issues.push("Maximum outstanding loans per member must be at least 1.");
-      const enabled = (["bronze", "silver", "gold"] as const).some((key) => configuration.tiers[key].enabled);
+      if (
+        !whole(eligibility.minimumMembershipDays) ||
+        eligibility.minimumMembershipDays < 0
+      )
+        issues.push(
+          "Minimum membership days must be zero or a positive whole number.",
+        );
+      if (
+        !whole(eligibility.minimumPaidPeriods) ||
+        eligibility.minimumPaidPeriods < 0
+      )
+        issues.push(
+          "Minimum paid contributions must be zero or a positive whole number.",
+        );
+      if (
+        !whole(eligibility.maximumOutstandingLoansPerMember) ||
+        eligibility.maximumOutstandingLoansPerMember < 1
+      )
+        issues.push("Maximum outstanding loans per member must be at least 1.");
+      const enabled = (["bronze", "silver", "gold"] as const).some(
+        (key) => configuration.tiers[key].enabled,
+      );
       if (!enabled) issues.push("Enable at least one membership tier.");
       for (const key of ["bronze", "silver", "gold"] as const) {
         const tier = configuration.tiers[key];
         const tierName = key[0].toUpperCase() + key.slice(1);
-        if (!tier.displayName.trim() || tier.displayName.trim().length > 30) issues.push(`${tierName} tier needs a name between 1 and 30 characters.`);
-        if (tier.maxHeadsPerMember !== null && (!whole(tier.maxHeadsPerMember) || tier.maxHeadsPerMember < 1)) issues.push(`${tierName} maximum heads must be a positive whole number.`);
-        if (tier.maxHeadsPerMember !== null && info.maximumHeadsPerMember !== null && tier.maxHeadsPerMember > info.maximumHeadsPerMember) issues.push(`${tierName} maximum heads cannot exceed the group maximum.`);
-        if (tier.maximumLoanMinor !== null && (!whole(tier.maximumLoanMinor) || tier.maximumLoanMinor < 1)) issues.push(`${tierName} loan limit must be greater than zero.`);
-        if (tier.loanLimitMode === "custom_amount" && tier.maximumLoanMinor === null) issues.push(`${tierName} needs a custom maximum loan amount.`);
+        if (!tier.displayName.trim() || tier.displayName.trim().length > 30)
+          issues.push(
+            `${tierName} tier needs a name between 1 and 30 characters.`,
+          );
+        if (
+          tier.maxHeadsPerMember !== null &&
+          (!whole(tier.maxHeadsPerMember) || tier.maxHeadsPerMember < 1)
+        )
+          issues.push(
+            `${tierName} maximum heads must be a positive whole number.`,
+          );
+        if (
+          tier.maxHeadsPerMember !== null &&
+          info.maximumHeadsPerMember !== null &&
+          tier.maxHeadsPerMember > info.maximumHeadsPerMember
+        )
+          issues.push(
+            `${tierName} maximum heads cannot exceed the group maximum.`,
+          );
+        if (
+          tier.maximumLoanMinor !== null &&
+          (!whole(tier.maximumLoanMinor) || tier.maximumLoanMinor < 1)
+        )
+          issues.push(`${tierName} loan limit must be greater than zero.`);
+        if (
+          tier.loanLimitMode === "custom_amount" &&
+          tier.maximumLoanMinor === null
+        )
+          issues.push(`${tierName} needs a custom maximum loan amount.`);
       }
     }
     return issues;
@@ -372,7 +544,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
           Set up your group
         </h2>
         <p className="mt-1 max-w-2xl text-xs leading-5 text-emerald-50/90">
-          Add your group details and choose how contributions and loans will work. You can review everything before saving.
+          Add your group details and choose how contributions and loans will
+          work. You can review everything before saving.
         </p>
         <div
           className="mt-3 grid grid-cols-5 gap-1 sm:mt-4 sm:gap-2"
@@ -383,15 +556,39 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
               key={label}
               type="button"
               disabled={busy || index > step}
-              onClick={() => { setErrors([]); setStep(index); }}
+              onClick={() => {
+                setErrors([]);
+                setStep(index);
+              }}
               aria-current={index === step ? "step" : undefined}
               className="min-w-0 text-left disabled:cursor-not-allowed"
             >
-              <div className={"h-1.5 rounded-full transition " + (index <= step ? "bg-white" : "bg-white/25")} />
-              <p className={"mt-1 hidden truncate text-[11px] sm:mt-2 sm:block " + (index === step ? "font-semibold text-white" : index < step ? "text-emerald-100" : "text-emerald-100/70")}>
+              <div
+                className={
+                  "h-1.5 rounded-full transition " +
+                  (index <= step ? "bg-white" : "bg-white/25")
+                }
+              />
+              <p
+                className={
+                  "mt-1 hidden truncate text-[11px] sm:mt-2 sm:block " +
+                  (index === step
+                    ? "font-semibold text-white"
+                    : index < step
+                      ? "text-emerald-100"
+                      : "text-emerald-100/70")
+                }
+              >
                 {index + 1}. {label}
               </p>
-              <p className={"mt-1 text-center text-[9px] leading-tight sm:hidden " + (index === step ? "font-semibold text-white" : "text-emerald-100/70")}>
+              <p
+                className={
+                  "mt-1 text-center text-[9px] leading-tight sm:hidden " +
+                  (index === step
+                    ? "font-semibold text-white"
+                    : "text-emerald-100/70")
+                }
+              >
                 {["Group", "Contrib.", "Loans", "Tiers", "Review"][index]}
               </p>
             </button>
@@ -537,8 +734,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                  Maximum Number of Members and head capacity are separate limits. For
-                  example, 30 members may share a pool of 50 heads.
+                  Maximum Number of Members and head capacity are separate
+                  limits. For example, 30 members may share a pool of 50 heads.
                 </p>
               </div>
             )}
@@ -647,7 +844,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                  This schedule applies to future contributions. Payments already recorded will stay as they are.
+                  This schedule applies to future contributions. Payments
+                  already recorded will stay as they are.
                 </p>
               </div>
             )}
@@ -680,7 +878,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     }
                     options={[
                       ["flat", "Same interest amount each month"],
-                      ["declining_balance", "Interest decreases as the balance is paid"],
+                      [
+                        "declining_balance",
+                        "Interest decreases as the balance is paid",
+                      ],
                     ]}
                   />
                   <NumberField
@@ -795,7 +996,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                 </div>
                 <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                  Changes to these rules apply to new loans only. Existing loans keep their original terms.
+                  Changes to these rules apply to new loans only. Existing loans
+                  keep their original terms.
                 </p>
               </div>
             )}
@@ -846,7 +1048,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       Member levels
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Choose which member levels can apply for loans and set a loan limit for each level.
+                      Choose which member levels can apply for loans and set a
+                      loan limit for each level.
                     </p>
                   </div>
                   {(["bronze", "silver", "gold"] as const).map((key) => (
@@ -926,7 +1129,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   </div>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h4 className="font-semibold">Member Tiers & Loan Eligibility</h4>
+                  <h4 className="font-semibold">
+                    Member Tiers & Loan Eligibility
+                  </h4>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {(["bronze", "silver", "gold"] as const).map((key) => (
                       <div key={key} className="rounded-lg bg-slate-50 p-3">
@@ -955,8 +1160,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ))}
                   </div>
                   <p className="mt-3 text-xs text-slate-500">
-                    Waiting period: {eligibility.minimumMembershipDays} days
-                    · Paid periods: {eligibility.minimumPaidPeriods} · Max
+                    Waiting period: {eligibility.minimumMembershipDays} days ·
+                    Paid periods: {eligibility.minimumPaidPeriods} · Max
                     outstanding loans:{" "}
                     {eligibility.maximumOutstandingLoansPerMember}
                   </p>
@@ -971,34 +1176,52 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
                     <div>
-                      <h4 className="font-semibold text-emerald-950">Your group is ready to be created</h4>
+                      <h4 className="font-semibold text-emerald-950">
+                        Your group is ready to be created
+                      </h4>
                       <p className="mt-1 text-sm leading-6 text-emerald-900/80">
-                        Your group details, contribution policy, loan rules, eligibility requirements, and tier settings will be saved together in this browser&apos;s IndexedDB.
+                        Your group details, contribution policy, loan rules,
+                        eligibility requirements, and tier settings will be
+                        saved together in this browser&apos;s IndexedDB.
                       </p>
                     </div>
                   </div>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h4 className="font-semibold text-slate-900">Before you continue</h4>
+                  <h4 className="font-semibold text-slate-900">
+                    Before you continue
+                  </h4>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
                     <li>Review the group details and financial rules above.</li>
-                    <li>After creating the group, set up its first fiscal year in Settings.</li>
-                    <li>Add the group administrator or first member to this fiscal year.</li>
+                    <li>
+                      After creating the group, set up its first fiscal year in
+                      Settings.
+                    </li>
+                    <li>
+                      Add the group administrator or first member to this fiscal
+                      year.
+                    </li>
                   </ul>
                 </div>
                 <p className="text-xs leading-5 text-slate-500">
-                  Group creation does not automatically create a fiscal year or member. This keeps the existing fiscal-year activation and member-assignment workflow intact.
+                  Group creation does not automatically create a fiscal year or
+                  member. This keeps the existing fiscal-year activation and
+                  member-assignment workflow intact.
                 </p>
               </div>
             )}
 
-
-
             {errors.length > 0 && (
-              <div role="alert" aria-live="polite" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
+              <div
+                role="alert"
+                aria-live="polite"
+                className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
+              >
                 <p className="font-semibold">Please review the following:</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                  {errors.map((issue) => <li key={issue}>{issue}</li>)}
+                  {errors.map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
                 </ul>
               </div>
             )}
@@ -1056,7 +1279,9 @@ function Summary({ label, value }: { label: string; value: string }) {
       <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
         {label}
       </p>
-      <p className="mt-1 min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">{value}</p>
+      <p className="mt-1 min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">
+        {value}
+      </p>
     </div>
   );
 }

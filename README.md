@@ -13,6 +13,7 @@ The application is designed for an administrator/custodian managing multiple ind
 - [Fiscal-year lifecycle](#fiscal-year-lifecycle)
 - [Settings, reports, and backups](#settings-reports-and-backups)
 - [Demo Space](#demo-space)
+- [Analytics and usage tracking](#analytics-and-usage-tracking)
 - [Data storage and security](#data-storage-and-security)
 - [Current behavior and limitations](#current-behavior-and-limitations)
 - [Technology](#technology)
@@ -265,6 +266,28 @@ Clearing sample data targets only groups marked as sample data and their associa
 
 Demo Space is a local demonstration environment, not a separate hosted sandbox or remote sample server.
 
+## Analytics and performance monitoring
+
+The deployed application can use Vercel Web Analytics and Vercel Speed Insights. These services provide aggregate visitor/page-view reporting and real-world performance metrics without adding a financial-data backend or changing the IndexedDB data model.
+
+### Configure Vercel
+
+1. In the Vercel project dashboard, open **Analytics** and enable **Web Analytics**.
+2. Open **Speed Insights** and enable it.
+3. The root layout includes Vercel's official Next.js `<Analytics />` and `<SpeedInsights />` components from the installed npm packages. Both packages automatically avoid collecting data in local development mode.
+4. Deploy the application to production and allow time for the dashboards to populate.
+
+Both integrations are installed as application dependencies (`@vercel/analytics` and `@vercel/speed-insights`). No external analytics account, project token, or analytics environment variables are required.
+
+### What is collected
+
+- Web Analytics: aggregate page views, visitor counts, top pages, referrers, and general browser/device/geographic reporting supplied by Vercel.
+- Speed Insights: real-world page performance and Web Vitals measurements, associated with the visited route.
+
+The application does not send custom product-usage events. It does not deliberately send group names, member names, account details, workspace/member/loan IDs, contribution or loan amounts, balances, dates, form values, or financial records to analytics. No session recordings or automatic form/click capture are configured.
+
+Vercel processes analytics and performance data under its own privacy and data-processing terms. Review Vercel's current documentation and privacy terms before enabling these services. To stop collection, disable the corresponding feature in the Vercel project dashboard and/or remove its script integration from the application.
+
 ## Data storage and security
 
 ### Browser database
@@ -330,6 +353,7 @@ These are public-facing policy documents. Review them for legal and operational 
 - **Testing:** Playwright end-to-end tests, including responsive layout coverage.
 - **Currency:** Philippine Peso (PHP), stored as integer minor units (centavos) for financial calculations.
 - **Backup:** Full-group JSON download and optional Google Drive backup/restore.
+- **Analytics:** Official `@vercel/analytics` and `@vercel/speed-insights` Next.js integrations for visitor/page-view reporting and performance metrics; no custom product events or financial/member data are sent.
 - **Hosting:** Can be deployed as a Next.js web application; the financial database remains in each administrator's browser.
 
 There is no Express backend, Supabase database, hosted financial database, member login, or mobile application in this repository.

@@ -69,12 +69,9 @@ export default function SinkingFundDistribution({
       if (!cancelled) setPreviewLoadingVisible(false);
     });
     onError("");
-    const loadingTimer = window.setTimeout(
-      () => {
-        if (!cancelled) setPreviewLoadingVisible(true);
-      },
-      180,
-    );
+    const loadingTimer = window.setTimeout(() => {
+      if (!cancelled) setPreviewLoadingVisible(true);
+    }, 180);
     getSinkingFundDistributionPreview(workspace.id, fiscalYearId)
       .then((result) => {
         if (!cancelled) setPreview(result);
@@ -136,7 +133,11 @@ export default function SinkingFundDistribution({
   return (
     <div className="space-y-5 animate-content-enter">
       {!preview && previewLoadingVisible && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" role="status" aria-label="Calculating distribution">
+        <div
+          className="space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+          role="status"
+          aria-label="Calculating distribution"
+        >
           <span className="block h-4 w-48 animate-pulse rounded-full bg-slate-100" />
           <span className="block h-3 w-full animate-pulse rounded-full bg-slate-100" />
           <span className="block h-3 w-4/5 animate-pulse rounded-full bg-slate-100" />
@@ -148,21 +149,29 @@ export default function SinkingFundDistribution({
           </span>
         </div>
       )}
-      {!preview && loadFailedRequest === requestKey && !previewLoadingVisible && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
-          <p>The distribution preview could not be loaded. You can retry without leaving this page.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setPreview(null);
-              setPreviewRetry((attempt) => attempt + 1);
-            }}
-            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+      {!preview &&
+        loadFailedRequest === requestKey &&
+        !previewLoadingVisible && (
+          <div
+            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+            role="alert"
           >
-            Try again
-          </button>
-        </div>
-      )}
+            <p>
+              The distribution preview could not be loaded. You can retry
+              without leaving this page.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setPreview(null);
+                setPreviewRetry((attempt) => attempt + 1);
+              }}
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+            >
+              Try again
+            </button>
+          </div>
+        )}
       {preview && (
         <>
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -218,38 +227,139 @@ export default function SinkingFundDistribution({
               emptyMessage="No member contributions recorded for this fiscal year."
               emptyContent={
                 <div className="mx-auto flex max-w-md flex-col items-center gap-2 px-4 py-8 text-center">
-                  <p className="text-sm font-semibold text-slate-800">No members are eligible for a distribution yet</p>
+                  <p className="text-sm font-semibold text-slate-800">
+                    No members are eligible for a distribution yet
+                  </p>
                   <p className="text-xs leading-5 text-slate-500">
-                    Add members, assign their shares, and record contributions during this fiscal year. The preview will list each member once eligible contribution records exist.
+                    Add members, assign their shares, and record contributions
+                    during this fiscal year. The preview will list each member
+                    once eligible contribution records exist.
                   </p>
                 </div>
               }
               tableClassName="w-full min-w-220 text-left text-sm"
-              mobileColumns={["member", "contributions", "earnings", "payout", "status"]}
+              mobileColumns={[
+                "member",
+                "contributions",
+                "earnings",
+                "payout",
+                "status",
+              ]}
               thClassName="border-b border-slate-200 bg-slate-50 px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               tdClassName="border-b border-slate-100 px-5 py-3.5"
               columns={[
-                { key: "member", header: "Member", render: (line) => <span className="min-w-0 break-words font-semibold text-slate-800 [overflow-wrap:anywhere]">{line.memberName}</span> },
-                { key: "contributions", header: "Contributions", headerClassName: "text-right", cellClassName: "break-words text-right tabular-nums [overflow-wrap:anywhere]", render: (line) => money(line.contributionMinor, workspace.currency) },
-                { key: "earnings", header: "Share of Earnings", headerClassName: "text-right", cellClassName: "text-right tabular-nums", render: (line) => money(line.earningsShareMinor, workspace.currency) },
-                { key: "payout", header: "Total Payout", headerClassName: "text-right", cellClassName: "break-words text-right font-bold tabular-nums text-slate-950 [overflow-wrap:anywhere]", render: (line) => money(line.totalMinor, workspace.currency) },
-                { key: "status", header: "Payment Status", headerClassName: "text-right", cellClassName: "text-right", render: (line) => line.paidAt ? <span className="inline-flex flex-col items-end"><span className="text-xs font-semibold text-emerald-700">Paid</span><span className="text-xs leading-5 text-slate-600">{dateLabel(line.paidAt)}</span></span> : confirmingMemberId === line.memberId ? <span className="inline-flex w-full min-w-0 flex-col items-end gap-2 sm:w-auto"><span className="max-w-full min-w-0 break-words text-right text-xs font-medium leading-5 text-slate-700 [overflow-wrap:anywhere]">Record {money(line.totalMinor, workspace.currency)} as paid to {line.memberName}?</span><span className="inline-flex flex-wrap justify-end gap-2"><button type="button" disabled={saving} onClick={() => setConfirmingMemberId("")} className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600">Cancel</button><button type="button" disabled={saving} onClick={() => void record(line.memberId)} className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50">{recordingMemberId === line.memberId ? "Saving…" : "Confirm Payment"}</button></span></span> : <button type="button" disabled={!preview.eligibleToDistribute || saving} onClick={() => setConfirmingMemberId(line.memberId)} className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Record Payout</button> },
+                {
+                  key: "member",
+                  header: "Member",
+                  render: (line) => (
+                    <span className="min-w-0 break-words font-semibold text-slate-800 [overflow-wrap:anywhere]">
+                      {line.memberName}
+                    </span>
+                  ),
+                },
+                {
+                  key: "contributions",
+                  header: "Contributions",
+                  headerClassName: "text-right",
+                  cellClassName:
+                    "break-words text-right tabular-nums [overflow-wrap:anywhere]",
+                  render: (line) =>
+                    money(line.contributionMinor, workspace.currency),
+                },
+                {
+                  key: "earnings",
+                  header: "Share of Earnings",
+                  headerClassName: "text-right",
+                  cellClassName: "text-right tabular-nums",
+                  render: (line) =>
+                    money(line.earningsShareMinor, workspace.currency),
+                },
+                {
+                  key: "payout",
+                  header: "Total Payout",
+                  headerClassName: "text-right",
+                  cellClassName:
+                    "break-words text-right font-bold tabular-nums text-slate-950 [overflow-wrap:anywhere]",
+                  render: (line) => money(line.totalMinor, workspace.currency),
+                },
+                {
+                  key: "status",
+                  header: "Payment Status",
+                  headerClassName: "text-right",
+                  cellClassName: "text-right",
+                  render: (line) =>
+                    line.paidAt ? (
+                      <span className="inline-flex flex-col items-end">
+                        <span className="text-xs font-semibold text-emerald-700">
+                          Paid
+                        </span>
+                        <span className="text-xs leading-5 text-slate-600">
+                          {dateLabel(line.paidAt)}
+                        </span>
+                      </span>
+                    ) : confirmingMemberId === line.memberId ? (
+                      <span className="inline-flex w-full min-w-0 flex-col items-end gap-2 sm:w-auto">
+                        <span className="max-w-full min-w-0 break-words text-right text-xs font-medium leading-5 text-slate-700 [overflow-wrap:anywhere]">
+                          Record {money(line.totalMinor, workspace.currency)} as
+                          paid to {line.memberName}?
+                        </span>
+                        <span className="inline-flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => setConfirmingMemberId("")}
+                            className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-slate-600"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => void record(line.memberId)}
+                            className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50"
+                          >
+                            {recordingMemberId === line.memberId
+                              ? "Saving…"
+                              : "Confirm Payment"}
+                          </button>
+                        </span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!preview.eligibleToDistribute || saving}
+                        onClick={() => setConfirmingMemberId(line.memberId)}
+                        className="min-h-11 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Record Payout
+                      </button>
+                    ),
+                },
               ]}
               footerContent={
                 <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-slate-800 sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
                   <span>Total</span>
-                  <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">{money(preview.totalContributionsMinor, workspace.currency)}</span>
-                  <span className="text-right tabular-nums">{money(preview.realizedLoanInterestMinor, workspace.currency)}</span>
-                  <span className="text-right tabular-nums">{money(preview.totalDistributionMinor, workspace.currency)}</span>
-                  <span className="text-right text-xs font-medium text-slate-500">{preview.lines.filter((line) => line.paidAt).length} paid</span>
+                  <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">
+                    {money(preview.totalContributionsMinor, workspace.currency)}
+                  </span>
+                  <span className="text-right tabular-nums">
+                    {money(
+                      preview.realizedLoanInterestMinor,
+                      workspace.currency,
+                    )}
+                  </span>
+                  <span className="text-right tabular-nums">
+                    {money(preview.totalDistributionMinor, workspace.currency)}
+                  </span>
+                  <span className="text-right text-xs font-medium text-slate-500">
+                    {preview.lines.filter((line) => line.paidAt).length} paid
+                  </span>
                 </div>
               }
             />
           </section>
           <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold text-slate-900">
-              Payout Status
-            </p>
+            <p className="text-sm font-bold text-slate-900">Payout Status</p>
             <p className="text-sm leading-5 text-slate-600">
               {preview.alreadyDistributed
                 ? "All member payouts have been recorded."
@@ -271,7 +381,8 @@ export default function SinkingFundDistribution({
             Calculation note: only loan interest already collected through
             repayments is included. Interest still owed is excluded. The current
             ledger has no expense entries, so operating expenses are not
-            deducted from this earnings figure. Payouts are saved under the selected group and added to its activity history.
+            deducted from this earnings figure. Payouts are saved under the
+            selected group and added to its activity history.
           </p>
         </>
       )}

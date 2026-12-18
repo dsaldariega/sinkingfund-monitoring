@@ -86,10 +86,7 @@ export default function TailwindDatePicker({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setEntered(false);
-      return;
-    }
+    if (!open) return;
 
     const updatePosition = () => {
       const trigger = rootRef.current?.getBoundingClientRect();
@@ -140,18 +137,9 @@ export default function TailwindDatePicker({
 
     updatePosition();
 
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let rafId: number | null = null;
-    if (prefersReducedMotion) {
+    const rafId = window.requestAnimationFrame(() => {
       setEntered(true);
-    } else {
-      rafId = window.requestAnimationFrame(() => {
-        setEntered(true);
-      });
-    }
+    });
 
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
@@ -159,7 +147,7 @@ export default function TailwindDatePicker({
     window.visualViewport?.addEventListener("scroll", updatePosition);
 
     return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
       window.visualViewport?.removeEventListener("resize", updatePosition);
@@ -203,6 +191,7 @@ export default function TailwindDatePicker({
         aria-expanded={open}
         onClick={() => {
           if (!open) {
+            setEntered(false);
             if (value) setVisibleMonth(parseIso(value));
           }
           setOpen((current) => !current);

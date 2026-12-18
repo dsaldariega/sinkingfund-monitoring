@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import type { DataTableProps } from "@/lib/types";
-
 export type { DataTableColumn } from "@/lib/types";
 
 const PAGE_SIZES = [10, 30, 50, 100];
@@ -17,9 +16,9 @@ const getResponsivePageSize = () => {
 export default function DataTable<T>({
   data,
   columns,
-  tableClassName = "w-full min-w-175 table-auto text-left text-sm",
+  tableClassName = "w-full min-w-[920px] table-fixed text-left text-sm",
   thClassName = "border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600",
-  tdClassName = "border-b border-slate-100 px-5 py-3.5 align-middle text-sm text-slate-700",
+  tdClassName = "border-b border-slate-100 px-4 py-3.5 align-middle text-sm text-slate-700",
   loading = false,
   loadingMessage = "",
   emptyMessage = "No data available.",
@@ -45,6 +44,59 @@ export default function DataTable<T>({
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingVisible, setLoadingVisible] = useState(false);
+
+  const tableViewportRef = useRef<HTMLDivElement>(null);
+  const [computedColWidths, setComputedColWidths] = useState<number[]>([]);
+
+  const columnSpecs = useMemo(
+    () =>
+      columns.map((column) => ({
+        key: column.key,
+        minWidth: column.minWidth ?? 112,
+        weight: column.weight ?? 1,
+      })),
+    [columns],
+  );
+
+  useEffect(() => {
+    const viewport = tableViewportRef.current;
+    if (!viewport) return;
+
+    const computeWidths = () => {
+      const containerWidth = viewport.clientWidth;
+      if (containerWidth <= 0 || columnSpecs.length === 0) return;
+
+      const totalMin = columnSpecs.reduce((sum, col) => sum + col.minWidth, 0);
+      if (containerWidth <= totalMin) {
+        setComputedColWidths(columnSpecs.map((col) => col.minWidth));
+        return;
+      }
+
+      const extraSpace = containerWidth - totalMin;
+      const totalWeight =
+        columnSpecs.reduce((sum, col) => sum + Math.max(0.25, col.weight), 0) ||
+        1;
+
+      setComputedColWidths(
+        columnSpecs.map((col) =>
+          Math.round(
+            col.minWidth +
+              (extraSpace * Math.max(0.25, col.weight)) / totalWeight,
+          ),
+        ),
+      );
+    };
+
+    computeWidths();
+    const observer = new ResizeObserver(computeWidths);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [columnSpecs]);
+
+  const totalTableWidth = useMemo(() => {
+    if (!computedColWidths.length) return undefined;
+    return computedColWidths.reduce((sum, w) => sum + w, 0);
+  }, [computedColWidths]);
 
   useEffect(() => {
     if (typeof pageSize === "number" || hasManualPageSize) return;
@@ -180,6 +232,7 @@ export default function DataTable<T>({
 
       <div className="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div
+          ref={tableViewportRef}
           className={
             fillHeight
               ? "min-h-0 flex-1 overflow-auto overscroll-contain rounded-t-xl border-t border-x border-slate-200/80"
@@ -188,8 +241,24 @@ export default function DataTable<T>({
         >
           <table
             className={`${tableClassName} relative border-separate border-spacing-0`}
-            style={{ width: "100%" }}
+            style={{
+              width: totalTableWidth ? `${totalTableWidth}px` : "100%",
+              minWidth: "100%",
+              tableLayout: "fixed",
+            }}
           >
+            <colgroup>
+              {columns.map((column, idx) => (
+                <col
+                  key={column.key}
+                  style={
+                    computedColWidths[idx]
+                      ? { width: `${computedColWidths[idx]}px` }
+                      : undefined
+                  }
+                />
+              ))}
+            </colgroup>
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs">
               <tr>
                 {columns.map((column) => (
@@ -197,7 +266,7 @@ export default function DataTable<T>({
                     key={column.key}
                     className={`${thClassName} ${column.headerClassName ?? ""}`}
                   >
-                    <div>{column.header}</div>
+                    <div className="min-w-0">{column.header}</div>
                   </th>
                 ))}
               </tr>
@@ -294,7 +363,7 @@ export default function DataTable<T>({
       </div>
 
       <div
-        className={`lg:hidden overflow-y-auto overscroll-contain ${fillHeight ? "max-h-[26rem] sm:max-h-[32rem]" : "max-h-[22rem] sm:max-h-[28rem]"}`}
+        className={`lg:hidden overflow-y-auto overscroll-contain ${fillHeight ? "max-h-104 sm:max-h-128" : "max-h-88 sm:max-h-112"}`}
       >
         {loading ? (
           loadingVisible ? (
@@ -413,7 +482,7 @@ export default function DataTable<T>({
       </div>
 
       {footerContent && (
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/60 [&>*]:max-w-full [&>*]:min-w-0">
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/60 *:max-w-full *:min-w-0">
           {footerContent}
         </div>
       )}

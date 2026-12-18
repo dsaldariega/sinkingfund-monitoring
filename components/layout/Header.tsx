@@ -12,7 +12,6 @@ import {
   ChevronDown,
   FlaskConical,
   MoreHorizontal,
-  Plus,
   Settings2,
   type LucideIcon,
 } from "lucide-react";
@@ -222,6 +221,8 @@ export default function Header({
   const overflowItems = items.slice(visibleNavigationCount);
   const moreActive = overflowItems.some((item) => item.id === activeSection);
 
+  const activeWorkspaces = workspaces.filter((item) => !item.isArchived);
+
   return (
     <header className="sticky top-0 z-40 overflow-x-clip border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
       <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
@@ -249,9 +250,6 @@ export default function Header({
                   <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-slate-900">
                     Sinking Fund Monitoring
                   </h1>
-                  <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                    GROUP FUND MANAGER
-                  </span>
                   {isSampleWorkspace && (
                     <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
                       <FlaskConical size={11} aria-hidden="true" /> SAMPLE
@@ -259,38 +257,27 @@ export default function Header({
                   )}
                 </div>
                 <p className="whitespace-nowrap text-xs text-slate-500">
-                  Group Fund Management · Philippine Peso (₱ PHP) Only
+                  Group Fund Management
                 </p>
               </div>
             )}
           </div>
 
           <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
-            {workspaces.some((item) => !item.isArchived) && (
-              <div className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-0.5 sm:p-1 md:flex-1 xl:flex-none">
+            {activeWorkspaces.length > 0 && (
+              <div className="min-w-0 flex-1">
                 <TailwindDropdown
                   ariaLabel="Sinking Fund Group"
                   value={workspaceId}
                   onChange={onSelectWorkspace}
-                  options={workspaces
-                    .filter((item) => !item.isArchived)
-                    .map((item) => ({
-                      value: item.id,
-                      label: item.isSample
-                        ? "SAMPLE · " + item.name
-                        : item.name,
-                    }))}
-                  className="min-w-0 flex-1 md:w-36 lg:w-auto lg:flex-1 xl:w-56 xl:flex-none"
+                  onCreate={onOpenNewGroup}
+                  createLabel="New Group"
+                  options={activeWorkspaces.map((item) => ({
+                    value: item.id,
+                    label: item.isSample ? "SAMPLE · " + item.name : item.name,
+                  }))}
+                  className="w-full"
                 />
-                <button
-                  type="button"
-                  aria-label="New Group"
-                  onClick={onOpenNewGroup}
-                  className="inline-flex size-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 md:h-9 md:w-auto md:px-2.5 lg:px-3"
-                >
-                  <Plus size={14} aria-hidden="true" />
-                  <span className="hidden md:inline">New Group</span>
-                </button>
               </div>
             )}
 

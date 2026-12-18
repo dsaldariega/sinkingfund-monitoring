@@ -128,7 +128,7 @@ function MetricCard({
           {icon}
         </span>
       </div>
-      <p className="mt-3 min-w-0 break-words text-xl font-bold tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
+      <p className="mt-3 min-w-0 wrap-break-word text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
         {value}
       </p>
       <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
@@ -254,7 +254,7 @@ export default function OverviewAndTreasury({
             <span aria-hidden="true">•</span>
             <span>{currentWeekLabel}</span>
           </div>
-          <h2 className="mt-1 min-w-0 break-words text-xl font-bold text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
+          <h2 className="mt-1 min-w-0 wrap-break-word text-xl font-bold text-slate-900 sm:text-2xl">
             {workspace.name}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -272,12 +272,12 @@ export default function OverviewAndTreasury({
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-1 gap-2.5 border-t border-slate-100 pt-4 sm:flex sm:flex-wrap sm:items-center">
+        <div className="grid w-full grid-cols-1 gap-2.5 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <button
             type="button"
             onClick={onBulkGenerate}
             disabled={busy || !canTransact}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={16} className="shrink-0" />
             <span>Bulk Generate Dues</span>
@@ -286,7 +286,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={() => onNavigate("contributions")}
             disabled={!canTransact}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Wallet size={16} className="shrink-0 text-emerald-600" />
             <span>Record Contribution</span>
@@ -295,7 +295,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onExportMonthlyReport}
             disabled={busy || !fiscalYear}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FileText size={16} className="shrink-0 text-emerald-600" />
             <span>Export Monthly Report</span>
@@ -304,7 +304,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onNewLoan}
             disabled={busy || !canTransact || activeMembers.length === 0}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <HandCoins size={16} className="shrink-0 text-amber-400" />
             <span>New Loan Application</span>
@@ -376,7 +376,7 @@ export default function OverviewAndTreasury({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:col-span-5">
+        <section className="flex h-auto min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:h-155 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -398,9 +398,11 @@ export default function OverviewAndTreasury({
                 {
                   key: "member",
                   header: "Member",
+                  minWidth: 150,
+                  weight: 1.5,
                   render: (member) => (
                     <div className="min-w-0">
-                      <p className="min-w-0 break-words font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                      <p className="min-w-0 wrap-break-word font-semibold text-slate-900">
                         {member.memberName}
                       </p>
                       <p className="mt-0.5 text-xs leading-5 text-slate-600">
@@ -412,6 +414,10 @@ export default function OverviewAndTreasury({
                 {
                   key: "remaining",
                   header: "Remaining",
+                  minWidth: 115,
+                  weight: 0.9,
+                  headerClassName: "text-right",
+                  cellClassName: "text-right",
                   render: (member) => (
                     <span className="font-semibold tabular-nums text-rose-600">
                       {money(member.remainingMinor, workspace.currency)}
@@ -421,6 +427,8 @@ export default function OverviewAndTreasury({
                 {
                   key: "action",
                   header: "Action",
+                  minWidth: 100,
+                  weight: 0.7,
                   headerClassName: "text-right",
                   cellClassName: "text-right",
                   render: (member) => (
@@ -428,7 +436,7 @@ export default function OverviewAndTreasury({
                       type="button"
                       onClick={() => onRecordContribution(member.memberId)}
                       disabled={busy || !canTransact}
-                      className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="shrink-0 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Collect
                     </button>
@@ -485,14 +493,14 @@ export default function OverviewAndTreasury({
               )
             }
             emptyMessage="No pending balances."
-            tableClassName="w-full min-w-[420px] table-auto text-left text-sm"
+            tableClassName="w-full min-w-[420px] table-fixed text-left text-sm"
             thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
-            tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700"
+            tdClassName="border-b border-slate-100 px-3 py-3 align-middle text-sm text-slate-700"
             fillHeight
           />
         </section>
 
-        <section className="flex h-auto min-h-0 flex-col lg:h-[620px] rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:col-span-7">
+        <section className="flex h-auto min-h-0 flex-col rounded-2xl border border-slate-200 bg-white px-5 pt-5 pb-0 shadow-sm lg:h-155 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -520,6 +528,8 @@ export default function OverviewAndTreasury({
                 {
                   key: "activity",
                   header: "Activity",
+                  minWidth: 150,
+                  weight: 1.0,
                   render: (log) => (
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-800">
@@ -534,8 +544,10 @@ export default function OverviewAndTreasury({
                 {
                   key: "details",
                   header: "Transaction Details",
+                  minWidth: 240,
+                  weight: 2.2,
                   render: (log) => (
-                    <p className="min-w-0 break-words whitespace-normal text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">
+                    <p className="min-w-0 wrap-break-word whitespace-normal text-xs leading-5 text-slate-600">
                       {activityDetails(log)}
                     </p>
                   ),
@@ -543,6 +555,8 @@ export default function OverviewAndTreasury({
                 {
                   key: "date",
                   header: "Date & Time",
+                  minWidth: 150,
+                  weight: 0.9,
                   headerClassName: "text-right",
                   cellClassName:
                     "break-words text-right text-xs text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",
@@ -562,7 +576,7 @@ export default function OverviewAndTreasury({
                 </p>
               </div>
             }
-            tableClassName="w-full min-w-[620px] table-auto text-left text-sm"
+            tableClassName="w-full min-w-[620px] table-fixed text-left text-sm"
             thClassName="border-b border-slate-200/80 bg-slate-50/90 px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500"
             tdClassName="border-b border-slate-100 px-3 py-3 align-top text-sm text-slate-700"
             fillHeight
