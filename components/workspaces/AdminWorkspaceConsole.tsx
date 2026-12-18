@@ -2145,16 +2145,16 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-amber-200/70 bg-amber-50 p-5 shadow-sm dark:border-warning/30 dark:bg-warning-soft sm:p-6">
+            <section className="rounded-2xl border border-warning/25 bg-warning-soft p-5 shadow-sm sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amber-100/70 bg-amber-100 text-amber-800 dark:border-warning/30 dark:bg-warning-soft dark:text-warning">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-warning/25 bg-surface text-warning">
                   <FlaskConical size={21} />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-amber-950 dark:text-warning">
+                  <p className="text-sm font-bold text-warning">
                     Sample data only — not real funds
                   </p>
-                  <p className="mt-1 text-sm leading-6 text-amber-900 dark:text-warning">
+                  <p className="mt-1 text-sm leading-6 text-text-primary">
                     Demo Space creates a separate sample group in this browser.
                     It stays separate from your actual groups and uses sample
                     records only.
@@ -2736,7 +2736,7 @@ export default function AdminWorkspaceConsole({
                             <>
                               <button
                                 type="button"
-                                className="min-h-10 w-full rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50 sm:w-auto"
+                                className="min-h-10 w-full rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-100 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
@@ -3157,7 +3157,7 @@ export default function AdminWorkspaceConsole({
                 type="button"
                 className={
                   pendingAction.destructive
-                    ? "inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-50"
+                    ? "inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-danger-foreground transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-100"
                     : primary
                 }
                 disabled={busy}
