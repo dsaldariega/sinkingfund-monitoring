@@ -34,6 +34,7 @@ import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
 import DataTable from "@/components/ui/DataTable";
+import SplashScreen from "@/components/SplashScreen";
 import {
   listWorkspaces,
   createConfiguredWorkspace,
@@ -2003,6 +2004,7 @@ export default function AdminWorkspaceConsole({
 
   return (
     <div className="sfm-app-shell bg-background/90 text-text-primary antialiased">
+      <SplashScreen visible={!initialLoadComplete} />
       {message && (
         <div className="fixed bottom-5 right-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
           <div
