@@ -34,6 +34,16 @@ This page deliberately distinguishes what the setup form can store from what the
 - Repayments must be positive, no greater than the remaining total due, and at least the rounded monthly installment unless the final balance is smaller. Repayment dates must be valid and not in the future, but are not constrained to a scheduled due date or fiscal-year date range.
 - Supported quote terms are 1, 2, 3, 4, 5, 6, and 9 months. The shared quote calculator enforces PHP 500 minimum principal; group minimum/maximum and allowed term checks are applied during creation when group configuration is present.
 
+## Members, tiers, and audit history
+
+- Existing member tier assignments cannot currently be changed from the Members screen; only allocated shares can be adjusted for an existing assignment. Tier rules are editable only while the fiscal year is draft and are locked after activation.
+- The member profile head count and fiscal-year allocated heads are separate values. Updating an allocation does not update the member profile head count; activation of a later year uses the profile head count for new assignments.
+- Member creation and profile updates require an active fiscal year even though the member profile is group-wide. The current console does not expose editing of a member's name or notes after creation; its available profile actions are activation status and share allocation.
+- The Members screen uses a workspace-wide member list. Financial workflows use the selected fiscal-year assignment and active status; do not assume every member in the group is assigned to every fiscal year.
+- The Rules and Audit screen loads only the 50 newest audit entries matching the selected fiscal year. It does not expose the audit helper's date/action/entity filters, pagination, or a full audit export.
+- Member create/update/delete audit events and group creation events do not all carry a fiscal-year ID. The selected-fiscal-year audit screen therefore omits some group-wide and member-profile events. Fiscal-year assignment changes currently do not create their own audit entries.
+- Workspace metadata updates and archive actions do not write audit events. Permanent group deletion removes the group's audit history as part of deleting all group-owned records.
+
 ## Group policy editing
 
 - Group setup saves the initial configuration.
