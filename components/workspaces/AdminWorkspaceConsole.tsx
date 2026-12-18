@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import posthog from "posthog-js";
 import {
   useCallback,
   useEffect,
@@ -1169,6 +1170,7 @@ export default function AdminWorkspaceConsole({
         const groups = await listWorkspaces();
         setWorkspaces(groups);
         setWorkspaceId(created.id);
+        posthog.capture("group_created");
         setShowGroupSetup(false);
         localStorage.setItem("sfm-workspace-id", created.id);
         await refresh(created.id);
@@ -1200,6 +1202,8 @@ export default function AdminWorkspaceConsole({
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    posthog.capture("backup_downloaded");
+    posthog.logger.info("group backup downloaded");
     setMessage("A complete group backup was downloaded.");
   };
 
@@ -1281,6 +1285,9 @@ export default function AdminWorkspaceConsole({
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      posthog.capture("monthly_report_exported", {
+        member_count: currentPeriod.members.length,
+      });
       setMessage("Monthly report downloaded.");
     } finally {
       setReportExporting(false);
@@ -1294,8 +1301,13 @@ export default function AdminWorkspaceConsole({
       const connection = await connectGoogleDrive();
       setDriveAccessToken(connection.accessToken);
       setDriveEmail(connection.email);
+      posthog.capture("google_drive_connected");
+      posthog.logger.info("google drive connected");
       setMessage("Google Drive connected successfully.");
     } catch (cause) {
+      posthog.logger.error("google drive connection failed", {
+        error_type: cause instanceof Error ? cause.name : typeof cause,
+      });
       setError(
         cause instanceof Error
           ? cause.message
@@ -1320,6 +1332,7 @@ export default function AdminWorkspaceConsole({
         snapshot,
         workspace.name,
       );
+      posthog.capture("google_drive_backup_uploaded");
       setMessage(
         "A complete backup of " +
           workspace.name +
@@ -1357,6 +1370,18 @@ export default function AdminWorkspaceConsole({
         const groups = await listWorkspaces();
         setWorkspaces(groups);
         setWorkspaceId(restored.id);
+        posthog.capture("backup_restored", {
+          source: source.startsWith("Google Drive")
+            ? "google_drive"
+            : "file",
+          replaced_existing_group: Boolean(existingGroup),
+        });
+        posthog.logger.info("group backup restored", {
+          source: source.startsWith("Google Drive")
+            ? "google_drive"
+            : "file",
+          replaced_existing_group: Boolean(existingGroup),
+        });
         await refresh(restored.id);
         navigate("dashboard");
         setMessage(
@@ -1573,6 +1598,10 @@ export default function AdminWorkspaceConsole({
                 : "review the group rules."),
           );
         }
+        posthog.capture("member_added", {
+          heads: requestedHeads,
+          tier: memberTier,
+        });
         setMemberName("");
         setHeads("1");
         setShowMemberModal(false);
@@ -1613,6 +1642,10 @@ export default function AdminWorkspaceConsole({
           weekStart: week,
           amountMinor,
           paidAt,
+        });
+        posthog.capture("contribution_recorded", {
+          amount_minor: amountMinor,
+          currency: workspace.currency,
         });
         setAmount("");
         setShowContributionModal(false);
@@ -1688,6 +1721,12 @@ export default function AdminWorkspaceConsole({
             requestedLoanMinor,
             Number(term),
           );
+          posthog.capture("loan_created", {
+            principal_minor: requestedLoanMinor,
+            term_months: Number(term),
+            total_due_minor: created.totalDueMinor,
+            currency: workspace.currency,
+          });
           setShowLoanModal(false);
           setMessage(
             "Loan created. Total Amount to Repay: " +
@@ -1728,6 +1767,10 @@ export default function AdminWorkspaceConsole({
           repayMinor,
           paidAt,
         );
+        posthog.capture("loan_repayment_recorded", {
+          amount_minor: repayMinor,
+          currency: workspace.currency,
+        });
         setRepayAmount("");
         setRepaymentLoanId("");
         await reload();
@@ -1787,6 +1830,7 @@ export default function AdminWorkspaceConsole({
           createSampleWorkspace(),
           new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
         ]);
+        posthog.capture("sample_group_created");
         const groups = await listWorkspaces();
         setWorkspaces(groups);
         setSampleWorkspaces(groups.filter((item) => item.isSample === true));
@@ -1887,6 +1931,7 @@ export default function AdminWorkspaceConsole({
     await run(async () => {
       const deletedName = workspace.name;
       await deleteWorkspacePermanently(workspace.id);
+      posthog.capture("group_deleted");
       const groups = await listWorkspaces();
       const next = groups.find((item) => !item.isArchived);
       setWorkspaces(groups);
@@ -1936,6 +1981,7 @@ export default function AdminWorkspaceConsole({
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
         const created = await createFiscalYearRecord();
+        posthog.capture("fiscal_year_created");
         await refresh(workspace.id, created.id);
         setShowFiscalYearModal(false);
         setMessage(
