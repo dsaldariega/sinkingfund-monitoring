@@ -2143,16 +2143,16 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm sm:p-6">
+            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm dark:border-warning/30 dark:bg-warning-soft sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-100 text-amber-800">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-100 text-amber-800 dark:border-warning/30 dark:bg-warning-soft dark:text-warning">
                   <FlaskConical size={21} />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-amber-950">
+                  <p className="text-sm font-bold text-amber-950 dark:text-warning">
                     Sample data only — not real funds
                   </p>
-                  <p className="mt-1 text-sm leading-6 text-amber-900">
+                  <p className="mt-1 text-sm leading-6 text-amber-900 dark:text-warning">
                     Demo Space creates a separate sample group in this browser.
                     It stays separate from your actual groups and uses sample
                     records only.
