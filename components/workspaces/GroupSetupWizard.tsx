@@ -24,6 +24,11 @@ const buttonPrimary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
+const frequencyLabels = {
+  weekly: "Weekly",
+  biweekly: "Every two weeks",
+  monthly: "Monthly",
+};
 const terms = [1, 2, 3, 4, 5, 6, 9];
 const steps = [
   "Group Details",
@@ -758,6 +763,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <SelectField
                     label="Collection frequency"
+                    hint="PondoTa saves your schedule. The ledger and bulk dues always use weeks starting on Sunday."
                     value={contribution.frequency}
                     onChange={(v) => {
                       const nextFreq = v as typeof contribution.frequency;
@@ -843,10 +849,6 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     hint="Contribution due is based on the member's allocated heads."
                   />
                 </div>
-                <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
-                  This schedule applies to future contributions. Payments
-                  already recorded will stay as they are.
-                </p>
               </div>
             )}
 
@@ -869,6 +871,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <SelectField
                     label="How Interest Is Calculated"
+                    hint="Quotes use flat monthly interest on the original loan amount, even if you select declining balance."
                     value={loan.calculationMethod}
                     onChange={(v) =>
                       update("loans", {
@@ -913,6 +916,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <SelectField
                     label="Payment Frequency"
+                    hint="PondoTa saves this preference. It does not schedule or track installment due dates."
                     value={loan.repaymentFrequency}
                     onChange={(v) =>
                       update("loans", {
@@ -939,7 +943,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         latePenaltyPercent: parseFloatOrFallback(v, 0),
                       })
                     }
-                    hint="Enter 0 if there is no extra charge for late payments."
+                    hint="PondoTa saves this rate but does not add late charges automatically."
                   />
                 </div>
                 <div>
@@ -982,6 +986,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Toggle
                     label="Allow Early Repayment"
+                    hint="PondoTa accepts early payments even when this is off."
                     checked={loan.allowEarlyRepayment}
                     onChange={(v) =>
                       update("loans", { ...loan, allowEarlyRepayment: v })
@@ -989,21 +994,23 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <Toggle
                     label="Require Loan Approval"
+                    hint="Arrange approval before recording a loan. Recorded loans become active immediately."
                     checked={loan.approvalRequired}
                     onChange={(v) =>
                       update("loans", { ...loan, approvalRequired: v })
                     }
                   />
                 </div>
-                <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
-                  Changes to these rules apply to new loans only. Existing loans
-                  keep their original terms.
-                </p>
               </div>
             )}
 
             {step === 3 && (
               <div className="space-y-5">
+                <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
+                  Check membership duration, payment history and overdue
+                  contributions manually. PondoTa saves these preferences and
+                  checks tier eligibility and loan limits automatically.
+                </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <NumberField
                     label="How long must a member belong to the group before applying for a loan?"
@@ -1033,7 +1040,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 </div>
                 <Toggle
                   label="Only allow members with no overdue contributions to apply for a loan"
-                  hint="When turned on, members must pay missed contributions before applying."
+                  hint="Check for missed contributions before accepting an application."
                   checked={eligibility.requireCurrentContributions}
                   onChange={(v) =>
                     update("eligibility", {
@@ -1104,11 +1111,14 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
                     <h4 className="font-semibold">Contribution Rules</h4>
                     <p className="mt-2 text-sm text-text-primary">
-                      ₱{pesoInput(contribution.amountPerHeadMinor)} per head ·{" "}
-                      {contribution.frequency}
+                      Ledger · ₱{pesoInput(contribution.amountPerHeadMinor)} per head
+                      each week, starting Sunday
                     </p>
                     <p className="text-xs text-text-muted">
-                      Effective {contribution.effectiveFrom} ·{" "}
+                      Saved schedule · {frequencyLabels[contribution.frequency]}{" "}
+                      from {contribution.effectiveFrom}
+                    </p>
+                    <p className="text-xs text-text-muted">
                       {contribution.allowPartialPayments
                         ? "Partial payments allowed"
                         : "Full payments only"}
@@ -1117,10 +1127,21 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
                     <h4 className="font-semibold">Loans</h4>
                     <p className="mt-2 text-sm text-text-primary">
-                      {loan.monthlyInterestRatePercent}% monthly ·{" "}
+                      Quotes · {loan.monthlyInterestRatePercent}% flat monthly interest
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      Saved interest method ·{" "}
                       {loan.calculationMethod === "flat"
-                        ? "Flat/simple"
+                        ? "Flat interest"
                         : "Declining balance"}
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      Saved repayment frequency ·{" "}
+                      {frequencyLabels[loan.repaymentFrequency]}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-text-muted">
+                      PondoTa does not schedule installments or add late charges.
+                      Loans activate immediately and allow early repayment.
                     </p>
                     <p className="text-xs text-text-muted">
                       ₱{pesoInput(loan.minimumLoanMinor)} minimum ·{" "}
@@ -1160,10 +1181,16 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ))}
                   </div>
                   <p className="mt-3 text-xs text-text-muted">
-                    Waiting period: {eligibility.minimumMembershipDays} days ·
-                    Paid periods: {eligibility.minimumPaidPeriods} · Max
-                    outstanding loans:{" "}
-                    {eligibility.maximumOutstandingLoansPerMember}
+                    Check manually · {eligibility.minimumMembershipDays} days
+                    of membership · {eligibility.minimumPaidPeriods} paid periods
+                    {eligibility.requireCurrentContributions
+                      ? " · No overdue contributions"
+                      : ""}
+                  </p>
+                  <p className="mt-1 text-xs text-text-muted">
+                    Saved limit for outstanding loans ·{" "}
+                    {eligibility.maximumOutstandingLoansPerMember} per member.
+                    PondoTa blocks a new loan until the existing loan is settled.
                   </p>
                 </div>
                 <p className="rounded-lg bg-primary/10 p-3 text-xs leading-5 text-primary">

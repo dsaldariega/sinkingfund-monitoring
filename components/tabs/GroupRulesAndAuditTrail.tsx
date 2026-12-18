@@ -328,8 +328,8 @@ export default function GroupRulesAndAuditTrail({
             </div>
           </div>
           <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
-            The current application records weekly contributions. Historical
-            transactions retain their recorded amounts.
+            The ledger and bulk dues use weeks starting on Sunday, regardless
+            of the collection schedule saved during setup.
           </p>
         </section>
 
@@ -368,6 +368,10 @@ export default function GroupRulesAndAuditTrail({
               </div>
             </div>
           </div>
+          <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
+            Quotes use flat monthly interest on the original loan amount.
+            Track repayment dates and late charges manually.
+          </p>
         </section>
       </div>
 

@@ -290,12 +290,6 @@ export default function AdminWorkspaceConsole({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!message) return;
-    const timeout = window.setTimeout(() => setMessage(""), 4200);
-    return () => window.clearTimeout(timeout);
-  }, [message]);
-
   const [busy, setBusy] = useState(false);
   const pendingActionLockRef = useRef(false);
   const financialSubmissionLocksRef = useRef({
@@ -2012,26 +2006,6 @@ export default function AdminWorkspaceConsole({
   return (
     <div className="sfm-app-shell bg-background/90 text-text-primary antialiased">
       <SplashScreen visible={!initialLoadComplete} />
-      {message && (
-        <div className="fixed bottom-5 right-5 z-90 w-[min(24rem,calc(100vw-2.5rem))] animate-content-enter">
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-start gap-3 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-xl shadow-black/20"
-          >
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary-foreground" />
-            <p className="min-w-0 flex-1 leading-5">{message}</p>
-            <button
-              type="button"
-              onClick={() => setMessage("")}
-              aria-label="Dismiss notification"
-              className="shrink-0 text-primary-foreground/70 transition hover:text-primary-foreground"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-      )}
       <Header
         isSampleWorkspace={isSampleWorkspace}
         workspaces={workspaces}
@@ -3096,9 +3070,9 @@ export default function AdminWorkspaceConsole({
           data-toast="true"
           role={error ? "alert" : "status"}
           className={
-            "animate-toast-pop fixed bottom-5 right-5 z-110 flex w-[min(92vw,26rem)] items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-2xl backdrop-blur " +
+            "animate-toast-pop fixed bottom-[max(1rem,env(safe-area-inset-bottom))] [body:has([aria-modal=true])_&]:bottom-[calc(7rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-110 flex max-h-[40dvh] w-[min(26rem,calc(100vw-2rem-env(safe-area-inset-left)-env(safe-area-inset-right)))] items-start gap-3 overflow-y-auto rounded-2xl border py-3 pl-4 pr-2 text-sm font-medium shadow-2xl backdrop-blur " +
             (error
-              ? "border-danger/25 bg-surface text-danger"
+              ? "border-danger/25 bg-surface text-danger-text"
               : "border-primary/25 bg-surface text-primary")
           }
         >
@@ -3114,7 +3088,9 @@ export default function AdminWorkspaceConsole({
               <CheckCircle2 size={18} className="text-primary" />
             )}
           </span>
-          <p className="flex-1 self-center leading-5">{error || message}</p>
+          <p className="min-w-0 flex-1 self-center wrap-anywhere leading-5">
+            {error || message}
+          </p>
           <button
             type="button"
             aria-label="Dismiss notification"
@@ -3122,7 +3098,7 @@ export default function AdminWorkspaceConsole({
               setError("");
               setMessage("");
             }}
-            className="shrink-0 rounded-lg p-1 text-text-muted transition hover:bg-background hover:text-text-primary"
+            className="sticky top-0 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition hover:bg-background hover:text-text-primary"
           >
             <X size={16} />
           </button>
