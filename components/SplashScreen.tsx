@@ -7,7 +7,7 @@ type SplashScreenProps = {
   visible: boolean;
 };
 
-const SESSION_KEY = "pondota.initial-splash-shown";
+const SESSION_KEY = "pondota.initial-splash-shown.v2";
 const MINIMUM_SPLASH_DURATION = 3000;
 const FADE_OUT_DURATION = 280;
 
@@ -77,7 +77,7 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
     };
   }, [visible, sessionChecked]);
 
-  if (!mounted || !sessionChecked) return null;
+  if (!mounted) return null;
 
   return (
     <div
