@@ -50,9 +50,13 @@ The current ledger is weekly even though the setup wizard stores weekly, biweekl
 
 ## Loans and repayments
 
-Open **Loans** to check a member's eligibility, available fund, and loan limit. Review the quote before issuing a loan. The live quote uses flat/simple monthly interest and supported terms of 1, 2, 3, 4, 5, 6, or 9 months. The standard minimum principal is PHP 500; configured group limits and supported terms are validated.
+Open **Loans** with the intended group and fiscal year selected. Select an active member to view their eligibility result, fiscal-year contribution basis, tier loan limit, and available group fund. An eligible result does not mean every requested amount will be accepted: the issue transaction rechecks the requested amount against the tier limit and current available fund.
 
-The live workflow checks member/year context, tier loan eligibility/limits, existing outstanding loans, and available group funds. Record repayments against the selected loan. A repayment cannot exceed the remaining amount due. Repayment history is available from the loan record.
+Review the quote before issuing a loan. The live quote uses flat/simple monthly interest: principal × monthly interest rate × term in months. Total due is principal plus interest, and the monthly installment is the rounded total due divided by the term. Supported terms are 1, 2, 3, 4, 5, 6, or 9 months. The shared calculator requires at least PHP 500; saved group minimum/maximum amounts and allowed terms are also checked when group configuration is present. Loan issuance is immediate and creates an active loan record plus an audit event.
+
+The available fund is calculated from contributions plus repayments received, minus the principal of loans that are not paid, rejected, or cancelled. It is scoped to the selected workspace and fiscal year and cannot display below zero. The transaction checks the latest balance again before issuing.
+
+To record a repayment, choose **Record Payment** on an active loan. Enter a valid payment date (not in the future) and a positive amount. The amount must be at least the rounded monthly installment, unless it is the smaller final balance, and cannot exceed the remaining total due. When cumulative repayments reach the total due, the loan status changes to **paid**. Use **History** to review repayments, newest first. Repayments can only be recorded while the selected fiscal year is active.
 
 ## Distribution
 
