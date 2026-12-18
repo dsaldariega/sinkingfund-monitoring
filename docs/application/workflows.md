@@ -1,0 +1,71 @@
+# Administrator Workflows
+
+This document describes the current user-facing workflows. Screen labels can change; verify the current UI before using these instructions as chatbot answers.
+
+## Main navigation
+
+The administrator console is opened directly; there is no sign-in page. The header provides the Sinking Fund Group selector, New Group action, current active fiscal-year indicator, Demo Space, and Settings. Main sections are Overview, Contributions, Loans, Distribution, Members, and Rules and Audit. On smaller screens, navigation adapts to a bottom bar and a More area. The footer links to Privacy Policy and Terms of Service.
+
+## Create a group
+
+Choose **New Group** and complete the five-step wizard:
+
+1. **Group Details** — group name, member capacity, available heads/shares, and member head allocation policy.
+2. **Contribution Rules** — amount per head, collection frequency/day, effective date, and partial/multiple-head options.
+3. **Loan Rules** — monthly interest rate, calculation method, amount limits, repayment options, and other policy fields.
+4. **Member Tiers** — Bronze, Silver, Gold tier names/settings, loan eligibility and loan-limit configuration.
+5. **Review & Create** — review the configuration and create the group.
+
+The currency is PHP. Group creation saves the group and its initial configuration, but does not automatically create a fiscal year or members. Create/activate a fiscal year next.
+
+## Fiscal years
+
+Use **Settings** to create and manage fiscal years. The fiscal-year record has a name/number, start date, end date, optional Sinking Fund Distribution Date, and status (draft, active, or closed).
+
+The current Settings creation flow uses the normal active-year workflow. Only one active fiscal year may exist per group. Close the active year before creating another. Closed years remain available for historical review but are not reactivated merely by selecting them. Active fiscal years cannot be deleted; draft and closed fiscal years may be deleted after confirmation. Deleting a fiscal year removes its associated year-specific financial records and member assignments; review the confirmation summary carefully.
+
+## Members
+
+Open **Members** with an active fiscal year. Register a member, then assign the member to the selected fiscal year with a tier and allocated heads/shares. Existing members may be updated and marked active or inactive. A member must be inactive before permanent deletion. A member with contribution or loan history cannot be permanently deleted; keep the historical record and leave the member inactive.
+
+## Contributions
+
+Open **Contributions** and select a Sunday-start collection week. The weekly ledger shows each assigned active member's allocated heads, amount due, paid amount, and remaining amount. Due is calculated from allocated heads multiplied by the configured weekly contribution per head.
+
+The administrator can record payments and, when allowed by the current workflow, partial payments. The ledger distinguishes unpaid, partial, paid, and overpaid outcomes. **Add Remaining Weekly Contributions** generates missing weekly dues for the selected collection week while avoiding duplicate entries for the same member/week.
+
+The live ledger is weekly even though the setup wizard stores weekly, biweekly, or monthly contribution-frequency choices.
+
+## Loans and repayments
+
+Open **Loans** to check a member's eligibility, available fund, and loan limit. Review the quote before issuing a loan. The live quote uses flat/simple monthly interest and supported terms of 1, 2, 3, 4, 5, 6, or 9 months. The standard minimum principal is PHP 500; configured group limits and supported terms are validated.
+
+The live workflow checks member/year context, tier loan eligibility/limits, existing outstanding loans, and available group funds. Record repayments against the selected loan. A repayment cannot exceed the remaining amount due. Repayment history is available from the loan record.
+
+## Distribution
+
+Open **Distribution** and select a fiscal year to view the payout preview. Payout recording is available only when the year is closed, the year end date has arrived, a configured distribution date has arrived, loans are settled, contribution records exist, and the payouts are not already all recorded.
+
+The preview allocates each member's recorded contributions plus a contribution-weighted share of loan interest actually realized through repayments. Record each member payout after the funds have actually been handed over. There is no operating-expense ledger in the current application.
+
+## Rules and Audit
+
+Open **Rules and Audit** to review the configured group policy summary and supported administrative/financial activity history. Audit records may include member, contribution, loan, repayment, fiscal-year, workspace, and distribution events depending on the action.
+
+## Settings, reports, and backups
+
+Settings contains fiscal-year management, group report/backup actions, Google Drive connection and restore, and group archive/delete actions. It is not a complete post-creation editor for all setup wizard policy options.
+
+- **Monthly CSV** is available from Overview and Settings for reporting. It is not a restorable full backup.
+- **JSON Backup** downloads a full-group backup.
+- **Google Drive** can upload and list Sinking Fund Monitoring JSON backups and restore a selected backup after confirmation.
+- Local JSON-file import is not currently exposed in the console.
+- **Archive Group** hides a group from the active group list but retains its records.
+- **Permanently Delete Group** removes the group and its associated records. The confirmation flow offers a backup first and requires typing the exact group name.
+- Sample groups are managed in Demo Space, not through normal group archive/delete actions.
+
+## Demo Space
+
+Demo Space creates and manages sample groups in the same browser database. A sample group is marked as sample data and uses the normal application screens. The sample seed currently creates 120 members, an active FY 26, Bronze/Silver/Gold assignments, 30 weeks of contribution history with missed/partial examples, and 75 loans with repayment activity.
+
+Available actions include creating/opening a sample group, opening an existing sample group, resetting the current sample, and clearing all sample groups. Cleanup targets records belonging to groups marked as sample; it must not affect manually created groups.
