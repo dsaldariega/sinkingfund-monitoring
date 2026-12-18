@@ -102,7 +102,6 @@ button { cursor:pointer; }
 /* Ghost controls intentionally use a transparent fill and an authored semantic text color. */
 button:not([class*="bg-"]) { background-color:transparent; }
 ::selection { background:var(--primary-soft); color:var(--primary); }
-.dark .bg-white, .dark .bg-white\/95 { background-color:var(--surface) !important; }
 button.bg-primary, a.bg-primary, button.bg-primary-hover, a.bg-primary-hover,
 button.bg-accent, a.bg-accent { color:var(--primary-foreground); }
 button.bg-danger, a.bg-danger { color:var(--danger-foreground); }
