@@ -198,7 +198,7 @@ export default function TailwindDatePicker({
         }}
         className={
           className +
-          " flex cursor-pointer items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
+          " flex cursor-pointer items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-100"
         }
       >
         <span className={value ? "text-text-primary" : "text-text-muted"}>
@@ -297,7 +297,7 @@ export default function TailwindDatePicker({
                     className={
                       "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-40 " +
                       (selected
-                        ? "bg-primary text-white shadow-sm"
+                        ? "bg-primary text-primary-foreground shadow-sm"
                         : today
                           ? "border border-primary/25 bg-primary/10 text-primary"
                           : unavailable
@@ -358,7 +358,7 @@ export default function TailwindDatePicker({
                   onChange(chosen);
                   setOpen(false);
                 }}
-                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-30"
+                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-100"
               >
                 {sundayOnly ? "This week" : "Today"}
               </button>
