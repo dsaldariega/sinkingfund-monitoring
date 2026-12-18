@@ -192,7 +192,7 @@ export default function Header({
           responsiveClass +
           (active
             ? "border-primary bg-primary-soft text-primary"
-            : "border-transparent text-text-muted hover:border-border hover:text-text-primary")
+            : "border-transparent text-text-muted hover:border-primary/25 hover:bg-primary-soft hover:text-primary")
         }
       >
         <Icon
@@ -314,7 +314,7 @@ export default function Header({
                     ? "Switch to light mode"
                     : "Switch to dark mode"
                 }
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition hover:bg-surface-hover"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition hover:border-primary/25 hover:bg-primary-soft hover:text-primary"
               >
                 {theme === "dark" ? (
                   <Sun size={18} aria-hidden="true" />
@@ -341,7 +341,7 @@ export default function Header({
                     type="button"
                     onClick={() => handleNavigate("settings")}
                     aria-label="Settings"
-                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface text-sm font-semibold text-text-primary transition hover:border-primary/25 hover:bg-primary-soft hover:text-primary md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
                   >
                     <Settings2
                       size={18}
@@ -392,7 +392,7 @@ export default function Header({
                       "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
                       (moreActive
                         ? "border-primary bg-primary-soft text-primary"
-                        : "border-transparent text-text-muted hover:border-border hover:text-text-primary")
+                        : "border-transparent text-text-muted hover:border-primary/25 hover:bg-primary-soft hover:text-primary")
                     }
                   >
                     <MoreHorizontal size={16} className="text-text-muted" />
@@ -416,7 +416,7 @@ export default function Header({
                             "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
                             (active
                               ? "bg-primary-soft text-primary"
-                              : "text-text-muted hover:bg-background hover:text-text-primary")
+                              : "text-text-muted hover:bg-surface-hover hover:text-text-primary")
                           }
                         >
                           <Icon
