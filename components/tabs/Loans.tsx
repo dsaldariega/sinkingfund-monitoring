@@ -335,7 +335,7 @@ export default function LoansAndRepayments({
                     quote &&
                     onIssueLoan(selectedMember.id, principalMinor, Number(term))
                   }
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Issue loan ·{" "}
                   {quote
@@ -512,7 +512,7 @@ export default function LoansAndRepayments({
                           }
                           aria-label={"Record payment for " + item.memberName}
                           onClick={() => onRecordRepayment(item)}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5"
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5"
                         >
                           <Receipt size={14} />
                           Record Payment
