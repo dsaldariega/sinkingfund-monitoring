@@ -74,13 +74,17 @@ Open **Rules and Audit** to review the configured group policy summary and suppo
 
 Settings contains fiscal-year management, group report/backup actions, Google Drive connection and restore, and group archive/delete actions. It is not a complete post-creation editor for all setup wizard policy options.
 
-- **Monthly CSV** is available from Overview and Settings for reporting. It is not a restorable full backup.
-- **JSON Backup** downloads a full-group backup.
-- **Google Drive** can upload and list Sinking Fund Monitoring JSON backups and restore a selected backup after confirmation.
+- **Monthly CSV** is available from Overview and Settings. Despite its label and filename, its period due/paid columns describe the currently selected weekly collection period; a separate column gives each listed member's fiscal-year-to-date contributions. It includes member name, tier, allocated heads, period due, period paid, and FY contributions. It is not a restorable backup or a complete loan/repayment/distribution history export.
+- **JSON Backup** downloads the selected group's complete data across all fiscal years, including member records, assignments, contribution and loan records, repayments, settings, distributions, and audit history. The file contains confidential member and financial information.
+- **Google Drive** can upload and list Sinking Fund Monitoring JSON backups and restore a selected backup after confirmation. Google Drive stores a backup copy; it is not live synchronization.
 - Local JSON-file import is not currently exposed in the console.
 - **Archive Group** hides a group from the active group list but retains its records.
 - **Permanently Delete Group** removes the group and its associated records. The confirmation flow offers a backup first and requires typing the exact group name.
 - Sample groups are managed in Demo Space, not through normal group archive/delete actions.
+
+### Restore behavior
+
+Selecting a Google Drive backup first downloads and validates its JSON structure, then asks for explicit confirmation. If the backup's group ID already exists in this browser, restoring replaces that group's records across all stores; it does not merge the backup with current data. If the group ID does not exist, the group and its records are added without changing other groups. A restore audit event is written. The restore validation checks the backup format/version, allowed store names, record IDs, and matching workspace IDs; it is not a full deep validation of every record field.
 
 ## Demo Space
 
