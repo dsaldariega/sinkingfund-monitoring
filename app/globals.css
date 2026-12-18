@@ -107,12 +107,10 @@ button.bg-primary, a.bg-primary, button.bg-primary-hover, a.bg-primary-hover,
 button.bg-accent, a.bg-accent { color:var(--primary-foreground); }
 button.bg-danger, a.bg-danger { color:var(--danger-foreground); }
 button.bg-warning, a.bg-warning { color:var(--warning-foreground); }
-button:disabled { cursor:not-allowed; opacity:1 !important; }
+button:disabled { cursor:not-allowed; opacity:1 !important; border-width:1px; border-color:var(--border); }
 button:disabled:not([class*="disabled:bg-"]) { background-color:var(--surface-hover); border-color:var(--border); color:var(--text-muted); }
 .dark header { --tw-shadow-color: rgb(0 0 0 / .22); }
 .dark header img[alt="PondoTa"], .dark .pondota-splash img { filter: brightness(0) invert(1); }
-.dark .pondota-splash-bar { background: var(--accent); }
-.dark .pondota-splash-bar-two { background: var(--primary); }
 @keyframes sfm-backdrop-in { from{opacity:0} to{opacity:1} }
 @keyframes sfm-modal-in { from{opacity:0;transform:translate3d(0,18px,0) scale(.975)} to{opacity:1;transform:translate3d(0,0,0) scale(1)} }
 .sfm-dashboard-enter { animation:sfm-dashboard-enter 520ms cubic-bezier(.22,1,.36,1) both; will-change:opacity,transform; }
@@ -138,8 +136,8 @@ button,a,input,select,textarea { transition-duration:160ms; }
 .pondota-splash-visible { opacity:1; pointer-events:auto; }
 .pondota-splash-hidden { opacity:0; pointer-events:none; }
 .pondota-splash img { animation:pondota-splash-float 2.8s ease-in-out infinite; }
-.pondota-splash-bar { display:block;width:5px;height:13px;border-radius:999px;background:#22C58B;transform-origin:center bottom;animation:pondota-splash-bar 900ms ease-in-out infinite; }
-.pondota-splash-bar-two { height:18px;background:#5CE2B3;animation-delay:140ms; }
+.pondota-splash-bar { display:block;width:5px;height:13px;border-radius:999px;background:var(--accent);transform-origin:center bottom;animation:pondota-splash-bar 900ms ease-in-out infinite; }
+.pondota-splash-bar-two { height:18px;background:var(--primary);animation-delay:140ms; }
 .pondota-splash-bar-three { animation-delay:280ms; }
 @media(prefers-reduced-motion:reduce) {
   .pondota-splash,.pondota-splash img,.pondota-splash-bar { animation:none!important;transition:none!important; }
