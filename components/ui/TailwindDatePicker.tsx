@@ -21,6 +21,7 @@ export default function TailwindDatePicker({
   min,
   max,
   sundayOnly = false,
+  ledgerLayout = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -30,6 +31,7 @@ export default function TailwindDatePicker({
   min?: string;
   max?: string;
   sundayOnly?: boolean;
+  ledgerLayout?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [entered, setEntered] = useState(false);
@@ -229,6 +231,7 @@ export default function TailwindDatePicker({
         createPortal(
           <div
             ref={calendarRef}
+            data-ledger-calendar={ledgerLayout || undefined}
             role="dialog"
             aria-label="Choose a date"
             style={{
@@ -295,7 +298,8 @@ export default function TailwindDatePicker({
                     onClick={() => chooseDate(day)}
                     aria-pressed={selected}
                     className={
-                      "!h-9 !min-h-0 rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-40 " +
+                      (ledgerLayout ? "h-9 " : "!h-9 !min-h-0 ") +
+                      "rounded-lg text-xs font-medium leading-none transition disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-40 " +
                       (selected
                         ? "bg-primary text-primary-foreground shadow-sm"
                         : today

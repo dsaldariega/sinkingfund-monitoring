@@ -289,7 +289,7 @@ export default function MembersAndTiers({
                 return (
                   <span
                     className={
-                      "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold " +
+                      "inline-flex max-w-full items-center wrap-anywhere rounded-full border px-2.5 py-1 text-xs font-semibold " +
                       tierBadge[tierKey]
                     }
                   >
@@ -383,7 +383,7 @@ export default function MembersAndTiers({
               weight: 0.95,
               headerClassName: "text-right",
               cellClassName:
-                "break-words text-right font-medium tabular-nums text-text-primary sm:whitespace-nowrap",
+                "break-words text-right font-medium tabular-nums text-text-primary",
               render: (member) =>
                 money(
                   (assignmentByMember.get(member.id)?.allocatedHeads ?? 0) *
@@ -398,7 +398,7 @@ export default function MembersAndTiers({
               weight: 1.25,
               headerClassName: "text-right whitespace-nowrap",
               cellClassName:
-                "break-words text-right font-semibold tabular-nums text-primary sm:whitespace-nowrap",
+                "break-words text-right font-semibold tabular-nums text-primary",
               render: (member) =>
                 money(contributionTotals[member.id] ?? 0, workspace.currency),
             },

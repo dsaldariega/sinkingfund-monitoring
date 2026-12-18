@@ -157,7 +157,7 @@ export default function ContributionsLedger({
       </section>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="sfm-contribution-filters flex flex-wrap items-center gap-2">
           {(
             ["ALL", "PAID", "PARTIAL", "UNPAID", "OVERPAID"] as StatusFilter[]
           ).map((status) => {
@@ -197,6 +197,7 @@ export default function ContributionsLedger({
             <label className="min-w-0 text-xs font-semibold text-text-muted">
               <span className="block truncate">Collection Week</span>
               <TailwindDatePicker
+                ledgerLayout
                 value={weekStart}
                 onChange={onWeekChange}
                 className="z-50 mt-1.5 w-full min-w-0"
@@ -206,6 +207,7 @@ export default function ContributionsLedger({
             <label className="min-w-0 text-xs font-semibold text-text-muted">
               <span className="block truncate">Payment Date</span>
               <TailwindDatePicker
+                ledgerLayout
                 value={paymentDate}
                 onChange={onPaymentDateChange}
                 className="mt-1.5 w-full min-w-0"
@@ -246,9 +248,12 @@ export default function ContributionsLedger({
           tableClassName="w-full min-w-[1060px] table-fixed border-collapse text-left text-sm"
           mobileColumns={[
             "member",
+            "tier",
+            "heads",
             "due",
             "paid",
             "balance",
+            "yearPaid",
             "status",
             "action",
           ]}
@@ -274,7 +279,7 @@ export default function ContributionsLedger({
               headerClassName: "text-center",
               cellClassName: "text-center",
               render: (member) => (
-                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold capitalize text-text-primary">
+                <span className="inline-flex max-w-full items-center wrap-anywhere rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold capitalize text-text-primary">
                   {member.tierLabel}
                 </span>
               ),
@@ -384,7 +389,7 @@ export default function ContributionsLedger({
                   onClick={() =>
                     onOpenPaymentModal(member.id, member.remainingMinor)
                   }
-                  className="min-h-11 whitespace-nowrap rounded-lg border border-transparent bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-hover disabled:text-text-muted disabled:!opacity-100"
+                  className="min-h-11 whitespace-nowrap rounded-lg border border-transparent bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-hover disabled:text-text-muted max-lg:disabled:text-text-muted! disabled:!opacity-100"
                 >
                   {member.remainingMinor < 0
                     ? "Overpaid"

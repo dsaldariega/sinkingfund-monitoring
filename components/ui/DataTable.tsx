@@ -176,7 +176,7 @@ export default function DataTable<T>({
 
   return (
     <div
-      className={`w-full min-w-0 ${
+      className={`sfm-table w-full min-w-0 ${
         fillHeight
           ? "flex min-h-0 flex-1 flex-col"
           : "overflow-hidden rounded-xl border border-border/80 bg-surface"
@@ -451,13 +451,14 @@ export default function DataTable<T>({
                         return (
                           <div
                             key={column.key}
+                            data-field={column.key}
                             className={`flex items-center justify-between gap-2 py-2 sm:rounded-lg sm:bg-background/60 sm:px-3 sm:py-2 ${
                               isLastOddItem
                                 ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"
                                 : "sm:flex-col sm:items-start sm:justify-start sm:gap-1"
                             }`}
                           >
-                            <dt className="shrink-0 text-[10px] font-bold tracking-wider text-text-muted uppercase">
+                            <dt className="sfm-card-label shrink-0 text-[10px] font-bold tracking-wider text-text-muted uppercase">
                               {column.header}
                             </dt>
                             <dd
@@ -488,7 +489,7 @@ export default function DataTable<T>({
       )}
 
       {!loading && showPagination && (
-        <div className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-border/90 bg-background/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="sfm-table-footer flex min-w-0 shrink-0 flex-col gap-2 border-t border-border/90 bg-background/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
             <p className="text-xs text-text-muted" aria-live="polite">
               <span className="font-semibold text-text-primary">
@@ -542,6 +543,7 @@ export default function DataTable<T>({
             {visiblePageNumbers.map((pageNumber) => (
               <button
                 key={pageNumber}
+                data-page-distance={Math.abs(pageNumber - safePage)}
                 type="button"
                 onClick={() => setPage(pageNumber)}
                 aria-current={safePage === pageNumber ? "page" : undefined}

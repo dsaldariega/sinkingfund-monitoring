@@ -490,7 +490,7 @@ export default function LoansAndRepayments({
                   headerClassName: "text-right",
                   cellClassName: "text-right",
                   render: (item) => (
-                    <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
+                    <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onViewHistory(item)}
