@@ -182,7 +182,7 @@ export default function ContributionsLedger({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
         <div className="flex min-w-0 flex-col gap-3.5 border-b border-border px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h3 className="font-bold text-text-primary">
@@ -384,7 +384,7 @@ export default function ContributionsLedger({
                   onClick={() =>
                     onOpenPaymentModal(member.id, member.remainingMinor)
                   }
-                  className="min-h-11 whitespace-nowrap rounded-lg border border-transparent bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-hover disabled:text-text-muted disabled:!opacity-100"
+                  className="min-h-11 whitespace-nowrap rounded-lg border border-transparent bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-hover disabled:text-text-muted disabled:!opacity-100"
                 >
                   {member.remainingMinor < 0
                     ? "Overpaid"
