@@ -10,10 +10,15 @@ This page deliberately distinguishes what the setup form can store from what the
 
 ## Contributions
 
-- The live contribution ledger and bulk generation are weekly with Sunday-start weeks.
-- The group setup wizard stores weekly, biweekly, or monthly frequency choices, but biweekly/monthly collection is not implemented end-to-end in the live ledger.
-- The live weekly summary requires active members to be assigned to the selected fiscal year.
-- The weekly contribution query filters by workspace and fiscal year; it does not itself enforce that a collection date falls within the fiscal year's configured start/end dates.
+- The live contribution ledger and bulk generation are weekly with Sunday-start weeks. Biweekly/monthly contribution frequency selections are not implemented end-to-end.
+- The selected collection week must be a valid Sunday, but the backend does not enforce that it falls within the selected fiscal year's configured start/end dates. The collection week may be outside that date range and the record is still assigned to the selected fiscal-year ID.
+- The payment date must be a valid date no later than today, but it is not required to fall within the collection week or fiscal-year date range. Do not equate payment date with collection week.
+- The weekly summary requires every active workspace member to have an assignment in the selected fiscal year. Bulk generation has the same requirement; otherwise the operation is rejected.
+- The partial-payment preference is enforced by the administrator console form. The lower-level recording function enforces a positive amount and prevents an amount above the remaining weekly due, but does not independently enforce the group's partial-payment preference.
+- The weekly summary clamps remaining due to zero, and the supported recording function rejects amounts above the remaining due. Therefore, the UI's Overpaid status/filter is not normally reachable through supported payment entry.
+- Bulk generation creates each eligible member's full remaining weekly balance. It does not split a balance into smaller payments based on the partial-payment preference.
+- The Contributions screen is a weekly member summary, not a paginated transaction-history screen. It shows per-member weekly totals and fiscal-year totals; individual payment records can be reviewed through the relevant audit/history/report views.
+- The setup wizard stores weekly, biweekly, or monthly frequency choices, but the live ledger and bulk generation remain weekly.
 
 ## Loans
 
