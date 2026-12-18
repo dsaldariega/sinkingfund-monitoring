@@ -93,7 +93,7 @@ The desktop header provides the group selector, New Group action, current fiscal
 - Loans
 - Distribution
 - Members
-- Activity History
+- Rules and Audit
 
 Navigation items that do not fit in the available desktop header width move into its overflow menu. On small screens, section navigation is presented in a fixed bottom navigation bar with additional destinations under More sections.
 
@@ -186,7 +186,7 @@ The current calculation includes each member's recorded contributions and a cont
 
 The current ledger does not include operating-expense entries, so operating expenses are not deducted from the distribution calculation.
 
-### 7. Review Activity History
+### 7. Review Rules and Audit
 
 Open Rules and Audit to review the group's policy summary and supported administrative and financial events, including recorded member, contribution, loan, repayment, fiscal-year, and distribution activity.
 
