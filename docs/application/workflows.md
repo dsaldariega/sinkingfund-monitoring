@@ -62,7 +62,9 @@ To record a repayment, choose **Record Payment** on an active loan. Enter a vali
 
 Open **Distribution** and select a fiscal year to view the payout preview. Payout recording is available only when the year is closed, the year end date has arrived, a configured distribution date has arrived, loans are settled, contribution records exist, and the payouts are not already all recorded.
 
-The preview allocates each member's recorded contributions plus a contribution-weighted share of loan interest actually realized through repayments. Record each member payout after the funds have actually been handed over. There is no operating-expense ledger in the current application.
+The preview totals every contribution record in the selected fiscal year and adds loan interest actually realized through repayments. For each loan, interest is realized proportionally as repayments are received, capped at the loan's recorded interest; unpaid interest is excluded. The realized-interest pool is allocated among members in proportion to their total recorded contributions, using centavo-safe rounding so the member shares sum to the pool. Each member's payout is their own contributions plus their allocated earnings share.
+
+The fiscal year must be closed, its end date and scheduled distribution date must have arrived, all loans must be settled, and at least one member must have contributions. Record payouts one member at a time, only after the money has actually been handed over. The app stores the member payout and an audit event; it does not debit a separate cash/bank balance because there is no separate cash ledger. There is no operating-expense ledger, so expenses are not deducted.
 
 ## Rules and Audit
 
