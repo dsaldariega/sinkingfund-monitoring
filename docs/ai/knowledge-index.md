@@ -12,9 +12,10 @@ Use this index to locate verified application knowledge. Implementation paths ar
 | Loans and repayments | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Loans.tsx`, `lib/db/loans.ts`, `lib/db/loan-calculations.ts` |
 | Members and tiers | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Members.tsx`, `lib/db/members.ts`, `lib/db/fiscal-years.ts` |
 | Distribution | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/workspaces/SinkingFundDistribution.tsx`, `lib/db/distributions.ts` |
-| Audit history | [Workflows](../application/workflows.md) | `components/tabs/GroupRulesAndAuditTrail.tsx`, `lib/db/audit.ts` |
-| Backups and restore | [Architecture](../application/architecture.md), [Workflows](../application/workflows.md) | `lib/db/workspace-backup.ts`, `lib/google-drive.ts`, `components/workspaces/AdminWorkspaceConsole.tsx` |
-| Demo Space | [Workflows](../application/workflows.md) | `lib/db/sample-workspace.ts`, `components/workspaces/AdminWorkspaceConsole.tsx` |
+| Audit history | [Workflows](../application/workflows.md), [Known limitations](../application/known-limitations.md) | `components/tabs/GroupRulesAndAuditTrail.tsx`, `lib/db/audit.ts` |
+| Reports, CSV exports, backups and restore | [Business rules](../application/business-rules.md), [Architecture](../application/architecture.md), [Workflows](../application/workflows.md), [Known limitations](../application/known-limitations.md) | `components/workspaces/AdminWorkspaceConsole.tsx`, `lib/db/workspace-backup.ts`, `lib/google-drive.ts` |
+| Group lifecycle, settings and Demo Space | [Business rules](../application/business-rules.md), [Workflows](../application/workflows.md), [Known limitations](../application/known-limitations.md) | `lib/db/workspaces.ts`, `lib/db/workspace-settings.ts`, `lib/db/sample-workspace.ts`, `components/workspaces/AdminWorkspaceConsole.tsx` |
+| Privacy, analytics and terms | [Architecture](../application/architecture.md), [AI response policy](./response-policy.md) | `app/privacy-policy/page.tsx`, `app/terms-of-service/page.tsx`, `app/layout.tsx` |
 | Known gaps and unsupported options | [Known limitations](../application/known-limitations.md) | Relevant implementation sources listed in that document |
 
 ## Live-data query candidates
