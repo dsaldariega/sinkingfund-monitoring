@@ -240,7 +240,7 @@ export default function TailwindDatePicker({
               visibility: calendarPosition ? "visible" : "hidden",
             }}
             className={
-              "sfm-date-picker-popover z-[9999] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-white p-3 shadow-2xl shadow-slate-900/20 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none " +
+              "sfm-date-picker-popover z-[9999] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-surface p-3 shadow-2xl shadow-black/25 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none " +
               (entered ? openMotionClass : closedOffsetClass)
             }
           >
