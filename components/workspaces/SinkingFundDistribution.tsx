@@ -316,7 +316,7 @@ export default function SinkingFundDistribution({
                             type="button"
                             disabled={saving}
                             onClick={() => void record(line.memberId)}
-                            className="min-h-11 rounded-lg bg-primary px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-white disabled:opacity-50"
+                            className="min-h-11 rounded-lg bg-primary px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary-foreground disabled:opacity-100"
                           >
                             {recordingMemberId === line.memberId
                               ? "Saving…"
@@ -329,7 +329,7 @@ export default function SinkingFundDistribution({
                         type="button"
                         disabled={!preview.eligibleToDistribute || saving}
                         onClick={() => setConfirmingMemberId(line.memberId)}
-                        className="min-h-11 rounded-lg border border-primary/25 bg-surface px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-40"
+                        className="min-h-11 rounded-lg border border-primary/25 bg-surface px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-100"
                       >
                         Record Payout
                       </button>
