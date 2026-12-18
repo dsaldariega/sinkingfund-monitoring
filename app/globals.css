@@ -95,6 +95,7 @@ button, a { -webkit-tap-highlight-color:transparent; }
 button { cursor:pointer; }
 ::selection { background:var(--primary-tint); color:var(--primary); }
 .dark .bg-white, .dark .bg-white\/95 { background-color:var(--surface) !important; }
+.dark .bg-primary.text-white, .dark .bg-primary-hover.text-white { color:var(--primary-foreground) !important; }
 .dark .bg-slate-50, .dark .bg-gray-50, .dark .bg-neutral-50 { background-color:var(--surface-hover) !important; }
 .dark .bg-slate-100, .dark .bg-gray-100, .dark .bg-neutral-100 { background-color:var(--surface-hover) !important; }
 .dark .text-slate-900, .dark .text-slate-800, .dark .text-gray-900, .dark .text-gray-800 { color:var(--text-primary) !important; }
