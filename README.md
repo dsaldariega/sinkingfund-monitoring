@@ -16,6 +16,7 @@ The application is designed for an administrator/custodian managing multiple ind
 - [Analytics and usage tracking](#analytics-and-usage-tracking)
 - [Data storage and security](#data-storage-and-security)
 - [Current behavior and limitations](#current-behavior-and-limitations)
+- [AI knowledge documentation](#ai-knowledge-documentation)
 - [Technology](#technology)
 - [Development commands](#development-commands)
 - [Development workflow](#development-workflow)
@@ -107,7 +108,7 @@ The footer retains links to the Privacy Policy and Terms of Service.
 | Loans | Loan portfolio and repayments | Check member eligibility, review a loan quote, issue a loan, record repayments, and view repayment history |
 | Distribution | Sinking fund distribution for a fiscal year | Review member payout calculations and record each payout |
 | Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, and deactivate/reactivate members |
-| Activity History | Group rules and recorded activity | Review the configured group policy summary and supported administrative and financial events |
+| Rules and Audit | Group rules and recorded activity | Review the configured group policy summary and supported administrative and financial events |
 | Settings | Fiscal-year and group administration | Create, start, close, or delete eligible fiscal years; export reports and backups; connect Google Drive; archive or delete the selected group |
 | Demo Space | Isolated sample environment | Create and open sample groups, reset a sample group, or clear all sample groups |
 
@@ -187,7 +188,7 @@ The current ledger does not include operating-expense entries, so operating expe
 
 ### 7. Review Activity History
 
-Open Activity History to review the group's policy summary and supported administrative and financial events, including recorded member, contribution, loan, repayment, fiscal-year, and distribution activity.
+Open Rules and Audit to review the group's policy summary and supported administrative and financial events, including recorded member, contribution, loan, repayment, fiscal-year, and distribution activity.
 
 ## Fiscal-year lifecycle
 
@@ -260,7 +261,7 @@ The current sample seed includes:
 - 30 weeks of varied contribution activity, including partial and missed payments.
 - 75 sample loans with repayment activity.
 
-Sample groups are clearly labeled in the group selector and display a persistent sample-data notice while selected. The regular Overview, Contributions, Loans, Distribution, Members, and Activity History screens operate against the selected sample group.
+Sample groups are clearly labeled in the group selector and display a persistent sample-data notice while selected. The regular Overview, Contributions, Loans, Distribution, Members, and Rules and Audit screens operate against the selected sample group.
 
 Clearing sample data targets only groups marked as sample data and their associated records. Actual groups and their financial records are not selected by the cleanup operation.
 
@@ -345,6 +346,18 @@ The application includes:
 
 These are public-facing policy documents. Review them for legal and operational accuracy before treating them as final legal advice or compliance certification.
 
+## AI knowledge documentation
+
+The `docs/` directory contains the maintained application reference intended to support future administrator-facing AI assistance. These documents describe verified application behavior, workflows, business rules, data boundaries, and known limitations. They are not an independent implementation of business logic: when documentation and code disagree, verify the relevant TypeScript implementation and correct the documentation before using it as AI knowledge.
+
+AI-specific guidance is maintained under `docs/ai/`:
+
+- `README.md` — knowledge-base purpose, source-of-truth rules, and maintenance process.
+- `knowledge-index.md` — topic-to-document and implementation-source index.
+- `response-policy.md` — response boundaries, verification requirements, and safe handling of workspace data.
+
+Application references are maintained under `docs/application/`. Update these documents whenever a feature, calculation, validation, workflow, or data-handling behavior changes. The chatbot must not treat README text alone as authority for live financial results; those must come from approved, workspace-scoped application queries.
+
 ## Technology
 
 - **Framework:** Next.js 16, React 19, TypeScript.
@@ -408,10 +421,10 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | components/workspaces/AdminWorkspaceConsole.tsx | Administrator console, group context, navigation, fiscal-year and group workflows |
 | components/workspaces/GroupSetupWizard.tsx | Five-step group setup and policy configuration |
 | components/workspaces/SinkingFundDistribution.tsx | Distribution preview and member payout workflow |
-| components/tabs/OverviewAndTreasury.tsx | Overview, treasury snapshot, collection summary, and recent activity |
-| components/tabs/ContributionsLedger.tsx | Weekly contribution ledger and payment actions |
-| components/tabs/LoansAndRepayments.tsx | Loan eligibility, quotes, loan records, and repayment actions |
-| components/tabs/MembersAndTiers.tsx | Member roster, head allocations, and tier assignments |
+| components/tabs/Overview.tsx | Overview, treasury snapshot, collection summary, and recent activity |
+| components/tabs/Contributions.tsx | Weekly contribution ledger and payment actions |
+| components/tabs/Loans.tsx | Loan eligibility, quotes, loan records, and repayment actions |
+| components/tabs/Members.tsx | Member roster, head allocations, and tier assignments |
 | components/tabs/GroupRulesAndAuditTrail.tsx | Group policy summary and Activity History |
 | components/ui/ | Shared data table, dropdown, date picker, number input, and loading components |
 | lib/db/indexed-db.ts | IndexedDB schema and database access |
