@@ -135,7 +135,7 @@ export default function ContributionsLedger({
                 Partial payments enabled
               </p>
               {fiscalYear && (
-                <span className="inline-flex min-h-7 items-center rounded-full border border border-[#CBE3D8] bg-white px-2.5 py-1 text-xs font-semibold leading-none text-[#045B45] dark:border-border dark:bg-surface dark:text-primary">
+                <span className="inline-flex min-h-7 items-center rounded-full border border-[#CBE3D8] bg-white px-2.5 py-1 text-xs font-semibold leading-none text-[#045B45] dark:border-border dark:bg-surface dark:text-primary">
                   {fiscalYear.name} · {fiscalYear.status}
                 </span>
               )}
@@ -149,7 +149,7 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#045B45] px-4 py-2.5 text-sm font-semibold text-white dark:bg-primary dark:text-white shadow-sm transition hover:bg-[#034A38] dark:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#045B45] px-4 py-2.5 text-sm font-semibold text-white dark:bg-primary dark:text-primary-foreground shadow-sm transition hover:bg-[#034A38] dark:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
