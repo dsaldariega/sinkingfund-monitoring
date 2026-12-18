@@ -358,7 +358,7 @@ AI-specific guidance is maintained under `docs/ai/`:
 
 Application references are maintained under `docs/application/`. Update these documents whenever a feature, calculation, validation, workflow, or data-handling behavior changes. The chatbot must not treat README text alone as authority for live financial results; those must come from approved, workspace-scoped application queries.
 
-## Technology
+## Appearance and theme\n\nPondoTa uses the official Deep Forest Green, Vibrant Mint, and White brand palette. Light Mode is the default and uses a clean, airy mint-tinted background. Dark Mode uses deep forest surfaces and mint highlights. The header theme control switches between Light and Dark Mode, and the selected preference is saved in the current browser.\n\n## Technology
 
 - **Framework:** Next.js 16, React 19, TypeScript.
 - **Styling:** Tailwind CSS.

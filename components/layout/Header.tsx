@@ -12,10 +12,13 @@ import {
   ChevronDown,
   FlaskConical,
   MoreHorizontal,
+  Moon,
   Settings2,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import type { WorkspaceRecord, FiscalYearRecord } from "@/lib/db/indexed-db";
 import type { Section } from "@/lib/types";
 
@@ -53,6 +56,7 @@ export default function Header({
   onOpenNewGroup,
   onSelectWorkspace,
 }: HeaderProps) {
+  const { theme, toggleTheme } = useTheme();
   const navigationRef = useRef<HTMLElement>(null);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const desktopMoreRef = useRef<HTMLDetailsElement>(null);
@@ -224,11 +228,11 @@ export default function Header({
   const activeWorkspaces = workspaces.filter((item) => !item.isArchived);
 
   return (
-    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
       <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
         <div className="flex min-w-0 flex-row flex-nowrap items-center justify-between gap-2 py-2 sm:py-3 lg:gap-4 xl:gap-6">
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-white shadow-sm sm:size-10">
+            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-surface shadow-sm sm:size-10">
               <Image
                 src="/sf-logo.svg"
                 alt="PondoTa"
@@ -317,6 +321,15 @@ export default function Header({
                 </div>
               )}
 
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition hover:bg-surface-hover"
+              >
+                {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+              </button>
               {workspace && (
                 <>
                   <button
@@ -336,7 +349,7 @@ export default function Header({
                     type="button"
                     onClick={() => handleNavigate("settings")}
                     aria-label="Settings"
-                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-white text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
                   >
                     <Settings2
                       size={18}
