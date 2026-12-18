@@ -78,3 +78,13 @@ This reference is for application behavior checked against the current TypeScrip
 ## Data scope
 
 Every workspace-owned record includes a workspace ID. Financial queries must scope by the selected workspace and fiscal year. Never combine records across workspaces or fiscal years unless a clearly defined, explicit cross-workspace report is later implemented.
+
+## Reports and exports
+
+- The action labeled **Monthly CSV** exports the currently selected weekly contribution summary for the selected workspace and fiscal year. Its period due and period paid columns are for the selected collection week, not a calendar-month aggregate.
+- The CSV also includes each listed member's total recorded contributions across the selected fiscal year. The export includes member name, tier label, allocated heads, selected-week due, selected-week paid, and fiscal-year contribution total, all monetary figures formatted in PHP pesos.
+- CSV rows come from the weekly summary, so they represent active members assigned to the selected fiscal year. Fiscal-year contribution totals are accumulated from the selected workspace/year contribution history, retrieved in pages until complete.
+- The CSV has no separate loan, repayment, distribution, or audit-detail sections and is not a complete financial transaction export. It contains no member/workspace database IDs or payment reference fields.
+- A JSON group backup includes the workspace record and every other IndexedDB store's records whose `workspaceId` matches that group: fiscal years, members, tier settings, fiscal-year assignments, contributions, loans, repayments, audit logs, workspace settings, and distributions. It spans all fiscal years for that group, not just the currently selected year.
+- Backup files therefore contain sensitive operational and financial data, including member names/notes where present, record IDs, amounts, references, and audit details. Treat downloaded and Google Drive backup files as confidential.
+- Restoring a backup with an existing workspace ID replaces that group's records in every store with the backup contents; it does not merge records. A backup with a different workspace ID adds that group without replacing other groups. Restore writes a new audit entry recording the restore.
