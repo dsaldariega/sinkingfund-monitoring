@@ -44,10 +44,18 @@ This page deliberately distinguishes what the setup form can store from what the
 - Member create/update/delete audit events and group creation events do not all carry a fiscal-year ID. The selected-fiscal-year audit screen therefore omits some group-wide and member-profile events. Fiscal-year assignment changes currently do not create their own audit entries.
 - Workspace metadata updates and archive actions do not write audit events. Permanent group deletion removes the group's audit history as part of deleting all group-owned records.
 
-## Group policy editing
+## Group policy and metadata editing
 
-- Group setup saves the initial configuration.
-- Settings is not a full editor for all group setup policy fields after group creation.
+- Group setup saves the initial configuration. Settings does not expose a post-creation editor for group name/description, contribution policy, loan policy, eligibility rules, or tier policy.
+- Although repository helpers exist for updating workspace metadata and financial settings, the current console does not call them to provide an editing workflow.
+- The financial-settings helper rejects updates if the group has any fiscal year that is not draft. Once a fiscal year has been activated or closed, the current helper does not allow changing the weekly contribution-per-head or monthly interest-rate settings.
+- Tier settings are fiscal-year-specific and can be changed only while the fiscal year is draft. Existing member tier assignments cannot be changed through the current Members UI after activation.
+
+## Overview and treasury figures
+
+- Overview's **Available Group Funds** is a calculated lending-availability figure, not a verified cash/bank balance. It is selected-fiscal-year contributions plus repayments received (including interest) minus principal of loans not paid, rejected, or cancelled, with the result floored at zero.
+- The application has no cash/bank account ledger or reconciliation feature. Do not describe the Overview figure as money physically held or independently verified.
+- Overview figures are scoped to the selected workspace and fiscal year. The weekly contribution summary and year-to-date totals are separate measures; state the selected collection week when explaining weekly values.
 
 ## Distribution and expenses
 
