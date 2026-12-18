@@ -41,7 +41,10 @@ This page deliberately distinguishes what the setup form can store from what the
 
 ## Distribution and expenses
 
-- Distribution includes member contributions and realized loan interest.
+- Distribution includes all recorded member contributions in the selected fiscal year plus loan interest realized proportionally through repayments. Unpaid interest is excluded.
+- Realized interest is allocated contribution-weighted using integer-centavo largest-remainder rounding.
+- Payouts are recorded individually after the administrator confirms the money was handed over. Recording a payout does not debit a cash/bank balance; the application has no separate cash ledger.
+- The distribution preview uses the current fiscal-year records and does not provide a separate reconciliation against physical cash, bank accounts, or external expenses.
 - There is no operating-expense ledger; expenses are not deducted from payouts.
 - Distribution is blocked until the fiscal year is closed, its end and scheduled distribution dates have arrived, all loans are settled, and payout prerequisites are met.
 
