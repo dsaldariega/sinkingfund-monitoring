@@ -192,7 +192,7 @@ export default function MembersAndTiers({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
         <div className="flex flex-col justify-between gap-4 border-b border-border p-4 sm:flex-row sm:items-center sm:p-5">
           <div>
             <h3 className="text-base font-bold text-text-primary">
