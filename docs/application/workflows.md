@@ -30,9 +30,15 @@ Closing an active year retains its financial records. Closed years remain availa
 
 On initial load and after refresh, the selected fiscal year defaults to the active year when one exists; otherwise the newest year by start date is selected. Selecting a closed year is for historical review only.
 
-## Members
+## Members and tiers
 
-Open **Members** with an active fiscal year. Register a member, then assign the member to the selected fiscal year with a tier and allocated heads/shares. Existing members may be updated and marked active or inactive. A member must be inactive before permanent deletion. A member with contribution or loan history cannot be permanently deleted; keep the historical record and leave the member inactive.
+Open **Members** with an active fiscal year. Choose **Add Member**, enter a unique member name, choose an enabled tier, and assign at least one share/head. The app checks the member capacity, group and fiscal-year head pool, and the strictest configured per-member/tier limit before saving. Member names are unique within the group after Unicode normalization, trimming, whitespace collapsing, and case-insensitive comparison. Optional notes are stored with the member profile.
+
+A member profile belongs to the group. Their tier and allocated shares belong to the selected fiscal year. The profile's head count is separate from the fiscal-year allocated share count: adjusting shares in the Members table does not change the profile head count. When a new fiscal year is activated, existing unassigned members are assigned to the first enabled tier using their profile head count, subject to the new year's and group's head limits.
+
+Tier rules are configured for Bronze, Silver, and Gold in the fiscal-year setup. Tier rules can be edited only while the year is draft and become locked after activation. In the active year, the Members table allows increasing or decreasing an existing member's allocated shares within the applicable limits; the current UI does not provide a tier-change action for an existing member.
+
+Use **Deactivate** to remove a member from active contribution and loan workflows while retaining their profile, assignments, and financial history. **Reactivate** restores the member to active workflows without resetting history. Permanent deletion is available only for inactive members with no contribution or loan records. If financial history exists, retain the member as inactive instead of deleting them.
 
 ## Contributions
 
@@ -68,7 +74,7 @@ The fiscal year must be closed, its end date and scheduled distribution date mus
 
 ## Rules and Audit
 
-Open **Rules and Audit** to review the configured group policy summary and supported administrative/financial activity history. Audit records may include member, contribution, loan, repayment, fiscal-year, workspace, and distribution events depending on the action.
+Open **Rules and Audit** to review the current group policy summary and recent activity. The screen shows up to the 50 newest audit records for the selected fiscal year. It is not a complete searchable or exportable audit archive. Some group-wide and member-profile audit events are not associated with a fiscal-year ID and therefore do not appear in this selected-year view.
 
 ## Settings, reports, and backups
 
@@ -88,6 +94,8 @@ Selecting a Google Drive backup first downloads and validates its JSON structure
 
 ## Demo Space
 
-Demo Space creates and manages sample groups in the same browser database. A sample group is marked as sample data and uses the normal application screens. The sample seed currently creates 120 members, an active FY 26, Bronze/Silver/Gold assignments, 30 weeks of contribution history with missed/partial examples, and 75 loans with repayment activity.
+Demo Space creates and manages sample groups in the same browser database. A sample group is marked `isSample` and uses the normal application screens. The current sample seed creates 120 active members, an active FY 26, Bronze/Silver/Gold assignments, 30 weeks of contribution history with missed and partial examples, 75 loans, and repayment activity. Sample groups use their own workspace IDs and are isolated from manually created groups.
+
+Use **Reset Sample** to create a fresh sample group and then delete the old sample group. Use **Clear Sample Groups** to delete every workspace explicitly marked as sample, including its associated records across all stores. Clearing samples does not target manually created groups. Sample groups are managed through Demo Space, not normal archive/delete actions.
 
 Available actions include creating/opening a sample group, opening an existing sample group, resetting the current sample, and clearing all sample groups. Cleanup targets records belonging to groups marked as sample; it must not affect manually created groups.
