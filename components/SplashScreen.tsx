@@ -24,7 +24,8 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
         shouldShow.current = false;
         setMounted(false);
       } else {
-        window.sessionStorage.setItem(SESSION_KEY, "true");
+        // Do not mark the splash as shown yet. The initial data load may fail
+        // or remain pending; in that case a refresh should show it again.
         startedAt.current = Date.now();
       }
     } catch {
@@ -52,6 +53,13 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
     ).matches;
 
     const hideTimeout = window.setTimeout(() => {
+      // Only mark this tab session after the initial load has completed and
+      // the splash has actually been shown for its minimum duration.
+      try {
+        window.sessionStorage.setItem(SESSION_KEY, "true");
+      } catch {
+        // The splash can still complete when storage is unavailable.
+      }
       setHiding(true);
       if (reducedMotion) setMounted(false);
     }, remaining);
