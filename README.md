@@ -274,9 +274,10 @@ The deployed application can use Vercel Web Analytics and Vercel Speed Insights.
 
 1. In the Vercel project dashboard, open **Analytics** and enable **Web Analytics**.
 2. Open **Speed Insights** and enable it.
-3. Deploy the application. The root layout loads Vercel's first-party collection scripts only on production deployments.
+3. The root layout includes Vercel's official Next.js `<Analytics />` and `<SpeedInsights />` components from the installed npm packages. Both packages automatically avoid collecting data in local development mode.
+4. Deploy the application to production and allow time for the dashboards to populate.
 
-No external analytics account, project token, or analytics environment variables are required.
+Both integrations are installed as application dependencies (`@vercel/analytics` and `@vercel/speed-insights`). No external analytics account, project token, or analytics environment variables are required.
 
 ### What is collected
 
@@ -352,7 +353,7 @@ These are public-facing policy documents. Review them for legal and operational 
 - **Testing:** Playwright end-to-end tests, including responsive layout coverage.
 - **Currency:** Philippine Peso (PHP), stored as integer minor units (centavos) for financial calculations.
 - **Backup:** Full-group JSON download and optional Google Drive backup/restore.
-- **Analytics:** Optional Vercel Web Analytics for visitor/page-view reporting and Vercel Speed Insights for performance metrics; no custom product events or financial/member data are sent.
+- **Analytics:** Official `@vercel/analytics` and `@vercel/speed-insights` Next.js integrations for visitor/page-view reporting and performance metrics; no custom product events or financial/member data are sent.
 - **Hosting:** Can be deployed as a Next.js web application; the financial database remains in each administrator's browser.
 
 There is no Express backend, Supabase database, hosted financial database, member login, or mobile application in this repository.
