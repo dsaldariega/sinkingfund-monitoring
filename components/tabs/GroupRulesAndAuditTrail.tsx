@@ -238,6 +238,20 @@ export default function GroupRulesAndAuditTrail({
     [fiscalYears],
   );
 
+  const yearLabel = (log: AuditLogRecord) =>
+    log.fiscalYearId
+      ? (fiscalYearNames.get(log.fiscalYearId) ??
+        (typeof log.details?.name === "string"
+          ? log.details.name
+          : "Fiscal Year unavailable"))
+      : "All Group Activities";
+  const summaryLabel = (log: AuditLogRecord) =>
+    auditSummary(
+      log,
+      workspace.currency,
+      fiscalYearNames.get(log.fiscalYearId ?? ""),
+    );
+
   const ruleCard =
     "flex h-full flex-col justify-between rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5";
   const rowClass = "flex items-baseline justify-between gap-3 text-sm";
@@ -422,6 +436,13 @@ export default function GroupRulesAndAuditTrail({
         </div>
         <DataTable
           data={safeAudit}
+          getSearchValues={(log) => [
+            actionLabel(log.action),
+            detailLabel(log.entityType),
+            summaryLabel(log),
+            yearLabel(log),
+            timestamp(log.occurredAt),
+          ]}
           getRowKey={(log) => log.id}
           emptyMessage="No activity to show for the selected fiscal year."
           tableClassName="w-full min-w-[820px] table-fixed border-collapse text-left"
@@ -459,12 +480,7 @@ export default function GroupRulesAndAuditTrail({
               weight: 2.3,
               cellClassName:
                 "break-words text-text-primary [overflow-wrap:anywhere]",
-              render: (log) =>
-                auditSummary(
-                  log,
-                  workspace.currency,
-                  fiscalYearNames.get(log.fiscalYearId ?? ""),
-                ),
+              render: summaryLabel,
             },
             {
               key: "year",
@@ -473,13 +489,7 @@ export default function GroupRulesAndAuditTrail({
               weight: 0.95,
               cellClassName:
                 "break-words text-text-muted [overflow-wrap:anywhere]",
-              render: (log) =>
-                log.fiscalYearId
-                  ? (fiscalYearNames.get(log.fiscalYearId) ??
-                    (typeof log.details?.name === "string"
-                      ? log.details.name
-                      : "Fiscal Year unavailable"))
-                  : "All Group Activities",
+              render: yearLabel,
             },
             {
               key: "date",

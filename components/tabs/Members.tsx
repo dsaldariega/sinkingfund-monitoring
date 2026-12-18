@@ -96,6 +96,15 @@ export default function MembersAndTiers({
   const assignmentByMember = new Map(
     assignments.map((item) => [item.memberId, item]),
   );
+  const tierName = (key: TierKey) =>
+    tiers.find((item) => item.tier === key)?.displayName ??
+    key[0].toUpperCase() + key.slice(1);
+  const weeklyDueLabel = (member: MemberRecord) =>
+    money(
+      (assignmentByMember.get(member.id)?.allocatedHeads ?? 0) *
+        weeklyContributionPerHeadMinor,
+      workspace.currency,
+    );
   const activeMemberCount = members.filter(
     (item) => item.status === "active",
   ).length;
@@ -221,6 +230,19 @@ export default function MembersAndTiers({
         </div>
         <DataTable
           data={members}
+          getSearchValues={(member) => {
+            const assignment = assignmentByMember.get(member.id);
+            return [
+              member.name,
+              member.notes ?? "",
+              dateLabel(member.createdAt),
+              tierName(assignment?.tier ?? "bronze"),
+              String(assignment?.allocatedHeads ?? 0),
+              weeklyDueLabel(member),
+              money(contributionTotals[member.id] ?? 0, workspace.currency),
+              member.status === "active" ? "Active" : "Inactive",
+            ];
+          }}
           getRowKey={(member) => member.id}
           emptyMessage="No members added yet. Add your first member to get started."
           emptyContent={
@@ -285,7 +307,6 @@ export default function MembersAndTiers({
               render: (member) => {
                 const tierKey =
                   assignmentByMember.get(member.id)?.tier ?? "bronze";
-                const tier = tiers.find((item) => item.tier === tierKey);
                 return (
                   <span
                     className={
@@ -293,8 +314,7 @@ export default function MembersAndTiers({
                       tierBadge[tierKey]
                     }
                   >
-                    {tier?.displayName ??
-                      tierKey[0].toUpperCase() + tierKey.slice(1)}
+                    {tierName(tierKey)}
                   </span>
                 );
               },
@@ -384,12 +404,7 @@ export default function MembersAndTiers({
               headerClassName: "text-right",
               cellClassName:
                 "break-words text-right font-medium tabular-nums text-text-primary",
-              render: (member) =>
-                money(
-                  (assignmentByMember.get(member.id)?.allocatedHeads ?? 0) *
-                    weeklyContributionPerHeadMinor,
-                  workspace.currency,
-                ),
+              render: weeklyDueLabel,
             },
             {
               key: "contributions",

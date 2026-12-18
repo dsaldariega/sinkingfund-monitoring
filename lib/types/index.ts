@@ -161,6 +161,8 @@ export type DataTableColumn<T> = {
 export type DataTableProps<T> = {
   data: T[];
   columns: DataTableColumn<T>[];
+  /** User-facing fields to search, excluding hidden record metadata. */
+  getSearchValues?: (row: T) => readonly string[];
   tableClassName?: string;
   thClassName?: string;
   tdClassName?: string;

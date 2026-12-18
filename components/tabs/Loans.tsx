@@ -376,6 +376,24 @@ export default function LoansAndRepayments({
           </div>
           <DataTable
             data={loans}
+            getSearchValues={(item) => {
+              const created = new Date(item.loan.createdAt);
+              return [
+                item.loan.referenceId ?? item.loan.id.slice(0, 8),
+                item.memberName,
+                item.loan.termMonths + "-month term",
+                created.toLocaleDateString("en-PH"),
+                created.toLocaleDateString("en-PH", {
+                  month: "long",
+                  year: "numeric",
+                }),
+                money(item.loan.principalMinor, currency),
+                money(item.loan.totalDueMinor, currency),
+                money(item.paidMinor, currency),
+                money(item.remainingMinor, currency),
+                item.loan.status,
+              ];
+            }}
             columns={
               [
                 {

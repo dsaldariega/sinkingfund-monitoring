@@ -219,6 +219,17 @@ export default function ContributionsLedger({
 
         <DataTable
           data={filteredMembers}
+          getSearchValues={(member) => [
+            member.name,
+            member.tierLabel,
+            String(member.allocatedHeads),
+            money(member.dueMinor, workspace.currency),
+            money(member.paidMinor, workspace.currency),
+            money(member.remainingMinor, workspace.currency),
+            money(member.fiscalYearPaidMinor, workspace.currency),
+            statusFor(member),
+            member.remainingMinor === 0 ? "Settled" : "",
+          ]}
           getRowKey={(member) => member.id}
           loading={loading}
           loadingMessage="Loading contribution records..."

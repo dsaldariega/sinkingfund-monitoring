@@ -223,6 +223,14 @@ export default function SinkingFundDistribution({
             </div>
             <DataTable
               data={preview.lines}
+              getSearchValues={(line) => [
+                line.memberName,
+                money(line.contributionMinor, workspace.currency),
+                money(line.earningsShareMinor, workspace.currency),
+                money(line.totalMinor, workspace.currency),
+                line.paidAt ? "Paid" : "Record Payout",
+                line.paidAt ? dateLabel(line.paidAt) : "",
+              ]}
               getRowKey={(line) => line.memberId}
               emptyMessage="No member contributions recorded for this fiscal year."
               emptyContent={

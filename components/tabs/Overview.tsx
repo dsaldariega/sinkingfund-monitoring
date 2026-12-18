@@ -393,6 +393,11 @@ export default function OverviewAndTreasury({
 
           <DataTable
             data={summary ? pendingMembers : []}
+            getSearchValues={(member) => [
+              member.memberName,
+              member.allocatedHeads + " head(s)",
+              money(member.remainingMinor, workspace.currency),
+            ]}
             columns={
               [
                 {
@@ -522,6 +527,12 @@ export default function OverviewAndTreasury({
 
           <DataTable
             data={audit}
+            getSearchValues={(log) => [
+              actionLabel(log.action),
+              log.entityType,
+              activityDetails(log),
+              dateTime(log.occurredAt),
+            ]}
             pageSize={10}
             columns={
               [

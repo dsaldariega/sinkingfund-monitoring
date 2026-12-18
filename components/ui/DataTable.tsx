@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
+import { indexTableValues, tableMatcher } from "./table-search";
 import type { DataTableProps } from "@/lib/types";
 export type { DataTableColumn } from "@/lib/types";
 
@@ -32,6 +33,7 @@ export default function DataTable<T>({
   showPagination = true,
   fillHeight = false,
   mobileColumns,
+  getSearchValues,
 }: DataTableProps<T>) {
   const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const mobileVisibleColumns = mobileColumns?.length
@@ -124,9 +126,24 @@ export default function DataTable<T>({
     return () => window.clearTimeout(timeout);
   }, [loading]);
 
+  // Format the rows once per data set while search is active, not per keypress.
+  const searching = Boolean(searchQuery.trim());
+  const searchIndex = useMemo(
+    () =>
+      searching && getSearchValues
+        ? safeData.map((row) => indexTableValues(getSearchValues(row)))
+        : null,
+    [safeData, getSearchValues, searching],
+  );
+
   const filteredData = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
     if (!query) return safeData;
+    if (searchIndex) {
+      const matches = tableMatcher(query);
+      return safeData.filter((_, index) => matches(searchIndex[index]));
+    }
+    // Preserve existing search for tables without an explicit field list.
     return safeData.filter((row) => {
       try {
         return JSON.stringify(row).toLocaleLowerCase().includes(query);
@@ -139,7 +156,7 @@ export default function DataTable<T>({
         );
       }
     });
-  }, [safeData, searchQuery]);
+  }, [safeData, searchQuery, searchIndex]);
 
   const rows = useMemo(
     () => (Array.isArray(filteredData) ? filteredData : []),
@@ -395,7 +412,7 @@ export default function DataTable<T>({
           )
         ) : rows.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-            {emptyContent ?? (
+            {effectiveEmptyContent ?? (
               <>
                 <Inbox
                   size={28}
