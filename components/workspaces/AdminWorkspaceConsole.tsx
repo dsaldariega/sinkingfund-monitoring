@@ -2145,9 +2145,9 @@ export default function AdminWorkspaceConsole({
               title="Demo Space"
               subtitle="Explore the app using a separate sample group."
             />
-            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm dark:border-warning/30 dark:bg-warning-soft sm:p-6">
+            <section className="rounded-2xl border border-amber-200/70 bg-amber-50 p-5 shadow-sm dark:border-warning/30 dark:bg-warning-soft sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-100 text-amber-800 dark:border-warning/30 dark:bg-warning-soft dark:text-warning">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-amber-100/70 bg-amber-100 text-amber-800 dark:border-warning/30 dark:bg-warning-soft dark:text-warning">
                   <FlaskConical size={21} />
                 </span>
                 <div>
