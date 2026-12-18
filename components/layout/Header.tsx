@@ -399,7 +399,7 @@ export default function Header({
                     className={
                       "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
                       (moreActive
-                        ? "border-primary text-primary"
+                        ? "border-primary bg-primary-soft text-primary"
                         : "border-transparent text-text-muted hover:border-border hover:text-text-primary")
                     }
                   >
