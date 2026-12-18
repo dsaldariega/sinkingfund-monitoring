@@ -103,11 +103,6 @@ button { cursor:pointer; }
 button:not([class*="bg-"]) { background-color:transparent; }
 ::selection { background:var(--primary-soft); color:var(--primary); }
 .dark .bg-white, .dark .bg-white\/95 { background-color:var(--surface) !important; }
-.dark .bg-primary.text-white, .dark .bg-primary-hover.text-white { color:var(--primary-foreground) !important; }
-/* Keep solid action labels readable when semantic fills change between themes. */
-.bg-primary.text-white, .bg-primary-hover.text-white, .bg-accent.text-white { color:var(--primary-foreground) !important; }
-.bg-danger.text-white { color:var(--danger-foreground) !important; }
-.bg-warning.text-white { color:var(--warning-foreground) !important; }
 button.bg-primary, a.bg-primary, button.bg-primary-hover, a.bg-primary-hover,
 button.bg-accent, a.bg-accent { color:var(--primary-foreground); }
 button.bg-danger, a.bg-danger { color:var(--danger-foreground); }
