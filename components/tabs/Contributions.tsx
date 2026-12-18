@@ -117,30 +117,30 @@ export default function ContributionsLedger({
 
   return (
     <div className="space-y-5 animate-content-enter">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-primary/15 bg-primary p-4 text-white shadow-sm sm:flex-row sm:items-center sm:p-5">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-primary/15 bg-primary p-4 text-white shadow-sm dark:border-primary dark:bg-primary sm:flex-row sm:items-center sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white">
-            <CalendarDays size={19} className="text-white" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white dark:border-primary dark:bg-primary">
+            <CalendarDays size={19} className="text-white dark:text-primary" />
           </span>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-white/85">
+              <span className="text-xs font-bold uppercase tracking-wider text-white/85 dark:text-primary">
                 Current Contribution Rules
               </span>
               {fiscalYear && (
-                <span className="inline-flex min-h-7 items-center rounded-full border border-white/35 bg-white/10 px-2.5 py-1 text-xs font-semibold leading-none text-white shadow-sm">
+                <span className="inline-flex min-h-7 items-center rounded-full border border-white/35 bg-white/10 px-2.5 py-1 text-xs font-semibold leading-none text-white shadow-sm dark:border-primary dark:bg-primary dark:text-white">
                   {fiscalYear.name} · {fiscalYear.status}
                 </span>
               )}
             </div>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold leading-6 text-white sm:text-base">
               {money(perHeadMinor, workspace.currency)} / head
-              <span className="text-white/60">•</span>
+              <span className="text-white/60 dark:text-primary">•</span>
               Weekly (Sunday-start)
               <span className="mx-2 text-primary">•</span>
               Partial payments enabled
             </p>
-            <p className="mt-1 text-xs leading-5 text-white/75">
+            <p className="mt-1 text-xs leading-5 text-white/75 dark:text-primary/80">
               {currentWeekLabel}
             </p>
           </div>
@@ -149,7 +149,7 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-white/80 bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-sm transition hover:border-white hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-white/80 bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-sm transition hover:border-white hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-50 dark:border-primary dark:bg-primary dark:text-white dark:hover:bg-primary-hover sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
