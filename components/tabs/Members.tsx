@@ -214,7 +214,7 @@ export default function MembersAndTiers({
                 ? "Add a member to the current fiscal year"
                 : "Start a fiscal year before adding members"
             }
-            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 self-start rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 self-start rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             <span className="text-base leading-none">+</span> Add Member
           </button>
