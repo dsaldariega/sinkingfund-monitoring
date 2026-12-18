@@ -328,7 +328,7 @@ export default function Header({
                     type="button"
                     onClick={() => handleNavigate("demo-space")}
                     aria-label="Demo Space"
-                    className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-warning/30 bg-warning-soft text-xs font-semibold text-warning transition-colors hover:bg-warning-soft md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-warning/30 bg-warning-soft text-xs font-semibold text-warning transition-colors hover:bg-warning/20 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
                   >
                     <FlaskConical
                       size={16}
