@@ -41,21 +41,21 @@
     --primary: #045B45;
     --primary-hover: #034A38;
     --primary-foreground: #FFFFFF;
-        --primary-soft: #E6F3EE;
+    --primary-soft: #E6F3EE;
     --accent: #22C58B;
     --accent-hover: #19A372;
     --accent-foreground: #033629;
-        --accent-soft: #E6FAF3;
+    --accent-soft: #E6FAF3;
     --text-primary: #0A241E;
     --text-muted: #53736A;
     --success: #10B981;
     --success-soft: #E6F7F1;
     --warning: #D97706;
-        --warning-soft: #FEF3C7;
+    --warning-soft: #FEF3C7;
     --danger: #DC2626;
     --danger-foreground: #FFFFFF;
     --warning-foreground: #422006;
-        --danger-soft: #FEE2E2;
+    --danger-soft: #FEE2E2;
     --foreground: var(--text-primary);
   }
   .dark {
@@ -67,21 +67,21 @@
     --primary: #5CE2B3;
     --primary-hover: #48D0A1;
     --primary-foreground: #02231A;
-        --primary-soft: rgb(92 226 179 / 14%);
+    --primary-soft: rgb(92 226 179 / 14%);
     --accent: #5CE2B3;
     --accent-hover: #48D0A1;
     --accent-foreground: #02231A;
-        --accent-soft: rgb(92 226 179 / 12%);
+    --accent-soft: rgb(92 226 179 / 12%);
     --text-primary: #ECF5F1;
     --text-muted: #9BB0A8;
     --success: #34D399;
     --success-soft: rgb(52 211 153 / 13%);
     --warning: #F59E0B;
-        --warning-soft: rgb(245 158 11 / 14%);
+    --warning-soft: rgb(245 158 11 / 14%);
     --danger: #F87171;
     --danger-foreground: #2B1111;
     --warning-foreground: #271A00;
-        --danger-soft: rgb(248 113 113 / 14%);
+    --danger-soft: rgb(248 113 113 / 14%);
     --foreground: var(--text-primary);
   }
 }
