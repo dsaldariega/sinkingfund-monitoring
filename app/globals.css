@@ -57,7 +57,7 @@
     --warning-soft: #FEF3C7;
     --danger: #DC2626;
     --danger-foreground: #FFFFFF;
-    --warning-foreground: #FFFFFF;
+    --warning-foreground: #422006;
     --danger-tint: #FEE2E2;
     --danger-soft: #FEE2E2;
     --foreground: var(--text-primary);
@@ -113,10 +113,14 @@ button { cursor:pointer; }
 .dark .bg-white, .dark .bg-white\/95 { background-color:var(--surface) !important; }
 .dark .bg-primary.text-white, .dark .bg-primary-hover.text-white { color:var(--primary-foreground) !important; }
 /* Keep solid action labels readable when semantic fills change between themes. */
+.bg-primary.text-white, .bg-primary-hover.text-white, .bg-accent.text-white { color:var(--primary-foreground) !important; }
+.bg-danger.text-white { color:var(--danger-foreground) !important; }
+.bg-warning.text-white { color:var(--warning-foreground) !important; }
 button.bg-primary, a.bg-primary, button.bg-primary-hover, a.bg-primary-hover,
 button.bg-accent, a.bg-accent { color:var(--primary-foreground); }
 button.bg-danger, a.bg-danger { color:var(--danger-foreground); }
 button.bg-warning, a.bg-warning { color:var(--warning-foreground); }
+button:disabled { opacity:.75; }
 button:disabled.bg-primary, button:disabled.bg-danger, button:disabled.bg-warning { opacity:.72; }
 button:disabled.bg-primary, button:disabled.bg-danger, button:disabled.bg-warning { cursor:not-allowed; }
 .dark .bg-slate-50, .dark .bg-gray-50, .dark .bg-neutral-50, .dark .bg-slate-100, .dark .bg-gray-100, .dark .bg-neutral-100, .dark .bg-slate-200, .dark .bg-gray-200, .dark .bg-neutral-200 { background-color:var(--surface-hover) !important; }
