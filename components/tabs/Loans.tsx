@@ -137,7 +137,7 @@ export default function LoansAndRepayments({
           value={money(totalRepaid, currency)}
           note="Payments received"
           icon={<Receipt size={16} />}
-          tone="amber"
+          tone="emerald"
         />
         <Metric
           label="Total Loan Balance Due"
@@ -282,7 +282,7 @@ export default function LoansAndRepayments({
                   </div>
                 ) : null}
                 {quote && (
-                  <div className="space-y-2 rounded-xl border border-primary/25 bg-primary/10/70 p-4 text-sm">
+                  <div className="space-y-2 rounded-xl border border-primary/25 bg-primary-soft p-4 text-sm">
                     <div className="flex justify-between text-xs text-text-muted">
                       <span>Monthly Interest ({interestRatePercent}%)</span>
                       <strong className="text-text-primary">
@@ -335,7 +335,7 @@ export default function LoansAndRepayments({
                     quote &&
                     onIssueLoan(selectedMember.id, principalMinor, Number(term))
                   }
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Issue loan ·{" "}
                   {quote
@@ -512,7 +512,7 @@ export default function LoansAndRepayments({
                           }
                           aria-label={"Record payment for " + item.memberName}
                           onClick={() => onRecordRepayment(item)}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5"
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5"
                         >
                           <Receipt size={14} />
                           Record Payment
@@ -588,9 +588,9 @@ function Metric({
 }) {
   const tones = {
     emerald: "bg-success-soft text-success",
-    sky: "bg-primary/10 text-primary",
+    sky: "bg-primary-soft text-primary",
     amber: "bg-warning-soft text-warning",
-    violet: "bg-primary/10 text-primary",
+    violet: "bg-primary-soft text-primary",
   };
 
   return (
@@ -619,8 +619,8 @@ function Metric({
 function Status({ status }: { status: string }) {
   const styles: Record<string, string> = {
     active: "border-warning/30 bg-warning-soft text-warning",
-    paid: "border-primary/25 bg-primary/10 text-primary",
-    pending: "border-primary/25 bg-primary/10 text-primary",
+    paid: "border-success/20 bg-success-soft text-success",
+    pending: "border-warning/30 bg-warning-soft text-warning",
     rejected: "border-danger/25 bg-danger-soft text-danger",
     cancelled: "border-border bg-background text-text-muted",
   };

@@ -9,8 +9,8 @@ export default function TermsOfServicePage() {
   return (
     <main className="min-h-screen bg-background px-4 py-8 sm:px-6 sm:py-12">
       <article className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-border bg-white shadow-sm">
-        <header className="border-b border-border bg-primary/10/70 px-6 py-8 sm:px-10">
-          <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary">
+        <header className="border-b border-border bg-primary-soft px-6 py-8 sm:px-10">
+          <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-hover">
             <ArrowLeft size={16} /> Back to system
           </Link>
           <div className="mt-7 flex size-11 items-center justify-center rounded-2xl bg-white text-primary shadow-sm">
@@ -53,7 +53,7 @@ export default function TermsOfServicePage() {
             <p className={paragraph}>For questions about these terms, contact <a className="font-semibold text-primary underline underline-offset-2" href="mailto:dsaldariega@gmail.com">dsaldariega@gmail.com</a>.</p>
           </section>
           <div className="mt-10 border-t border-border pt-6">
-            <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary">
+            <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover">
               <ArrowLeft size={16} /> Back to PondoTa
             </Link>
           </div>

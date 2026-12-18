@@ -221,7 +221,7 @@ const formalDate = (value: string) =>
 const field =
   "mt-1.5 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-text-primary shadow-sm outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
 const primary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 const secondary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
 const card = "rounded-2xl border border-border bg-white shadow-sm";
@@ -2102,7 +2102,7 @@ export default function AdminWorkspaceConsole({
                 card + " mx-auto max-w-3xl px-6 py-14 text-center sm:px-10"
               }
             >
-              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                 <Landmark size={30} />
               </div>
               <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-primary">
@@ -2686,7 +2686,7 @@ export default function AdminWorkspaceConsole({
                     </div>
                     <button
                       type="button"
-                      className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                      className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       disabled={busy || hasActiveFiscalYear}
                       onClick={() => setShowFiscalYearModal(true)}
                     >
@@ -2734,7 +2734,7 @@ export default function AdminWorkspaceConsole({
                             <>
                               <button
                                 type="button"
-                                className="min-h-10 w-full rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary disabled:opacity-50 sm:w-auto"
+                                className="min-h-10 w-full rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50 sm:w-auto"
                                 disabled={busy}
                                 onClick={() =>
                                   requestConfirmation({
@@ -2863,7 +2863,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           driveAccessToken
-                            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10 sm:w-auto"
+                            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary transition hover:bg-primary-hover-soft sm:w-auto"
                             : secondary + " min-h-10.5! px-3.5! py-2! text-xs"
                         }
                         disabled={
@@ -2881,7 +2881,7 @@ export default function AdminWorkspaceConsole({
                     </div>
                   </div>
                   {driveAccessToken && (
-                    <div className="mt-4 rounded-xl border border-primary/25 bg-primary/10/60 p-4">
+                    <div className="mt-4 rounded-xl border border-primary/25 bg-primary-soft p-4">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="text-sm font-semibold text-primary">
@@ -3091,7 +3091,7 @@ export default function AdminWorkspaceConsole({
           <span
             className={
               "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg " +
-              (error ? "bg-danger-soft" : "bg-primary/10")
+              (error ? "bg-danger-soft" : "bg-primary-soft")
             }
           >
             {error ? (
@@ -3378,7 +3378,7 @@ export default function AdminWorkspaceConsole({
                     setAmount((remainingContributionMinor / 100).toFixed(2));
                     setError("");
                   }}
-                  className="rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
+                  className="rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary-hover-soft"
                 >
                   Full remaining (
                   {money(remainingContributionMinor, workspace.currency)})
@@ -3558,7 +3558,7 @@ export default function AdminWorkspaceConsole({
               )}
             </div>
             {loanQuote && (
-              <div className="rounded-xl border border-primary/25 bg-primary/10/70 p-3 text-xs">
+              <div className="rounded-xl border border-primary/25 bg-primary-soft p-3 text-xs">
                 <p className="font-semibold text-primary">
                   Estimated repayment summary
                 </p>
@@ -3694,7 +3694,7 @@ export default function AdminWorkspaceConsole({
                   );
                   setError("");
                 }}
-                className="rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
+                className="rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary-hover-soft"
               >
                 Full settlement (
                 {money(
@@ -4141,7 +4141,7 @@ export default function AdminWorkspaceConsole({
           aria-label="Switching groups"
         >
           <div className="w-full max-w-sm rounded-2xl border border-border bg-white p-7 text-center shadow-2xl shadow-slate-900/10">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft">
               <span className="size-6 animate-spin rounded-full border-[3px] border-primary border-r-transparent" />
             </div>
             <h2 className="mt-4 text-base font-bold text-text-primary">
@@ -4276,14 +4276,14 @@ function StatusPill({ value }: { value: string }) {
   const normalized = value.toLowerCase();
   const style =
     normalized === "active" || normalized === "paid"
-      ? "bg-primary/10 text-primary ring-primary/15"
+      ? "bg-primary-soft text-primary ring-primary/15"
       : normalized === "partial" || normalized === "draft"
         ? "bg-warning-soft text-warning ring-warning/15"
         : normalized === "closed" ||
             normalized === "inactive" ||
             normalized === "unpaid"
           ? "bg-background text-text-muted ring-text-primary/10"
-          : "bg-primary/10 text-primary ring-primary/15";
+          : "bg-primary-soft text-primary ring-primary/15";
   return (
     <span
       className={

@@ -108,9 +108,9 @@ function MetricCard({
 }) {
   const tones = {
     emerald: "bg-success-soft text-success",
-    sky: "bg-primary/10 text-primary",
+    sky: "bg-primary-soft text-primary",
     amber: "bg-warning-soft text-warning",
-    violet: "bg-primary/10 text-primary",
+    violet: "bg-primary-soft text-primary",
   };
 
   return (
@@ -277,7 +277,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onBulkGenerate}
             disabled={busy || !canTransact}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={16} className="shrink-0" />
             <span>Bulk Generate Dues</span>
@@ -304,7 +304,7 @@ export default function OverviewAndTreasury({
             type="button"
             onClick={onNewLoan}
             disabled={busy || !canTransact || activeMembers.length === 0}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <HandCoins size={16} className="shrink-0 text-warning" />
             <span>New Loan Application</span>
@@ -337,7 +337,7 @@ export default function OverviewAndTreasury({
           }
           note="Used to calculate Gold-tier loan limits"
           icon={<ArrowUpRight size={16} />}
-          tone="sky"
+          tone="emerald"
         />
         <MetricCard
           label="Outstanding Loans"
@@ -436,7 +436,7 @@ export default function OverviewAndTreasury({
                       type="button"
                       onClick={() => onRecordContribution(member.memberId)}
                       disabled={busy || !canTransact}
-                      className="shrink-0 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+                      className="shrink-0 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Collect
                     </button>
@@ -514,7 +514,7 @@ export default function OverviewAndTreasury({
             <button
               type="button"
               onClick={() => onNavigate("audit")}
-              className="shrink-0 text-xs font-semibold text-primary transition hover:text-primary"
+              className="shrink-0 text-xs font-semibold text-primary transition hover:text-primary-hover"
             >
               View Full History <ArrowUpRight size={13} className="inline" />
             </button>

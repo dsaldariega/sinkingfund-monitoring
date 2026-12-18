@@ -187,7 +187,7 @@ export default function Header({
           "group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-2 py-3 text-xs font-medium transition-colors sm:gap-2 sm:px-3.5 sm:py-3.5 sm:text-sm " +
           responsiveClass +
           (active
-            ? "border-primary text-primary"
+            ? "border-primary bg-primary-soft text-primary"
             : "border-transparent text-text-muted hover:border-border hover:text-text-primary")
         }
       >
@@ -196,7 +196,7 @@ export default function Header({
           className={
             "shrink-0 sm:size-4 " +
             (active
-              ? "text-primary"
+              ? "bg-primary-soft text-primary"
               : "text-text-muted group-hover:text-text-muted")
           }
         />
@@ -305,7 +305,7 @@ export default function Header({
                       .replace(/\s+/g, "");
 
                     return (
-                      <div className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-primary/25 bg-primary/10 px-2 text-[11px] font-semibold text-primary md:gap-1.5 md:px-2.5 md:text-xs lg:px-3">
+                      <div className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-primary/25 bg-primary-soft px-2 text-[11px] font-semibold text-primary md:gap-1.5 md:px-2.5 md:text-xs lg:px-3">
                         <span className="size-1.5 animate-pulse rounded-full bg-primary md:size-2" />
                         <span className="md:hidden">{shortLabel}</span>
                         <span className="hidden md:inline">
@@ -410,7 +410,7 @@ export default function Header({
                           className={
                             "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
                             (active
-                              ? "bg-primary/10 text-primary"
+                              ? "bg-primary-soft text-primary"
                               : "text-text-muted hover:bg-background hover:text-text-primary")
                           }
                         >

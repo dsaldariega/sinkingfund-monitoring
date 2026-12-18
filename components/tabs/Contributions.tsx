@@ -61,7 +61,7 @@ const statusStyles: Record<PaymentStatus, string> = {
   PAID: "border-success/20 bg-success-soft text-success",
   PARTIAL: "border-warning/30 bg-warning-soft text-warning",
   UNPAID: "border-danger/25 bg-danger-soft text-danger",
-  OVERPAID: "border-primary/25 bg-primary/10 text-primary",
+  OVERPAID: "border-danger/25 bg-danger-soft text-danger",
 };
 
 export default function ContributionsLedger({
@@ -149,7 +149,7 @@ export default function ContributionsLedger({
           type="button"
           onClick={onBulkGenerate}
           disabled={busy || !canRecord || !members.length}
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
           Add Remaining Weekly Contributions
@@ -384,7 +384,7 @@ export default function ContributionsLedger({
                   onClick={() =>
                     onOpenPaymentModal(member.id, member.remainingMinor)
                   }
-                  className="min-h-11 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:bg-background disabled:text-text-muted"
+                  className="min-h-11 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-background disabled:text-text-muted"
                 >
                   {member.remainingMinor < 0
                     ? "Overpaid"

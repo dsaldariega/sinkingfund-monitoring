@@ -190,7 +190,7 @@ export default function SinkingFundDistribution({
               )}
               note="Interest received through repayments"
               icon={<HandCoins size={16} />}
-              tone="blue"
+              tone="emerald"
             />
             <Metric
               label="Total Amount to Distribute"
@@ -329,7 +329,7 @@ export default function SinkingFundDistribution({
                         type="button"
                         disabled={!preview.eligibleToDistribute || saving}
                         onClick={() => setConfirmingMemberId(line.memberId)}
-                        className="min-h-11 rounded-lg border border-primary/25 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="min-h-11 rounded-lg border border-primary/25 bg-white px-3 py-2 text-xs sm:min-h-0 sm:px-2.5 sm:py-1.5 font-semibold text-primary transition hover:bg-primary-hover-soft disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Record Payout
                       </button>
@@ -404,9 +404,9 @@ function Metric({
 }) {
   const tones = {
     emerald: "bg-success-soft text-success",
-    blue: "bg-primary/10 text-primary",
+    blue: "bg-primary-soft text-primary",
     amber: "bg-warning-soft text-warning",
-    violet: "bg-primary/10 text-primary",
+    violet: "bg-primary-soft text-primary",
   };
 
   return (
