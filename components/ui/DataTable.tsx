@@ -179,7 +179,7 @@ export default function DataTable<T>({
       className={`w-full min-w-0 ${
         fillHeight
           ? "flex min-h-0 flex-1 flex-col"
-          : "overflow-hidden rounded-xl border border-border/80 bg-white"
+          : "overflow-hidden rounded-xl border border-border/80 bg-surface"
       }`}
     >
       <div
@@ -204,7 +204,7 @@ export default function DataTable<T>({
             }}
             placeholder="Search all columns..."
             aria-label="Search table"
-            className="h-9 w-full rounded-lg border border-border bg-white pr-8 pl-8.5 text-sm text-text-primary shadow-2xs outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="h-9 w-full rounded-lg border border-border bg-surface pr-8 pl-8.5 text-sm text-text-primary shadow-2xs outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/15"
           />
           {searchQuery && (
             <button
@@ -376,7 +376,7 @@ export default function DataTable<T>({
                 {Array.from({ length: 3 }, (_, row) => (
                   <div
                     key={row}
-                    className="space-y-3 rounded-xl border border-border bg-white p-4"
+                    className="space-y-3 rounded-xl border border-border bg-surface p-4"
                   >
                     <span className="block h-3 w-2/5 animate-pulse rounded-full bg-background" />
                     {Array.from({ length: 3 }, (_, line) => (
@@ -427,7 +427,7 @@ export default function DataTable<T>({
               return (
                 <article
                   key={getRowKey(row)}
-                  className="overflow-hidden rounded-xl border border-border bg-white shadow-2xs"
+                  className="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
                 >
                   {primaryCell && (
                     <div className="flex items-center justify-between gap-3 border-b border-border/80 bg-background/80 px-3.5 py-2">
@@ -516,7 +516,7 @@ export default function DataTable<T>({
                   className={
                     effectivePageSize === size
                       ? "h-8 rounded-md bg-primary px-2 text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-primary/30"
-                      : "h-8 rounded-md border border-border bg-white px-2 text-xs font-medium text-text-muted transition hover:border-border hover:bg-background"
+                      : "h-8 rounded-md border border-border bg-surface px-2 text-xs font-medium text-text-muted transition hover:border-border hover:bg-background"
                   }
                 >
                   {size}
@@ -534,7 +534,7 @@ export default function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={safePage === 1}
-              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-white text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous page"
             >
               <ChevronLeft size={15} />
@@ -548,7 +548,7 @@ export default function DataTable<T>({
                 className={
                   safePage === pageNumber
                     ? "inline-flex size-8 items-center justify-center rounded-md bg-primary text-xs font-semibold text-white shadow-2xs ring-1 ring-inset ring-primary/30"
-                    : "inline-flex size-8 items-center justify-center rounded-md border border-border bg-white text-xs font-medium text-text-muted transition hover:bg-background"
+                    : "inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface text-xs font-medium text-text-muted transition hover:bg-background"
                 }
               >
                 {pageNumber}
@@ -560,7 +560,7 @@ export default function DataTable<T>({
                 setPage((current) => Math.min(totalPages, current + 1))
               }
               disabled={safePage === totalPages}
-              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-white text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight size={15} />
