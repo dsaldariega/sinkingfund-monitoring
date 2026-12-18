@@ -36,11 +36,17 @@ Open **Members** with an active fiscal year. Register a member, then assign the 
 
 ## Contributions
 
-Open **Contributions** and select a Sunday-start collection week. The weekly ledger shows each assigned active member's allocated heads, amount due, paid amount, and remaining amount. Due is calculated from allocated heads multiplied by the configured weekly contribution per head.
+Open **Contributions** with the intended group and fiscal year selected. Choose a Sunday-start **Collection Week** and a **Payment Date** (defaults to the current date). The payment date cannot be in the future. The selected collection week and payment date serve different purposes: the collection week identifies which weekly due is being paid, while the payment date records when the money was received.
 
-The administrator can record payments and, when allowed by the current workflow, partial payments. The ledger distinguishes unpaid, partial, paid, and overpaid outcomes. **Add Remaining Weekly Contributions** generates missing weekly dues for the selected collection week while avoiding duplicate entries for the same member/week.
+The ledger lists active members assigned to the selected fiscal year and shows their tier, allocated heads, amount due, paid this week, balance due, total paid this fiscal year, and payment status. Weekly due is allocated heads multiplied by the workspace's weekly contribution per head. The summary shows totals due, paid, and remaining for the selected week. Use the status filters to narrow the member list.
 
-The live ledger is weekly even though the setup wizard stores weekly, biweekly, or monthly contribution-frequency choices.
+Choose **Record Payment** beside a member to enter a positive PHP amount. The amount cannot exceed that member's remaining due for the selected week. If partial payments are enabled, the administrator can record a smaller amount and return later to pay the balance. If partial payments are disabled, the full remaining due must be paid in one entry. The app asks for an additional confirmation for unusually large manual contributions (PHP 100,000 or more). A successful payment refreshes the weekly summary and fiscal-year total and creates an audit record.
+
+Choose **Add Remaining Weekly Contributions** to generate the unpaid balance for every eligible assigned member for the selected week. Review and confirm the bulk action. Existing payments are preserved; fully covered members are skipped. This operation requires an active fiscal year and every active group member assigned to that year. It generates the full remaining amount for each member rather than splitting it into partial payments. Re-running it after balances are covered does not create duplicate dues.
+
+Contributions can only be recorded or bulk-generated in an active fiscal year. A draft or closed fiscal year can be selected for historical review, but the contribution ledger is read-only in that state. If an active fiscal year exists but a different year is selected, the UI explains that the selected view is read-only.
+
+The current ledger is weekly even though the setup wizard stores weekly, biweekly, or monthly contribution-frequency choices. The selected collection week is not validated against the fiscal year's configured start/end dates. The payment date is validated as a real date and cannot be later than today, but it is not required to be inside the collection week or fiscal-year date range.
 
 ## Loans and repayments
 
