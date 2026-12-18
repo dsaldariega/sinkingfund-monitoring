@@ -2,6 +2,12 @@
 
 This page deliberately distinguishes what the setup form can store from what the live workflows currently enforce. The future AI assistant must disclose these limitations rather than describe configuration fields as working features.
 
+## Fiscal years
+
+- The draft-year **Start Year** confirmation currently says that any active fiscal year will be closed. The activation operation does not close another active year; it rejects the action if one exists. The administrator must close the current active year first. Do not tell users that starting a draft automatically closes the current year.
+- The current Settings UI only offers **Start Year** for draft years. Closed years can be viewed and deleted, but cannot be reactivated through the current UI.
+- The underlying activation helper does not itself provide a separate user-facing reactivation workflow for closed years. Treat closed years as historical in chatbot answers.
+
 ## Contributions
 
 - The live contribution ledger and bulk generation are weekly with Sunday-start weeks.
