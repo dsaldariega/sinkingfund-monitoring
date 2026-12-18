@@ -22,11 +22,17 @@ This page deliberately distinguishes what the setup form can store from what the
 
 ## Loans
 
-- The live quote calculation is flat/simple monthly interest.
-- Declining-balance interest is a selectable configuration value but is not implemented in the live quote calculator.
-- Repayment frequency, late-payment charges, approval-required workflow settings, and some advanced membership/paid-period eligibility settings are not fully enforced by live loan workflows.
-- Do not promise that an option changes an issued loan unless the live quote, validation, or transaction behavior proves it.
-- Supported quote terms are 1, 2, 3, 4, 5, 6, and 9 months.
+- The live quote calculation is flat/simple monthly interest. Declining-balance interest is selectable in group setup but is not implemented by the quote calculator.
+- Repayment frequency is not scheduled or enforced. Repayment entry instead requires at least one rounded monthly installment (or the smaller final balance); due dates, missed installments, and installment-by-installment schedules are not tracked.
+- The `allowEarlyRepayment` setting is not enforced. The live repayment validation allows a payment larger than the monthly installment, including an early payoff, as long as it does not exceed the remaining balance.
+- The configured `loanIncrementMinor` is not enforced when issuing a loan.
+- Late-payment penalty settings are not applied. The application does not calculate overdue penalties or automatically assess late charges.
+- The `approvalRequired` setting is not enforced: successful loan creation immediately creates an `active` loan rather than a pending approval request.
+- The `allowMultipleOutstandingLoans` and `maximumOutstandingLoansPerMember` settings are not enforced as configurable counts. The live workflow always blocks a new loan while the member has any loan not marked `paid`, `rejected`, or `cancelled`.
+- Advanced eligibility settings such as minimum membership days, minimum paid periods, and requiring current contributions are stored/validated as configuration but are not checked by the live loan eligibility or creation workflow.
+- Tier enabled/loan-eligible flags, tier loan-limit mode, custom loan amount, and available fund checks are enforced. A loan-eligibility preview reports the tier limit and available fund; the requested amount is validated again during loan creation.
+- Repayments must be positive, no greater than the remaining total due, and at least the rounded monthly installment unless the final balance is smaller. Repayment dates must be valid and not in the future, but are not constrained to a scheduled due date or fiscal-year date range.
+- Supported quote terms are 1, 2, 3, 4, 5, 6, and 9 months. The shared quote calculator enforces PHP 500 minimum principal; group minimum/maximum and allowed term checks are applied during creation when group configuration is present.
 
 ## Group policy editing
 
