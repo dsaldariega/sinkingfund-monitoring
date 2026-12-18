@@ -2207,7 +2207,7 @@ export default function AdminWorkspaceConsole({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
                   <h2 className="font-bold text-slate-900">Sample Groups</h2>
-                  <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+                  <p className="mt-1 wrap-break-word text-xs text-slate-500">
                     Open any sample group to use Overview, Contributions, Loans,
                     Distribution, Members, and Audit inside this console.
                   </p>
@@ -2737,7 +2737,7 @@ export default function AdminWorkspaceConsole({
                               type="button"
                               className={
                                 secondary +
-                                " w-full !min-h-10 !px-3 !py-1.5 text-xs sm:w-auto"
+                                " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                               }
                               disabled={busy}
                               onClick={() => setYearId(item.id)}
@@ -2851,7 +2851,7 @@ export default function AdminWorkspaceConsole({
                         type="button"
                         className={
                           primary +
-                          " w-full !min-h-[44px] !px-3.5 !py-2 text-xs sm:w-auto"
+                          " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy}
                         onClick={() => void run(downloadBackup)}
@@ -4221,8 +4221,8 @@ function Modal({
     <div
       className={
         "animate-modal-backdrop fixed inset-0 " +
-        (layer === "confirmation" ? "z-[100]" : "z-[80]") +
-        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 [padding-top:max(0.5rem,env(safe-area-inset-top))] [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
+        (layer === "confirmation" ? "z-100" : "z-80") +
+        " flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -4232,15 +4232,15 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh_-_1rem_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
         <header className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-5">
           <div className="min-w-0 flex-1">
-            <h2 className="min-w-0 break-words text-lg font-bold tracking-tight text-slate-950 [overflow-wrap:anywhere]">
+            <h2 className="min-w-0 wrap-break-word text-lg font-bold tracking-tight text-slate-950">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+              <p className="mt-1 wrap-break-word text-xs text-slate-500">
                 {subtitle}
               </p>
             )}
