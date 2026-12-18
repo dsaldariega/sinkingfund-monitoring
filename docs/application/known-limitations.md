@@ -55,6 +55,15 @@ This page deliberately distinguishes what the setup form can store from what the
 - Local JSON file import is not currently available in the console.
 - Google Drive is not live database synchronization.
 
+## Reports and exports
+
+- The **Monthly CSV** label is misleading: period due and paid values are calculated for the currently selected weekly collection period, not a month. Fiscal-year contribution totals are included separately.
+- The CSV is a member-level summary, not a complete transaction export. It omits loan, repayment, distribution, and audit-detail records.
+- CSV text fields are quoted and embedded double quotes are escaped, but the export does not neutralize spreadsheet formula prefixes in user-controlled text such as member names. Treat CSV files as data, not trusted executable spreadsheet content.
+- The CSV includes member names and financial totals. JSON backups are more sensitive because they contain all group records, IDs, notes/references where present, and audit history across fiscal years. Store and share exports securely.
+- Backup validation checks the supported format/version, store allowlist, record IDs, and workspace ownership, but does not deeply validate every field or all cross-record relationships before restore.
+- Google Drive backup listing requests at most 100 matching files and does not paginate beyond that response.
+
 ## Authentication and storage
 
 - There is no login, member account, or role-based access control.
