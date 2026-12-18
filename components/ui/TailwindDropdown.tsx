@@ -58,6 +58,8 @@ export default function TailwindDropdown({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
@@ -127,17 +129,25 @@ export default function TailwindDropdown({
     };
   }, [open, options.length, onCreate]);
 
+  const menuVisible = open && menuPosition !== null;
   useEffect(() => {
-    if (!open) return;
+    if (!menuVisible) return;
     const selectedOption = listboxRef.current?.querySelector<HTMLButtonElement>(
       '[role="option"][aria-selected="true"]',
     );
     const firstOption =
       listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
     (selectedOption ?? firstOption)?.focus();
-  }, [open]);
+  }, [menuVisible]);
 
   const handleListboxKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      if (onCreate && !event.shiftKey &&
+          (event.target as HTMLElement).getAttribute("role") === "option") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
         '[role="option"]',
@@ -210,7 +220,7 @@ export default function TailwindDropdown({
         />
       </button>
 
-      {open &&
+      {menuVisible &&
         typeof document !== "undefined" &&
         createPortal(
           <div
@@ -225,7 +235,6 @@ export default function TailwindDropdown({
               left: menuPosition?.left ?? 0,
               width: menuPosition?.width ?? 0,
               maxHeight: menuPosition?.maxHeight ?? 0,
-              visibility: menuPosition ? "visible" : "hidden",
               zIndex: 10000,
             }}
             className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 ring-1 ring-border"

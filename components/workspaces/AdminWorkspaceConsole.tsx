@@ -1137,8 +1137,31 @@ export default function AdminWorkspaceConsole({
     };
   }, [activeSection, showLoanModal, workspaceId, yearId, loanMember]);
 
+  // Discard the selection before rendering a different section, group or year.
+  if (historyLoan && (
+    activeSection !== "loans" ||
+    historyLoan.loan.workspaceId !== workspaceId ||
+    historyLoan.loan.fiscalYearId !== yearId
+  )) {
+    setHistoryLoan(null);
+    setLoanHistory([]);
+    setLoanHistoryLoading(false);
+  }
+
+  // Invalidate pending reads on every dismissal, including the footer button.
+  useLayoutEffect(() => {
+    if (!historyLoan) return;
+    return () => {
+      loanHistoryRequestRef.current += 1;
+    };
+  }, [historyLoan]);
+
   const openLoanHistory = async (item: LoanRow) => {
-    if (!workspace || !year) return;
+    if (
+      !workspace || !year || activeSection !== "loans" ||
+      item.loan.workspaceId !== workspace.id ||
+      item.loan.fiscalYearId !== year.id
+    ) return;
     const requestId = ++loanHistoryRequestRef.current;
     setHistoryLoan(item);
     setLoanHistory([]);
@@ -1154,6 +1177,8 @@ export default function AdminWorkspaceConsole({
       }
     } catch (cause) {
       if (loanHistoryRequestRef.current === requestId) {
+        // A failed read must never be presented as an empty repayment list.
+        setHistoryLoan(null);
         setError(
           cause instanceof Error
             ? cause.message

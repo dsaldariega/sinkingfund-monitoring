@@ -39,6 +39,7 @@ export default function TailwindDatePicker({
     value ? parseIso(value) : new Date(),
   );
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
   const [calendarPosition, setCalendarPosition] = useState<{
     top: number;
@@ -77,13 +78,17 @@ export default function TailwindDatePicker({
       setOpen(false);
     };
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
     };
     document.addEventListener("mousedown", handlePointer);
-    window.addEventListener("keydown", handleKey);
+    document.addEventListener("keydown", handleKey);
     return () => {
       document.removeEventListener("mousedown", handlePointer);
-      window.removeEventListener("keydown", handleKey);
+      document.removeEventListener("keydown", handleKey);
     };
   }, [open]);
 
@@ -141,6 +146,14 @@ export default function TailwindDatePicker({
 
     const rafId = window.requestAnimationFrame(() => {
       setEntered(true);
+      const calendar = calendarRef.current;
+      if (calendar && !calendar.contains(document.activeElement)) {
+        const selected = calendar.querySelector<HTMLButtonElement>(
+          'button[aria-pressed="true"]:enabled',
+        );
+        (selected ?? calendar.querySelector<HTMLButtonElement>("button:enabled"))
+          ?.focus({ preventScroll: true });
+      }
     });
 
     window.addEventListener("resize", updatePosition);
@@ -174,6 +187,7 @@ export default function TailwindDatePicker({
     }
     onChange(chosen);
     setOpen(false);
+    triggerRef.current?.focus();
   };
 
   const originY = calendarPosition?.originY ?? "top";
@@ -187,6 +201,7 @@ export default function TailwindDatePicker({
     <div ref={rootRef} className="relative">
       <button
         type="button"
+        ref={triggerRef}
         disabled={disabled}
         aria-label="Open calendar"
         aria-haspopup="dialog"
@@ -231,6 +246,15 @@ export default function TailwindDatePicker({
         createPortal(
           <div
             ref={calendarRef}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const buttons = event.currentTarget.querySelectorAll("button:enabled");
+              const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+              if (event.target === edge) {
+                setOpen(false);
+                triggerRef.current?.focus();
+              }
+            }}
             data-ledger-calendar={ledgerLayout || undefined}
             role="dialog"
             aria-label="Choose a date"
@@ -240,7 +264,7 @@ export default function TailwindDatePicker({
               left: calendarPosition?.left ?? 0,
               width: calendarPosition?.width ?? 300,
               transformOrigin: `left ${originY}`,
-              visibility: calendarPosition ? "visible" : "hidden",
+              pointerEvents: calendarPosition ? "auto" : "none",
             }}
             className={
               "sfm-date-picker-popover z-[9999] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-surface p-3 shadow-2xl shadow-black/25 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none " +
@@ -321,6 +345,7 @@ export default function TailwindDatePicker({
                 onClick={() => {
                   onChange("");
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
                 className="rounded-lg px-2 py-1.5 text-xs font-semibold text-text-muted transition hover:bg-background"
               >
@@ -361,6 +386,7 @@ export default function TailwindDatePicker({
                   );
                   onChange(chosen);
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
                 className="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-100"
               >
