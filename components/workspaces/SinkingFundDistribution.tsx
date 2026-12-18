@@ -337,7 +337,7 @@ export default function SinkingFundDistribution({
                 },
               ]}
               footerContent={
-                <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-xs font-bold text-text-primary sm:grid-cols-5 sm:px-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
+                <div className="grid grid-cols-2 items-center gap-x-0 gap-y-2 px-5 py-3 text-xs font-bold text-text-primary sm:grid-cols-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
                   <span>Total</span>
                   <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">
                     {money(preview.totalContributionsMinor, workspace.currency)}
