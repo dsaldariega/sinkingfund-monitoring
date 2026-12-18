@@ -129,9 +129,9 @@ export default function ContributionsLedger({
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2">
               <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold leading-6 text-text-primary sm:text-base">
                 {money(perHeadMinor, workspace.currency)} / head
-                <span className="text-[#53736A]">•</span>
+                <span className="text-text-muted">•</span>
                 Weekly (Sunday-start)
-                <span className="text-[#53736A]">•</span>
+                <span className="text-text-muted">•</span>
                 Partial payments enabled
               </p>
               {fiscalYear && (
@@ -140,7 +140,7 @@ export default function ContributionsLedger({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs leading-5 text-[#53736A]">
+            <p className="mt-1 text-xs leading-5 text-text-muted">
               {currentWeekLabel}
             </p>
           </div>
