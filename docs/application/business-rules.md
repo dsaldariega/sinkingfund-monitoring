@@ -58,11 +58,13 @@ This reference is for application behavior checked against the current TypeScrip
 
 ## Distribution
 
-- Distribution is based on recorded member contributions plus realized loan interest.
-- Realized interest is calculated proportionally from repayments received against each loan's total due, capped at the loan's recorded interest amount.
-- Realized interest is allocated among contributing members in proportion to their recorded contribution totals.
-- Distribution requires a closed fiscal year, an elapsed fiscal-year end date, a configured and elapsed distribution date, no outstanding loans, at least one contribution-bearing member, and payouts not already all recorded.
-- Member payouts are recorded individually and stored with contribution amount, earnings share, total, distribution date, and paid date.
+- Distribution is calculated for one selected workspace and fiscal year using all contribution records for that fiscal year, plus loan interest actually realized through repayments. The contribution basis includes all recorded member contributions for the year, not only contributions made by currently active members.
+- For each loan other than rejected/cancelled, realized interest is `round(min(repayments received, total due) × recorded interest / total due)`, capped at the loan's recorded interest. Repayments therefore realize interest proportionally as money is received; unpaid interest is excluded. Paid status alone does not determine realized interest.
+- The total realized interest is allocated to members in proportion to each member's total recorded contributions. Allocation uses integer centavos and a largest-remainder method; ties are resolved by member ID so allocated shares add up exactly to the realized-interest total.
+- Each member's calculated payout is their recorded contributions plus their allocated earnings share. Total distribution equals total contributions plus realized loan interest.
+- Distribution eligibility requires a closed fiscal year, the fiscal-year end date reached, a configured distribution date reached, no outstanding loans, at least one contribution-bearing member, and not all member payouts already recorded. A loan is outstanding unless it is rejected/cancelled, or it is marked paid and its recorded repayments cover its total due.
+- Payouts are recorded one member at a time after the administrator confirms the money has actually been handed over. Each record stores a snapshot of member name, contribution amount, earnings share, total payout, scheduled distribution date, paid date, currency, and the `contribution_weighted` allocation method. A corresponding audit event is written in the same IndexedDB transaction. Duplicate payout records for the same member and fiscal year are rejected.
+- The distribution calculation does not debit a separate cash/bank balance; the application has no separate cash ledger. Recording a payout records that the money was handed over and adds history, rather than updating an account balance.
 - There is no operating-expense ledger and no expense deduction in the current calculation.
 
 ## Member records
