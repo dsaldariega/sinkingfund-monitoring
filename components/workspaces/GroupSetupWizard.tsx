@@ -21,7 +21,7 @@ import {
 const inputClass =
   "mt-1 min-h-11 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/10";
 const buttonPrimary =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
 const terms = [1, 2, 3, 4, 5, 6, 9];
@@ -527,23 +527,23 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
   return (
     <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
-      <div className="relative shrink-0 bg-linear-to-br from-primary to-primary px-3 py-3 pr-14 text-white sm:px-7 sm:py-5">
+      <div className="relative shrink-0 bg-linear-to-br from-primary to-primary px-3 py-3 pr-14 text-primary-foreground sm:px-7 sm:py-5">
         <button
           type="button"
           aria-label="Close group setup"
           onClick={onClose}
           disabled={busy}
-          className="absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-white transition hover:bg-surface/10 hover:text-white disabled:opacity-40"
+          className="absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-primary-foreground transition hover:bg-surface/10 hover:text-primary-foreground disabled:opacity-40"
         >
           <X size={18} />
         </button>
-        <p className="text-xs font-bold uppercase tracking-[.2em] text-white">
+        <p className="text-xs font-bold uppercase tracking-[.2em] text-primary-foreground">
           New sinking fund group
         </p>
         <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
           Set up your group
         </h2>
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-white/90">
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-primary-foreground/90">
           Add your group details and choose how contributions and loans will
           work. You can review everything before saving.
         </p>
@@ -573,10 +573,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 className={
                   "mt-1 hidden truncate text-[11px] sm:mt-2 sm:block " +
                   (index === step
-                    ? "font-semibold text-white"
+                    ? "font-semibold text-primary-foreground"
                     : index < step
-                      ? "text-white"
-                      : "text-white/70")
+                      ? "text-primary-foreground"
+                      : "text-primary-foreground/70")
                 }
               >
                 {index + 1}. {label}
@@ -585,8 +585,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 className={
                   "mt-1 text-center text-[9px] leading-tight sm:hidden " +
                   (index === step
-                    ? "font-semibold text-white"
-                    : "text-white/70")
+                    ? "font-semibold text-primary-foreground"
+                    : "text-primary-foreground/70")
                 }
               >
                 {["Group", "Contrib.", "Loans", "Tiers", "Review"][index]}
