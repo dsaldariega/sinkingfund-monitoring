@@ -192,7 +192,7 @@ export default function TailwindDropdown({
           }
         }}
         className={
-          "flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-white text-left font-medium text-text-primary shadow-sm outline-none transition hover:border-border hover:bg-background focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50 " +
+          "flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface text-left font-medium text-text-primary shadow-sm outline-none transition hover:border-border hover:bg-background focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50 " +
           (compact
             ? "min-w-0 w-full px-3 py-2 text-xs"
             : "px-3.5 py-2.5 text-sm")
@@ -228,7 +228,7 @@ export default function TailwindDropdown({
               visibility: menuPosition ? "visible" : "hidden",
               zIndex: 10000,
             }}
-            className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-border bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.2)] ring-1 ring-text-primary/5"
+            className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.2)] ring-1 ring-text-primary/5"
           >
             {options.map((option) => (
               <button
