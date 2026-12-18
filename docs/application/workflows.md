@@ -78,14 +78,14 @@ Open **Rules and Audit** to review the current group policy summary and recent a
 
 ## Settings, reports, and backups
 
-Settings contains fiscal-year management, group report/backup actions, Google Drive connection and restore, and group archive/delete actions. It is not a complete post-creation editor for all setup wizard policy options.
+Settings contains fiscal-year management, group report/backup actions, Google Drive connection and restore, and group archive/delete actions. It does not currently expose group name/description editing or a post-creation editor for financial or tier policy settings. The underlying financial-settings helper also rejects changes once any fiscal year is active or closed.
 
 - **Monthly CSV** is available from Overview and Settings. Despite its label and filename, its period due/paid columns describe the currently selected weekly collection period; a separate column gives each listed member's fiscal-year-to-date contributions. It includes member name, tier, allocated heads, period due, period paid, and FY contributions. It is not a restorable backup or a complete loan/repayment/distribution history export.
 - **JSON Backup** downloads the selected group's complete data across all fiscal years, including member records, assignments, contribution and loan records, repayments, settings, distributions, and audit history. The file contains confidential member and financial information.
 - **Google Drive** can upload and list Sinking Fund Monitoring JSON backups and restore a selected backup after confirmation. Google Drive stores a backup copy; it is not live synchronization.
 - Local JSON-file import is not currently exposed in the console.
-- **Archive Group** hides a group from the active group list but retains its records.
-- **Permanently Delete Group** removes the group and its associated records. The confirmation flow offers a backup first and requires typing the exact group name.
+- **Archive Group** hides a group from the active group list but retains its records. Archived groups are excluded from normal group selection and financial repository reads.
+- **Permanently Delete Group** removes the group and all associated records from every IndexedDB store. The confirmation flow offers a JSON backup first, allows the administrator to continue without one, and requires typing the exact group name. Group deletion also removes its audit history.
 - Sample groups are managed in Demo Space, not through normal group archive/delete actions.
 
 ### Restore behavior
