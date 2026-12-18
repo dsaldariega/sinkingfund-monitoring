@@ -374,7 +374,7 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportJSON}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="size-3.5 shrink-0" /> Group Backup
           </button>
@@ -393,7 +393,7 @@ export default function GroupRulesAndAuditTrail({
             className={
               "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " +
               (driveConnected
-                ? "border-primary/25 bg-primary/10 text-primary"
+                ? "border-primary/25 bg-primary-soft text-primary"
                 : "border-border bg-white text-text-primary hover:border-border hover:bg-background")
             }
           >
