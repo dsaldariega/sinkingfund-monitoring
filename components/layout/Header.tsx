@@ -232,14 +232,19 @@ export default function Header({
       <div className="mx-auto w-full max-w-360 px-2 sm:px-4 lg:px-6 xl:px-8">
         <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-1.5 py-2 sm:flex-nowrap sm:py-3 lg:gap-4 xl:gap-6">
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <Image
-              src="/PondoTaLogo.svg"
-              alt="PondoTa"
-              width={180}
-              height={52}
-              priority
-              className="h-10 w-auto sm:h-11 md:h-12"
-            />
+            <div className="flex shrink-0 items-center gap-2" aria-label="PondoTa">
+              <Image
+                src="/PondoTa-Logo.svg"
+                alt=""
+                width={48}
+                height={48}
+                priority
+                className="size-10 shrink-0 sm:size-11 md:size-12"
+              />
+              <span className="text-xl font-bold tracking-tight text-primary sm:text-2xl">
+                PondoTa
+              </span>
+            </div>
             {workspace && isSampleWorkspace && (
               <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning-text">
                 <FlaskConical size={11} aria-hidden="true" /> SAMPLE
