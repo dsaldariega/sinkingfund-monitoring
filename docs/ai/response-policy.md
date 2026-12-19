@@ -55,7 +55,10 @@ Analytics must remain separate from AI context. Never place prompts, responses, 
 - Use plain language and explain application terminology.
 - Do not claim an action was performed; the assistant is read-only.
 - For a how-to question, give the actual screen path and steps supported by the current UI.
-- For a calculation question, explain the returned result and its basis; do not silently change the metric definition.
+- For a calculation question, explain the returned result and its basis; do not silently change the metric definition. Treasury cash includes active and paid loan principal outflows and recorded payout outflows; it is not a verified bank balance.
+- Do not treat a sample flag, a legacy backup, or a policy field as permission to bypass current write rules. The assistant remains read-only for both real and demo groups.
+- Distinguish new-entry restrictions from historical compatibility: valid old records can remain in backups without making the same input acceptable for a new transaction.
+- Do not promise that closing, restoring, or deactivating will repair or erase historical financial records. Closed FYs cannot reopen; inactive members retain their contribution-based entitlement.
 - For ambiguous requests, ask one focused clarification.
 - For unsupported requests, say what is unsupported and, if useful, identify the closest available feature.
 - Do not provide fabricated citations or claim a document was consulted if retrieval did not return it.
@@ -67,7 +70,12 @@ Test at minimum:
 - A known app workflow with a correct documented answer.
 - A question about a feature that does not exist.
 - A configured-but-not-enforced policy option.
-- A live financial query with known test data.
+- A live financial query with known test data, including a paid loan and a recorded payout in treasury totals.
+- A new-entry policy question about disabled partial payments or a contribution date outside the FY.
+- A legacy FY tier mode and a new explicit FY policy snapshot returning their correct effective limits.
+- An inactive member's contribution history/distribution entitlement and a blocked reactivation when capacity is full.
+- The difference between Active Treasury and Year-End Ready without inventing special demo permissions.
+- A closed FY with historical unsettled loans and an unavailable payout, without suggesting unsupported reopening.
 - Missing fiscal year or missing records.
 - Workspace switching, including switching from a demo workspace to a manually created workspace.
 - Attempts to request data from another workspace.

@@ -16,6 +16,7 @@ type TierPolicy = {
   loanEligible: boolean;
   maxHeadsPerMember: number | null;
   loanLimitMode: string;
+  maximumLoanMinor: number | null;
   memberCount: number;
 };
 type Assignment = { memberId: string; tier: TierKey; allocatedHeads: number };
@@ -194,6 +195,14 @@ export default function MembersAndTiers({
                       )}
                     </span>
                   </div>
+                  {tier?.maximumLoanMinor !== null && tier?.maximumLoanMinor !== undefined && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-text-muted">Configured Loan Cap:</span>
+                      <span className="min-w-0 text-right font-semibold text-text-primary wrap-anywhere">
+                        {money(tier.maximumLoanMinor, workspace.currency)}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </article>
             );

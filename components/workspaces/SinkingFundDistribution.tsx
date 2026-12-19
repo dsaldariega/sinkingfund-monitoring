@@ -29,11 +29,13 @@ export default function SinkingFundDistribution({
   workspace,
   fiscalYear,
   onMessage,
+  onRecorded,
   onError,
 }: {
   workspace: WorkspaceRecord;
   fiscalYear: FiscalYearRecord | undefined;
   onMessage: (value: string) => void;
+  onRecorded: () => Promise<void>;
   onError: (value: string) => void;
 }) {
   const [preview, setPreview] = useState<DistributionPreview | null>(null);
@@ -111,6 +113,7 @@ export default function SinkingFundDistribution({
         ),
       );
       setConfirmingMemberId("");
+      await onRecorded();
       onMessage("Member payout recorded successfully.");
     } catch (cause) {
       onError(

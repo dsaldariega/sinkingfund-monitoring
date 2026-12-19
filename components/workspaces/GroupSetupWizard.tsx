@@ -731,7 +731,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                             }),
                       });
                     }}
-                    hint="Choose whether you set each member’s heads separately or give everyone the same number."
+                    hint="Saved allocation preference. The app enforces maximum head limits; administrators apply equal-share or minimum-share arrangements manually."
                     options={[
                       ["flexible", "Set heads for each member"],
                       ["fixed", "Give everyone the same number"],
@@ -812,7 +812,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                           ] as Array<[string, string]>)
                     }
                   />
-                  <Field label="Policy Start Date">
+                  <Field label="Policy Start Date" hint="Saved for reference. The ledger uses the active fiscal-year date range; this date does not delay collections.">
                     <TailwindDatePicker
                       value={contribution.effectiveFrom}
                       onChange={(value) =>
@@ -835,7 +835,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         allowPartialPayments: v,
                       })
                     }
-                    hint="Members may pay less than the full amount due."
+                    hint="Enforced when saving payments. When off, each payment must cover the full remaining weekly balance."
                   />
                   <Toggle
                     label="Allow multiple heads per member"
@@ -846,7 +846,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         allowMultipleHeads: v,
                       })
                     }
-                    hint="Contribution due is based on the member's allocated heads."
+                    hint="Saved preference only. Dues use actual allocated heads; this toggle does not force single-head allocations."
                   />
                 </div>
               </div>
@@ -889,6 +889,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <NumberField
                     label="Minimum Amount to Borrow"
+                    hint="The enforced minimum is the higher of this setting and ₱500."
                     value={pesoInput(loan.minimumLoanMinor)}
                     min={0.01}
                     step="0.01"

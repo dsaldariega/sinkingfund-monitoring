@@ -8,15 +8,22 @@ Use this index to locate verified application knowledge. Implementation paths ar
 | Main navigation and screens | [Workflows](../application/workflows.md) | `components/layout/Header.tsx`, `components/workspaces/AdminWorkspaceConsole.tsx`, `app/(system)/*/page.tsx` |
 | Group setup and policy fields | [Business rules](../application/business-rules.md) | `components/workspaces/GroupSetupWizard.tsx`, `lib/db/group-configuration.ts`, `lib/db/workspaces.ts` |
 | Fiscal-year lifecycle | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `lib/db/fiscal-years.ts`, `components/workspaces/AdminWorkspaceConsole.tsx` |
-| Contributions | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Contributions.tsx`, `lib/db/contributions.ts` |
-| Loans and repayments | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Loans.tsx`, `lib/db/loans.ts`, `lib/db/loan-calculations.ts` |
-| Members and tiers | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Members.tsx`, `lib/db/members.ts`, `lib/db/fiscal-years.ts` |
+| Contributions | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Contributions.tsx`, `lib/db/contributions.ts`, `lib/db/financial-rules.ts`, `lib/db/financial-transaction.ts` |
+| Loans and repayments | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Loans.tsx`, `lib/db/loans.ts`, `lib/db/loan-calculations.ts`, `lib/db/financial-rules.ts` |
+| Members and tiers | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Members.tsx`, `lib/db/members.ts`, `lib/db/fiscal-years.ts`, `lib/db/member-allocation.ts` |
 | Distribution | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/workspaces/SinkingFundDistribution.tsx`, `lib/db/distributions.ts` |
 | Audit history | [Workflows](../application/workflows.md), [Known limitations](../application/known-limitations.md) | `components/tabs/GroupRulesAndAuditTrail.tsx`, `lib/db/audit.ts` |
 | Reports, CSV exports, backups and restore | [Business rules](../application/business-rules.md), [Architecture](../application/architecture.md), [Workflows](../application/workflows.md), [Known limitations](../application/known-limitations.md) | `components/workspaces/AdminWorkspaceConsole.tsx`, `lib/db/workspace-backup.ts`, `lib/google-drive.ts` |
 | Group lifecycle, settings and Demo Space | [Business rules](../application/business-rules.md), [Workflows](../application/workflows.md), [Known limitations](../application/known-limitations.md) | `lib/db/workspaces.ts`, `lib/db/workspace-settings.ts`, `lib/db/sample-workspace.ts`, `components/workspaces/AdminWorkspaceConsole.tsx` |
 | Privacy, analytics and terms | [Architecture](../application/architecture.md), [AI response policy](./response-policy.md) | `app/privacy-policy/page.tsx`, `app/terms-of-service/page.tsx`, `app/layout.tsx` |
 | Known gaps and unsupported options | [Known limitations](../application/known-limitations.md) | Relevant implementation sources listed in that document |
+
+## Verification targets
+
+- `tests/` contains fast repository tests run with `npm run test:logic`; use them alongside current code to verify fiscal/member rules, cash and loan calculations, contribution date/partial policies, backups, payouts, and demo parity. Passing tests are evidence for their covered cases, not proof of every UI flow.
+- New and legacy data have different entry/compatibility rules: new payments restrict dates and partial amounts, while restore preserves valid historical snapshots. Check the relevant branch before describing a saved record as invalid.
+- A new FY's marked loan-policy snapshot is authoritative; older unmarked FYs retain the former group-first mode precedence. Always obtain the effective limit through the repository rather than interpreting a tier row alone.
+- Demo scenarios differ in starting state, not in permissions: Active Treasury has outstanding loans; Year-End Ready has settled loans and reached distribution dates. A sample badge is not a bypass.
 
 ## Live-data query candidates
 

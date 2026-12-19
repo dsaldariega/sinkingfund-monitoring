@@ -1,8 +1,10 @@
 import {
   openDatabase,
+  type FiscalYearRecord,
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
+import type { GroupConfiguration } from "@/lib/db/group-configuration";
 
 export interface WorkspaceFinancialSettings {
   weeklyContributionPerHeadMinor: number;
@@ -18,6 +20,16 @@ export const DEFAULT_WORKSPACE_FINANCIAL_SETTINGS: WorkspaceFinancialSettings =
 const SETTINGS_ID = (workspaceId: string) =>
   "workspace-settings:" + workspaceId;
 const timestamp = () => new Date().toISOString();
+
+function financialValues(settings: Record<string, unknown>): Partial<WorkspaceFinancialSettings> {
+  const configuration = settings.groupConfiguration as GroupConfiguration | undefined;
+  return {
+    weeklyContributionPerHeadMinor: Number(settings.weeklyContributionPerHeadMinor ??
+      configuration?.contributions.amountPerHeadMinor ?? DEFAULT_WORKSPACE_FINANCIAL_SETTINGS.weeklyContributionPerHeadMinor),
+    loanMonthlyInterestRatePercent: Number(settings.loanMonthlyInterestRatePercent ??
+      configuration?.loans.monthlyInterestRatePercent ?? DEFAULT_WORKSPACE_FINANCIAL_SETTINGS.loanMonthlyInterestRatePercent),
+  };
+}
 
 function validateSettings(
   input: Partial<WorkspaceFinancialSettings>,
@@ -84,7 +96,7 @@ export async function getWorkspaceFinancialSettings(
     throw new Error("Workspace was not found or is archived.");
   const record = settings.find((item) => item.workspaceId === workspaceId);
   return validateSettings(
-    (record?.settings ?? {}) as Partial<WorkspaceFinancialSettings>,
+    financialValues(record?.settings ?? {}),
   );
 }
 
@@ -118,13 +130,13 @@ export async function updateWorkspaceFinancialSettings(
     if (ready !== 3) return;
     const workspace = workspaceRequest.result as WorkspaceRecord | undefined;
     const existingRecords = settingsRequest.result as WorkspaceSettingsRecord[];
-    const fiscalYears = fiscalYearsRequest.result as Array<{ status: string }>;
+    const fiscalYears = fiscalYearsRequest.result as FiscalYearRecord[];
     if (!workspace || workspace.isArchived) {
       failureMessage = "Workspace was not found or is archived.";
       tx.abort();
       return;
     }
-    if (fiscalYears.some((item) => item.status !== "draft")) {
+    if (fiscalYears.some((item) => item.status !== "draft" || item.activatedAt || item.closedAt)) {
       failureMessage =
         "Group financial rules are locked once a fiscal year has been activated. Create a separately approved fiscal-year policy to change rates in the future.";
       tx.abort();
@@ -135,14 +147,31 @@ export async function updateWorkspaceFinancialSettings(
     );
     try {
       merged = validateSettings({
-        ...((existing?.settings ?? {}) as Partial<WorkspaceFinancialSettings>),
+        ...financialValues(existing?.settings ?? {}),
         ...changes,
       });
       const now = timestamp();
+      const groupConfiguration = existing?.settings.groupConfiguration as GroupConfiguration | undefined;
       const record: WorkspaceSettingsRecord = {
         id: existing?.id ?? SETTINGS_ID(workspaceId),
         workspaceId,
-        settings: { ...(existing?.settings ?? {}), ...merged },
+        settings: {
+          ...(existing?.settings ?? {}),
+          ...merged,
+          ...(groupConfiguration ? {
+            groupConfiguration: {
+              ...groupConfiguration,
+              contributions: {
+                ...groupConfiguration.contributions,
+                amountPerHeadMinor: merged.weeklyContributionPerHeadMinor,
+              },
+              loans: {
+                ...groupConfiguration.loans,
+                monthlyInterestRatePercent: merged.loanMonthlyInterestRatePercent,
+              },
+            },
+          } : {}),
+        },
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       };

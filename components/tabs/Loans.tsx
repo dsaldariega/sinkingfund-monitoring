@@ -16,7 +16,6 @@ import NumberInput from "@/components/ui/NumberInput";
 import DataTable, { type DataTableColumn } from "@/components/ui/DataTable";
 import {
   calculateLoanQuote,
-  SUPPORTED_LOAN_TERMS,
   type LoanEligibility,
   type LoanQuote,
   type LoanPortfolioItem,
@@ -38,6 +37,8 @@ type Props = {
   selectedMemberId: string;
   onSelectMember: (memberId: string) => void;
   interestRatePercent: number;
+  minimumLoanMinor: number;
+  allowedTerms: readonly number[];
   fiscalYearActive: boolean;
   busy: boolean;
   onIssueLoan: (
@@ -64,6 +65,8 @@ export default function LoansAndRepayments({
   selectedMemberId,
   onSelectMember,
   interestRatePercent,
+  minimumLoanMinor,
+  allowedTerms,
   fiscalYearActive,
   busy,
   onIssueLoan,
@@ -71,7 +74,8 @@ export default function LoansAndRepayments({
   onViewHistory,
 }: Props) {
   const [principal, setPrincipal] = useState("1000");
-  const [term, setTerm] = useState("3");
+  const [selectedTerm, setTerm] = useState("3");
+  const term = allowedTerms.includes(Number(selectedTerm)) ? selectedTerm : String(allowedTerms[0] ?? "");
   const selectedMember = members.find(
     (member) => member.id === selectedMemberId,
   );
@@ -94,8 +98,8 @@ export default function LoansAndRepayments({
   }, [principalMinor, term, interestRatePercent]);
   const validationMessage = !selectedMember
     ? "Select an active member to evaluate eligibility."
-    : !quote
-      ? "Enter a valid principal of at least ₱500 and choose an allowed term."
+    : !quote || principalMinor < minimumLoanMinor || !allowedTerms.includes(Number(term))
+      ? "Enter at least " + money(minimumLoanMinor, currency) + " and choose a group-approved term."
       : !eligibility?.eligible
         ? (eligibility?.reason ?? "Eligibility is being checked.")
         : principalMinor > eligibility.loanLimitMinor
@@ -246,8 +250,8 @@ export default function LoansAndRepayments({
                     Loan Amount (₱)
                     <NumberInput
                       className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-medium text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:bg-background"
-                      min="500"
-                      step="500"
+                      min={String(minimumLoanMinor / 100)}
+                      step="0.01"
                       value={principal}
                       onChange={setPrincipal}
                       ariaLabel="Loan amount in pesos"
@@ -259,7 +263,7 @@ export default function LoansAndRepayments({
                       ariaLabel="Repayment Term"
                       value={term}
                       onChange={setTerm}
-                      options={SUPPORTED_LOAN_TERMS.map((value) => ({
+                      options={allowedTerms.map((value) => ({
                         value: String(value),
                         label: value + " months",
                       }))}

@@ -38,6 +38,16 @@ When application behavior changes:
 5. Verify statements against the current `dev` branch before marking them as confirmed. The application audits currently cover fiscal years, contributions, loans/repayments, distribution/payouts, reports/exports, members/tiers, group lifecycle/settings, Demo Space, audit history, and privacy/terms.
 6. Do not claim that documentation is current for a behavior that has not been checked.
 
+## Policy and metric answers
+
+Use the application references to distinguish enforced rules from preferences. Do not claim that alternative collection schedules, declining-balance interest, loan approval, penalties, configurable multiple loans, or advanced eligibility checks are implemented just because they were saved in the wizard.
+
+Treasury cash includes the principal outflow of both active and paid loans and subtracts recorded payouts. Lending availability is bounded at zero, while historical negative treasury cash can remain visible. Weekly dues, FY contributions, loan repayment totals, and distribution entitlements are different metrics; do not combine them or omit the selected period.
+
+Explain that closure requires actual loan settlement and that closed years cannot be reopened. Historical compatibility on restore does not allow new out-of-FY contributions or disabled partial payments. Inactive members retain history and distribution entitlement; sample groups follow the same financial rules as real groups.
+
+Before updating an expected answer, check the current repository tests with `npm run test:logic` plus typecheck/lint and any necessary targeted UI verification. CI/CD is on hold; never assume a pushed commit was automatically checked.
+
 ## Answer quality
 
 The future assistant should:

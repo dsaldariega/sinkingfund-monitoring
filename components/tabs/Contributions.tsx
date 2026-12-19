@@ -27,6 +27,7 @@ type Props = {
   currentWeekLabel: string;
   weekStart: string;
   paymentDate: string;
+  allowPartialPayments: boolean;
   perHeadMinor: number;
   members: LedgerMember[];
   loading: boolean;
@@ -71,6 +72,7 @@ export default function ContributionsLedger({
   currentWeekLabel,
   weekStart,
   paymentDate,
+  allowPartialPayments,
   perHeadMinor,
   members,
   loading,
@@ -115,7 +117,9 @@ export default function ContributionsLedger({
     (total, member) => total + member.remainingMinor,
     0,
   );
-  const canRecord = fiscalYear?.status === "active";
+  const datesWithinYear = Boolean(fiscalYear && weekStart >= fiscalYear.startsOn && weekStart <= fiscalYear.endsOn &&
+    paymentDate >= fiscalYear.startsOn && paymentDate <= fiscalYear.endsOn && paymentDate <= localCalendarDate());
+  const canRecord = fiscalYear?.status === "active" && datesWithinYear;
 
   return (
     <div className="space-y-5 animate-content-enter">
@@ -134,7 +138,7 @@ export default function ContributionsLedger({
                 <span className="text-text-muted">•</span>
                 Weekly (Sunday-start)
                 <span className="text-text-muted">•</span>
-                Partial payments enabled
+                {allowPartialPayments ? "Partial payments allowed" : "Full remaining balance required"}
               </p>
               {fiscalYear && (
                 <span className="inline-flex min-h-7 items-center rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-semibold leading-none text-primary">
@@ -213,12 +217,19 @@ export default function ContributionsLedger({
                 value={paymentDate}
                 onChange={onPaymentDateChange}
                 className="mt-1.5 w-full min-w-0"
-                max={localCalendarDate()}
+                min={fiscalYear?.startsOn}
+                max={fiscalYear && fiscalYear.endsOn < localCalendarDate() ? fiscalYear.endsOn : localCalendarDate()}
               />
             </label>
           </div>
         </div>
 
+        {fiscalYear && !datesWithinYear && (
+          <p className="px-5 py-3 text-xs text-warning-text">
+            Historical records remain visible. New payments require a Sunday collection week and a payment date
+            within {fiscalYear.startsOn} to {fiscalYear.endsOn}; the payment date cannot be in the future.
+          </p>
+        )}
         <DataTable
           data={filteredMembers}
           getSearchValues={(member) => [

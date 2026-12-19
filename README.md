@@ -13,7 +13,7 @@ The application is designed for an administrator/custodian managing multiple ind
 - [Fiscal-year lifecycle](#fiscal-year-lifecycle)
 - [Settings, reports, and backups](#settings-reports-and-backups)
 - [Demo Space](#demo-space)
-- [Analytics and usage tracking](#analytics-and-usage-tracking)
+- [Analytics and performance monitoring](#analytics-and-performance-monitoring)
 - [Data storage and security](#data-storage-and-security)
 - [Current behavior and limitations](#current-behavior-and-limitations)
 - [AI knowledge documentation](#ai-knowledge-documentation)
@@ -33,7 +33,7 @@ The main workflows are:
 1. Create a group and configure its membership, contribution, loan, and tier policies.
 2. Create and manage fiscal years.
 3. Register members and assign their tier and heads/shares for the selected fiscal year.
-4. Generate weekly contribution dues and record payments.
+4. Review weekly contribution dues and record individual or bulk payments.
 5. Review loan eligibility, issue loans, and record repayments.
 6. Close a fiscal year, review its distribution, and record member payouts.
 7. Review group rules and recorded activity.
@@ -52,7 +52,7 @@ The main workflows are:
 Run these commands from the repository root:
 
 ~~~sh
-git clone https://github.com/dsaldariega/sinkingfund-monitoring.git
+git clone --branch dev --single-branch https://github.com/dsaldariega/sinkingfund-monitoring.git
 cd sinkingfund-monitoring
 npm ci
 npm run dev
@@ -103,8 +103,8 @@ The footer retains links to the Privacy Policy and Terms of Service.
 
 | Area | Purpose | Common actions |
 |---|---|---|
-| Overview | Group and treasury snapshot | Review group funds, contribution collection status, head/share allocation, and recent activity; export the monthly CSV report |
-| Contributions | Weekly contribution ledger | Review member dues and payment status, record full or partial payments, and generate remaining weekly dues |
+| Overview | Group and treasury snapshot | Review group funds, contribution collection status, head/share allocation, and recent activity; export the selected-week Contribution CSV report |
+| Contributions | Weekly contribution ledger | Review member dues and payment status, and record individual or bulk payments of remaining weekly balances |
 | Loans | Loan portfolio and repayments | Check member eligibility, review a loan quote, issue a loan, record repayments, and view repayment history |
 | Distribution | Sinking fund distribution for a fiscal year | Review member payout calculations and record each payout |
 | Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, and deactivate/reactivate members |
@@ -141,9 +141,9 @@ The form asks for:
 - An end date.
 - A Sinking Fund Distribution Date.
 
-The fiscal-year identifier is independent of the date range. The start date must be a Sunday to align the year with weekly collections. The end date is suggested as one calendar year after the start date, minus one day, and can be adjusted. The distribution date is a separate planned date.
+The fiscal-year identifier is independent of the date range. The start date must be a Sunday to align the year with weekly collections. The end date is suggested as one calendar year after the start date, minus one day, and can be adjusted. The distribution date defaults to the next Sunday after the end date and cannot precede the end date.
 
-A newly created fiscal year is activated automatically. Only one fiscal year may be active for a group, so the current active year must be closed before another can be created. The selected fiscal year determines which year owns member assignments and financial activity.
+A newly created fiscal year is activated automatically. Its tier settings copy the saved group policies (older FY records retain their existing effective policy), and existing active members receive their most recent valid tier and allocated heads in the same transaction. A member without previous assignments uses the first enabled tier that fits their profile heads. Activation fails without partial changes if the roster cannot fit the new limits; previous assignments remain unchanged. Only one fiscal year may be active for a group, so settle its loans and close the current active year before creating another.
 
 The header shows the active fiscal year. Saved fiscal years can be selected from Settings for review. Closed fiscal years remain available for historical review but cannot accept new financial transactions or be reactivated simply by selecting them.
 
@@ -151,13 +151,19 @@ The header shows the active fiscal year. Saved fiscal years can be selected from
 
 Open Members while a fiscal year is active. Register each member, select an enabled tier, and assign their heads/shares within the configured group and fiscal-year limits.
 
-Member status can be changed between active and inactive. An inactive member can be permanently deleted only if the member has no contribution or loan records. Members with financial history must remain in the records and should be deactivated instead of deleted.
+Registration saves the member, fiscal-year assignment, and audit entry atomically. Database checks enforce active member capacity and the strictest applicable group, fiscal-year, and tier head limits, including during reactivation.
+
+Deactivation frees the member’s heads in the active head pool without changing their assignments, contributions, loans, or distribution entitlement. Reactivation rechecks capacity and restores a valid current-year assignment when needed. Permanent deletion requires an inactive member with no contribution or loan history; otherwise retain the member as inactive.
 
 ### 4. Record contributions
 
 Open Contributions to review weekly dues and member payment status. The live ledger uses Sunday-start collection weeks. The amount due is based on the member's allocated heads and the configured contribution amount per head.
 
-The administrator can record full or partial payments when partial payments are enabled. The ledger distinguishes paid, partial, unpaid, and overpaid states. Add Remaining Weekly Contributions generates the remaining weekly dues for the selected collection week and avoids duplicate entries for the same member and week.
+For new payments, both the Sunday collection week and the payment date must fall inside the selected fiscal year, and the payment date cannot be in the future. Previously saved out-of-range records remain readable and are preserved in backups. Closed-year summaries use their saved assignments, including members who are now inactive, without requiring members added in a later year.
+
+The database enforces the partial-payment policy: when disabled, a payment must cover the full remaining weekly balance. Supported writes reject overpayments. The ledger distinguishes paid, partial, and unpaid balances. Remaining amounts are clamped at zero; the existing Overpaid filter does not currently identify historical excess payments. Stored payment records remain unchanged.
+
+**Add Remaining Weekly Contributions records payments**, one for each active member’s remaining balance for the selected week. Confirm that these funds were received before using it. It preserves prior payments, skips covered balances, and rechecks them inside the write transaction so reruns do not duplicate covered payments.
 
 Although the setup wizard can store other contribution-frequency choices, the current live collection ledger and bulk generation workflow are weekly.
 
@@ -167,7 +173,11 @@ Open Loans to select an active member and review their eligibility, contribution
 
 The current live calculation uses flat/simple monthly interest. The live loan workflow supports repayment terms of 1, 2, 3, 4, 5, 6, or 9 months, subject to the group's configured permitted terms. The standard minimum loan amount is ₱500, and the configured group minimum/maximum loan amounts are validated.
 
-A member with an outstanding loan cannot receive another loan. Loan issuance also checks the member's active fiscal-year tier eligibility, loan limit, and available group funds. Repayments are recorded against the selected loan and cannot exceed its remaining balance. Repayment history is available from the loan record.
+A member with an outstanding loan cannot receive another loan. Loan issuance checks active membership, fiscal-year tier eligibility, the tier’s contribution-based or custom limit, any smaller configured loan caps, and available funds again inside the write transaction. New loans store their quoted principal, interest, total due, and term; repayments use these snapshots and never recalculate old loans at a new rate.
+
+Each repayment must be at least the rounded monthly installment or the smaller final remaining balance, and cannot exceed the remaining total. The loan becomes paid only when repayments cover its total due. Repayment dates must be real dates no later than today; there is no automated installment schedule.
+
+The selected-year treasury calculation is **contributions + repayments − principal of all disbursed loans (active and paid) − recorded distribution payouts**. Settling a loan does not remove its original principal from this calculation. Historical negative cash balances remain visible; lending availability cannot fall below zero. This is a balance derived from recorded transactions, not bank reconciliation.
 
 ### 6. Review and record sinking fund distribution
 
@@ -182,7 +192,7 @@ A fiscal year is eligible for payout recording only when:
 - There are contribution records to distribute.
 - The member payouts have not all already been recorded.
 
-The current calculation includes each member's recorded contributions and a contribution-weighted share of loan interest actually collected through repayments. Interest that is still outstanding is excluded. The administrator records each member payout individually after the money has been handed over.
+The current calculation includes each member's recorded contributions and a contribution-weighted share of loan interest actually collected through repayments. Interest that is still outstanding is excluded. Inactive members retain their contribution-based entitlement. Integer-centavo allocation reconciles the earnings shares to the interest pool. The administrator records each member payout individually after the money has been handed over; the database checks eligibility and duplicate protection in the same transaction, and the payout reduces calculated treasury cash.
 
 The current ledger does not include operating-expense entries, so operating expenses are not deducted from the distribution calculation.
 
@@ -192,25 +202,23 @@ Open Rules and Audit to review the group's policy summary and supported administ
 
 ## Fiscal-year lifecycle
 
-- A group can have only one active fiscal year at a time.
-- Creating a fiscal year through the current Settings workflow creates it as Active.
-- Close the active fiscal year before creating the next one.
-- Closing a fiscal year stops new contributions and loans for that year while preserving its historical financial records.
-- An active fiscal year cannot be deleted.
-- Draft and closed fiscal years can be deleted. Deletion removes the fiscal-year-specific financial and member-assignment records associated with that year.
-- Fiscal years can be selected for historical review. Selecting a closed year does not reopen it.
-- Fiscal-year tier settings are locked after the year is activated.
-- The fiscal-year number, date range, and distribution date are separate values; the identifier does not automatically define the date range.
+- The repository supports Draft → Active → Closed. Settings creates an active year immediately; a draft can be started explicitly.
+- Only one year can be active per group. Starting another year never closes the current one automatically.
+- Closure requires every non-cancelled/non-rejected loan to be marked paid and fully covered by recorded repayments. Settle loans while the year is still active.
+- Closing preserves financial history and stops new contributions, loans, repayments, and assignment changes. A closed year cannot be reactivated through the database API or by selecting it in the UI.
+- Fiscal-year dates, head/retention rules, and tier configuration are editable only while draft. Group financial settings also lock once any year has been activated.
+- Active years cannot be deleted. Confirmed deletion of a draft or closed year removes that year’s tiers, assignments, contributions, loans, repayments, and distributions in one transaction; existing group-scoped audit history is retained and a deletion event is added.
+- The fiscal-year identifier, date range, and distribution date are separate values. The distribution date cannot precede the end date.
 
-The fiscal-year deletion confirmation summarizes the associated contribution, loan, repayment, and member-assignment records before the administrator confirms the destructive action.
+The deletion confirmation summarizes affected records, including payouts, before the administrator confirms the destructive action. Selecting an old year is historical review, with no automatic migration or rewriting of its records.
 
 ## Settings, reports, and backups
 
 The current Settings page contains fiscal-year management, group backup/report actions, and group archive/delete actions. It is not a general editor for every setting captured during initial group setup.
 
-### Monthly CSV report
+### Contribution CSV report
 
-The Monthly CSV action is available from Overview and Settings. The current export includes each member's name, tier, allocated heads, selected collection period due and paid amounts, and total contributions recorded for the fiscal year.
+The Contribution CSV action is available from Overview and Settings. It includes each listed member’s name, tier, allocated heads, due and paid amounts for the selected weekly collection period, and total contributions for the selected fiscal year. It is a weekly summary with FY totals, not a calendar-month aggregate.
 
 The CSV is intended for reporting and spreadsheet review. It is not a complete backup and does not contain the relational data needed to restore a group.
 
@@ -230,7 +238,9 @@ When configured and connected, the administrator can:
 
 Google Drive is optional and does not replace IndexedDB as the live database. Backups are created on demand; the app does not automatically synchronize the local database to Drive.
 
-When restoring a backup whose group ID already exists in the browser, the current records for that group are replaced by the backup. When the group ID does not exist, the group and its records are added. Other groups are not changed, and financial records are not merged.
+When restoring a backup whose group ID already exists, its records are replaced atomically; a different group ID adds a group. Restore validates required sections, workspace/FY/member/loan relationships, IDs and duplicate records, PHP integer-centavo amounts, loan snapshots and repayments, payout totals, and timestamps/statuses before writing. A primary-key collision with another group rejects the entire restore. Other groups remain unchanged; records are never merged. An existing group keeps its original sample/real classification.
+
+Backup format version 1 and database schema version 3 are unchanged. Legacy records may lack generated references or a distribution date, and valid historical records are not rewritten to satisfy new payment-date, head-limit, or installment policies. A legacy backup without the distributions section can be restored only when the target group has no existing payouts; otherwise it is rejected to protect payout history.
 
 **Current interface limitation:** the console provides JSON backup download and Google Drive restore. It does not currently provide a local JSON-file import control for restoring a downloaded backup directly from the device.
 
@@ -243,29 +253,22 @@ When restoring a backup whose group ID already exists in the browser, the curren
 
 ## Demo Space
 
-Open Demo Space from the header to explore the application using isolated sample groups stored in the same browser database.
+Open Demo Space from the header and choose a scenario before creating a sample group:
 
-Available actions:
+| Scenario | Starting state | What to test |
+|---|---|---|
+| **Active Treasury** | Active FY, paid/partial/unpaid weekly contributions, 19 settled and 56 active loans | Record payments, bulk-record received balances, borrow with an eligible member, inspect loan history, repay and settle loans |
+| **Year-End Ready** | Historical closed FY, all 75 loans settled, distribution date reached, no payouts recorded | Review contribution-weighted distribution, record payouts, verify duplicate protection, export and restore a backup |
 
-- Create & open sample group creates a new sample group and switches to it.
-- Open an existing sample group from the Sample Groups list.
-- Reset current sample replaces the selected sample group with a fresh sample dataset.
-- Clear Sample Groups removes all sample groups and their associated records after confirmation.
+Both scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
 
-The current sample seed includes:
+Dates are generated relative to the device’s current calendar date: Active Treasury starts 29 weeks before the current Sunday, and Year-End Ready starts 54 weeks before it. Each year ends one calendar year after its start minus one day, with distribution on the following Sunday. The 30 collection weeks stay inside their FY. Loan issuance follows funded collection history, and repayments follow issuance using the normal minimum-installment rule.
 
-- A randomly named group marked as sample data.
-- 120 sample members.
-- An active FY 26.
-- Bronze, Silver, and Gold tier assignments.
-- 30 weeks of varied contribution activity, including partial and missed payments.
-- 75 sample loans with repayment activity.
+The seed uses the same allocation validation, financial calculations, payment/loan references, audit record constructors, closure gate, and backup validation as ordinary records. It writes the generated group atomically. Once created, demo groups use the same repository reads and writes for every application workflow; there are no sample-only financial bypasses. `isSample` controls the demo badge and safe sample management.
 
-Sample groups are clearly labeled in the group selector and display a persistent sample-data notice while selected. The regular Overview, Contributions, Loans, Distribution, Members, and Rules and Audit screens operate against the selected sample group.
+Demo Space can create/open groups, open an existing sample, reset the current sample, and clear all samples. Reset generates a replacement and deletes the old sample in one transaction, checking the stored sample marker before deletion. Clear targets only groups whose stored `isSample` is exactly `true`, plus their group-owned rows; real groups are never selected. Existing sample groups are not silently reseeded—use Reset to get the current scenarios.
 
-Clearing sample data targets only groups marked as sample data and their associated records. Actual groups and their financial records are not selected by the cleanup operation.
-
-Demo Space is a local demonstration environment, not a separate hosted sandbox or remote sample server.
+Demo Space is local to the same browser database and website origin as real groups.
 
 ## Analytics and performance monitoring
 
@@ -313,17 +316,15 @@ There is no login or role-based access control. Anyone who can access the applic
 
 The group setup wizard captures broad policy settings, but not every option is enforced by the live financial workflows.
 
-### Contributions
+### Configured preferences and live enforcement
 
-- The live contribution ledger and bulk due generation are weekly and use Sunday-start collection weeks.
-- Alternative contribution frequencies stored by the setup wizard are not yet supported end-to-end by the live ledger.
+The live ledger is weekly on Sundays and the quote uses flat monthly interest. The following fields are saved for policy reference but do not change automated transaction behavior:
 
-### Loans
+- Contribution frequency, collection day, effective date, and the multiple-head toggle; fixed/minimum head-allocation preferences are not independently enforced. Active member capacity and maximum head limits are enforced.
+- Declining-balance calculation, repayment frequency/scheduling, disabling early repayment, late penalties, and loan increments.
+- Approval requirements, configurable multiple outstanding loans, minimum membership days/paid periods, and requiring current contributions. Loans are issued active and the live rule allows one outstanding loan per member per FY.
 
-- The live loan quote uses flat/simple monthly interest.
-- The current live repayment terms are 1, 2, 3, 4, 5, 6, and 9 months.
-- The live workflow enforces the configured loan amount limits and permitted terms, tier loan eligibility/limits, one outstanding loan per member, and available group funds.
-- Alternative interest calculation methods, repayment frequency options, late-payment charges, approval workflow settings, and some advanced membership/paid-period eligibility settings are not fully enforced by the live loan workflow. Do not assume these options affect a transaction unless the behavior is reflected in the live quote and validation.
+Partial-payment policy, supported/group-permitted terms, configured loan amount caps, tier eligibility/custom limits, available funds, and lifecycle/date restrictions described above are enforced in the database workflow. Historical paid amounts and loan snapshots are preserved; editing an active FY allocation still changes calculated dues for selected weeks because allocations do not have per-week snapshots.
 
 ### Group policy editing
 
@@ -367,7 +368,7 @@ PondoTa uses the official Deep Forest Green, Vibrant Mint, and White brand palet
 - **Framework:** Next.js 16, React 19, TypeScript.
 - **Styling:** Tailwind CSS.
 - **Persistence:** Browser IndexedDB.
-- **Testing:** Playwright end-to-end tests, including responsive layout coverage.
+- **Testing:** Fast Node logic/IndexedDB tests using `tsx` and `fake-indexeddb`, plus Playwright tests for UI and responsive flows.
 - **Currency:** Philippine Peso (PHP), stored as integer minor units (centavos) for financial calculations.
 - **Backup:** Full-group JSON download and optional Google Drive backup/restore.
 - **Analytics:** Official `@vercel/analytics` and `@vercel/speed-insights` Next.js integrations for visitor/page-view reporting and performance metrics; no custom product events or financial/member data are sent.
@@ -384,6 +385,7 @@ npm ci
 npm run dev
 npm run typecheck
 npm run lint
+npm run test:logic
 npm run test
 npm run check
 npm run build
@@ -395,10 +397,13 @@ npm run start
 | **npm run dev** | Start the local Next.js development server |
 | **npm run typecheck** | Run TypeScript checks |
 | **npm run lint** | Run ESLint |
+| **npm run test:logic** | Run fast Node logic tests against an in-memory IndexedDB implementation |
 | **npm run test** | Run Playwright tests |
 | **npm run check** | Run typecheck, lint, and Playwright tests |
 | **npm run build** | Create the production build |
 | **npm run start** | Serve the production build |
+
+For financial and data-integrity changes, start with `npm run typecheck`, `npm run lint`, and `npm run test:logic`. The logic tests exercise real repository functions with an in-memory IndexedDB database, including rollback, concurrent writes, round-trip backups, sample isolation, and distribution rounding. Run a targeted Playwright test when a UI interaction needs browser verification; a full E2E run is not the primary logic check. `npm run check` retains its existing Playwright-inclusive behavior and does not run `test:logic` automatically.
 
 ### CI/CD status
 
@@ -435,7 +440,10 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | lib/db/workspaces.ts | Group creation, listing, archiving, and deletion |
 | lib/db/group-configuration.ts | Group configuration types, defaults, and validation |
 | lib/db/fiscal-years.ts | Fiscal-year lifecycle, tier settings, and member assignments |
-| lib/db/contributions.ts | Weekly contribution queries, payment recording, and due generation |
+| lib/db/contributions.ts | Weekly contribution queries, payment recording, and bulk payment recording |
+| lib/db/financial-rules.ts | Shared financial validation, cash calculation, and record/audit preparation for real and sample data |
+| lib/db/financial-transaction.ts | Scoped reads and atomic financial writes with lifecycle and policy checks |
+| lib/db/member-allocation.ts | Shared member/head validation and historical tier/head carry-forward |
 | lib/db/loans.ts | Loan eligibility, creation, portfolio, and repayment operations |
 | lib/db/loan-calculations.ts | Live loan quote calculation |
 | lib/db/distributions.ts | Distribution calculation and payout recording |
@@ -444,6 +452,7 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | lib/db/audit.ts | Group-scoped activity history |
 | lib/db/workspace-settings.ts | Group financial settings persistence |
 | lib/google-drive.ts | Optional Google Drive OAuth and backup operations |
+| tests/ | Targeted financial, lifecycle, backup, demo, and isolation tests without a browser |
 | e2e/ | Playwright end-to-end and responsive layout tests |
 
 ---

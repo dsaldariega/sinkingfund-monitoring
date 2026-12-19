@@ -98,12 +98,18 @@ import {
   recordLoanRepayment,
   getTreasurySnapshot,
 } from "@/lib/db/loans";
+import { effectiveTierLoanPolicy } from "@/lib/db/financial-rules";
+import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
+import { getSinkingFundDistributionPreview } from "@/lib/db/distributions";
 import { getAuditHistory } from "@/lib/db/audit";
 import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
 import {
   createSampleWorkspace,
   listSampleWorkspaces,
   clearSampleWorkspaces,
+  resetSampleWorkspace,
+  SAMPLE_WORKSPACE_SCENARIOS,
+  type SampleWorkspaceScenario,
 } from "@/lib/db/sample-workspace";
 import type {
   WorkspaceRecord,
@@ -112,6 +118,18 @@ import type {
   AuditLogRecord,
 } from "@/lib/db/indexed-db";
 import { LoanRow, PendingAction, Section, TierOverviewItem } from "@/lib/types";
+
+function collectionWeekInYear(value: string, year: FiscalYearRecord): string {
+  if (value >= year.startsOn && value <= year.endsOn) return value;
+  const target = new Date((value < year.startsOn ? year.startsOn : year.endsOn) + "T00:00:00.000Z");
+  const day = target.getUTCDay();
+  target.setUTCDate(target.getUTCDate() + (value < year.startsOn ? (7 - day) % 7 : -day));
+  return target.toISOString().slice(0, 10);
+}
+
+function paymentDateInYear(value: string, year: FiscalYearRecord): string {
+  return value < year.startsOn ? year.startsOn : value > year.endsOn ? year.endsOn : value;
+}
 
 const tabs: {
   id: Section;
@@ -337,6 +355,8 @@ export default function AdminWorkspaceConsole({
     "bronze",
   );
   const [allowPartialPayments, setAllowPartialPayments] = useState(true);
+  const [groupLoanPolicy, setGroupLoanPolicy] = useState<GroupConfiguration["loans"] | null>(null);
+  const [sampleScenario, setSampleScenario] = useState<SampleWorkspaceScenario>("active-treasury");
   const [contributionPerHeadMinor, setContributionPerHeadMinor] = useState(0);
   const [defaultHeadsPerMember, setDefaultHeadsPerMember] = useState(1);
   const [selectedWeek, setSelectedWeek] = useState(sunday());
@@ -551,6 +571,8 @@ export default function AdminWorkspaceConsole({
   const selectedRepaymentLoan = loans.find(
     (item) => item.loan.id === repaymentLoanId,
   );
+  const minimumLoanMinor = Math.max(50000, groupLoanPolicy?.minimumLoanMinor ?? 50000);
+  const allowedLoanTerms = SUPPORTED_LOAN_TERMS.filter(value => !groupLoanPolicy || groupLoanPolicy.repaymentTermsMonths.includes(value));
   const requestedLoanMinor = parseMinorAmount(loanAmount);
   const loanQuote = useMemo(() => {
     if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
@@ -569,6 +591,8 @@ export default function AdminWorkspaceConsole({
   const loanAmountAllowed = Boolean(
     loanEligibility?.eligible &&
     loanQuote &&
+    requestedLoanMinor >= minimumLoanMinor &&
+    allowedLoanTerms.includes(Number(term) as (typeof SUPPORTED_LOAN_TERMS)[number]) &&
     requestedLoanMinor <= loanEligibility.loanLimitMinor &&
     requestedLoanMinor <= loanEligibility.availableFundMinor,
   );
@@ -618,7 +642,7 @@ export default function AdminWorkspaceConsole({
   ) => {
     if (!workspace) return;
     try {
-      const [contributionHistory, portfolio, configuration] = await Promise.all(
+      const [contributionHistory, portfolio, configuration, distribution] = await Promise.all(
         [
           getContributionHistory(workspace.id, {
             fiscalYearId: item.id,
@@ -626,8 +650,13 @@ export default function AdminWorkspaceConsole({
           }),
           getLoanPortfolio(workspace.id, item.id),
           getFiscalYearConfiguration(workspace.id, item.id),
+          getSinkingFundDistributionPreview(workspace.id, item.id),
         ],
       );
+      if (action === "close" && portfolio.some(row =>
+        !["rejected", "cancelled"].includes(row.loan.status) && (row.loan.status !== "paid" || row.remainingMinor > 0))) {
+        throw new Error("Settle every outstanding loan before closing this fiscal year. Record repayments in Loans first.");
+      }
       const repaymentHistories = await Promise.all(
         portfolio.map((loan) =>
           getLoanRepaymentHistory(workspace.id, item.id, loan.loan.id),
@@ -650,7 +679,9 @@ export default function AdminWorkspaceConsole({
         repaymentCount +
         " repayment(s), and " +
         configuration.assignments.length +
-        " member share assignment(s).";
+        " member share assignment(s), and " +
+        distribution.lines.filter(line => Boolean(line.paidAt)).length +
+        " distribution payout(s).";
       if (action === "delete") {
         requestConfirmation({
           title: "Delete " + fiscalYearLabel(item) + "?",
@@ -676,7 +707,7 @@ export default function AdminWorkspaceConsole({
         requestConfirmation({
           title: "Close " + fiscalYearLabel(item) + "?",
           description:
-            "Close this fiscal year? New contributions and loans will stop, but all past financial records will be kept. " +
+            "Close this fiscal year? Contributions, loans, and repayments will become read-only. The year cannot be reopened; its financial records will be kept. " +
             impact,
           confirmLabel: "Close Fiscal Year",
           execute: async () => {
@@ -702,7 +733,12 @@ export default function AdminWorkspaceConsole({
     ]);
     setYears(fiscalYears);
     setMembers(groupMembers);
-    setYearId(preferredFiscalYear(fiscalYears, preferred)?.id ?? "");
+    const selected = preferredFiscalYear(fiscalYears, preferred);
+    setYearId(selected?.id ?? "");
+    if (selected) {
+      setSelectedWeek(current => collectionWeekInYear(current, selected));
+      setPaidAt(current => paymentDateInYear(current, selected));
+    }
   }, []);
 
   useEffect(() => {
@@ -784,7 +820,12 @@ export default function AdminWorkspaceConsole({
         if (cancelled) return;
         setYears(fiscalYears);
         setMembers(groupMembers);
-        setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
+        const selectedYear = preferredFiscalYear(fiscalYears);
+        setYearId(selectedYear?.id ?? "");
+        if (selectedYear) {
+          setSelectedWeek(collectionWeekInYear(sunday(), selectedYear));
+          setPaidAt(paymentDateInYear(today(), selectedYear));
+        }
       } catch (cause) {
         if (!cancelled) {
           setError(
@@ -854,7 +895,12 @@ export default function AdminWorkspaceConsole({
         setWorkspaces(groups);
         setYears(fiscalYears);
         setMembers(groupMembers);
-        setYearId(preferredFiscalYear(fiscalYears)?.id ?? "");
+        const selectedYear = preferredFiscalYear(fiscalYears);
+        setYearId(selectedYear?.id ?? "");
+        if (selectedYear) {
+          setSelectedWeek(collectionWeekInYear(sunday(), selectedYear));
+          setPaidAt(paymentDateInYear(today(), selectedYear));
+        }
         setWorkspaceId(nextId);
       } catch (cause) {
         if (requestId !== workspaceSwitchRequestRef.current) return;
@@ -996,14 +1042,12 @@ export default function AdminWorkspaceConsole({
           }
           setRate(String(settings.weeklyContributionPerHeadMinor / 100));
           setInterest(String(settings.loanMonthlyInterestRatePercent));
+          setGroupLoanPolicy(fyConfiguration.groupConfiguration?.loans ?? null);
           setAllowPartialPayments(
             fyConfiguration.groupConfiguration?.contributions
               .allowPartialPayments ?? true,
           );
-          setContributionPerHeadMinor(
-            fyConfiguration.groupConfiguration?.contributions
-              .amountPerHeadMinor ?? settings.weeklyContributionPerHeadMinor,
-          );
+          setContributionPerHeadMinor(settings.weeklyContributionPerHeadMinor);
           setDefaultHeadsPerMember(
             fyConfiguration.groupConfiguration?.information
               .defaultHeadsPerMember ?? 1,
@@ -1028,31 +1072,23 @@ export default function AdminWorkspaceConsole({
                   assignment.tier === tier &&
                   assignment.memberStatus !== "inactive",
               ).length;
+              const perMemberCaps = [
+                fyConfiguration.fiscalYear.headRestrictionsEnabled !== false ? fyConfiguration.fiscalYear.maxHeadsPerMember : null,
+                groupInformation?.maximumHeadsPerMember, configTier?.settings.maxHeadsPerMember, groupTier?.maxHeadsPerMember,
+              ].filter((value): value is number => typeof value === "number");
+              const loanCaps = [configTier?.settings.maximumLoanMinor, groupTier?.maximumLoanMinor,
+                fyConfiguration.groupConfiguration?.loans.maximumLoanMinor].filter((value): value is number => typeof value === "number");
+              const loanPolicy = effectiveTierLoanPolicy(configTier?.settings, groupTier, tier);
               return {
                 tier,
-                displayName:
-                  groupTier?.displayName ??
-                  (typeof configTier?.settings.displayName === "string"
-                    ? configTier.settings.displayName
-                    : displayName),
-                enabled:
-                  typeof configTier?.settings.enabled === "boolean"
-                    ? configTier.settings.enabled
-                    : (groupTier?.enabled ?? true),
-                loanEligible:
-                  typeof configTier?.settings.loanEligible === "boolean"
-                    ? configTier.settings.loanEligible
-                    : (groupTier?.loanEligible ?? true),
-                maxHeadsPerMember:
-                  typeof configTier?.settings.maxHeadsPerMember === "number"
-                    ? configTier.settings.maxHeadsPerMember
-                    : (groupTier?.maxHeadsPerMember ?? null),
+                displayName: typeof configTier?.settings.displayName === "string" ? configTier.settings.displayName : groupTier?.displayName ?? displayName,
+                enabled: configTier?.settings.enabled !== false && groupTier?.enabled !== false,
+                loanEligible: configTier?.settings.enabled !== false && groupTier?.enabled !== false &&
+                  configTier?.settings.loanEligible !== false && groupTier?.loanEligible !== false,
+                maxHeadsPerMember: perMemberCaps.length ? Math.min(...perMemberCaps) : null,
+                maximumLoanMinor: loanCaps.length ? Math.min(...loanCaps) : null,
                 memberCount: assignedCount,
-                loanLimitMode: String(
-                  configTier?.settings.loanLimitMode ??
-                    groupTier?.loanLimitMode ??
-                    "member_contribution",
-                ),
+                loanLimitMode: String(loanPolicy.loanLimitMode),
               };
             },
           );
@@ -1137,7 +1173,7 @@ export default function AdminWorkspaceConsole({
     return () => {
       cancelled = true;
     };
-  }, [activeSection, showLoanModal, workspaceId, yearId, loanMember]);
+  }, [activeSection, showLoanModal, workspaceId, yearId, loanMember, members, years]);
 
   // Discard the selection before rendering a different section, group or year.
   if (historyLoan && (
@@ -1573,7 +1609,7 @@ export default function AdminWorkspaceConsole({
         const effectiveTotalLimit = totalHeadLimits.length
           ? Math.min(...totalHeadLimits)
           : null;
-        const alreadyAllocated = configuration.assignments.reduce(
+        const alreadyAllocated = configuration.assignments.filter(item => item.memberStatus !== "inactive").reduce(
           (sum, item) => sum + item.allocatedHeads,
           0,
         );
@@ -1602,27 +1638,12 @@ export default function AdminWorkspaceConsole({
               " members.",
           );
         }
-        const created = await createMember(workspace.id, {
+        await createMember(workspace.id, {
           name: memberName,
           heads: requestedHeads,
+          fiscalYearId: year.id,
+          tier: memberTier,
         });
-        try {
-          await assignMemberToFiscalYear(
-            workspace.id,
-            year.id,
-            created.id,
-            memberTier,
-            created.heads,
-          );
-        } catch (cause) {
-          await reload();
-          throw new Error(
-            "Member saved, but the member's tier and share could not be updated: " +
-              (cause instanceof Error
-                ? cause.message
-                : "review the group rules."),
-          );
-        }
         setMemberName("");
         setHeads("1");
         setShowMemberModal(false);
@@ -1666,6 +1687,7 @@ export default function AdminWorkspaceConsole({
         });
         setAmount("");
         setShowContributionModal(false);
+        await reload();
         setSummary(
           await getWeeklyContributionSummary(workspace.id, year.id, week),
         );
@@ -1834,7 +1856,7 @@ export default function AdminWorkspaceConsole({
     try {
       await run(async () => {
         const [sample] = await Promise.all([
-          createSampleWorkspace(),
+          createSampleWorkspace(sampleScenario),
           new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
         ]);
         const groups = await listWorkspaces();
@@ -1859,8 +1881,7 @@ export default function AdminWorkspaceConsole({
   const resetCurrentSample = async () => {
     if (!workspace || workspace.isSample !== true) return;
     const oldId = workspace.id;
-    const replacement = await createSampleWorkspace();
-    await deleteWorkspacePermanently(oldId);
+    const replacement = await resetSampleWorkspace(oldId);
     const groups = await listWorkspaces();
     setWorkspaces(groups);
     setSampleWorkspaces(groups.filter((item) => item.isSample === true));
@@ -2012,6 +2033,9 @@ export default function AdminWorkspaceConsole({
       Number.isNaN(new Date(distributionOn + "T00:00:00.000Z").getTime())
     ) {
       throw new Error("Choose a valid sinking fund distribution date.");
+    }
+    if (distributionOn < endsOn) {
+      throw new Error("The distribution date must be on or after the fiscal-year end date.");
     }
     const fiscalYearName = "FY " + fiscalYearYear;
     if (
@@ -2173,6 +2197,19 @@ export default function AdminWorkspaceConsole({
                   </p>
                 </div>
               </div>
+              <div className="mt-4 max-w-xl space-y-2">
+                <label className="block text-sm font-semibold text-text-primary">Sample scenario</label>
+                <TailwindDropdown
+                  ariaLabel="Sample scenario"
+                  value={sampleScenario}
+                  onChange={value => setSampleScenario(value as SampleWorkspaceScenario)}
+                  options={SAMPLE_WORKSPACE_SCENARIOS.map(scenario => ({ value: scenario.value, label: scenario.label }))}
+                  className="w-full"
+                />
+                <p className="text-xs leading-5 text-text-muted">
+                  {SAMPLE_WORKSPACE_SCENARIOS.find(scenario => scenario.value === sampleScenario)?.description}
+                </p>
+              </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -2230,6 +2267,9 @@ export default function AdminWorkspaceConsole({
                         <p className="font-semibold text-text-primary">
                           {sample.name}
                         </p>
+                        {sample.description && (
+                          <p className="mt-1 text-xs text-text-muted">{sample.description}</p>
+                        )}
                         <p className="mt-1 text-xs text-text-muted">
                           PHP · Sample Group · Created{" "}
                           {new Date(sample.createdAt).toLocaleDateString(
@@ -2387,9 +2427,9 @@ export default function AdminWorkspaceConsole({
                   requestConfirmation({
                     title: "Generate remaining weekly dues?",
                     description:
-                      "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
+                      "Record payments for every eligible member’s remaining balance for the week of " +
                       week +
-                      "? Existing payments will be preserved.",
+                      ". Confirm that these funds were received. Existing payments will be preserved.",
                     confirmLabel: "Generate weekly dues",
                     execute: async () => {
                       const result = await generateWeeklyContributions(
@@ -2398,6 +2438,7 @@ export default function AdminWorkspaceConsole({
                         week,
                         paidAt,
                       );
+                      await reload();
                       setSummary(
                         await getWeeklyContributionSummary(
                           workspace.id,
@@ -2406,7 +2447,7 @@ export default function AdminWorkspaceConsole({
                         ),
                       );
                       setMessage(
-                        result.membersUpdated + " member balances generated.",
+                        result.membersUpdated + " member payments recorded.",
                       );
                     },
                   })
@@ -2419,8 +2460,8 @@ export default function AdminWorkspaceConsole({
                 }}
                 onNewLoan={() => {
                   setLoanMember("");
-                  setLoanAmount("500");
-                  setTerm("1");
+                  setLoanAmount((minimumLoanMinor / 100).toFixed(2));
+                  setTerm(String(allowedLoanTerms[0] ?? 1));
                   setShowLoanModal(true);
                 }}
                 onNavigate={(next) => navigate(next)}
@@ -2433,6 +2474,7 @@ export default function AdminWorkspaceConsole({
                 currentWeekLabel={weekLabel}
                 weekStart={week}
                 paymentDate={paidAt}
+                allowPartialPayments={allowPartialPayments}
                 perHeadMinor={
                   summary?.perHeadMinor ?? Math.round((Number(rate) || 0) * 100)
                 }
@@ -2446,9 +2488,9 @@ export default function AdminWorkspaceConsole({
                   requestConfirmation({
                     title: "Generate remaining dues?",
                     description:
-                      "Generate the outstanding weekly contribution balances for all eligible members for the week of " +
+                      "Record payments for every eligible member’s remaining balance for the week of " +
                       week +
-                      "? Existing payments will be preserved.",
+                      ". Confirm that these funds were received. Existing payments will be preserved.",
                     confirmLabel: "Generate dues",
                     execute: async () => {
                       const result = await generateWeeklyContributions(
@@ -2457,6 +2499,7 @@ export default function AdminWorkspaceConsole({
                         week,
                         paidAt,
                       );
+                      await reload();
                       setSummary(
                         await getWeeklyContributionSummary(
                           workspace.id,
@@ -2471,7 +2514,7 @@ export default function AdminWorkspaceConsole({
                         ),
                       );
                       setMessage(
-                        result.membersUpdated + " member balances generated.",
+                        result.membersUpdated + " member payments recorded.",
                       );
                     },
                   })
@@ -2496,6 +2539,8 @@ export default function AdminWorkspaceConsole({
                 selectedMemberId={loanMember || activeMembers[0]?.id || ""}
                 onSelectMember={setLoanMember}
                 interestRatePercent={Number(interest) || 0}
+                minimumLoanMinor={minimumLoanMinor}
+                allowedTerms={allowedLoanTerms}
                 fiscalYearActive={year?.status === "active"}
                 busy={busy}
                 onIssueLoan={(selectedId, principalMinor, selectedTerm) => {
@@ -2510,9 +2555,7 @@ export default function AdminWorkspaceConsole({
                     (
                       Math.min(
                         item.remainingMinor,
-                        Math.round(
-                          item.loan.totalDueMinor / item.loan.termMonths,
-                        ),
+                        monthlyLoanDueMinor(item.loan.totalDueMinor, item.loan.termMonths),
                       ) / 100
                     ).toFixed(2),
                   );
@@ -2666,6 +2709,7 @@ export default function AdminWorkspaceConsole({
                 workspace={workspace}
                 fiscalYear={year}
                 onMessage={setMessage}
+                onRecorded={reload}
                 onError={setError}
               />
             )}
@@ -2681,6 +2725,7 @@ export default function AdminWorkspaceConsole({
                     (Number(rate) || 0) * 100,
                   )}
                   monthlyLoanInterestRatePercent={Number(interest) || 0}
+                  allowPartialPayments={allowPartialPayments}
                   headPool={headPool}
                   tiers={tierOverview}
                   driveConnected={Boolean(driveAccessToken)}
@@ -2768,7 +2813,11 @@ export default function AdminWorkspaceConsole({
                                 " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                               }
                               disabled={busy}
-                              onClick={() => setYearId(item.id)}
+                              onClick={() => {
+                                setYearId(item.id);
+                                setSelectedWeek(collectionWeekInYear(sunday(), item));
+                                setPaidAt(paymentDateInYear(today(), item));
+                              }}
                             >
                               View Fiscal Year
                             </button>
@@ -3462,6 +3511,8 @@ export default function AdminWorkspaceConsole({
               <TailwindDatePicker
                 value={paidAt}
                 onChange={setPaidAt}
+                min={year?.startsOn}
+                max={year && year.endsOn < today() ? year.endsOn : today()}
                 className={field}
                 required
               />
@@ -3519,8 +3570,8 @@ export default function AdminWorkspaceConsole({
                 Loan Amount (₱)
                 <NumberInput
                   className={field}
-                  min="500"
-                  step="500"
+                  min={String(minimumLoanMinor / 100)}
+                  step="0.01"
                   required
                   value={loanAmount}
                   onChange={setLoanAmount}
@@ -3532,7 +3583,7 @@ export default function AdminWorkspaceConsole({
                   ariaLabel="Repayment Term"
                   value={term}
                   onChange={setTerm}
-                  options={SUPPORTED_LOAN_TERMS.map((value) => ({
+                  options={allowedLoanTerms.map((value) => ({
                     value: String(value),
                     label: value + " months",
                   }))}
@@ -3708,10 +3759,7 @@ export default function AdminWorkspaceConsole({
                 onClick={() => {
                   const installment = Math.min(
                     selectedRepaymentLoan.remainingMinor,
-                    Math.round(
-                      selectedRepaymentLoan.loan.totalDueMinor /
-                        selectedRepaymentLoan.loan.termMonths,
-                    ),
+                    monthlyLoanDueMinor(selectedRepaymentLoan.loan.totalDueMinor, selectedRepaymentLoan.loan.termMonths),
                   );
                   setRepayAmount((installment / 100).toFixed(2));
                   setError("");
@@ -3722,10 +3770,7 @@ export default function AdminWorkspaceConsole({
                 {money(
                   Math.min(
                     selectedRepaymentLoan.remainingMinor,
-                    Math.round(
-                      selectedRepaymentLoan.loan.totalDueMinor /
-                        selectedRepaymentLoan.loan.termMonths,
-                    ),
+                    monthlyLoanDueMinor(selectedRepaymentLoan.loan.totalDueMinor, selectedRepaymentLoan.loan.termMonths),
                   ),
                   workspace.currency,
                 )}
@@ -3952,12 +3997,13 @@ export default function AdminWorkspaceConsole({
               <TailwindDatePicker
                 value={fiscalYearDistributionOn}
                 onChange={setFiscalYearDistributionOn}
+                min={fiscalYearEndsOn || undefined}
                 className={field}
                 required
               />
               <span className="mt-1 block text-[11px] font-normal text-text-muted">
-                This date is independent of the FY identifier and date range.
-                Choose the actual planned distribution date for this group.
+                Choose the planned distribution date on or after the fiscal-year end date.
+                Distribution also requires a closed year and fully settled loans.
               </span>
             </label>
             <div className="rounded-xl border border-border bg-background p-4">

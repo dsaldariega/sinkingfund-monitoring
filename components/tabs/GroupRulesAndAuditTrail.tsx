@@ -31,6 +31,7 @@ type Props = {
   fiscalYears: FiscalYearRecord[];
   weeklyContributionPerHeadMinor: number;
   monthlyLoanInterestRatePercent: number;
+  allowPartialPayments: boolean;
   headPool: {
     allocated: number;
     totalAvailable: number | null;
@@ -218,6 +219,7 @@ export default function GroupRulesAndAuditTrail({
   fiscalYears,
   weeklyContributionPerHeadMinor,
   monthlyLoanInterestRatePercent,
+  allowPartialPayments,
   headPool,
   tiers,
   driveConnected,
@@ -322,14 +324,15 @@ export default function GroupRulesAndAuditTrail({
                   Contribution Rules
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
-                  Group Settings
+                  {allowPartialPayments ? "Partial payments allowed" : "Full remaining balance required"}
                 </span>
               </div>
             </div>
           </div>
           <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
             The ledger and bulk dues use weeks starting on Sunday, regardless
-            of the collection schedule saved during setup.
+            of the collection schedule saved during setup. New collection weeks and payment dates
+            must fall within the selected fiscal year. Bulk generation records the remaining balances as paid.
           </p>
         </section>
 
@@ -370,7 +373,8 @@ export default function GroupRulesAndAuditTrail({
           </div>
           <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
             Quotes use flat monthly interest on the original loan amount.
-            Track repayment dates and late charges manually.
+            One outstanding loan per member is enforced. Repayments must cover at least
+            one monthly amount or the smaller final balance. Track installment dates and late charges manually.
           </p>
         </section>
       </div>

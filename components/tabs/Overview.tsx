@@ -320,7 +320,7 @@ export default function OverviewAndTreasury({
               ? "—"
               : money(availableFundsMinor, workspace.currency)
           }
-          note="Contributions + loan repayments − loans released"
+          note="Contributions + repayments − principal released − payouts"
           icon={<Landmark size={16} />}
           tone="emerald"
         />

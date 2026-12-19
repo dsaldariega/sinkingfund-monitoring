@@ -1,0 +1,52 @@
+import { openDatabase, type WorkspaceSettingsRecord, type StoreName } from "@/lib/db/indexed-db";
+import type { FinancialContext } from "@/lib/db/financial-rules";
+
+const stores: StoreName[] = ["workspaces", "fiscalYears", "members", "memberFiscalYears", "tierSettings",
+  "workspaceSettings", "contributions", "loans", "loanRepayments", "distributions", "auditLogs"];
+
+/** Read checks and writes share one transaction, including lifecycle and policy records. */
+export async function financialTransaction<T>(workspaceId: string, fiscalYearId: string,
+  mode: IDBTransactionMode, apply: (context: FinancialContext, tx: IDBTransaction) => T): Promise<T> {
+  if (!workspaceId.trim() || !fiscalYearId.trim()) throw new Error("Select a group and fiscal year first.");
+  const db = await openDatabase();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(stores, mode);
+    let failure: unknown;
+    let result: T;
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = tx.onabort = () => reject(failure ?? tx.error ?? new Error("Financial transaction was aborted."));
+    const requests = {
+      workspace: tx.objectStore("workspaces").get(workspaceId),
+      fiscalYear: tx.objectStore("fiscalYears").get(fiscalYearId),
+      members: tx.objectStore("members").index("by-workspace").getAll(workspaceId),
+      assignments: tx.objectStore("memberFiscalYears").index("by-workspace").getAll(workspaceId),
+      tiers: tx.objectStore("tierSettings").index("by-workspace").getAll(workspaceId),
+      settings: tx.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId),
+      contributions: tx.objectStore("contributions").index("by-workspace").getAll(workspaceId),
+      loans: tx.objectStore("loans").index("by-workspace").getAll(workspaceId),
+      repayments: tx.objectStore("loanRepayments").index("by-workspace").getAll(workspaceId),
+      distributions: tx.objectStore("distributions").index("by-workspace").getAll(workspaceId),
+    };
+    let remaining = Object.keys(requests).length;
+    const inYear = <R extends { workspaceId: string; fiscalYearId: string }>(rows: R[]) =>
+      rows.filter(row => row.workspaceId === workspaceId && row.fiscalYearId === fiscalYearId);
+    Object.values(requests).forEach(request => {
+      request.onsuccess = () => {
+        remaining -= 1;
+        if (remaining !== 0) return;
+        try {
+          const workspace = requests.workspace.result;
+          const fiscalYear = requests.fiscalYear.result;
+          if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
+          if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) throw new Error("Fiscal year was not found in this workspace.");
+          result = apply({ workspace, fiscalYear, members: requests.members.result,
+            assignments: inYear(requests.assignments.result), tiers: inYear(requests.tiers.result),
+            settings: (requests.settings.result as WorkspaceSettingsRecord[])[0]?.settings ?? {},
+            contributions: inYear(requests.contributions.result), loans: inYear(requests.loans.result),
+            repayments: inYear(requests.repayments.result), distributions: inYear(requests.distributions.result),
+            allContributions: requests.contributions.result, allLoans: requests.loans.result }, tx);
+        } catch (error) { failure = error; tx.abort(); }
+      };
+    });
+  });
+}

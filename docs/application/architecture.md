@@ -26,6 +26,16 @@ Workspace-owned records carry a `workspaceId`. Repository helpers and business f
 
 Currency is fixed to PHP. Monetary amounts are stored as integer minor units (centavos), not floating-point peso values. Convert to pesos only for display or explicitly formatted output.
 
+## Shared validation and atomic writes
+
+`financial-rules.ts` contains the shared centavo validation, treasury calculation, eligibility, and payment/loan/repayment record and audit preparation. `financial-transaction.ts` scopes the context and rechecks lifecycle, members, policies, and balances while holding the related IndexedDB stores in the same transaction. Loan issuance cannot rely only on an earlier UI preview.
+
+`member-allocation.ts` is shared by ordinary member/assignment writes, FY activation, and demo generation. Fiscal-year creation/activation plans the active roster atomically while retaining all prior assignments. Closed financial records are never automatically migrated.
+
+Demo seed generation calls the same pure validators and record builders and saves one complete group atomically. Once stored, samples use ordinary repositories; only their sample marker and safe management actions distinguish them. Sample reset/clear recheck stored classification in the write transaction.
+
+Object-store primary keys are global `id` values, not `(workspaceId, id)` pairs. Restore therefore validates group ownership and checks primary-key collisions with other groups before atomically replacing one group's records. It preserves an existing group's real/sample classification and retains valid historical snapshots rather than applying new-entry policies to old records. Backup format remains version 1, with explicit compatibility for pre-distribution backups only when no existing payouts would be lost.
+
 ## Browser-local implications
 
 - Records are stored in the browser profile and origin where the app is used.
@@ -42,6 +52,10 @@ Do not describe this architecture as encrypted, cloud-synchronized, multi-user, 
 The app supports full-group JSON backup download and optional Google Drive backup/restore. Google Drive is a backup destination, not the live database or an authentication provider. Backups are on-demand; automatic synchronization is not implemented.
 
 Vercel Analytics and Speed Insights are included for aggregate page-view/visitor and performance reporting. The application is not intended to send financial records, group/member names, IDs, balances, or form contents to analytics.
+
+## Fast verification
+
+`npm run test:logic` runs Node tests through `tsx` with `fake-indexeddb`, covering real repository paths, rollback/concurrency, money math, fiscal/member invariants, backup round-trips, distribution, and demo isolation without launching a browser. Run typecheck and lint alongside these tests. Use targeted Playwright tests for interactions that need a browser; CI/CD remains on hold and is not an assumed verification gate.
 
 ## Future AI boundary
 

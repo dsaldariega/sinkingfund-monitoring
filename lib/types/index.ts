@@ -221,4 +221,5 @@ export type TierOverviewItem = {
   maxHeadsPerMember: number | null;
   memberCount: number;
   loanLimitMode: string;
+  maximumLoanMinor: number | null;
 };

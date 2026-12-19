@@ -3,168 +3,397 @@ import {
   STORE_NAMES,
   type StoreName,
   type WorkspaceRecord,
+  type FiscalYearRecord,
+  type MemberRecord,
+  type ContributionRecord,
+  type LoanRecord,
+  type LoanRepaymentRecord,
+  type SinkingFundDistributionRecord,
+  type AuditLogRecord,
 } from "@/lib/db/indexed-db";
+import { validateGroupConfiguration, type GroupConfiguration } from "@/lib/db/group-configuration";
+import { calculateSinkingFundDistribution } from "@/lib/db/distributions";
 
 export interface WorkspaceBackup {
   format: "sinking-fund-monitoring-workspace";
   version: 1;
   exportedAt: string;
   workspace: WorkspaceRecord;
+  /** Every section is required except distributions in pre-v3 legacy backups. */
   records: Partial<Record<Exclude<StoreName, "workspaces">, unknown[]>>;
 }
+
+type BackupStore = Exclude<StoreName, "workspaces">;
+type ImportedRecord = Record<string, unknown>;
+const BACKUP_STORES = STORE_NAMES.filter((name): name is BackupStore => name !== "workspaces");
+const TIERS = ["bronze", "silver", "gold"];
 
 function readRequest<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
-      reject(
-        request.error ?? new Error("Unable to read workspace backup data."),
-      );
+    request.onerror = () => reject(request.error ?? new Error("Unable to read workspace backup data."));
   });
 }
 
-/** Exports the selected group and all of its financial, policy, and audit records. */
-export async function exportWorkspaceBackup(
-  workspaceId: string,
-): Promise<WorkspaceBackup> {
-  if (!workspaceId.trim())
-    throw new Error("Select a sinking fund group before creating a backup.");
+function transactionComplete(transaction: IDBTransaction, failure: () => Error | undefined = () => undefined): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(failure() ?? transaction.error ?? new Error("The group backup transaction failed."));
+    transaction.onabort = () => reject(failure() ?? transaction.error ?? new Error("The group backup transaction was cancelled."));
+  });
+}
+
+/** Exports a consistent snapshot of every group-owned store, including empty sections. */
+export async function exportWorkspaceBackup(workspaceId: string): Promise<WorkspaceBackup> {
+  if (!workspaceId.trim()) throw new Error("Select a sinking fund group before creating a backup.");
   const database = await openDatabase();
   const transaction = database.transaction([...STORE_NAMES], "readonly");
-  const workspacePromise = readRequest<WorkspaceRecord | undefined>(
-    transaction.objectStore("workspaces").get(workspaceId),
-  );
-  const recordPromises = STORE_NAMES.filter(
-    (name) => name !== "workspaces",
-  ).map(async (name) => {
-    const records = await readRequest<Array<{ workspaceId?: string }>>(
-      transaction.objectStore(name).getAll(),
+  const completion = transactionComplete(transaction);
+  const workspacePromise = readRequest<WorkspaceRecord | undefined>(transaction.objectStore("workspaces").get(workspaceId));
+  const recordPromises = BACKUP_STORES.map(async (name) => {
+    const records = await readRequest<Array<{ workspaceId: string }>>(
+      transaction.objectStore(name).index("by-workspace").getAll(workspaceId),
     );
-    return [
-      name,
-      records.filter((record) => record.workspaceId === workspaceId),
-    ] as const;
+    return [name, records.filter((record) => record.workspaceId === workspaceId)] as const;
   });
-  const workspace = await workspacePromise;
-  const entries = await Promise.all(recordPromises);
-  if (!workspace)
-    throw new Error("The selected sinking fund group could not be found.");
+  const [workspace, entries] = await Promise.all([workspacePromise, Promise.all(recordPromises)]);
+  await completion;
+  if (!workspace) throw new Error("The selected sinking fund group could not be found.");
   return {
-    format: "sinking-fund-monitoring-workspace",
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    workspace,
+    format: "sinking-fund-monitoring-workspace", version: 1,
+    exportedAt: new Date().toISOString(), workspace,
     records: Object.fromEntries(entries) as WorkspaceBackup["records"],
   };
 }
 
-
-/**
- * Validates an imported backup before any database writes are attempted.
- * Unknown stores and cross-group records are rejected to prevent accidental
- * cross-group data injection or partial restores.
- */
-export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
-  if (!value || typeof value !== "object")
-    throw new Error("This file is not a valid Sinking Fund Monitoring backup.");
-  const candidate = value as Partial<WorkspaceBackup>;
-  if (
-    candidate.format !== "sinking-fund-monitoring-workspace" ||
-    candidate.version !== 1 ||
-    !candidate.workspace ||
-    typeof candidate.workspace !== "object" ||
-    typeof candidate.workspace.id !== "string" ||
-    !candidate.workspace.id.trim() ||
-    typeof candidate.workspace.name !== "string" ||
-    !candidate.workspace.name.trim() ||
-    !candidate.records ||
-    typeof candidate.records !== "object" ||
-    Array.isArray(candidate.records)
-  ) {
-    throw new Error("The backup format is invalid or is not supported.");
+function invalid(message: string): never {
+  throw new Error("Invalid backup: " + message);
+}
+function object(value: unknown, label: string): ImportedRecord {
+  if (!value || typeof value !== "object" || Array.isArray(value)) invalid(label + " must be an object.");
+  return value as ImportedRecord;
+}
+function text(value: unknown, label: string): string {
+  if (typeof value !== "string" || !value.trim()) invalid(label + " must be a non-empty string.");
+  return value;
+}
+function optionalText(value: unknown, label: string): void {
+  if (value !== undefined && typeof value !== "string") invalid(label + " must be text.");
+}
+function boolean(value: unknown, label: string): void {
+  if (typeof value !== "boolean") invalid(label + " must be true or false.");
+}
+function integer(value: unknown, label: string, minimum = 0): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) {
+    invalid(label + " must be a safe whole number of at least " + minimum + ".");
   }
-
-  const allowedStores = STORE_NAMES.filter((name) => name !== "workspaces");
-  for (const key of Object.keys(candidate.records)) {
-    if (!allowedStores.includes(key as (typeof allowedStores)[number]))
-      throw new Error("The backup contains an unsupported data section.");
+  return value;
+}
+function total(values: number[], label: string): number {
+  return values.reduce((sum, value) => integer(sum + integer(value, label), label), 0);
+}
+function date(value: unknown, label: string): string {
+  const result = text(value, label);
+  const parsed = new Date(result + "T00:00:00.000Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(result) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== result) {
+    invalid(label + " must be a valid YYYY-MM-DD date.");
   }
-  for (const storeName of allowedStores) {
-    const records = candidate.records[storeName];
-    if (records === undefined) continue;
-    if (!Array.isArray(records))
-      throw new Error("The backup contains an invalid " + storeName + " section.");
-    for (const record of records) {
-      if (
-        !record ||
-        typeof record !== "object" ||
-        typeof (record as { id?: unknown }).id !== "string" ||
-        !(record as { id: string }).id.trim() ||
-        (record as { workspaceId?: unknown }).workspaceId !== candidate.workspace.id
-      ) {
-        throw new Error("The backup contains invalid or mismatched " + storeName + " records.");
-      }
-    }
+  return result;
+}
+function timestamp(value: unknown, label: string): void {
+  const result = text(value, label);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(result) || !Number.isFinite(Date.parse(result))) invalid(label + " must be a valid timestamp.");
+  date(result.slice(0, 10), label);
+}
+function choice(value: unknown, choices: string[], label: string): void {
+  if (typeof value !== "string" || !choices.includes(value)) invalid(label + " is not supported.");
+}
+function base(record: ImportedRecord, label: string): void {
+  text(record.id, label + " ID");
+  timestamp(record.createdAt, label + " createdAt");
+  timestamp(record.updatedAt, label + " updatedAt");
+}
+function unique(records: ImportedRecord[], key: (record: ImportedRecord) => string, label: string): void {
+  const keys = new Set<string>();
+  for (const record of records) {
+    const value = key(record);
+    if (keys.has(value)) invalid("Duplicate " + label + ".");
+    keys.add(value);
   }
-
-  return candidate as WorkspaceBackup;
 }
 
 /**
- * Restores one complete group in a single IndexedDB transaction. Existing
- * records are replaced only for the backup's workspace ID; other groups are
- * never touched. No financial records are merged.
+ * Validate structure, exact financial snapshots, and ownership links, not today's
+ * contribution dates, repayment minimums, or head limits. Historical records are
+ * preserved verbatim. Audit links to deleted fiscal years/entities are allowed.
+ */
+export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
+  let copy: unknown;
+  try { copy = structuredClone(value); }
+  catch { invalid("The file contains data that cannot be restored."); }
+  const candidate = object(copy, "Backup");
+  if (candidate.format !== "sinking-fund-monitoring-workspace" || candidate.version !== 1) {
+    invalid("The backup format is not supported.");
+  }
+  timestamp(candidate.exportedAt, "Export timestamp");
+  const workspace = object(candidate.workspace, "Group");
+  base(workspace, "Group");
+  text(workspace.name, "Group name");
+  optionalText(workspace.description, "Group description");
+  choice(workspace.currency, ["PHP"], "Group currency");
+  boolean(workspace.isArchived, "Group archive flag");
+  if (workspace.isSample !== undefined) boolean(workspace.isSample, "Group sample flag");
+  const sections = object(candidate.records, "Data sections");
+  for (const key of Object.keys(sections)) {
+    if (!BACKUP_STORES.includes(key as BackupStore)) invalid("Unsupported data section: " + key + ".");
+  }
+  const records = {} as Record<BackupStore, ImportedRecord[]>;
+  for (const name of BACKUP_STORES) {
+    const section = sections[name];
+    if (section === undefined && name === "distributions") {
+      // Schema v1/v2 exports predate this store. The restore transaction also
+      // refuses this legacy shape if it would erase an existing payout history.
+      records[name] = [];
+      continue;
+    }
+    if (!Array.isArray(section)) invalid("Missing or invalid " + name + " section.");
+    records[name] = section.map((value) => {
+      const record = object(value, name + " record");
+      base(record, name);
+      if (record.workspaceId !== workspace.id) invalid(name + " contains a record from another group.");
+      return record;
+    });
+    unique(records[name], (record) => record.id as string, name + " ID");
+  }
+
+  for (const year of records.fiscalYears) {
+    text(year.name, "Fiscal year name");
+    const startsOn = date(year.startsOn, "Fiscal year start");
+    const endsOn = date(year.endsOn, "Fiscal year end");
+    if (endsOn < startsOn) invalid("A fiscal year ends before it starts.");
+    if (year.distributionOn !== undefined) date(year.distributionOn, "Distribution date");
+    choice(year.status, ["draft", "active", "closed"], "Fiscal year status");
+    for (const key of ["maxTotalHeads", "maxHeadsPerMember", "retentionMonths"]) {
+      if (year[key] !== undefined && year[key] !== null) integer(year[key], "Fiscal year " + key);
+    }
+    if (year.headRestrictionsEnabled !== undefined) boolean(year.headRestrictionsEnabled, "Fiscal year head restriction flag");
+    if (year.activatedAt !== undefined) timestamp(year.activatedAt, "Fiscal year activation");
+    if (year.closedAt !== undefined) timestamp(year.closedAt, "Fiscal year closure");
+  }
+  if (records.fiscalYears.filter((year) => year.status === "active").length > 1) invalid("A group cannot have more than one active fiscal year.");
+  for (const member of records.members) {
+    text(member.name, "Member name");
+    integer(member.heads, "Member heads", 1);
+    choice(member.status, ["active", "inactive"], "Member status");
+    optionalText(member.notes, "Member notes");
+  }
+
+  const years = new Map(records.fiscalYears.map((record) => [record.id, record]));
+  const members = new Map(records.members.map((record) => [record.id, record]));
+  const requireYear = (record: ImportedRecord, label: string) => {
+    const year = years.get(text(record.fiscalYearId, label + " fiscal year ID"));
+    if (!year) invalid(label + " references a missing fiscal year.");
+    return year;
+  };
+  const requireMember = (record: ImportedRecord, label: string) => {
+    const member = members.get(text(record.memberId, label + " member ID"));
+    if (!member) invalid(label + " references a missing member.");
+    return member;
+  };
+  for (const tier of records.tierSettings) {
+    requireYear(tier, "Tier");
+    choice(tier.tier, TIERS, "Membership tier");
+    const settings = object(tier.settings, "Tier settings");
+    for (const key of ["enabled", "loanEligible"]) if (settings[key] !== undefined) boolean(settings[key], "Tier " + key);
+    for (const key of ["maxHeadsPerMember", "maximumLoanMinor"]) {
+      if (settings[key] !== undefined && settings[key] !== null) integer(settings[key], "Tier " + key);
+    }
+    if (settings.loanLimitMode !== undefined) choice(settings.loanLimitMode, ["member_contribution", "total_contribution", "custom_amount"], "Tier loan limit mode");
+  }
+  unique(records.tierSettings, (item) => JSON.stringify([item.fiscalYearId, item.tier]), "fiscal-year tier");
+  const tierKeys = new Set(records.tierSettings.map((item) => JSON.stringify([item.fiscalYearId, item.tier])));
+  for (const assignment of records.memberFiscalYears) {
+    requireYear(assignment, "Assignment");
+    requireMember(assignment, "Assignment");
+    choice(assignment.tier, TIERS, "Assigned tier");
+    integer(assignment.allocatedHeads, "Allocated heads");
+    if (!tierKeys.has(JSON.stringify([assignment.fiscalYearId, assignment.tier]))) invalid("An assignment references a missing fiscal-year tier.");
+  }
+  unique(records.memberFiscalYears, (item) => JSON.stringify([item.fiscalYearId, item.memberId]), "fiscal-year member assignment");
+  const assignmentKeys = new Set(records.memberFiscalYears.map((item) => JSON.stringify([item.fiscalYearId, item.memberId])));
+  const requireFinancialOwner = (record: ImportedRecord, label: string) => {
+    requireYear(record, label);
+    requireMember(record, label);
+    if (!assignmentKeys.has(JSON.stringify([record.fiscalYearId, record.memberId]))) invalid(label + " references a missing fiscal-year member assignment.");
+    choice(record.currency, ["PHP"], label + " currency");
+  };
+
+  for (const contribution of records.contributions) {
+    requireFinancialOwner(contribution, "Contribution");
+    const weekStart = date(contribution.weekStart, "Contribution week");
+    if (new Date(weekStart + "T00:00:00.000Z").getUTCDay() !== 0) invalid("Contribution weeks must start on Sunday.");
+    date(contribution.paidAt, "Contribution paid date");
+    integer(contribution.amountMinor, "Contribution amount", 1);
+    if (contribution.referenceId !== undefined) text(contribution.referenceId, "Contribution reference ID");
+    optionalText(contribution.reference, "Contribution reference");
+    optionalText(contribution.notes, "Contribution notes");
+  }
+  unique(records.contributions.filter((item) => item.referenceId !== undefined), (item) => item.referenceId as string, "contribution reference ID");
+
+  for (const loan of records.loans) {
+    requireFinancialOwner(loan, "Loan");
+    const principal = integer(loan.principalMinor, "Loan principal", 1);
+    const interest = integer(loan.interestMinor, "Loan interest");
+    if (integer(loan.totalDueMinor, "Loan total due", 1) !== total([principal, interest], "Loan total due")) invalid("A loan total does not match its saved principal and interest.");
+    integer(loan.termMonths, "Loan term", 1);
+    choice(loan.status, ["pending", "approved", "rejected", "active", "paid", "cancelled"], "Loan status");
+    if (loan.referenceId !== undefined) text(loan.referenceId, "Loan reference ID");
+  }
+  unique(records.loans.filter((item) => item.referenceId !== undefined), (item) => item.referenceId as string, "loan reference ID");
+  const loans = new Map(records.loans.map((loan) => [loan.id, loan]));
+  const repaymentTotals = new Map<unknown, number>();
+  for (const repayment of records.loanRepayments) {
+    requireFinancialOwner(repayment, "Repayment");
+    const loan = loans.get(text(repayment.loanId, "Repayment loan ID"));
+    if (!loan || repayment.memberId !== loan.memberId || repayment.fiscalYearId !== loan.fiscalYearId) invalid("A repayment does not match its loan, member, and fiscal year.");
+    date(repayment.paidAt, "Repayment paid date");
+    optionalText(repayment.reference, "Repayment reference");
+    const amount = integer(repayment.amountMinor, "Repayment amount", 1);
+    repaymentTotals.set(loan.id, total([repaymentTotals.get(loan.id) ?? 0, amount], "Loan repayments"));
+  }
+  for (const loan of records.loans) {
+    const repaid = repaymentTotals.get(loan.id) ?? 0;
+    const totalDue = loan.totalDueMinor as number;
+    if (repaid > totalDue) invalid("Repayments exceed a loan's saved total due.");
+    if (loan.status === "paid" && repaid !== totalDue) invalid("A paid loan is not fully repaid.");
+    if (loan.status === "active" && repaid === totalDue) invalid("A fully repaid loan must be marked paid.");
+    if (["pending", "approved", "rejected", "cancelled"].includes(loan.status as string) && repaid !== 0) invalid("An unissued or cancelled loan has repayments.");
+  }
+
+  for (const settingsRecord of records.workspaceSettings) {
+    const settings = object(settingsRecord.settings, "Group settings");
+    if (settings.weeklyContributionPerHeadMinor !== undefined) integer(settings.weeklyContributionPerHeadMinor, "Weekly contribution per head", 1);
+    if (settings.loanMonthlyInterestRatePercent !== undefined) {
+      const rate = settings.loanMonthlyInterestRatePercent;
+      if (typeof rate !== "number" || !Number.isFinite(rate) || rate < 0 || rate > 100) invalid("The group monthly interest rate must be between zero and 100.");
+    }
+    if (settings.groupConfiguration !== undefined) {
+      try {
+        const configuration = validateGroupConfiguration(settings.groupConfiguration as GroupConfiguration);
+        boolean(configuration.contributions.allowPartialPayments, "Partial-payment policy");
+        boolean(configuration.contributions.allowMultipleHeads, "Multiple-head policy");
+        for (const key of ["allowEarlyRepayment", "allowMultipleOutstandingLoans", "approvalRequired"] as const) {
+          boolean(configuration.loans[key], "Loan " + key + " policy");
+        }
+        boolean(configuration.eligibility.requireCurrentContributions, "Current-contribution eligibility policy");
+        for (const [name, tier] of Object.entries(configuration.tiers)) {
+          boolean(tier.enabled, name + " tier enabled flag");
+          boolean(tier.loanEligible, name + " tier loan eligibility flag");
+        }
+      }
+      catch (cause) { invalid("Group policies are invalid. " + (cause instanceof Error ? cause.message : "")); }
+    }
+  }
+  if (records.workspaceSettings.length > 1) invalid("The backup has multiple group settings records.");
+
+  for (const audit of records.auditLogs) {
+    text(audit.action, "Audit action");
+    text(audit.entityType, "Audit entity type");
+    timestamp(audit.occurredAt, "Audit event date");
+    object(audit.details, "Audit details");
+    if (audit.fiscalYearId !== undefined) text(audit.fiscalYearId, "Audit fiscal year ID");
+    if (audit.entityId !== undefined) text(audit.entityId, "Audit entity ID");
+  }
+  for (const payout of records.distributions) {
+    const year = requireYear(payout, "Distribution");
+    requireFinancialOwner(payout, "Distribution");
+    if (year.status !== "closed") invalid("A distribution belongs to a fiscal year that is not closed.");
+    text(payout.memberName, "Distribution member name");
+    date(payout.distributionOn, "Scheduled distribution date");
+    date(payout.paidAt, "Distribution paid date");
+    const contribution = integer(payout.contributionMinor, "Distribution contributions", 1);
+    const earnings = integer(payout.earningsShareMinor, "Distribution earnings");
+    if (integer(payout.totalMinor, "Distribution total", 1) !== total([contribution, earnings], "Distribution total")) invalid("A distribution total does not match its saved contributions and earnings.");
+    choice(payout.allocationMethod, ["contribution_weighted"], "Distribution allocation method");
+  }
+  unique(records.distributions, (item) => JSON.stringify([item.fiscalYearId, item.memberId]), "member distribution");
+  for (const year of records.fiscalYears) {
+    const inYear = <T>(items: ImportedRecord[]): T[] => items.filter((item) => item.fiscalYearId === year.id) as T[];
+    const yearLoans = inYear<LoanRecord>(records.loans);
+    total(yearLoans.map((loan) => loan.principalMinor), "Fiscal-year loan principal");
+    total(inYear<LoanRepaymentRecord>(records.loanRepayments).map((item) => item.amountMinor), "Fiscal-year repayments");
+    const preview = calculateSinkingFundDistribution({
+      group: workspace as unknown as WorkspaceRecord,
+      year: year as unknown as FiscalYearRecord,
+      members: records.members as unknown as MemberRecord[],
+      contributions: inYear<ContributionRecord>(records.contributions),
+      loans: yearLoans,
+      repayments: inYear<LoanRepaymentRecord>(records.loanRepayments),
+      distributions: inYear<SinkingFundDistributionRecord>(records.distributions),
+    });
+    for (const payout of inYear<SinkingFundDistributionRecord>(records.distributions)) {
+      const line = preview.lines.find((item) => item.memberId === payout.memberId);
+      if (preview.outstandingLoans || !line || line.contributionMinor !== payout.contributionMinor || line.earningsShareMinor !== payout.earningsShareMinor || line.totalMinor !== payout.totalMinor) {
+        invalid("A distribution snapshot does not match the fiscal year's settled financial records.");
+      }
+    }
+  }
+  return candidate as unknown as WorkspaceBackup;
+}
+
+/**
+ * Atomically replaces this one group after preflighting every globally keyed ID.
+ * A rejected import cannot delete, merge, or overwrite any group's records.
  */
 export async function restoreWorkspaceBackup(value: unknown): Promise<WorkspaceRecord> {
   const backup = validateWorkspaceBackup(value);
   const database = await openDatabase();
   const transaction = database.transaction([...STORE_NAMES], "readwrite");
-
-  const completion = new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () =>
-      reject(transaction.error ?? new Error("The group restore transaction failed."));
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("The group restore was cancelled."));
-  });
-
-  transaction.objectStore("workspaces").put(backup.workspace);
-
-  for (const storeName of STORE_NAMES) {
-    if (storeName === "workspaces") continue;
-    const store = transaction.objectStore(storeName);
-    const cursorRequest = store.index("by-workspace").openCursor(
-      IDBKeyRange.only(backup.workspace.id),
-    );
-    cursorRequest.onsuccess = () => {
-      const cursor = cursorRequest.result;
-      if (cursor) {
-        cursor.delete();
-        cursor.continue();
-        return;
+  let failure: Error | undefined;
+  const completion = transactionComplete(transaction, () => failure);
+  let restored: WorkspaceRecord | undefined;
+  try {
+    const [existingWorkspace, entries] = await Promise.all([
+      readRequest<WorkspaceRecord | undefined>(transaction.objectStore("workspaces").get(backup.workspace.id)),
+      Promise.all(BACKUP_STORES.map(async (name) => [
+        name,
+        await readRequest<Array<{ id: string; workspaceId: string }>>(transaction.objectStore(name).getAll()),
+      ] as const)),
+    ]);
+    const existing = Object.fromEntries(entries) as Record<BackupStore, Array<{ id: string; workspaceId: string }>>;
+    if (backup.records.distributions === undefined && existing.distributions.some((item) => item.workspaceId === backup.workspace.id)) {
+      throw new Error("This legacy backup has no distribution section and cannot replace a group with recorded payouts. Use a complete current backup.");
+    }
+    for (const name of BACKUP_STORES) {
+      const incomingIds = new Set((backup.records[name] ?? []).map((item) => (item as { id: string }).id));
+      if (existing[name].some((item) => incomingIds.has(item.id) && item.workspaceId !== backup.workspace.id)) {
+        throw new Error("The backup contains a " + name + " ID already owned by another group. No data was restored.");
       }
-      const records = backup.records[storeName] ?? [];
-      for (const record of records) store.put(record);
-      if (storeName === "auditLogs") {
-        const restoredAt = new Date().toISOString();
-        store.put({
-          id: crypto.randomUUID(),
-          workspaceId: backup.workspace.id,
-          action: "Group restored from backup",
-          entityType: "workspace",
-          entityId: backup.workspace.id,
-          details: {
-            backupExportedAt: backup.exportedAt,
-            restoredAt,
-          },
-          occurredAt: restoredAt,
-          createdAt: restoredAt,
-          updatedAt: restoredAt,
-        });
-      }
+    }
+    restored = { ...backup.workspace };
+    if (existingWorkspace) {
+      if (existingWorkspace.isSample === undefined) delete restored.isSample;
+      else restored.isSample = existingWorkspace.isSample;
+    }
+    transaction.objectStore("workspaces").put(restored);
+    for (const name of BACKUP_STORES) {
+      const store = transaction.objectStore(name);
+      for (const record of existing[name]) if (record.workspaceId === backup.workspace.id) store.delete(record.id);
+      for (const record of backup.records[name] ?? []) store.add(record);
+    }
+    const restoredAt = new Date().toISOString();
+    const audit: AuditLogRecord = {
+      id: crypto.randomUUID(), workspaceId: backup.workspace.id,
+      action: "workspace.restored", entityType: "workspace", entityId: backup.workspace.id,
+      details: { backupExportedAt: backup.exportedAt, restoredAt },
+      occurredAt: restoredAt, createdAt: restoredAt, updatedAt: restoredAt,
     };
+    transaction.objectStore("auditLogs").add(audit);
+  } catch (cause) {
+    failure = cause instanceof Error ? cause : new Error("Unable to restore the group backup.");
+    try { transaction.abort(); } catch { /* A failed request may already have aborted it. */ }
   }
-
   await completion;
-  return backup.workspace;
+  if (!restored) throw failure ?? new Error("The group backup was not restored.");
+  return restored;
 }
