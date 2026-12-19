@@ -2,6 +2,8 @@ import {
   getWorkspaceRecords,
   openDatabase,
   type FiscalYearRecord,
+  type LoanRecord,
+  type LoanRepaymentRecord,
   type TierSettingRecord,
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
@@ -132,6 +134,9 @@ export async function createFiscalYear(
     : undefined;
   if (startsOn > endsOn) {
     throw new Error("Start date must be before or equal to end date.");
+  }
+  if (distributionOn && distributionOn < endsOn) {
+    throw new Error("Distribution date cannot precede the fiscal-year end date.");
   }
   const settings = input.settings ?? {};
   const maxTotalHeads = validateOptionalLimit(settings.maxTotalHeads, "Maximum total heads");
@@ -269,7 +274,7 @@ export async function closeFiscalYear(
   if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
 
   const database = await openDatabase();
-  const transaction = database.transaction("fiscalYears", "readwrite");
+  const transaction = database.transaction(["fiscalYears", "loans", "loanRepayments"], "readwrite");
   const store = transaction.objectStore("fiscalYears");
   const request = store.get(fiscalYearId);
 
@@ -290,9 +295,28 @@ export async function closeFiscalYear(
         return;
       }
 
-      const now = timestamp();
-      closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
-      store.put(closed);
+      const loans = transaction.objectStore("loans").index("by-fiscal-year").getAll(fiscalYearId);
+      const repayments = transaction.objectStore("loanRepayments").index("by-fiscal-year").getAll(fiscalYearId);
+      let ready = 0;
+      const apply = () => {
+        if (++ready !== 2) return;
+        const payments = (repayments.result as LoanRepaymentRecord[]).filter((item) => item.workspaceId === workspaceId);
+        const unsettled = (loans.result as LoanRecord[]).some((loan) =>
+          loan.workspaceId === workspaceId &&
+          !["rejected", "cancelled"].includes(loan.status) &&
+          (loan.status !== "paid" || payments.filter((item) => item.loanId === loan.id).reduce((sum, item) => sum + item.amountMinor, 0) < loan.totalDueMinor)
+        );
+        if (unsettled) {
+          failure = new Error("Settle all outstanding loans before closing this fiscal year.");
+          transaction.abort();
+          return;
+        }
+        const now = timestamp();
+        closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
+        store.put(closed);
+      };
+      loans.onsuccess = apply;
+      repayments.onsuccess = apply;
     };
 
     request.onerror = () => {
@@ -315,7 +339,7 @@ export async function deleteFiscalYear(workspaceId: string, fiscalYearId: string
 
   const database = await openDatabase();
   const transaction = database.transaction(
-    ["fiscalYears", "tierSettings", "memberFiscalYears", "contributions", "loans", "loanRepayments", "auditLogs"],
+    ["fiscalYears", "tierSettings", "memberFiscalYears", "contributions", "loans", "loanRepayments", "distributions", "auditLogs"],
     "readwrite",
   );
   const fiscalYearStore = transaction.objectStore("fiscalYears");
@@ -324,6 +348,7 @@ export async function deleteFiscalYear(workspaceId: string, fiscalYearId: string
   const contributionStore = transaction.objectStore("contributions");
   const loanStore = transaction.objectStore("loans");
   const repaymentStore = transaction.objectStore("loanRepayments");
+  const distributionStore = transaction.objectStore("distributions");
   const auditStore = transaction.objectStore("auditLogs");
 
   return new Promise((resolve, reject) => {
@@ -353,6 +378,7 @@ export async function deleteFiscalYear(workspaceId: string, fiscalYearId: string
         contributionStore.index("by-fiscal-year").getAll(fiscalYearId),
         loanStore.index("by-fiscal-year").getAll(fiscalYearId),
         repaymentStore.index("by-fiscal-year").getAll(fiscalYearId),
+        distributionStore.index("by-fiscal-year").getAll(fiscalYearId),
       ];
       const results: Array<Array<{ id: string; workspaceId: string }>> = new Array(queries.length);
       let completed = 0;
@@ -370,6 +396,7 @@ export async function deleteFiscalYear(workspaceId: string, fiscalYearId: string
             [contributionStore, results[2]],
             [loanStore, results[3]],
             [repaymentStore, results[4]],
+            [distributionStore, results[5]],
           ] as const) {
             for (const record of records) {
               if (record.workspaceId === workspaceId) store.delete(record.id);
@@ -395,6 +422,7 @@ export async function deleteFiscalYear(workspaceId: string, fiscalYearId: string
                 contributions: results[2].length,
                 loans: results[3].length,
                 repayments: results[4].length,
+                distributions: results[5].filter((item) => item.workspaceId === workspaceId).length,
               },
             },
             occurredAt: now,
@@ -923,6 +951,10 @@ export async function assignExistingMembersOnActivation(
 
       if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) {
         fail(new Error("Fiscal year was not found in the selected workspace."));
+        return;
+      }
+      if (fiscalYear.status === "closed") {
+        fail(new Error("A closed fiscal year cannot be reactivated."));
         return;
       }
       const otherActive = (workspaceYears ?? []).find(
