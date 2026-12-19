@@ -21,7 +21,7 @@ import {
 const inputClass =
   "mt-1 min-h-11 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/10";
 const buttonPrimary =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
 const frequencyLabels = {
@@ -532,7 +532,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
 
   return (
     <section className="relative mx-auto flex h-[min(760px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
-      <div className="relative shrink-0 bg-linear-to-br from-primary to-primary px-3 py-3 pr-14 text-primary-foreground sm:px-7 sm:py-5">
+      <div className="relative shrink-0 bg-primary px-3 py-3 pr-14 text-primary-foreground sm:px-7 sm:py-5">
         <button
           type="button"
           aria-label="Close group setup"
@@ -566,7 +566,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                 setStep(index);
               }}
               aria-current={index === step ? "step" : undefined}
-              className="min-w-0 text-left disabled:cursor-not-allowed"
+              className="min-w-0 border-0 bg-transparent p-0 text-left disabled:cursor-not-allowed disabled:!border-0 disabled:bg-transparent"
             >
               <div
                 className={
@@ -1111,8 +1111,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
                     <h4 className="font-semibold">Contribution Rules</h4>
                     <p className="mt-2 text-sm text-text-primary">
-                      Ledger · ₱{pesoInput(contribution.amountPerHeadMinor)} per head
-                      each week, starting Sunday
+                      Ledger · ₱{pesoInput(contribution.amountPerHeadMinor)} per
+                      head each week, starting Sunday
                     </p>
                     <p className="text-xs text-text-muted">
                       Saved schedule · {frequencyLabels[contribution.frequency]}{" "}
@@ -1127,7 +1127,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
                     <h4 className="font-semibold">Loans</h4>
                     <p className="mt-2 text-sm text-text-primary">
-                      Quotes · {loan.monthlyInterestRatePercent}% flat monthly interest
+                      Quotes · {loan.monthlyInterestRatePercent}% flat monthly
+                      interest
                     </p>
                     <p className="text-xs text-text-muted">
                       Saved interest method ·{" "}
@@ -1140,8 +1141,9 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       {frequencyLabels[loan.repaymentFrequency]}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-text-muted">
-                      PondoTa does not schedule installments or add late charges.
-                      Loans activate immediately and allow early repayment.
+                      PondoTa does not schedule installments or add late
+                      charges. Loans activate immediately and allow early
+                      repayment.
                     </p>
                     <p className="text-xs text-text-muted">
                       ₱{pesoInput(loan.minimumLoanMinor)} minimum ·{" "}
@@ -1181,8 +1183,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ))}
                   </div>
                   <p className="mt-3 text-xs text-text-muted">
-                    Check manually · {eligibility.minimumMembershipDays} days
-                    of membership · {eligibility.minimumPaidPeriods} paid periods
+                    Check manually · {eligibility.minimumMembershipDays} days of
+                    membership · {eligibility.minimumPaidPeriods} paid periods
                     {eligibility.requireCurrentContributions
                       ? " · No overdue contributions"
                       : ""}
@@ -1190,7 +1192,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <p className="mt-1 text-xs text-text-muted">
                     Saved limit for outstanding loans ·{" "}
                     {eligibility.maximumOutstandingLoansPerMember} per member.
-                    PondoTa blocks a new loan until the existing loan is settled.
+                    PondoTa blocks a new loan until the existing loan is
+                    settled.
                   </p>
                 </div>
                 <p className="rounded-lg bg-primary/10 p-3 text-xs leading-5 text-primary">
