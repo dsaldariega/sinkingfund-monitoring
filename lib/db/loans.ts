@@ -179,9 +179,9 @@ async function loadLoanContext(workspaceId: string, fiscalYearId: string) {
       "Workspace loan interest rate must be between 0 and 100 percent per month.",
     );
   }
-  const activePrincipalMinor = yearLoans
-    .filter((item) => !["paid", "rejected", "cancelled"].includes(item.status))
-    .reduce((sum, item) => sum + item.principalMinor, 0);
+  const issuedPrincipalMinor = yearLoans
+      .filter((item) => !["rejected", "cancelled"].includes(item.status))
+      .reduce((sum, item) => sum + item.principalMinor, 0);
   const availableFundMinor =
     yearContributions.reduce((sum, item) => sum + item.amountMinor, 0) +
     yearRepayments.reduce((sum, item) => sum + item.amountMinor, 0) -
@@ -504,10 +504,8 @@ export async function createLoan(
       tx.abort();
       return;
     }
-    const activePrincipalMinor = loans
-      .filter(
-        (item) => !["paid", "rejected", "cancelled"].includes(item.status),
-      )
+    const issuedPrincipalMinor = loans
+      .filter((item) => !["rejected", "cancelled"].includes(item.status))
       .reduce((sum, item) => sum + item.principalMinor, 0);
     const availableFundMinor =
       contributions.reduce((sum, item) => sum + item.amountMinor, 0) +
