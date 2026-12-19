@@ -23,11 +23,6 @@ export const metadata: Metadata = {
   },
   description:
     "PondoTa — a shared fund and loan tracker.",
-  icons: {
-    icon: "/pondota-logo.webp",
-    shortcut: "/pondota-logo.webp",
-    apple: "/pondota-logo.webp",
-  },
 };
 
 export default function RootLayout({
