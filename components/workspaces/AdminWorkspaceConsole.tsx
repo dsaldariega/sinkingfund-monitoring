@@ -3795,7 +3795,7 @@ export default function AdminWorkspaceConsole({
             setHistoryLoan(null);
           }}
         >
-          <div className="space-y-4 p-5">
+          <div className="space-y-4 p-5 [&_.sfm-table_.overscroll-contain]:overscroll-y-auto">
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-background p-4 text-sm">
               <div>
                 <p className="text-xs text-text-muted">Original Loan Amount</p>
