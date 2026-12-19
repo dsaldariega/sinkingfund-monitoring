@@ -75,11 +75,19 @@ export interface TierSettingRecord extends WorkspaceOwnedRecord {
   settings: Record<string, unknown>;
 }
 
+export interface HeadAllocationHistoryEntry {
+  effectiveFrom: string;
+  allocatedHeads: number;
+}
+
 export interface MemberFiscalYearRecord extends WorkspaceOwnedRecord {
   fiscalYearId: string;
   memberId: string;
   tier: "bronze" | "silver" | "gold";
+  /** Latest target allocation. Use headHistory for dues and counts on a particular date. */
   allocatedHeads: number;
+  /** Optional for legacy records; the first entry captures the fiscal-year starting allocation. */
+  headHistory?: HeadAllocationHistoryEntry[];
 }
 
 export interface ContributionRecord extends WorkspaceOwnedRecord {

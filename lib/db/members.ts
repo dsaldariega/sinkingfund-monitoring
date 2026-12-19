@@ -156,6 +156,12 @@ export async function updateMember(
         const name = changes.name === undefined ? old.name : changes.name.trim();
         const heads = changes.heads ?? old.heads;
         validateProfile(name, heads);
+        const assignments = assignmentsRequest.result as MemberFiscalYearRecord[];
+        const currentAssignment = assignments.find((item) => item.workspaceId === workspaceId &&
+          item.fiscalYearId === fiscalYear.id && item.memberId === memberId);
+        if (changes.heads !== undefined && heads !== old.heads && currentAssignment) {
+          throw new Error("Change heads through the fiscal-year member allocation controls. Profile heads cannot replace an existing fiscal-year allocation.");
+        }
         if (changes.status !== undefined && !["active", "inactive"].includes(changes.status)) throw new Error("Choose an active or inactive member status.");
         if (members.some((item) => item.id !== memberId && normalizeMemberName(item.name) === normalizeMemberName(name))) {
           throw new Error("A member with this name already exists in the group.");
@@ -167,17 +173,17 @@ export async function updateMember(
         };
         // Recheck capacity before reactivation; deactivation never rewrites old allocations.
         if (saved.status === "active" && (old.status !== "active" || changes.heads !== undefined)) {
-          const assignments = assignmentsRequest.result as MemberFiscalYearRecord[];
           const tiers = tiersRequest.result as TierSettingRecord[];
           const groupConfiguration = (settingsRequest.result as WorkspaceSettingsRecord[])
             .find((item) => item.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined;
-          let assignment = assignments.find((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYear.id && item.memberId === memberId);
+          let assignment = currentAssignment;
           if (!assignment) {
             assignment = planActivationAssignments({ workspaceId, fiscalYear, tiers, members: [saved], assignments, fiscalYears, groupConfiguration, timestamp: t })[0];
           }
           if (!assignment) throw new Error("A fiscal-year allocation is required before reactivating this member.");
-          validateMemberAllocation({ workspaceId, fiscalYear, member: saved, members, assignments, tiers, groupConfiguration, tier: assignment.tier, allocatedHeads: assignment.allocatedHeads });
-          if (changes.heads !== undefined) {
+          validateMemberAllocation({ workspaceId, fiscalYear, member: saved, members, assignments, tiers,
+            groupConfiguration, tier: assignment.tier, allocatedHeads: assignment.allocatedHeads, headHistory: assignment.headHistory });
+          if (changes.heads !== undefined && !currentAssignment) {
             validateMemberAllocation({ workspaceId, fiscalYear, member: saved, members, assignments, tiers, groupConfiguration, tier: assignment.tier, allocatedHeads: heads });
           }
           if (!assignments.some((item) => item.id === assignment.id)) tx.objectStore("memberFiscalYears").add(assignment);

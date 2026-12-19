@@ -7,6 +7,7 @@ import type {
 } from "@/lib/db/indexed-db";
 import { calculateLoanQuote, monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
 import { nextDailyReferenceId } from "@/lib/db/reference-ids";
+import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
 
 /** The same scoped financial snapshot is used by real writes and demo seeding. */
 export interface FinancialContext {
@@ -187,7 +188,7 @@ export function validateContributionDates(context: FinancialContext, weekStart: 
 export function contributionBalance(context: FinancialContext, memberId: string, weekStart: string) {
   const assignment = context.assignments.find(row => row.memberId === memberId);
   if (!assignment) throw new Error("Member has no allocation in this fiscal year.");
-  const dueMinor = safeMinor(assignment.allocatedHeads * financialPolicy(context).perHeadMinor,
+  const dueMinor = safeMinor(getAllocatedHeadsAt(assignment, weekStart) * financialPolicy(context).perHeadMinor,
     "Weekly contribution due");
   const paidMinor = sumMinor(context.contributions
     .filter(row => row.memberId === memberId && row.weekStart === weekStart).map(row => row.amountMinor));

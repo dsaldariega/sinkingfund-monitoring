@@ -19,13 +19,13 @@ The following are saved for reference but do not change the live calculation or 
 | Configurable multiple outstanding loans/count | The live rule permits one outstanding loan per member per FY |
 | Minimum membership days, paid periods, current contributions | Stored eligibility preferences are not checked automatically |
 
-Enforced policies include database partial-payment restrictions, safe integer-centavo math, new contribution dates inside the FY, maximum head/member caps, permitted terms and loan amounts, enabled/eligible tiers, tier custom/contribution limits and smaller configured caps, available cash, FY locks, and payout gates. See [Business rules](./business-rules.md).
+Enforced policies include database partial-payment restrictions, the default-off active-year share-change permission, safe integer-centavo math, new contribution dates inside the FY, maximum head/member caps, permitted terms and loan amounts, enabled/eligible tiers, tier custom/contribution limits and smaller configured caps, available cash, FY locks, and payout gates. See [Business rules](./business-rules.md).
 
 ## Historical records and fiscal years
 
 - Closed FYs cannot reopen. Existing closed years with unpaid loans are not silently migrated; their history can be reviewed/restored, but distribution remains blocked. New closures reject unsettled loans.
 - Legacy years may have no distribution date or an invalid one; payout remains blocked. Activated FY policy is locked, and the UI has no historical-date correction workflow.
-- Current FY assignments determine weekly due amounts. Increasing/decreasing shares can change calculated dues when selecting an earlier week, although stored payment amounts remain unchanged. There is no per-week allocation or due snapshot.
+- New permitted head changes start next Sunday and preserve earlier weekly dues through dated allocation history. The app cannot reconstruct older allocations overwritten before this feature; assignments without history use their saved count. No automatic migration rewrites historical financial records.
 - New contribution writes restrict both collection week and payment date to the FY; imported/historical out-of-range records remain preserved and readable. This compatibility is not permission to create new out-of-range payments.
 - The current Settings screen creates active years and offers Start Year for existing drafts. The repository also supports draft creation/configuration; the screen does not expose every repository capability.
 
@@ -41,6 +41,8 @@ Enforced policies include database partial-payment restrictions, safe integer-ce
 ## Members, policies, and audit
 
 - Profile heads and FY allocated heads are separate. Share changes do not update the profile. Later FYs carry the latest valid prior allocation instead of resetting the member to their profile heads/tier.
+- Active-year head editing must be enabled during group setup; missing legacy permission defaults to locked. Existing Settings has no editor to opt an established group into this policy. Initial registration and normal new-year assignments still work.
+- Enabled changes wait until the next Sunday strictly after both today and the FY start, inside the FY. A future Sunday-start year retains its opening allocation for that first week. Pending decreases do not release capacity early; recorded future payments can block a decrease, and an increase can add a balance to a prepaid future week. There is no arbitrary effective-date or past-week correction control.
 - The current Members UI changes shares and activation status. It does not edit existing member names, notes, or tier assignments; repository capabilities are broader.
 - Member create/update operations require an active FY even though the profile belongs to the group. Inactive members do not consume live head capacity and keep their financial history and payout entitlement.
 - Settings does not provide a complete post-creation editor for group metadata, financial/eligibility rules, or tiers. Financial settings lock after any FY activation; FY dates/rules/tiers lock on activation.

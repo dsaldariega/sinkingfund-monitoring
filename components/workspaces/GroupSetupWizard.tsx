@@ -738,6 +738,17 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     ]}
                   />
                 </div>
+                <Toggle
+                  label="Allow share changes during an active fiscal year"
+                  checked={info.allowHeadChangesDuringActiveFiscalYear ?? false}
+                  onChange={(value) =>
+                    update("information", {
+                      ...info,
+                      allowHeadChangesDuringActiveFiscalYear: value,
+                    })
+                  }
+                  hint="Off by default: existing shares cannot increase or decrease while a fiscal year is active. Initial shares can still be assigned when registering a member. When enabled, changes begin on the next eligible Sunday within the fiscal year and earlier weekly dues stay unchanged."
+                />
                 <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
                   Maximum Number of Members and head capacity are separate
                   limits. For example, 30 members may share a pool of 50 heads.
@@ -1107,6 +1118,12 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     />
                     <Summary label="Currency" value="PHP (₱)" />
                   </div>
+                  <p className="mt-3 text-xs text-text-muted">
+                    Active-year share changes ·{" "}
+                    {info.allowHeadChangesDuringActiveFiscalYear === true
+                      ? "Allowed from the next eligible Sunday"
+                      : "Locked"}
+                  </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">

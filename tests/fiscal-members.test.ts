@@ -80,7 +80,10 @@ test("new active fiscal years carry the latest valid tier and allocated heads, e
   const context = await fixture();
   const member = await addMember(context, "Carry forward", "gold", 2);
   const inactive = await addMember(context, "Inactive member");
-  await assignMemberToFiscalYear(context.workspace.id, context.year.id, member.id, "silver", 3);
+  // Model a saved allocation from before the active-year head lock was introduced.
+  // Carryforward must use that FY record, not overwrite it from the profile's two heads.
+  const historical = (await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id)!;
+  await putRecord("memberFiscalYears", { ...historical, tier: "silver", allocatedHeads: 3 });
   await updateMember(context.workspace.id, inactive.id, { status: "inactive" });
   const prior = await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id);
   await closeFiscalYear(context.workspace.id, context.year.id);

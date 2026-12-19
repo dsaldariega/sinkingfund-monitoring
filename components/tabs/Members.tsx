@@ -19,7 +19,13 @@ type TierPolicy = {
   maximumLoanMinor: number | null;
   memberCount: number;
 };
-type Assignment = { memberId: string; tier: TierKey; allocatedHeads: number };
+type Assignment = {
+  memberId: string;
+  tier: TierKey;
+  allocatedHeads: number;
+  currentHeads: number;
+  pendingEffectiveFrom?: string;
+};
 type Props = {
   workspace: WorkspaceRecord;
   fiscalYear: FiscalYearRecord | undefined;
@@ -30,9 +36,13 @@ type Props = {
   contributionTotals: Record<string, number>;
   headPool: {
     allocated: number;
+    current: number;
+    reserved: number;
     totalAvailable: number | null;
     memberCapacity: number | null;
   };
+  allowHeadChangesDuringActiveFiscalYear: boolean;
+  nextHeadChangeDate?: string;
   busy: boolean;
   onOpenNewMember: () => void;
   onUpdateHeads: (
@@ -87,6 +97,8 @@ export default function MembersAndTiers({
   weeklyContributionPerHeadMinor,
   contributionTotals,
   headPool,
+  allowHeadChangesDuringActiveFiscalYear,
+  nextHeadChangeDate,
   busy,
   onOpenNewMember,
   onUpdateHeads,
@@ -102,14 +114,14 @@ export default function MembersAndTiers({
     key[0].toUpperCase() + key.slice(1);
   const weeklyDueLabel = (member: MemberRecord) =>
     money(
-      (assignmentByMember.get(member.id)?.allocatedHeads ?? 0) *
+      (assignmentByMember.get(member.id)?.currentHeads ?? 0) *
         weeklyContributionPerHeadMinor,
       workspace.currency,
     );
   const activeMemberCount = members.filter(
     (item) => item.status === "active",
   ).length;
-  const locked = fiscalYear?.status === "active";
+  const isActiveYear = fiscalYear?.status === "active";
   const orderedTiers: TierKey[] = ["bronze", "silver", "gold"];
 
   return (
@@ -125,12 +137,12 @@ export default function MembersAndTiers({
               apply throughout the year.
             </p>
           </div>
-          {locked && (
+          {isActiveYear && (
             <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold text-text-primary">
               🔒 Rules Set for This Year
             </span>
           )}
-          {!locked && fiscalYear && (
+          {!isActiveYear && fiscalYear && (
             <span className="inline-flex items-center self-start rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-text">
               Not Yet Finalized
             </span>
@@ -219,8 +231,22 @@ export default function MembersAndTiers({
             <p className="mt-1 text-xs text-text-muted">
               Members: <strong>{activeMemberCount}</strong> /{" "}
               {headPool.memberCapacity ?? "—"} Members · Pool:{" "}
-              <strong>{headPool.allocated}</strong> /{" "}
+              <strong>{headPool.current}</strong> /{" "}
               {headPool.totalAvailable ?? "—"} Shares Assigned
+              {headPool.reserved > 0 && (
+                <>
+                  {" "}· <strong>{headPool.reserved}</strong> reserved for scheduled increases
+                </>
+              )}
+              {headPool.totalAvailable !== null && (
+                <>
+                  {" "}·{" "}
+                  <strong>
+                    {Math.max(0, headPool.totalAvailable - headPool.allocated)}
+                  </strong>{" "}
+                  available
+                </>
+              )}
             </p>
           </div>
           <button
@@ -237,6 +263,17 @@ export default function MembersAndTiers({
             <span className="text-base leading-none">+</span> Add Member
           </button>
         </div>
+        <p className="border-b border-border bg-background/50 px-4 py-3 text-xs leading-5 text-text-muted sm:px-5">
+          {!fiscalYear
+            ? "Start a fiscal year to apply and view the share-change policy chosen during group setup."
+            : allowHeadChangesDuringActiveFiscalYear
+              ? nextHeadChangeDate
+                ? "Share changes start on " +
+                  dateLabel(nextHeadChangeDate) +
+                  ". This week's and earlier dues stay unchanged. Scheduled increases reserve capacity until they take effect."
+                : "Share changes require an active fiscal year with a remaining eligible Sunday. Earlier weekly dues stay unchanged."
+              : "This group's setup locks increases and decreases to existing shares during an active fiscal year. Initial shares can still be assigned when adding a member."}
+        </p>
         <DataTable
           data={members}
           getSearchValues={(member) => {
@@ -247,6 +284,8 @@ export default function MembersAndTiers({
               dateLabel(member.createdAt),
               tierName(assignment?.tier ?? "bronze"),
               String(assignment?.allocatedHeads ?? 0),
+              String(assignment?.currentHeads ?? 0),
+              assignment?.pendingEffectiveFrom ?? "",
               weeklyDueLabel(member),
               money(contributionTotals[member.id] ?? 0, workspace.currency),
               member.status === "active" ? "Active" : "Inactive",
@@ -339,9 +378,30 @@ export default function MembersAndTiers({
                 const assignment = assignmentByMember.get(member.id);
                 const tierKey = assignment?.tier ?? "bronze";
                 const allocatedHeads = assignment?.allocatedHeads ?? 0;
+                const currentHeads = assignment?.currentHeads ?? 0;
+                const maximumHeads = tiers.find(
+                  (item) => item.tier === tierKey,
+                )?.maxHeadsPerMember;
                 const rowSaving = savingMemberId === member.id;
+                const unavailableReason = !isActiveYear
+                  ? fiscalYear?.status === "closed"
+                    ? "Closed fiscal years are read-only."
+                    : "Start a fiscal year before changing member shares."
+                  : !assignment
+                    ? "Assign this member to the fiscal year before changing shares."
+                    : !allowHeadChangesDuringActiveFiscalYear
+                      ? "This group's setup locks existing member shares during an active fiscal year."
+                      : !nextHeadChangeDate
+                        ? "No eligible Sunday remains within this fiscal year for a share change."
+                        : busy || rowSaving
+                          ? "A group action is in progress."
+                          : null;
+                const atMaximum =
+                  maximumHeads !== null &&
+                  maximumHeads !== undefined &&
+                  allocatedHeads >= maximumHeads;
                 const updateHeads = async (nextHeads: number) => {
-                  if (rowSaving || busy || !locked) return;
+                  if (unavailableReason) return;
                   setSavingMemberId(member.id);
                   try {
                     await onUpdateHeads(member.id, tierKey, nextHeads);
@@ -349,11 +409,6 @@ export default function MembersAndTiers({
                     setSavingMemberId("");
                   }
                 };
-                const unavailableReason = !locked
-                  ? "Start or activate a fiscal year before changing member shares."
-                  : busy || rowSaving
-                    ? "Saving this member's share update…"
-                    : null;
                 return (
                   <div className="flex flex-col items-center gap-1">
                     <div className="flex items-center justify-center gap-2">
@@ -361,12 +416,13 @@ export default function MembersAndTiers({
                         type="button"
                         aria-label={"Reduce " + member.name + " heads"}
                         title={
-                          allocatedHeads <= 1
+                          unavailableReason ??
+                          (allocatedHeads <= 1
                             ? "A member must retain at least one share."
-                            : (unavailableReason ?? "Reduce assigned shares")
+                            : "Reduce shares from the next eligible Sunday")
                         }
                         disabled={
-                          busy || rowSaving || !locked || allocatedHeads <= 1
+                          Boolean(unavailableReason) || allocatedHeads <= 1
                         }
                         onClick={() =>
                           void updateHeads(Math.max(1, allocatedHeads - 1))
@@ -382,17 +438,27 @@ export default function MembersAndTiers({
                         type="button"
                         aria-label={"Increase " + member.name + " heads"}
                         title={
-                          !assignment
-                            ? "Assign this member to the fiscal year before increasing shares."
-                            : (unavailableReason ?? "Increase assigned shares")
+                          unavailableReason ??
+                          (atMaximum
+                            ? "This member's applicable share limit is " +
+                              maximumHeads +
+                              "."
+                            : "Increase shares from the next eligible Sunday")
                         }
-                        disabled={busy || rowSaving || !locked || !assignment}
+                        disabled={Boolean(unavailableReason) || atMaximum}
                         onClick={() => void updateHeads(allocatedHeads + 1)}
                         className="flex size-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-sm font-bold text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40 sm:size-7 sm:min-h-0 sm:min-w-0"
                       >
                         +
                       </button>
                     </div>
+                    {assignment?.pendingEffectiveFrom && (
+                      <span className="text-[10px] leading-4 text-text-muted">
+                        Scheduled from {dateLabel(assignment.pendingEffectiveFrom)}
+                        <br />
+                        Current: {currentHeads}
+                      </span>
+                    )}
                     {rowSaving && (
                       <span
                         className="text-[10px] font-medium text-primary"
@@ -457,9 +523,9 @@ export default function MembersAndTiers({
                 <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 sm:justify-end">
                   <button
                     type="button"
-                    disabled={busy || !locked}
+                    disabled={busy || !isActiveYear}
                     title={
-                      !locked
+                      !isActiveYear
                         ? "Start or activate a fiscal year before changing member status."
                         : busy
                           ? "Another group action is in progress."

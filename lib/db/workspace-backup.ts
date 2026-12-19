@@ -213,10 +213,35 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
   unique(records.tierSettings, (item) => JSON.stringify([item.fiscalYearId, item.tier]), "fiscal-year tier");
   const tierKeys = new Set(records.tierSettings.map((item) => JSON.stringify([item.fiscalYearId, item.tier])));
   for (const assignment of records.memberFiscalYears) {
-    requireYear(assignment, "Assignment");
+    const year = requireYear(assignment, "Assignment");
     requireMember(assignment, "Assignment");
     choice(assignment.tier, TIERS, "Assigned tier");
     integer(assignment.allocatedHeads, "Allocated heads");
+    if (assignment.headHistory !== undefined) {
+      if (!Array.isArray(assignment.headHistory) || assignment.headHistory.length === 0) {
+        invalid("Head allocation history must contain its fiscal-year baseline.");
+      }
+      let previousDate = "";
+      let lastHeads = 0;
+      for (const [index, value] of assignment.headHistory.entries()) {
+        const entry = object(value, "Head allocation history entry");
+        const effectiveFrom = date(entry.effectiveFrom, "Head allocation effective date");
+        lastHeads = integer(entry.allocatedHeads, "Historical allocated heads");
+        if (index === 0 && effectiveFrom !== year.startsOn) {
+          invalid("Head allocation history must begin on the fiscal-year start date.");
+        }
+        if (effectiveFrom < (year.startsOn as string) || effectiveFrom > (year.endsOn as string)) {
+          invalid("Head allocation effective dates must be within their fiscal year.");
+        }
+        if (index > 0 && (effectiveFrom <= previousDate || new Date(effectiveFrom + "T00:00:00.000Z").getUTCDay() !== 0)) {
+          invalid("Head allocation changes must use strictly increasing Sunday dates.");
+        }
+        previousDate = effectiveFrom;
+      }
+      if (lastHeads !== assignment.allocatedHeads) {
+        invalid("Allocated heads must match the last head allocation history entry.");
+      }
+    }
     if (!tierKeys.has(JSON.stringify([assignment.fiscalYearId, assignment.tier]))) invalid("An assignment references a missing fiscal-year tier.");
   }
   unique(records.memberFiscalYears, (item) => JSON.stringify([item.fiscalYearId, item.memberId]), "fiscal-year member assignment");

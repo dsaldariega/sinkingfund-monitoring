@@ -5,6 +5,7 @@ import {
   type FiscalYearRecord,
   type MemberRecord,
   type MemberFiscalYearRecord,
+  type ContributionRecord,
   type LoanRecord,
   type LoanRepaymentRecord,
   type TierSettingRecord,
@@ -13,7 +14,8 @@ import {
 } from "@/lib/db/indexed-db";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import { planActivationAssignments, validateMemberAllocation } from "@/lib/db/member-allocation";
-import { sumMinor } from "@/lib/db/financial-rules";
+import { financialPolicy, localDateKey, safeMinor, sumMinor } from "@/lib/db/financial-rules";
+import { getAllocatedHeadsAt, getNextHeadChangeDate, planHeadAllocationChange } from "@/lib/db/head-allocations";
 
 export interface CreateFiscalYearInput {
   name: string;
@@ -440,16 +442,7 @@ export interface FiscalYearSettings {
     maximumLoanMinor?: number | null;
   }
   
-  export interface MemberFiscalYearAssignment {
-    id: string;
-    workspaceId: string;
-    fiscalYearId: string;
-    memberId: string;
-    tier: TierSettingRecord["tier"];
-    allocatedHeads: number;
-    createdAt: string;
-    updatedAt: string;
-  }
+  export type MemberFiscalYearAssignment = MemberFiscalYearRecord;
   
   export interface FiscalYearConfiguration {
     fiscalYear: FiscalYearRecord;
@@ -556,7 +549,7 @@ export interface FiscalYearSettings {
           return {
             ...assignment,
             memberName: member?.name ?? "Unknown member",
-            currentHeads: member?.heads ?? 0,
+            currentHeads: getAllocatedHeadsAt(assignment, localDateKey()),
             memberStatus: member?.status,
           };
         }),
@@ -789,7 +782,7 @@ export async function updateTierSetting(
   });
 }
 
-/** Assigns or updates a member's tier and allocated heads for the active year. */
+/** Assigns a member, or schedules permitted head changes without rewriting earlier collection weeks. */
 export async function assignMemberToFiscalYear(
   workspaceId: string,
   fiscalYearId: string,
@@ -801,7 +794,7 @@ export async function assignMemberToFiscalYear(
   validateTier(tierCode);
   const database = await openDatabase();
   const transaction = database.transaction(
-    ["workspaces", "fiscalYears", "tierSettings", "memberFiscalYears", "members", "workspaceSettings", "auditLogs"],
+    ["workspaces", "fiscalYears", "tierSettings", "memberFiscalYears", "members", "workspaceSettings", "contributions", "auditLogs"],
     "readwrite",
   );
   const assignmentStore = transaction.objectStore("memberFiscalYears");
@@ -811,12 +804,13 @@ export async function assignMemberToFiscalYear(
   const assignmentsRequest = assignmentStore.index("by-fiscal-year").getAll(fiscalYearId);
   const membersRequest = transaction.objectStore("members").index("by-workspace").getAll(workspaceId);
   const settingsRequest = transaction.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId);
+  const contributionsRequest = transaction.objectStore("contributions").index("by-fiscal-year").getAll(fiscalYearId);
   return new Promise((resolve, reject) => {
     let ready = 0;
     let saved: MemberFiscalYearAssignment | undefined;
     let failure: Error | undefined;
     const apply = () => {
-      if (++ready !== 6) return;
+      if (++ready !== 7) return;
       try {
         const workspace = workspaceRequest.result as WorkspaceRecord | undefined;
         if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
@@ -827,23 +821,57 @@ export async function assignMemberToFiscalYear(
         const member = members.find((item) => item.id === memberId && item.workspaceId === workspaceId);
         if (!member) throw new Error("Member was not found in the selected workspace.");
         const assignments = assignmentsRequest.result as MemberFiscalYearRecord[];
-        const groupConfiguration = (settingsRequest.result as WorkspaceSettingsRecord[])
-          .find((item) => item.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined;
-        validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments,
-          tiers: tiersRequest.result as TierSettingRecord[], groupConfiguration, tier: tierCode, allocatedHeads });
+        const settings = (settingsRequest.result as WorkspaceSettingsRecord[])
+          .find((item) => item.workspaceId === workspaceId)?.settings ?? {};
+        const groupConfiguration = settings.groupConfiguration as GroupConfiguration | undefined;
         const current = assignments.find((item) => item.memberId === memberId && item.workspaceId === workspaceId);
+        const headChange = Boolean(current && current.allocatedHeads !== allocatedHeads);
+        if (headChange && groupConfiguration?.information.allowHeadChangesDuringActiveFiscalYear !== true) {
+          throw new Error("Head changes during an active fiscal year are disabled by this group's setup policy.");
+        }
         const now = timestamp();
+        const today = localDateKey();
+        const planned = current
+          ? planHeadAllocationChange({ assignment: current, fiscalYear, requestedHeads: allocatedHeads, today })
+          : undefined;
         saved = {
+          ...planned,
           id: current?.id ?? fiscalYearId + ":" + memberId,
           workspaceId, fiscalYearId, memberId, tier: tierCode, allocatedHeads,
           createdAt: current?.createdAt ?? now, updatedAt: now,
         };
+        validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments,
+          tiers: tiersRequest.result as TierSettingRecord[], groupConfiguration, tier: tierCode,
+          allocatedHeads, headHistory: saved.headHistory, asOf: today });
+        if (current && headChange) {
+          const perHeadMinor = financialPolicy({ settings }).perHeadMinor;
+          const paidByWeek = new Map<string, number[]>();
+          for (const contribution of contributionsRequest.result as ContributionRecord[]) {
+            if (contribution.workspaceId !== workspaceId || contribution.fiscalYearId !== fiscalYearId ||
+                contribution.memberId !== memberId) continue;
+            const oldHeads = getAllocatedHeadsAt(current, contribution.weekStart);
+            const newHeads = getAllocatedHeadsAt(saved, contribution.weekStart);
+            if (newHeads >= oldHeads) continue;
+            const payments = paidByWeek.get(contribution.weekStart) ?? [];
+            payments.push(contribution.amountMinor);
+            paidByWeek.set(contribution.weekStart, payments);
+          }
+          for (const [weekStart, payments] of paidByWeek) {
+            const dueMinor = safeMinor(getAllocatedHeadsAt(saved, weekStart) * perHeadMinor, "Weekly contribution due");
+            if (sumMinor(payments) > dueMinor) {
+              throw new Error("The head decrease would reduce the contribution due below payments already recorded for " + weekStart + ". Existing payments must be preserved.");
+            }
+          }
+        }
         if (current) assignmentStore.put(saved);
         else assignmentStore.add(saved);
         transaction.objectStore("auditLogs").add({
           id: makeId(), workspaceId, fiscalYearId,
           action: "member.assignment_updated", entityType: "member", entityId: memberId,
-          details: { name: member.name, tier: tierCode, allocatedHeads },
+          details: { name: member.name, tier: tierCode, allocatedHeads,
+            ...(current && headChange ? { previousHeads: current.allocatedHeads,
+              currentHeads: getAllocatedHeadsAt(current, today), effectiveFrom: getNextHeadChangeDate(fiscalYear, today) } : {}),
+          },
           occurredAt: now, createdAt: now, updatedAt: now,
         } satisfies AuditLogRecord);
       } catch (error) {
@@ -851,7 +879,7 @@ export async function assignMemberToFiscalYear(
         transaction.abort();
       }
     };
-    for (const request of [workspaceRequest, fiscalYearRequest, tiersRequest, assignmentsRequest, membersRequest, settingsRequest]) request.onsuccess = apply;
+    for (const request of [workspaceRequest, fiscalYearRequest, tiersRequest, assignmentsRequest, membersRequest, settingsRequest, contributionsRequest]) request.onsuccess = apply;
     transaction.oncomplete = () => saved ? resolve(saved) : reject(new Error("The member assignment was not saved."));
     transaction.onerror = () => reject(failure ?? transactionError(transaction));
     transaction.onabort = () => reject(failure ?? transactionError(transaction));

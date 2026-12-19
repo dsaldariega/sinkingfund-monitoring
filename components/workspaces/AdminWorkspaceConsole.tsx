@@ -98,7 +98,13 @@ import {
   recordLoanRepayment,
   getTreasurySnapshot,
 } from "@/lib/db/loans";
-import { effectiveTierLoanPolicy } from "@/lib/db/financial-rules";
+import { effectiveTierLoanPolicy, localDateKey } from "@/lib/db/financial-rules";
+import {
+  getAllocatedHeadsAt,
+  getHeadAllocationCapacity,
+  getNextHeadChangeDate,
+  getPendingHeadChange,
+} from "@/lib/db/head-allocations";
 import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
 import { getSinkingFundDistributionPreview } from "@/lib/db/distributions";
 import { getAuditHistory } from "@/lib/db/audit";
@@ -293,6 +299,8 @@ export default function AdminWorkspaceConsole({
       memberId: string;
       tier: "bronze" | "silver" | "gold";
       allocatedHeads: number;
+      currentHeads: number;
+      pendingEffectiveFrom?: string;
     }>
   >([]);
   const [fiscalYearContributionTotals, setFiscalYearContributionTotals] =
@@ -304,9 +312,17 @@ export default function AdminWorkspaceConsole({
   } | null>(null);
   const [headPool, setHeadPool] = useState<{
     allocated: number;
+    current: number;
+    reserved: number;
     totalAvailable: number | null;
     memberCapacity: number | null;
-  }>({ allocated: 0, totalAvailable: null, memberCapacity: null });
+  }>({
+    allocated: 0,
+    current: 0,
+    reserved: 0,
+    totalAvailable: null,
+    memberCapacity: null,
+  });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -355,6 +371,10 @@ export default function AdminWorkspaceConsole({
     "bronze",
   );
   const [allowPartialPayments, setAllowPartialPayments] = useState(true);
+  const [
+    allowHeadChangesDuringActiveFiscalYear,
+    setAllowHeadChangesDuringActiveFiscalYear,
+  ] = useState(false);
   const [groupLoanPolicy, setGroupLoanPolicy] = useState<GroupConfiguration["loans"] | null>(null);
   const [sampleScenario, setSampleScenario] = useState<SampleWorkspaceScenario>("active-treasury");
   const [contributionPerHeadMinor, setContributionPerHeadMinor] = useState(0);
@@ -493,6 +513,10 @@ export default function AdminWorkspaceConsole({
   }, [workspace, activeSection]);
 
   const year = years.find((item) => item.id === yearId);
+  const nextHeadChangeDate =
+    year?.status === "active"
+      ? getNextHeadChangeDate(year, localDateKey())
+      : undefined;
   const week = selectedWeek;
   // Selection changes render before the next IndexedDB effect runs.
   const matchingYear =
@@ -872,9 +896,12 @@ export default function AdminWorkspaceConsole({
       setTreasurySnapshot(null);
       setHeadPool({
         allocated: 0,
+        current: 0,
+        reserved: 0,
         totalAvailable: null,
         memberCapacity: null,
       });
+      setAllowHeadChangesDuringActiveFiscalYear(false);
       setYears([]);
       setMembers([]);
       setYearId("");
@@ -964,9 +991,12 @@ export default function AdminWorkspaceConsole({
         setFiscalYearContributionTotals({});
         setHeadPool({
           allocated: 0,
+          current: 0,
+          reserved: 0,
           totalAvailable: null,
           memberCapacity: null,
         });
+        setAllowHeadChangesDuringActiveFiscalYear(false);
       });
       return () => {
         cancelled = true;
@@ -999,11 +1029,17 @@ export default function AdminWorkspaceConsole({
           setCollectionWeekNumber(weekNumber);
           setSummary(collectionSummary);
           setFiscalYearContributionTotals(memberContributionTotals);
+          const allocationDate = localDateKey();
           setFiscalYearAssignments(
             fyConfiguration.assignments.map((assignment) => ({
               memberId: assignment.memberId,
               tier: assignment.tier,
               allocatedHeads: assignment.allocatedHeads,
+              currentHeads: getAllocatedHeadsAt(assignment, allocationDate),
+              pendingEffectiveFrom: getPendingHeadChange(
+                assignment,
+                allocationDate,
+              )?.effectiveFrom,
             })),
           );
           setTreasurySnapshot(treasury);
@@ -1012,19 +1048,25 @@ export default function AdminWorkspaceConsole({
             fyConfiguration.groupConfiguration?.information;
           const configuredHeadLimits = [
             groupInformation?.totalAvailableHeads,
-            fyConfiguration.fiscalYear.headRestrictionsEnabled
+            fyConfiguration.fiscalYear.headRestrictionsEnabled !== false
               ? (fyConfiguration.fiscalYear.maxTotalHeads ?? null)
               : null,
           ].filter((value): value is number => typeof value === "number");
           setHeadPool({
-            allocated: fyConfiguration.assignments
-              .filter((item) => item.memberStatus !== "inactive")
-              .reduce((total, item) => total + item.allocatedHeads, 0),
+            ...getHeadAllocationCapacity(
+              fyConfiguration.assignments,
+              members,
+              fyConfiguration.fiscalYear,
+              allocationDate,
+            ),
             totalAvailable: configuredHeadLimits.length
               ? Math.min(...configuredHeadLimits)
               : null,
             memberCapacity: groupInformation?.maxMembers ?? null,
           });
+          setAllowHeadChangesDuringActiveFiscalYear(
+            groupInformation?.allowHeadChangesDuringActiveFiscalYear === true,
+          );
           setAudit(history.items);
           if (pendingSampleDashboardNavigationRef.current) {
             const minimumLoadingMs = 1100;
@@ -1609,10 +1651,12 @@ export default function AdminWorkspaceConsole({
         const effectiveTotalLimit = totalHeadLimits.length
           ? Math.min(...totalHeadLimits)
           : null;
-        const alreadyAllocated = configuration.assignments.filter(item => item.memberStatus !== "inactive").reduce(
-          (sum, item) => sum + item.allocatedHeads,
-          0,
-        );
+        const alreadyAllocated = getHeadAllocationCapacity(
+          configuration.assignments,
+          members,
+          configuration.fiscalYear,
+          localDateKey(),
+        ).allocated;
         if (
           effectiveTotalLimit !== null &&
           alreadyAllocated + requestedHeads > effectiveTotalLimit
@@ -2418,7 +2462,7 @@ export default function AdminWorkspaceConsole({
                 totalFiscalYearContributionsMinor={
                   treasurySnapshot?.totalContributionsMinor ?? null
                 }
-                allocatedHeads={headPool.allocated}
+                allocatedHeads={headPool.current}
                 totalAvailableHeads={headPool.totalAvailable}
                 totalMemberCapacity={headPool.memberCapacity}
                 busy={busy}
@@ -2532,7 +2576,10 @@ export default function AdminWorkspaceConsole({
               <LoansAndRepayments
                 currency={workspace.currency}
                 members={activeMembers}
-                assignments={fiscalYearAssignments}
+                assignments={fiscalYearAssignments.map((assignment) => ({
+                  ...assignment,
+                  allocatedHeads: assignment.currentHeads,
+                }))}
                 loans={loans}
                 eligibility={loanEligibility}
                 eligibilityLoading={loanEligibilityLoading}
@@ -2578,6 +2625,10 @@ export default function AdminWorkspaceConsole({
                 )}
                 contributionTotals={fiscalYearContributionTotals}
                 headPool={headPool}
+                allowHeadChangesDuringActiveFiscalYear={
+                  allowHeadChangesDuringActiveFiscalYear
+                }
+                nextHeadChangeDate={nextHeadChangeDate}
                 busy={busy}
                 onOpenNewMember={() => {
                   setMemberName("");
@@ -2593,6 +2644,8 @@ export default function AdminWorkspaceConsole({
                   if (
                     !year ||
                     year.status !== "active" ||
+                    !allowHeadChangesDuringActiveFiscalYear ||
+                    !nextHeadChangeDate ||
                     shareUpdateLockRef.current
                   )
                     return;
@@ -2602,19 +2655,30 @@ export default function AdminWorkspaceConsole({
                       ?.name ?? "Member";
                   try {
                     await run(async () => {
-                      await assignMemberToFiscalYear(
+                      const updatedAssignment = await assignMemberToFiscalYear(
                         workspace.id,
                         year.id,
                         selectedMemberId,
                         selectedTier,
                         nextHeads,
                       );
+                      const pendingChange = getPendingHeadChange(
+                        updatedAssignment,
+                        localDateKey(),
+                      );
                       await reload();
                       setMessage(
-                        selectedMemberName +
-                          "'s shares updated to " +
-                          nextHeads +
-                          ".",
+                        pendingChange
+                          ? selectedMemberName +
+                            "'s shares are scheduled to change to " +
+                            nextHeads +
+                            " from " +
+                            formalDate(pendingChange.effectiveFrom) +
+                            "."
+                          : selectedMemberName +
+                            "'s shares remain at " +
+                            nextHeads +
+                            "; no share change is pending.",
                       );
                     });
                   } finally {
@@ -2650,7 +2714,7 @@ export default function AdminWorkspaceConsole({
                             const assignedHeads =
                               fiscalYearAssignments.find(
                                 (assignment) => assignment.memberId === item.id,
-                              )?.allocatedHeads ?? 0;
+                              )?.currentHeads ?? 0;
                             return (
                               "This member will no longer be included in active contribution and loan workflows. Current fiscal year: " +
                               memberLoans.length +
@@ -2721,11 +2785,15 @@ export default function AdminWorkspaceConsole({
                   audit={audit}
                   reportScope={reportScope}
                   fiscalYears={years}
+                  fiscalYear={year}
                   weeklyContributionPerHeadMinor={Math.round(
                     (Number(rate) || 0) * 100,
                   )}
                   monthlyLoanInterestRatePercent={Number(interest) || 0}
                   allowPartialPayments={allowPartialPayments}
+                  allowHeadChangesDuringActiveFiscalYear={
+                    allowHeadChangesDuringActiveFiscalYear
+                  }
                   headPool={headPool}
                   tiers={tierOverview}
                   driveConnected={Boolean(driveAccessToken)}
@@ -2748,6 +2816,19 @@ export default function AdminWorkspaceConsole({
                     "."
                   }
                 />
+
+                {year && !waitingForYear && (
+                  <p className="rounded-xl border border-border bg-surface p-4 text-xs leading-5 text-text-muted">
+                    <strong className="text-text-primary">
+                      Active-year share changes:{" "}
+                    </strong>
+                    {allowHeadChangesDuringActiveFiscalYear
+                      ? "Allowed from the next eligible Sunday. Earlier weekly dues stay unchanged."
+                      : "Locked. Existing allocations cannot increase or decrease during an active fiscal year."}{" "}
+                    Initial shares can still be assigned when adding a member.
+                    This rule is chosen during group setup.
+                  </p>
+                )}
 
                 <section className={card + " space-y-4 p-5 sm:p-6"}>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -3342,7 +3423,11 @@ export default function AdminWorkspaceConsole({
                   max={String(
                     Math.max(
                       1,
-                      (headPool.totalAvailable ?? 10000) - headPool.allocated,
+                      Math.min(
+                        tierOverview.find((item) => item.tier === memberTier)
+                          ?.maxHeadsPerMember ?? 10000,
+                        (headPool.totalAvailable ?? 10000) - headPool.allocated,
+                      ),
                     ),
                   )}
                   required
@@ -3359,9 +3444,19 @@ export default function AdminWorkspaceConsole({
               <div className="mt-1 flex justify-between">
                 <span>Shares Assigned</span>
                 <strong>
-                  {headPool.allocated} / {headPool.totalAvailable ?? "Uncapped"}
+                  {headPool.current} / {headPool.totalAvailable ?? "Uncapped"}
                 </strong>
               </div>
+              {headPool.reserved > 0 && (
+                <div className="mt-1 flex justify-between">
+                  <span>Reserved for scheduled increases</span>
+                  <strong>{headPool.reserved} head(s)</strong>
+                </div>
+              )}
+              <p className="mt-2 leading-5">
+                Initial shares are allowed even when changes to existing
+                allocations are locked.
+              </p>
             </div>
             {(!year || year.status !== "active") && (
               <p className="rounded-xl bg-warning-soft p-3 text-xs text-warning">

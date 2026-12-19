@@ -58,6 +58,7 @@ Analytics must remain separate from AI context. Never place prompts, responses, 
 - For a calculation question, explain the returned result and its basis; do not silently change the metric definition. Treasury cash includes active and paid loan principal outflows and recorded payout outflows; it is not a verified bank balance.
 - Do not treat a sample flag, a legacy backup, or a policy field as permission to bypass current write rules. The assistant remains read-only for both real and demo groups.
 - Distinguish new-entry restrictions from historical compatibility: valid old records can remain in backups without making the same input acceptable for a new transaction.
+- For head-change questions, distinguish the default lock, initial assignment, current effective count, pending target/date, and reserved capacity. Do not imply that enabled edits change past dues or that Settings can enable the policy for an existing group.
 - Do not promise that closing, restoring, or deactivating will repair or erase historical financial records. Closed FYs cannot reopen; inactive members retain their contribution-based entitlement.
 - For ambiguous requests, ask one focused clarification.
 - For unsupported requests, say what is unsupported and, if useful, identify the closest available feature.
@@ -74,6 +75,7 @@ Test at minimum:
 - A new-entry policy question about disabled partial payments or a contribution date outside the FY.
 - A legacy FY tier mode and a new explicit FY policy snapshot returning their correct effective limits.
 - An inactive member's contribution history/distribution entitlement and a blocked reactivation when capacity is full.
+- A locked active-year head allocation, an allowed initial registration, and an opted-in pending change whose future heads differ from the current week's due.
 - The difference between Active Treasury and Year-End Ready without inventing special demo permissions.
 - A closed FY with historical unsettled loans and an unavailable payout, without suggesting unsupported reopening.
 - Missing fiscal year or missing records.

@@ -120,7 +120,7 @@ Settings is opened from the header rather than being a separate main financial s
 
 Choose New Group and complete the five-step setup wizard:
 
-1. **Group Details** — group name, member capacity, total available heads/shares, and default or flexible member allocations.
+1. **Group Details** — group name, member capacity, total available heads/shares, default or flexible member allocations, and whether existing shares may change during an active fiscal year.
 2. **Contribution Rules** — contribution amount per head, configured collection frequency/day, effective date, and payment options.
 3. **Loan Rules** — monthly interest rate, loan amount limits, calculation setting, permitted repayment terms, and related loan policy options.
 4. **Member Tiers** — Bronze, Silver, and Gold tier settings and loan eligibility options.
@@ -153,11 +153,17 @@ Open Members while a fiscal year is active. Register each member, select an enab
 
 Registration saves the member, fiscal-year assignment, and audit entry atomically. Database checks enforce active member capacity and the strictest applicable group, fiscal-year, and tier head limits, including during reactivation.
 
+**Allow share changes during an active fiscal year** is off by default in Group Details. When off, existing allocations cannot increase or decrease while the year is active. Initial allocations for newly registered members and normal new-year carry-forward still work. The choice is saved during group setup; Settings shows the policy but does not provide a switch to change it later. Existing groups and older backups without this setting also default to locked.
+
+When enabled, a change starts from the next Sunday after both today and the FY start, leaving earlier weeks' dues and all saved financial records unchanged. For a future FY that starts on Sunday, the initial allocation remains for that opening week; changes begin no earlier than the following Sunday. Members shows the current count and the latest scheduled target/date. Further edits for the same Sunday replace the pending target; returning to the current count cancels it. If no eligible Sunday remains in the year, changes are unavailable. A decrease is rejected if it would make a future week's already-recorded payments exceed the new due. An increase can leave an additional balance for a prepaid future week.
+
+Scheduled increases reserve head capacity; scheduled decreases do not release current capacity early. Registration, reactivation, and allocation changes check the current roster and all scheduled change dates. New years carry the previous valid year's allocation effective at that year's end, without copying its change history.
+
 Deactivation frees the member’s heads in the active head pool without changing their assignments, contributions, loans, or distribution entitlement. Reactivation rechecks capacity and restores a valid current-year assignment when needed. Permanent deletion requires an inactive member with no contribution or loan history; otherwise retain the member as inactive.
 
 ### 4. Record contributions
 
-Open Contributions to review weekly dues and member payment status. The live ledger uses Sunday-start collection weeks. The amount due is based on the member's allocated heads and the configured contribution amount per head.
+Open Contributions to review weekly dues and member payment status. The live ledger uses Sunday-start collection weeks. The amount due is based on the member's heads effective for the selected week and the configured contribution amount per head. Individual and bulk payments use the same effective allocation.
 
 For new payments, both the Sunday collection week and the payment date must fall inside the selected fiscal year, and the payment date cannot be in the future. Previously saved out-of-range records remain readable and are preserved in backups. Closed-year summaries use their saved assignments, including members who are now inactive, without requiring members added in a later year.
 
@@ -240,7 +246,7 @@ Google Drive is optional and does not replace IndexedDB as the live database. Ba
 
 When restoring a backup whose group ID already exists, its records are replaced atomically; a different group ID adds a group. Restore validates required sections, workspace/FY/member/loan relationships, IDs and duplicate records, PHP integer-centavo amounts, loan snapshots and repayments, payout totals, and timestamps/statuses before writing. A primary-key collision with another group rejects the entire restore. Other groups remain unchanged; records are never merged. An existing group keeps its original sample/real classification.
 
-Backup format version 1 and database schema version 3 are unchanged. Legacy records may lack generated references or a distribution date, and valid historical records are not rewritten to satisfy new payment-date, head-limit, or installment policies. A legacy backup without the distributions section can be restored only when the target group has no existing payouts; otherwise it is rejected to protect payout history.
+Backup format version 1 and database schema version 3 are unchanged. Optional head-allocation histories are included and validated when present; older assignments without one retain their saved count. Legacy records may lack generated references or a distribution date, and valid historical records are not rewritten to satisfy new payment-date, head-limit, or installment policies. A legacy backup without the distributions section can be restored only when the target group has no existing payouts; otherwise it is rejected to protect payout history.
 
 **Current interface limitation:** the console provides JSON backup download and Google Drive restore. It does not currently provide a local JSON-file import control for restoring a downloaded backup directly from the device.
 
@@ -261,6 +267,8 @@ Open Demo Space from the header and choose a scenario before creating a sample g
 | **Year-End Ready** | Historical closed FY, all 75 loans settled, distribution date reached, no payouts recorded | Review contribution-weighted distribution, record payouts, verify duplicate protection, export and restore a backup |
 
 Both scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
+
+New sample groups use the same default lock on existing active-year shares. Active Treasury still permits registering new members within its remaining capacity; samples do not bypass the head-change policy.
 
 Dates are generated relative to the device’s current calendar date: Active Treasury starts 29 weeks before the current Sunday, and Year-End Ready starts 54 weeks before it. Each year ends one calendar year after its start minus one day, with distribution on the following Sunday. The 30 collection weeks stay inside their FY. Loan issuance follows funded collection history, and repayments follow issuance using the normal minimum-installment rule.
 
@@ -324,7 +332,7 @@ The live ledger is weekly on Sundays and the quote uses flat monthly interest. T
 - Declining-balance calculation, repayment frequency/scheduling, disabling early repayment, late penalties, and loan increments.
 - Approval requirements, configurable multiple outstanding loans, minimum membership days/paid periods, and requiring current contributions. Loans are issued active and the live rule allows one outstanding loan per member per FY.
 
-Partial-payment policy, supported/group-permitted terms, configured loan amount caps, tier eligibility/custom limits, available funds, and lifecycle/date restrictions described above are enforced in the database workflow. Historical paid amounts and loan snapshots are preserved; editing an active FY allocation still changes calculated dues for selected weeks because allocations do not have per-week snapshots.
+Partial-payment policy, the active-year share-change setting, supported/group-permitted terms, configured loan amount caps, tier eligibility/custom limits, available funds, and lifecycle/date restrictions described above are enforced in the database workflow. New permitted share changes use dated allocation history, preserving earlier weeks' dues and historical payment/loan records. Allocations overwritten before this feature cannot be reconstructed: an older assignment without history uses its saved count until a prospective change is recorded.
 
 ### Group policy editing
 
@@ -444,6 +452,7 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | lib/db/financial-rules.ts | Shared financial validation, cash calculation, and record/audit preparation for real and sample data |
 | lib/db/financial-transaction.ts | Scoped reads and atomic financial writes with lifecycle and policy checks |
 | lib/db/member-allocation.ts | Shared member/head validation and historical tier/head carry-forward |
+| lib/db/head-allocations.ts | Effective weekly heads, prospective share changes, and current/reserved capacity |
 | lib/db/loans.ts | Loan eligibility, creation, portfolio, and repayment operations |
 | lib/db/loan-calculations.ts | Live loan quote calculation |
 | lib/db/distributions.ts | Distribution calculation and payout recording |

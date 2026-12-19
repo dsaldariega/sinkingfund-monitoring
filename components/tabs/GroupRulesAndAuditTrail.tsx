@@ -29,11 +29,15 @@ type Props = {
   audit: AuditLogRecord[];
   reportScope: string;
   fiscalYears: FiscalYearRecord[];
+  fiscalYear: FiscalYearRecord | undefined;
   weeklyContributionPerHeadMinor: number;
   monthlyLoanInterestRatePercent: number;
   allowPartialPayments: boolean;
+  allowHeadChangesDuringActiveFiscalYear: boolean;
   headPool: {
     allocated: number;
+    current: number;
+    reserved: number;
     totalAvailable: number | null;
     memberCapacity: number | null;
   };
@@ -80,7 +84,9 @@ const detailValue = (key: string, value: unknown, currency: string): string => {
     return new Intl.NumberFormat("en-PH").format(value);
   }
   if (typeof value === "string") {
-    if (/^(weekStart|paidAt|startsOn|endsOn|distributionOn)$/i.test(key)) {
+    if (
+      /^(weekStart|paidAt|startsOn|endsOn|distributionOn|effectiveFrom)$/i.test(key)
+    ) {
       const date = new Date(value.length === 10 ? value + "T00:00:00" : value);
       if (!Number.isNaN(date.getTime())) {
         return date.toLocaleDateString("en-PH", {
@@ -217,9 +223,11 @@ export default function GroupRulesAndAuditTrail({
   audit,
   reportScope,
   fiscalYears,
+  fiscalYear,
   weeklyContributionPerHeadMinor,
   monthlyLoanInterestRatePercent,
   allowPartialPayments,
+  allowHeadChangesDuringActiveFiscalYear,
   headPool,
   tiers,
   driveConnected,
@@ -292,11 +300,40 @@ export default function GroupRulesAndAuditTrail({
               <div className={rowClass}>
                 <span className="shrink-0 text-text-muted">Shares Assigned</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
-                  {headPool.allocated}
+                  {headPool.current}
+                </span>
+              </div>
+              {headPool.reserved > 0 && (
+                <div className={rowClass}>
+                  <span className="text-text-muted">
+                    Reserved for scheduled increases
+                  </span>
+                  <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                    {headPool.reserved}
+                  </span>
+                </div>
+              )}
+              <div className={rowClass}>
+                <span className="text-text-muted">Active-year share changes</span>
+                <span className="text-right font-semibold">
+                  {!fiscalYear
+                    ? "Available after fiscal-year setup"
+                    : allowHeadChangesDuringActiveFiscalYear
+                      ? "Allowed from the next eligible Sunday"
+                      : "Locked"}
                 </span>
               </div>
             </div>
           </div>
+          <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
+            {!fiscalYear
+              ? "Start a fiscal year to apply and view the share-change policy chosen during group setup."
+              : allowHeadChangesDuringActiveFiscalYear
+                ? "Changes to existing shares begin on the next eligible Sunday; earlier weekly dues stay unchanged. Increases reserve capacity, and decreases free capacity when they take effect."
+                : "Existing shares cannot increase or decrease while a fiscal year is active."}{" "}
+            Initial shares can still be assigned when registering a member.
+            This rule is saved during group setup.
+          </p>
         </section>
 
         <section className={ruleCard}>

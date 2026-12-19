@@ -44,6 +44,8 @@ Use the application references to distinguish enforced rules from preferences. D
 
 Treasury cash includes the principal outflow of both active and paid loans and subtracts recorded payouts. Lending availability is bounded at zero, while historical negative treasury cash can remain visible. Weekly dues, FY contributions, loan repayment totals, and distribution entitlements are different metrics; do not combine them or omit the selected period.
 
+Active-year head changes are locked by default, including for older groups without the setting. Enabled changes begin on the next Sunday strictly after both today and the FY start, preserve earlier weeks and the opening allocation, and reserve capacity before increases become effective. Initial registration remains allowed. Use the selected week's effective heads, not a raw pending target, when explaining dues; do not suggest a Settings toggle or a historical correction tool that the UI does not provide.
+
 Explain that closure requires actual loan settlement and that closed years cannot be reopened. Historical compatibility on restore does not allow new out-of-FY contributions or disabled partial payments. Inactive members retain history and distribution entitlement; sample groups follow the same financial rules as real groups.
 
 Before updating an expected answer, check the current repository tests with `npm run test:logic` plus typecheck/lint and any necessary targeted UI verification. CI/CD is on hold; never assume a pushed commit was automatically checked.

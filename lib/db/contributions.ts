@@ -1,4 +1,5 @@
 import { financialTransaction } from "@/lib/db/financial-transaction";
+import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
 import { contributionBalance, prepareContribution, validateContributionDates, sumMinor, safeMinor, financialPolicy } from "@/lib/db/financial-rules";
 import {
   openDatabase,
@@ -170,7 +171,8 @@ export async function getWeeklyContributionSummary(
     .filter((assignment) => memberMap.has(assignment.memberId))
     .map((assignment) => {
       const member = memberMap.get(assignment.memberId)!;
-      const dueMinor = safeMinor(assignment.allocatedHeads * context.perHeadMinor, "Weekly contribution due");
+      const allocatedHeads = getAllocatedHeadsAt(assignment, weekStart);
+      const dueMinor = safeMinor(allocatedHeads * context.perHeadMinor, "Weekly contribution due");
       const paidMinor = sumMinor(context.contributions
         .filter(
           (record) =>
@@ -180,7 +182,7 @@ export async function getWeeklyContributionSummary(
       return {
         memberId: member.id,
         memberName: member.name,
-        allocatedHeads: assignment.allocatedHeads,
+        allocatedHeads,
         dueMinor,
         paidMinor,
         remainingMinor: Math.max(dueMinor - paidMinor, 0),

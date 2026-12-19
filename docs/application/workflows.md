@@ -8,7 +8,7 @@ The application opens the administrator console directly, without sign-in. The h
 
 Choose **New Group** and complete five steps:
 
-1. **Group Details** — name, member capacity, total available heads/shares, and allocation preferences.
+1. **Group Details** — name, member capacity, total available heads/shares, allocation preferences, and the active-year share-change permission (off by default).
 2. **Contribution Rules** — amount per head, collection preferences, effective date, and payment options.
 3. **Loan Rules** — rate, amount limits, calculation preference, terms, and repayment options.
 4. **Member Tiers** — Bronze/Silver/Gold names, head limits, eligibility, and loan limits.
@@ -30,7 +30,11 @@ Select saved years for review. The UI initially prefers the active year, otherwi
 
 Open **Members** with an active FY. Choose **Add Member**, enter a unique name, select an enabled tier, and assign at least one share/head. Registration checks active member capacity and the strictest applicable group, FY, and tier caps, then saves the profile, assignment, and audit in one transaction. A failed assignment leaves no partially registered member.
 
-The profile belongs to the group; the tier and allocation belong to a fiscal year. Adjusting current shares does not overwrite the profile's head count or older FY assignments. Active-year shares can be adjusted within the limits. The current UI does not edit an existing member's tier, name, or notes, although repository helpers support some additional operations.
+The profile belongs to the group; the tier and allocation belong to a fiscal year. **Allow share changes during an active fiscal year**, chosen in Group Details, is off by default. Both increase and decrease controls stay locked when it is off, including for an older group without this setting. Initial shares for a new member and normal new-year carry-forward remain allowed. Settings displays the saved choice but cannot enable it later.
+
+When enabled, changing shares schedules the new count for the next Sunday after both today and the FY start; the current week's dues remain unchanged. A future FY starting on Sunday keeps its opening allocation for that week, with changes beginning no earlier than the following Sunday. Members shows the current count and latest pending target/date. Further edits replace pending targets from the new effective date onward, and returning to the prior effective count cancels that pending change. The action is unavailable if no eligible Sunday remains in the FY. A decrease cannot make a future week's recorded payments exceed its new due; an increase can leave an additional balance for a prepaid future week.
+
+The head pool distinguishes current use from reserved capacity. Pending increases reserve heads; pending decreases release heads only when their Sunday arrives. Registration, reactivation, and share edits must fit both current and scheduled allocations. Earlier allocation history, saved payments, the member profile, and older FY assignments are retained. The current UI does not edit an existing member's tier, name, or notes, although repository helpers support some additional operations.
 
 **Deactivate** removes the member from active collection/borrowing and frees their heads in the active pool. It retains assignments, payment and loan history, and contribution-based distribution entitlement. **Reactivate** rechecks the available member slots and heads; it can fail if replacements have used that capacity. If the member has no row in the current FY, a valid assignment is created without altering earlier years.
 
@@ -40,7 +44,7 @@ Permanent deletion requires an inactive member without contribution or loan hist
 
 Select the group/FY, a Sunday **Collection Week**, and a **Payment Date**. The week identifies the due being paid; the date records when money was received. For new payments both must be within that FY, and the payment date cannot be in the future. They need not fall in the same week. Historical out-of-range payments remain readable rather than being rewritten.
 
-The ledger shows member tiers/allocations, selected-week due/paid/remaining, FY contributions, and status. Weekly due is allocated heads × weekly contribution per head. Current allocations are used when reviewing earlier weeks, because there is no per-week allocation snapshot.
+The ledger shows member tiers/allocations, selected-week due/paid/remaining, FY contributions, and status. Weekly due is the heads effective for the selected Sunday × weekly contribution per head. Permitted new share changes use dated history, so earlier weeks keep their previous due. An older assignment without history uses its saved count; the app cannot reconstruct changes overwritten before history was introduced.
 
 Choose **Record Payment** for an individual amount. It must be positive and no greater than the remaining due. If partial payments are disabled, the database requires the full remaining balance; otherwise smaller payments are accepted. The UI adds confirmation for unusually large manual payments (PHP 100,000 or more). A successful payment stores a normal `CP` reference and audit and refreshes totals.
 
@@ -88,7 +92,7 @@ Settings contains fiscal-year management, report/backup actions, Google Drive co
 
 The backup is validated for required sections, ownership/relationships, safe PHP amounts, snapshots, duplicates, timestamps, and statuses. A matching workspace ID causes atomic full replacement; a new ID adds a group. Records are never merged. A per-store record-ID collision with another workspace rejects the whole restore. Existing real/sample classification is preserved, so importing a sample flag cannot put a real group into sample cleanup.
 
-Valid historical dates, old repayment sizes/head limits, optional old references, and stored loan calculations are retained rather than migrated to new policies. A legacy backup missing distributions is allowed only when no current payout records would be erased. A failed validation/write leaves the old data intact; success adds a restore audit event.
+Valid historical dates, old repayment sizes/head limits, optional old references, and stored loan calculations are retained rather than migrated to new policies. Optional head-allocation timelines are validated and restored intact; older assignments need not have one, and a missing active-year edit permission defaults to locked. A legacy backup missing distributions is allowed only when no current payout records would be erased. A failed validation/write leaves the old data intact; success adds a restore audit event.
 
 ## Demo Space
 
@@ -100,5 +104,7 @@ Choose a scenario, then create and open a sample group:
 Both scenarios allocate 199 of 250 heads, leaving 51 heads and 30 member slots. Bronze caps at 2 heads, Silver/Gold at 3. Dates are generated relative to the device's current calendar date; the years start 29 or 54 weeks before the current Sunday, end a calendar year later minus one day, and distribute the following Sunday. Contributions stay inside the year, loans follow sufficient funding, and repayments follow issuance using the normal installment check.
 
 The generator shares the real allocation, financial, closure, audit, and backup-validation rules and saves atomically. After creation all application actions use the normal repositories; samples have no special financial permissions. They have separate workspace IDs and a sample label.
+
+New samples lock changes to existing active-year shares by default, matching real groups. Active Treasury still accepts new member registrations within its spare capacity.
 
 **Reset current sample** atomically replaces the selected sample after rechecking its stored sample flag. **Clear Sample Groups** removes only groups marked `isSample === true` and their owned rows. Both preserve real groups. Existing demo groups are not automatically changed; reset one to obtain a fresh current scenario.

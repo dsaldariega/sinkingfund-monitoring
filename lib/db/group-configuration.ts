@@ -12,6 +12,8 @@ export interface GroupInformation {
   minimumHeadsPerMember: number;
   maximumHeadsPerMember: number | null;
   headAllocationPolicy: "fixed" | "flexible" | "minimum";
+  /** Missing in older groups/backups; existing active-year allocations stay locked. */
+  allowHeadChangesDuringActiveFiscalYear?: boolean;
 }
 
 export interface GroupContributionPolicy {
@@ -76,6 +78,7 @@ export const DEFAULT_GROUP_CONFIGURATION: GroupConfiguration = {
     minimumHeadsPerMember: 1,
     maximumHeadsPerMember: null,
     headAllocationPolicy: "flexible",
+    allowHeadChangesDuringActiveFiscalYear: false,
   },
   contributions: {
     amountPerHeadMinor: 5000,
@@ -168,6 +171,10 @@ export function validateGroupConfiguration(
     throw new Error("Unsupported group configuration version.");
 
   const information = input.information;
+  if (information.allowHeadChangesDuringActiveFiscalYear !== undefined &&
+      typeof information.allowHeadChangesDuringActiveFiscalYear !== "boolean") {
+    throw new Error("Active fiscal-year head changes must be enabled or disabled.");
+  }
   positiveInteger(information.maxMembers, "Maximum members");
   positiveInteger(information.totalAvailableHeads, "Total available heads");
   positiveInteger(

@@ -1,4 +1,6 @@
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
+import { localDateKey } from "@/lib/db/financial-rules";
+import { getAllocatedHeadsAt, getHeadAllocationCapacity } from "@/lib/db/head-allocations";
 import type {
   FiscalYearRecord,
   MemberFiscalYearRecord,
@@ -16,6 +18,8 @@ export interface MemberAllocationInput {
   groupConfiguration?: GroupConfiguration;
   tier: TierSettingRecord["tier"];
   allocatedHeads: number;
+  headHistory?: MemberFiscalYearRecord["headHistory"];
+  asOf?: string;
 }
 
 const TIER_ORDER: TierSettingRecord["tier"][] = ["bronze", "silver", "gold"];
@@ -36,13 +40,26 @@ export function validateMemberAllocation(input: MemberAllocationInput): void {
   }
   const information = groupConfiguration?.information;
   const restrictionsEnabled = fiscalYear.headRestrictionsEnabled !== false;
+  const asOf = input.asOf ?? localDateKey();
+  const previous = assignments.find((item) => item.workspaceId === workspaceId &&
+    item.fiscalYearId === fiscalYear.id && item.memberId === member.id);
+  const candidate: MemberFiscalYearRecord = {
+    id: previous?.id ?? fiscalYear.id + ":" + member.id,
+    workspaceId, fiscalYearId: fiscalYear.id, memberId: member.id, tier, allocatedHeads,
+    headHistory: input.headHistory ?? (previous?.allocatedHeads === allocatedHeads ? previous.headHistory : undefined),
+    createdAt: previous?.createdAt ?? member.createdAt,
+    updatedAt: previous?.updatedAt ?? member.updatedAt,
+  };
   const memberLimits = [
     restrictionsEnabled ? fiscalYear.maxHeadsPerMember : null,
     tierSetting.settings.maxHeadsPerMember,
     information?.maximumHeadsPerMember,
     groupTier?.maxHeadsPerMember,
   ].filter((value): value is number => typeof value === "number");
-  if (memberLimits.some((limit) => allocatedHeads > limit)) {
+  const currentAndFutureHeads = [allocatedHeads, getAllocatedHeadsAt(candidate, asOf),
+    ...(candidate.headHistory ?? []).filter((entry) => entry.effectiveFrom > asOf)
+      .map((entry) => entry.allocatedHeads)];
+  if (memberLimits.some((limit) => currentAndFutureHeads.some((heads) => heads > limit))) {
     throw new Error("Allocated heads exceed the configured maximum of " + Math.min(...memberLimits) + " for this member and tier.");
   }
 
@@ -52,11 +69,9 @@ export function validateMemberAllocation(input: MemberAllocationInput): void {
   if (information && activeMemberIds.size > information.maxMembers) {
     throw new Error("The group has reached its maximum of " + information.maxMembers + " active members.");
   }
-  const otherHeads = assignments
-    .filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYear.id && item.memberId !== member.id && activeMemberIds.has(item.memberId))
-    .reduce((sum, item) => sum + item.allocatedHeads, 0);
-  const totalHeads = otherHeads + (member.status === "active" ? allocatedHeads : 0);
-  if (!Number.isSafeInteger(totalHeads)) throw new Error("The total allocated heads exceed the supported whole-number range.");
+  const planned = assignments.filter((item) => item.workspaceId !== workspaceId ||
+    item.fiscalYearId !== fiscalYear.id || item.memberId !== member.id).concat(candidate);
+  const totalHeads = getHeadAllocationCapacity(planned, roster, fiscalYear, asOf).allocated;
   const totalLimits = [
     restrictionsEnabled ? fiscalYear.maxTotalHeads : null,
     information?.totalAvailableHeads,
@@ -114,7 +129,8 @@ export function planActivationAssignments(input: ActivationAssignmentsInput): Me
     const base = { workspaceId, fiscalYear, member, members, assignments: [], tiers, groupConfiguration };
     const previous = history.find((assignment) => {
       try {
-        validateMemberAllocation({ ...base, tier: assignment.tier, allocatedHeads: assignment.allocatedHeads });
+        const allocatedHeads = getAllocatedHeadsAt(assignment, priorYears.get(assignment.fiscalYearId)!.endsOn);
+        validateMemberAllocation({ ...base, tier: assignment.tier, allocatedHeads });
         return true;
       } catch {
         return false;
@@ -123,7 +139,9 @@ export function planActivationAssignments(input: ActivationAssignmentsInput): Me
     if (history.length && !previous) {
       throw new Error("No previous tier and head allocation for " + member.name + " fits this fiscal year's rules. Review the draft rules before activating.");
     }
-    const allocatedHeads = previous?.allocatedHeads ?? member.heads;
+    const allocatedHeads = previous
+      ? getAllocatedHeadsAt(previous, priorYears.get(previous.fiscalYearId)!.endsOn)
+      : member.heads;
     const tier = previous?.tier ?? chooseInitialTier({ ...base, allocatedHeads });
     created.push({
       id: fiscalYear.id + ":" + member.id,
@@ -139,7 +157,8 @@ export function planActivationAssignments(input: ActivationAssignmentsInput): Me
   const planned = [...existing, ...created];
   for (const member of members) {
     const assignment = planned.find((item) => item.memberId === member.id)!;
-    validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments: planned, tiers, groupConfiguration, tier: assignment.tier, allocatedHeads: assignment.allocatedHeads });
+    validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments: planned, tiers,
+      groupConfiguration, tier: assignment.tier, allocatedHeads: assignment.allocatedHeads, headHistory: assignment.headHistory });
   }
   return created;
 }
