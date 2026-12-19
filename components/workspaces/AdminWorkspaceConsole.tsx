@@ -1,4 +1,5 @@
 "use client";
+import { useDialogAccessibility } from "@/components/ui/useDialogAccessibility";
 import {
   useCallback,
   useEffect,
@@ -248,6 +249,7 @@ export default function AdminWorkspaceConsole({
 }: {
   section?: Section;
 }) {
+  const shellRef = useDialogAccessibility();
   const [activeSection, setActiveSection] = useState<Section>(section);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [sampleWorkspaces, setSampleWorkspaces] = useState<WorkspaceRecord[]>(
@@ -713,13 +715,13 @@ export default function AdminWorkspaceConsole({
   }, [message, error]);
 
   useEffect(() => {
-    if (!showGroupSetup) return;
+    if (!showGroupSetup || pendingAction) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !busy) setShowGroupSetup(false);
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [showGroupSetup, busy]);
+  }, [showGroupSetup, busy, pendingAction]);
 
   useEffect(() => {
     const syncPath = () =>
@@ -2033,7 +2035,7 @@ export default function AdminWorkspaceConsole({
   };
 
   return (
-    <div className="sfm-app-shell bg-background/90 text-text-primary antialiased">
+    <div ref={shellRef} className="sfm-app-shell bg-background/90 text-text-primary antialiased">
       <SplashScreen visible={!initialLoadComplete} />
       <Header
         isSampleWorkspace={isSampleWorkspace}
@@ -3224,6 +3226,7 @@ export default function AdminWorkspaceConsole({
           <div
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
             aria-label="Create Sinking Fund Group"
             className="animate-modal-panel flex h-dvh max-h-dvh min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-none sfm-modal-viewport sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
           >
@@ -4236,9 +4239,13 @@ function Modal({
   children: ReactNode;
   layer?: "normal" | "confirmation";
 }) {
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape" || event.defaultPrevented ||
+          !panel.current || panel.current.closest("[inert]")) return;
+      event.preventDefault();
+      onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -4258,6 +4265,9 @@ function Modal({
       <section
         role="dialog"
         aria-modal="true"
+        ref={panel}
+        tabIndex={-1}
+        data-confirmation={layer === "confirmation" || undefined}
         aria-label={title}
         className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:max-h-[calc(100dvh-3rem)] [&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col [&>form]:overflow-y-auto [&>form]:overscroll-contain [&>div]:min-h-0 [&>div]:flex-1 [&>div]:overflow-y-auto [&>div]:overscroll-contain [&>form>div:last-child]:flex-wrap [&>form>div:last-child>button]:min-h-11 [&>div>div:last-child]:flex-wrap [&>div>div:last-child>button]:min-h-11"
       >
