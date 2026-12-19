@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type SplashScreenProps = {
   visible: boolean;
@@ -11,38 +11,27 @@ const SESSION_KEY = "pondota.initial-splash-shown.v2";
 const MINIMUM_SPLASH_DURATION = 3000;
 const FADE_OUT_DURATION = 280;
 
+// The session flag is read on mount, with a visible splash during hydration.
+const subscribe = () => () => {};
+function hasShownSplash() {
+  try {
+    return window.sessionStorage.getItem(SESSION_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export default function SplashScreen({ visible }: SplashScreenProps) {
-  const [mounted, setMounted] = useState(true);
-  const [hiding, setHiding] = useState(false);
-  const [sessionChecked, setSessionChecked] = useState(false);
+  const shown = useSyncExternalStore(subscribe, hasShownSplash, () => false);
+  const [phase, setPhase] = useState<"loading" | "fading" | "done">("loading");
   const startedAt = useRef<number | null>(null);
-  const shouldShow = useRef(true);
 
   useLayoutEffect(() => {
-    try {
-      if (window.sessionStorage.getItem(SESSION_KEY) === "true") {
-        shouldShow.current = false;
-        setMounted(false);
-      } else {
-        // Do not mark the splash as shown yet. The initial data load may fail
-        // or remain pending; in that case a refresh should show it again.
-        startedAt.current = Date.now();
-      }
-    } catch {
-      // If session storage is unavailable, fall back to showing the splash.
-      startedAt.current = Date.now();
-    }
-    setSessionChecked(true);
+    startedAt.current = Date.now();
   }, []);
 
   useEffect(() => {
-    if (!sessionChecked || !shouldShow.current) return;
-
-    if (visible) {
-      setMounted(true);
-      setHiding(false);
-      return;
-    }
+    if (visible || hasShownSplash()) return;
 
     const elapsed = startedAt.current
       ? Date.now() - startedAt.current
@@ -60,14 +49,13 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
       } catch {
         // The splash can still complete when storage is unavailable.
       }
-      setHiding(true);
-      if (reducedMotion) setMounted(false);
+      setPhase(reducedMotion ? "done" : "fading");
     }, remaining);
 
     const unmountTimeout = reducedMotion
       ? null
       : window.setTimeout(
-          () => setMounted(false),
+          () => setPhase("done"),
           remaining + FADE_OUT_DURATION,
         );
 
@@ -75,9 +63,10 @@ export default function SplashScreen({ visible }: SplashScreenProps) {
       window.clearTimeout(hideTimeout);
       if (unmountTimeout !== null) window.clearTimeout(unmountTimeout);
     };
-  }, [visible, sessionChecked]);
+  }, [visible]);
 
-  if (!mounted) return null;
+  const hiding = phase === "fading";
+  if (phase === "done" || (shown && !hiding)) return null;
 
   return (
     <div

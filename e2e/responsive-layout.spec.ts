@@ -1,3 +1,4 @@
+import { openNavigationGroup } from "./navigation-fixture";
 import { expect, test } from "@playwright/test";
 
 const viewports = [
@@ -180,6 +181,13 @@ for (const viewport of viewports) {
 
       const continueButton = dialog.getByRole("button", { name: "Continue" });
       const cancelButton = dialog.getByRole("button", { name: "Cancel" });
+      // Measure final interactive dimensions, not the modal's entrance scale animation.
+      await dialog.evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+        );
+      });
+
       const assertWizardActionsReachable = async () => {
         const actions = dialog.locator("form > div").last();
         await expect(actions).toBeVisible();
@@ -206,13 +214,6 @@ for (const viewport of viewports) {
       await page.setViewportSize({ width: viewport.width, height: 480 });
       await assertWizardActionsReachable();
       await page.setViewportSize(viewport);
-
-      // Measure final interactive dimensions, not the modal's entrance scale animation.
-      await dialog.evaluate(async (element) => {
-        await Promise.all(
-          element.getAnimations({ subtree: true }).map((animation) => animation.finished),
-        );
-      });
 
       for (const control of [continueButton, cancelButton]) {
         const bounds = await control.boundingBox();
@@ -275,30 +276,43 @@ for (const viewport of viewports.filter((item) => item.width < 768)) {
     test.use({ viewport });
 
     test("keeps section navigation anchored and reachable", async ({ page }) => {
-      await page.goto("/dashboard");
-      const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
-      await expect(mobileNav).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
-
-      for (const label of ["Overview", "Contributions", "Loans", "Members", "More sections"]) {
-        await expect(mobileNav.getByRole("button", { name: label })).toBeVisible();
+      await openNavigationGroup(page);
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      await expect(nav).toBeVisible();
+      await expect(nav).toHaveCount(1);
+      const more = nav.locator("summary");
+      const menu = nav.locator("details");
+      await expect(nav.getByRole("button", { name: "Overview" })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const bounds = await nav.boundingBox();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      const header = page.locator("header").first();
+      await expect(header).toHaveCSS("position", "sticky");
+      expect((await header.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+      for (const control of await nav.locator(":scope > button, summary").all()) {
+        const box = await control.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
       }
 
-      const navBounds = await mobileNav.boundingBox();
-      expect(navBounds).not.toBeNull();
-      expect(navBounds!.y + navBounds!.height).toBeLessThanOrEqual(viewport.height + 1);
-      expect(navBounds!.height).toBeGreaterThanOrEqual(56);
-
-      await mobileNav.getByRole("button", { name: "More sections" }).click();
-      const moreMenu = page.locator("#sfm-mobile-more-menu");
-      await expect(moreMenu).toBeVisible();
-      await page.locator("main").click({ position: { x: 12, y: 12 } });
-      await expect(moreMenu).toBeHidden();
-      await mobileNav.getByRole("button", { name: "More sections" }).click();
-      await expect(moreMenu).toBeVisible();
-      await moreMenu.getByRole("button", { name: "Distribution" }).click();
+      // The same header serves all widths. Excess tabs move into More.
+      if (await more.isVisible()) {
+        await more.click();
+        await expect(menu).toHaveAttribute("open", "");
+        await page.mouse.click(8, bounds!.y + bounds!.height + 16);
+        await expect(menu).not.toHaveAttribute("open", "");
+        await more.click();
+      }
+      for (const label of ["Overview", "Contributions", "Loans", "Members", "Distribution", "Rules and Audit"]) {
+        await expect(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
+      }
+      await nav.getByRole("button", { name: "Distribution", exact: true }).click();
       await expect(page).toHaveURL(/\/distribution$/);
-      await expect(mobileNav.getByRole("button", { name: "More sections" })).toHaveAttribute("aria-expanded", "false");
+      await expect(nav.locator("details[open]")).toHaveCount(0);
     });
   });
 }

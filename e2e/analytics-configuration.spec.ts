@@ -51,8 +51,9 @@ test.describe("analytics configuration and privacy", () => {
     expect(readme).toContain("@vercel/analytics");
     expect(readme).toContain("@vercel/speed-insights");
     expect(readme).toContain("does not send custom product-usage events");
-    expect(privacyPolicy).toContain("Vercel Web Analytics");
-    expect(privacyPolicy).toContain("Vercel Speed Insights");
+    expect(privacyPolicy).toContain("@vercel/analytics");
+    expect(privacyPolicy).toContain("@vercel/speed-insights");
+    expect(privacyPolicy).toContain("does not configure custom product-usage events");
     expect(privacyPolicy).not.toMatch(/PostHog/i);
   });
 
