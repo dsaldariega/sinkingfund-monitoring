@@ -262,26 +262,26 @@ export default function Header({
   return (
     <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface shadow-[0_1px_5px_rgba(0,0,0,.06)] lg:bg-surface/95 lg:backdrop-blur-xl">
       <div className="mx-auto w-full max-w-360 px-2 sm:px-4 lg:px-6 xl:px-8">
-        <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-1.5 py-2 sm:flex-nowrap sm:py-3 lg:gap-4 xl:gap-6">
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-2 md:flex md:flex-nowrap md:justify-between md:gap-1.5 md:py-3 lg:gap-4 xl:gap-6">
+          <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 md:shrink-0 md:gap-2.5">
             <Image
               src="/PondoTaLogo.svg"
               alt="PondoTa"
               width={180}
               height={52}
               priority
-              className="h-10 w-auto sm:h-11 md:h-12"
+              className="h-9 w-auto max-w-full md:h-12"
             />
             {workspace && isSampleWorkspace && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning-text">
+              <span className="hidden items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning-text md:inline-flex">
                 <FlaskConical size={11} aria-hidden="true" /> SAMPLE
               </span>
             )}
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1 sm:flex-nowrap sm:gap-2">
+          <div className="contents md:flex md:min-w-0 md:flex-1 md:flex-nowrap md:items-center md:justify-end md:gap-2">
             {activeWorkspaces.length > 0 && (
-              <div className="order-last min-w-0 basis-full sm:order-none sm:basis-auto sm:flex-1">
+              <div className="col-span-2 row-start-3 min-w-0 md:order-none md:basis-auto md:flex-1">
                 <TailwindDropdown
                   ariaLabel="Sinking Fund Group"
                   value={workspaceId}
@@ -297,11 +297,11 @@ export default function Header({
               </div>
             )}
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 md:gap-2">
               {workspace && (
                 <div
                   className={
-                    "inline-flex h-10 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-xl border px-2 text-[11px] font-semibold leading-tight md:flex-row md:gap-1 md:text-xs " +
+                    "hidden h-10 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-xl border px-2 text-[11px] font-semibold leading-tight md:inline-flex md:flex-row md:gap-1 md:text-xs " +
                     (selectedYear?.status === "active"
                       ? "border-primary/25 bg-primary-soft text-primary"
                       : "border-border bg-background text-text-muted")
@@ -376,6 +376,35 @@ export default function Header({
               )}
             </div>
           </div>
+
+          {workspace && (
+            <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-2 md:hidden">
+              <span
+                className={
+                  "inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold " +
+                  (selectedYear?.status === "active"
+                    ? "border-primary/25 bg-primary-soft text-primary"
+                    : "border-border bg-background text-text-muted")
+                }
+              >
+                {selectedYear ? (
+                  <>
+                    <span>{fiscalYearLabel(selectedYear)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="capitalize">{selectedYear.status}</span>
+                  </>
+                ) : (
+                  "No fiscal year selected"
+                )}
+              </span>
+              {isSampleWorkspace && (
+                <span className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning-text">
+                  <FlaskConical size={12} aria-hidden="true" />
+                  SAMPLE
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <nav
