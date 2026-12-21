@@ -5,11 +5,12 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Plus } from "lucide-react";
-import { DropdownOption, MenuPosition } from "@/lib/types/ui";
+import type { DropdownOption } from "@/lib/types/ui";
 
 export default function TailwindDropdown({
   ariaLabel,
@@ -35,7 +36,7 @@ export default function TailwindDropdown({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
+  const [menuPosition, setMenuPosition] = useState<CSSProperties | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
@@ -104,14 +105,22 @@ export default function TailwindDropdown({
       const minLeft = viewportLeft + viewportPadding;
       const maxLeft = viewportLeft + viewportWidth - width - viewportPadding;
       const left = Math.max(minLeft, Math.min(trigger.left, maxLeft));
-      const top = shouldOpenAbove
-        ? Math.max(viewportTop + viewportPadding, trigger.top - gap - maxHeight)
-        : Math.min(
-            trigger.bottom + gap,
-            viewportTop + viewportHeight - maxHeight - viewportPadding,
-          );
+      // Anchor the nearest edge so short menus stay next to the trigger.
+      const verticalPosition = shouldOpenAbove
+        ? {
+            bottom: window.innerHeight - Math.max(
+              viewportTop + viewportPadding + maxHeight,
+              trigger.top - gap,
+            ),
+          }
+        : {
+            top: Math.min(
+              trigger.bottom + gap,
+              viewportTop + viewportHeight - maxHeight - viewportPadding,
+            ),
+          };
 
-      setMenuPosition({ top, left, width, maxHeight });
+      setMenuPosition({ ...verticalPosition, left, width, maxHeight });
     };
 
     const frame = window.requestAnimationFrame(updatePosition);
@@ -231,13 +240,10 @@ export default function TailwindDropdown({
             onKeyDown={handleListboxKeyDown}
             style={{
               position: "fixed",
-              top: menuPosition?.top ?? 0,
-              left: menuPosition?.left ?? 0,
-              width: menuPosition?.width ?? 0,
-              maxHeight: menuPosition?.maxHeight ?? 0,
+              ...menuPosition,
               zIndex: 10000,
             }}
-            className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 ring-1 ring-border"
+            className="overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 ring-1 ring-border"
           >
             {options.map((option) => (
               <button
