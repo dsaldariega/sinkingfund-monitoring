@@ -2,7 +2,7 @@
 
 ## Product and operating model
 
-Sinking Fund Monitoring is a web-only, administrator-operated application for Philippine sinking fund groups. It uses Next.js, React, TypeScript, Tailwind CSS, and browser IndexedDB. It does not currently provide member sign-in, user accounts, role-based access control, multi-user collaboration, or a hosted financial database.
+PondoTa is a web-only, administrator-operated application for Philippine sinking fund groups. It uses Next.js, React, TypeScript, Tailwind CSS, and browser IndexedDB. It does not currently provide member sign-in, user accounts, role-based access control, multi-user collaboration, or a hosted financial database.
 
 A Sinking Fund Group is represented internally as a workspace. Each workspace has its own members, fiscal years, assignments, contributions, loans, repayments, settings, distributions, and audit history.
 

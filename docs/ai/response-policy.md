@@ -1,6 +1,6 @@
 # AI Assistant Response and Safety Policy
 
-This policy is the intended contract for a future Sinking Fund Monitoring AI assistant. It is not an implemented security control until the chatbot and its query layer exist and are tested.
+This policy is the intended contract for a future PondoTa AI assistant. It is not an implemented security control until the chatbot and its query layer exist and are tested.
 
 ## Supported scope
 

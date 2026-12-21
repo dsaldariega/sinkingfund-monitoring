@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This directory defines the verified knowledge and response rules for a future Sinking Fund Monitoring administrator assistant. The assistant is intended to answer questions about this application and, when explicitly supported by approved read-only queries, explain information from the administrator's currently selected group and fiscal year.
+This directory defines the verified knowledge and response rules for a future PondoTa administrator assistant. The assistant is intended to answer questions about this application and, when explicitly supported by approved read-only queries, explain information from the administrator's currently selected group and fiscal year.
 
 This documentation does not mean an AI chatbot is already implemented. There is currently no chatbot, AI API route, model integration, vector database, or AI-specific runtime dependency in the application.
 

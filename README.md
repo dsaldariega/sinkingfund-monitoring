@@ -1,4 +1,4 @@
-# Sinking Fund Monitoring
+# PondoTa
 
 A browser-based administration tool for managing Philippine sinking fund groups, member contributions, loans, repayments, fiscal years, member distributions, and activity history.
 
@@ -24,7 +24,7 @@ The application is designed for an administrator/custodian managing multiple ind
 
 ## Application overview
 
-Sinking Fund Monitoring helps an administrator manage group-based pooled savings and lending activity in Philippine pesos (PHP / ₱).
+PondoTa helps an administrator manage group-based pooled savings and lending activity in Philippine pesos (PHP / ₱).
 
 Each Sinking Fund Group is an independent workspace. Switching groups changes the context for its members, fiscal years, contributions, loans, repayments, distributions, and activity history. The app opens directly to the administrator console; there are no member accounts or sign-in screens.
 
@@ -239,7 +239,7 @@ Keep backup files in a safe location and export one before major changes or dest
 When configured and connected, the administrator can:
 
 - Upload a complete backup of the selected group to their own Google Drive.
-- View JSON backup files created by Sinking Fund Monitoring.
+- View JSON backup files created by PondoTa.
 - Select a listed backup and restore it after confirmation.
 
 Google Drive is optional and does not replace IndexedDB as the live database. Backups are created on demand; the app does not automatically synchronize the local database to Drive.
