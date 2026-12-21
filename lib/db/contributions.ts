@@ -171,7 +171,8 @@ export async function getWeeklyContributionSummary(
   // Build weekly totals once, rather than scanning all payments for each member.
   const paidByMember = new Map<string, number>();
   for (const record of context.contributions) {
-    if (record.weekStart !== weekStart) continue;
+    if (record.weekStart !== weekStart ||
+      !memberMap.has(record.memberId) || !assignedMemberIds.has(record.memberId)) continue;
     const amount = safeMinor(record.amountMinor, "Financial total");
     const previous = paidByMember.get(record.memberId) ?? 0;
     if (amount > Number.MAX_SAFE_INTEGER - previous) throw new Error("Financial total exceeds the supported centavo range.");
