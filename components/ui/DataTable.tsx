@@ -79,13 +79,22 @@ export default function DataTable<T>({
         columnSpecs.reduce((sum, col) => sum + Math.max(0.25, col.weight), 0) ||
         1;
 
-      setComputedColWidths(
-        columnSpecs.map((col) =>
-          Math.round(
-            col.minWidth +
-              (extraSpace * Math.max(0.25, col.weight)) / totalWeight,
-          ),
+      // Floor allocated widths, then give the exact remaining pixels to the
+      // final column. Independent rounding could exceed the viewport by 1-2px
+      // and create an unnecessary horizontal scrollbar on desktop.
+      const allocated = columnSpecs.map((col) =>
+        Math.floor(
+          col.minWidth +
+            (extraSpace * Math.max(0.25, col.weight)) / totalWeight,
         ),
+      );
+      const used = allocated.reduce((sum, width) => sum + width, 0);
+      allocated[allocated.length - 1] += containerWidth - used;
+      setComputedColWidths((previous) =>
+        previous.length === allocated.length &&
+        previous.every((width, index) => width === allocated[index])
+          ? previous
+          : allocated,
       );
     };
 
