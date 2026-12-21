@@ -29,8 +29,13 @@ export async function getTreasurySnapshot(workspaceId: string, fiscalYearId: str
 export async function getLoanPortfolio(workspaceId: string, fiscalYearId: string): Promise<LoanPortfolioItem[]> {
   return financialTransaction(workspaceId, fiscalYearId, "readonly", context => {
     const members = new Map(context.members.map(member => [member.id, member.name]));
+    // Aggregate once instead of scanning every repayment for every loan.
+    const paidByLoan = new Map<string, number>();
+    for (const repayment of context.repayments) {
+      paidByLoan.set(repayment.loanId, (paidByLoan.get(repayment.loanId) ?? 0) + repayment.amountMinor);
+    }
     return context.loans.map(loan => {
-      const paidMinor = sumMinor(context.repayments.filter(row => row.loanId === loan.id).map(row => row.amountMinor));
+      const paidMinor = paidByLoan.get(loan.id) ?? 0;
       return { loan, memberName: members.get(loan.memberId) ?? "Unknown member", paidMinor,
         remainingMinor: Math.max(loan.totalDueMinor - paidMinor, 0) };
     }).sort((a, b) => b.loan.createdAt.localeCompare(a.loan.createdAt));
