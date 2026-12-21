@@ -172,7 +172,10 @@ export async function getWeeklyContributionSummary(
   const paidByMember = new Map<string, number>();
   for (const record of context.contributions) {
     if (record.weekStart !== weekStart) continue;
-    paidByMember.set(record.memberId, (paidByMember.get(record.memberId) ?? 0) + record.amountMinor);
+    const amount = safeMinor(record.amountMinor, "Financial total");
+    const previous = paidByMember.get(record.memberId) ?? 0;
+    if (amount > Number.MAX_SAFE_INTEGER - previous) throw new Error("Financial total exceeds the supported centavo range.");
+    paidByMember.set(record.memberId, previous + amount);
   }
   const members = context.assignments
     .filter((assignment) => memberMap.has(assignment.memberId))
