@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addMember, fixture, getRows } from "./helpers";
 import { recordWeeklyContribution, generateWeeklyContributions, getWeeklyContributionSummary, getFiscalYearContributionTotals, getCollectionWeekNumber } from "@/lib/db/contributions";
-import { calculateLoanQuote, checkLoanEligibility, createLoan, getLoanPortfolio, getTreasurySnapshot, recordLoanRepayment } from "@/lib/db/loans";
+import { calculateLoanQuote, checkLoanEligibility, createLoan, getLoanPortfolio, getTreasurySnapshot, getTreasuryAndLoanPortfolio, recordLoanRepayment } from "@/lib/db/loans";
 import { closeFiscalYear, createFiscalYear } from "@/lib/db/fiscal-years";
 import { updateMember } from "@/lib/db/members";
 import { getRecord, putRecord, type FiscalYearRecord, type ContributionRecord, type LoanRecord, type TierSettingRecord, type WorkspaceSettingsRecord } from "@/lib/db/indexed-db";
@@ -257,6 +257,9 @@ test("portfolio and weekly summaries aggregate multiple payments without mixing 
   await recordLoanRepayment(context.workspace.id, context.year.id, firstLoan.id, 7667, "2020-04-08");
   await recordLoanRepayment(context.workspace.id, context.year.id, secondLoan.id, 7667, "2020-04-01");
   const portfolio = await getLoanPortfolio(context.workspace.id, context.year.id);
+  const overview = await getTreasuryAndLoanPortfolio(context.workspace.id, context.year.id);
+  assert.deepEqual(overview.portfolio, portfolio);
+  assert.deepEqual(overview.treasury, await getTreasurySnapshot(context.workspace.id, context.year.id));
   assert.equal(portfolio.find(row => row.loan.id === firstLoan.id)?.paidMinor, 15334);
   assert.equal(portfolio.find(row => row.loan.id === secondLoan.id)?.paidMinor, 7667);
   assert.equal(portfolio.find(row => row.loan.id === firstLoan.id)?.remainingMinor, 7666);
