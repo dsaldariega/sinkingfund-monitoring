@@ -60,6 +60,8 @@ export default function Header({
   const navigationRef = useRef<HTMLElement>(null);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const desktopMoreRef = useRef<HTMLDetailsElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const desktopMoreCloseTimeoutRef = useRef<number | null>(null);
   const [closingDesktopMore, setClosingDesktopMore] = useState(false);
   const [visibleNavigationCount, setVisibleNavigationCount] = useState(
@@ -225,10 +227,40 @@ export default function Header({
   const overflowItems = items.slice(visibleNavigationCount);
   const moreActive = overflowItems.some((item) => item.id === activeSection);
 
+  useLayoutEffect(() => {
+    const details = desktopMoreRef.current;
+    const menu = moreMenuRef.current;
+    if (!moreOpen || !details?.open || !menu?.showPopover) return;
+
+    // A top-layer menu is positioned against the viewport, outside the sticky header.
+    const positionMenu = () => {
+      const rect = details.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const right = (viewport?.offsetLeft ?? 0) + (viewport?.width ?? window.innerWidth);
+      const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+      const top = rect.bottom + 8;
+      menu.style.top = `${top}px`;
+      menu.style.right = `${window.innerWidth - Math.min(rect.right, right - 8)}px`;
+      menu.style.maxHeight = `${Math.max(0, bottom - top - 8)}px`;
+    };
+
+    positionMenu();
+    menu.showPopover();
+    window.addEventListener("resize", positionMenu);
+    window.visualViewport?.addEventListener("resize", positionMenu);
+    window.visualViewport?.addEventListener("scroll", positionMenu);
+    return () => {
+      window.removeEventListener("resize", positionMenu);
+      window.visualViewport?.removeEventListener("resize", positionMenu);
+      window.visualViewport?.removeEventListener("scroll", positionMenu);
+      if (menu.matches(":popover-open")) menu.hidePopover();
+    };
+  }, [moreOpen, overflowItems.length]);
+
   const activeWorkspaces = workspaces.filter((item) => !item.isArchived);
 
   return (
-    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface/95 shadow-[0_1px_5px_rgba(0,0,0,.06)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface shadow-[0_1px_5px_rgba(0,0,0,.06)] lg:bg-surface/95 lg:backdrop-blur-xl">
       <div className="mx-auto w-full max-w-360 px-2 sm:px-4 lg:px-6 xl:px-8">
         <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-1.5 py-2 sm:flex-nowrap sm:py-3 lg:gap-4 xl:gap-6">
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
@@ -359,6 +391,7 @@ export default function Header({
                   ref={desktopMoreRef}
                   data-closing={closingDesktopMore ? "true" : "false"}
                   onToggle={(event) => {
+                    setMoreOpen(event.currentTarget.open);
                     if (!event.currentTarget.open) {
                       setClosingDesktopMore(false);
                     }
@@ -392,7 +425,11 @@ export default function Header({
                       className="text-text-muted transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
                     />
                   </summary>
-                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 sm:w-60">
+                  <div
+                    ref={moreMenuRef}
+                    popover="manual"
+                    className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 overflow-y-auto overscroll-contain text-text-primary [&:popover-open]:fixed [&:popover-open]:bottom-auto [&:popover-open]:left-auto [&:popover-open]:m-0 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 sm:w-60"
+                  >
                     {overflowItems.map((item) => {
                       const Icon = item.tab.icon;
                       const active = activeSection === item.tab.id;
