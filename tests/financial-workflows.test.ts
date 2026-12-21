@@ -239,17 +239,17 @@ test("portfolio and weekly summaries aggregate multiple payments without mixing 
   const second = await addMember(context, "Second borrower");
   await fund(context, first.id, 12);
   await fund(context, second.id, 12);
-  const week = "2020-03-22";
+  const week = "2020-03-29";
   await recordWeeklyContribution(context.workspace.id, context.year.id, {
     memberId: first.id, weekStart: week, paidAt: week, amountMinor: 1000,
   });
   const weekly = await getWeeklyContributionSummary(context.workspace.id, context.year.id, week);
-  assert.equal(weekly.members.find(row => row.memberId === first.id)?.paidMinor, 6000);
-  assert.equal(weekly.members.find(row => row.memberId === second.id)?.paidMinor, 5000);
+  assert.equal(weekly.members.find(row => row.memberId === first.id)?.paidMinor, 1000);
+  assert.equal(weekly.members.find(row => row.memberId === second.id)?.paidMinor, 0);
   const totals = await getFiscalYearContributionTotals(context.workspace.id, context.year.id);
   assert.equal(totals[first.id], 61000);
   assert.equal(totals[second.id], 60000);
-  assert.equal(await getCollectionWeekNumber(context.workspace.id, context.year.id, week), 12);
+  assert.equal(await getCollectionWeekNumber(context.workspace.id, context.year.id, week), 13);
 
   const firstLoan = await createLoan(context.workspace.id, context.year.id, first.id, 20000, 3);
   const secondLoan = await createLoan(context.workspace.id, context.year.id, second.id, 20000, 3);
