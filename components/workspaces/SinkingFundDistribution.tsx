@@ -385,7 +385,8 @@ export default function SinkingFundDistribution({
                     </span>
                   </div>
                 </>
-              }            />
+              }
+            />
           </section>
           <section className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4">
             <p className="text-sm font-bold text-text-primary">Payout Status</p>
