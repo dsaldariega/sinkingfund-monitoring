@@ -15,17 +15,23 @@ export async function financialTransaction<T>(workspaceId: string, fiscalYearId:
     let result: T;
     tx.oncomplete = () => resolve(result);
     tx.onerror = tx.onabort = () => reject(failure ?? tx.error ?? new Error("Financial transaction was aborted."));
+    // Read-only views need only this FY. Writes must still see the full workspace
+    // for cross-year reference IDs and transactional financial safeguards.
+    const readYearOnly = mode === "readonly";
+    const scopedRecords = (name: StoreName) =>
+      tx.objectStore(name).index(readYearOnly ? "by-fiscal-year" : "by-workspace")
+        .getAll(readYearOnly ? fiscalYearId : workspaceId);
     const requests = {
       workspace: tx.objectStore("workspaces").get(workspaceId),
       fiscalYear: tx.objectStore("fiscalYears").get(fiscalYearId),
       members: tx.objectStore("members").index("by-workspace").getAll(workspaceId),
-      assignments: tx.objectStore("memberFiscalYears").index("by-workspace").getAll(workspaceId),
-      tiers: tx.objectStore("tierSettings").index("by-workspace").getAll(workspaceId),
+      assignments: scopedRecords("memberFiscalYears"),
+      tiers: scopedRecords("tierSettings"),
       settings: tx.objectStore("workspaceSettings").index("by-workspace").getAll(workspaceId),
-      contributions: tx.objectStore("contributions").index("by-workspace").getAll(workspaceId),
-      loans: tx.objectStore("loans").index("by-workspace").getAll(workspaceId),
-      repayments: tx.objectStore("loanRepayments").index("by-workspace").getAll(workspaceId),
-      distributions: tx.objectStore("distributions").index("by-workspace").getAll(workspaceId),
+      contributions: scopedRecords("contributions"),
+      loans: scopedRecords("loans"),
+      repayments: scopedRecords("loanRepayments"),
+      distributions: scopedRecords("distributions"),
     };
     let remaining = Object.keys(requests).length;
     const inYear = <R extends { workspaceId: string; fiscalYearId: string }>(rows: R[]) =>

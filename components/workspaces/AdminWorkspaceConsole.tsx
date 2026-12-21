@@ -96,7 +96,7 @@ import {
   calculateLoanQuote,
   SUPPORTED_LOAN_TERMS,
   recordLoanRepayment,
-  getTreasurySnapshot,
+  getTreasuryAndLoanPortfolio,
 } from "@/lib/db/loans";
 import { effectiveTierLoanPolicy, localDateKey } from "@/lib/db/financial-rules";
 import {
@@ -1010,8 +1010,7 @@ export default function AdminWorkspaceConsole({
       getWeeklyContributionSummary(workspaceId, yearId, week),
       getCollectionWeekNumber(workspaceId, yearId, week).catch(() => 1),
       getFiscalYearContributionTotals(workspaceId, yearId),
-      getTreasurySnapshot(workspaceId, yearId),
-      getLoanPortfolio(workspaceId, yearId),
+      getTreasuryAndLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
       getWorkspaceFinancialSettings(workspaceId),
       getFiscalYearConfiguration(workspaceId, yearId),
@@ -1021,13 +1020,13 @@ export default function AdminWorkspaceConsole({
           collectionSummary,
           weekNumber,
           memberContributionTotals,
-          treasury,
-          portfolio,
+          financialOverview,
           history,
           settings,
           fyConfiguration,
         ]) => {
           if (cancelled) return;
+          const { treasury, portfolio } = financialOverview;
           setFailedPeriod(null);
           setCollectionWeekNumber(weekNumber);
           setSummary(collectionSummary);

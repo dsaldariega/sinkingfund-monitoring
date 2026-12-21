@@ -348,24 +348,43 @@ export default function SinkingFundDistribution({
                 },
               ]}
               footerContent={
-                <div className="grid grid-cols-2 items-center gap-x-0 gap-y-2 px-5 py-3 text-xs font-bold text-text-primary sm:grid-cols-5 sm:text-sm [&>span:first-child]:col-span-2 sm:[&>span:first-child]:col-span-1">
-                  <span>Total</span>
-                  <span className="break-words text-right tabular-nums [overflow-wrap:anywhere]">
-                    {money(preview.totalContributionsMinor, workspace.currency)}
-                  </span>
-                  <span className="text-right tabular-nums">
-                    {money(
-                      preview.realizedLoanInterestMinor,
-                      workspace.currency,
-                    )}
-                  </span>
-                  <span className="text-right tabular-nums">
-                    {money(preview.totalDistributionMinor, workspace.currency)}
-                  </span>
-                  <span className="text-right text-xs font-medium text-text-muted">
-                    {preview.lines.filter((line) => line.paidAt).length} paid
-                  </span>
-                </div>
+                <>
+                  {/* Desktop columns follow DataTable's five equally weighted columns. */}
+                  <div className="hidden w-full grid-cols-5 items-center gap-0 px-5 py-3 text-sm font-bold text-text-primary lg:grid">
+                    <span>Total</span>
+                    <span className="min-w-0 text-right tabular-nums">
+                      {money(preview.totalContributionsMinor, workspace.currency)}
+                    </span>
+                    <span className="min-w-0 text-right tabular-nums">
+                      {money(preview.realizedLoanInterestMinor, workspace.currency)}
+                    </span>
+                    <span className="min-w-0 text-right tabular-nums">
+                      {money(preview.totalDistributionMinor, workspace.currency)}
+                    </span>
+                    <span className="text-right text-xs font-medium text-text-muted">
+                      {preview.lines.filter((line) => line.paidAt).length} paid
+                    </span>
+                  </div>
+                  {/* On compact screens, use labels rather than squeezing five amounts together. */}
+                  <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-xs text-text-primary lg:hidden">
+                    <span className="font-semibold">Total contributions</span>
+                    <span className="text-right font-semibold tabular-nums">
+                      {money(preview.totalContributionsMinor, workspace.currency)}
+                    </span>
+                    <span>Share of earnings</span>
+                    <span className="text-right tabular-nums">
+                      {money(preview.realizedLoanInterestMinor, workspace.currency)}
+                    </span>
+                    <span className="font-bold">Total payout</span>
+                    <span className="text-right font-bold tabular-nums">
+                      {money(preview.totalDistributionMinor, workspace.currency)}
+                    </span>
+                    <span className="text-text-muted">Payment status</span>
+                    <span className="text-right text-text-muted">
+                      {preview.lines.filter((line) => line.paidAt).length} paid
+                    </span>
+                  </div>
+                </>
               }
             />
           </section>

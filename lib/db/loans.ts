@@ -1,8 +1,8 @@
 import { calculateLoanQuote, SUPPORTED_LOAN_TERMS, type LoanQuote } from "@/lib/db/loan-calculations";
 import { financialTransaction } from "@/lib/db/financial-transaction";
 import {
-  calculateTreasuryBalance, getLoanEligibility, prepareLoan, prepareRepayment, sumMinor,
-  type LoanEligibility,
+  calculateTreasuryBalance, getLoanEligibility, prepareLoan, prepareRepayment, safeMinor, sumMinor,
+  type LoanEligibility, type FinancialContext,
 } from "@/lib/db/financial-rules";
 import type { LoanRecord, LoanRepaymentRecord } from "@/lib/db/indexed-db";
 
@@ -16,25 +16,48 @@ export interface LoanPortfolioItem {
   remainingMinor: number;
 }
 
+function loanPortfolioFromContext(context: FinancialContext): LoanPortfolioItem[] {
+  const members = new Map(context.members.map(member => [member.id, member.name]));
+  const paidByLoan = new Map<string, number>();
+  const loanIds = new Set(context.loans.map(loan => loan.id));
+  for (const repayment of context.repayments) {
+    if (!loanIds.has(repayment.loanId)) continue;
+    const amount = safeMinor(repayment.amountMinor, "Financial total");
+    const previous = paidByLoan.get(repayment.loanId) ?? 0;
+    if (amount > Number.MAX_SAFE_INTEGER - previous) throw new Error("Financial total exceeds the supported centavo range.");
+    paidByLoan.set(repayment.loanId, previous + amount);
+  }
+  return context.loans.map(loan => {
+    const paidMinor = paidByLoan.get(loan.id) ?? 0;
+    return { loan, memberName: members.get(loan.memberId) ?? "Unknown member", paidMinor,
+      remainingMinor: Math.max(loan.totalDueMinor - paidMinor, 0) };
+  }).sort((a, b) => b.loan.createdAt.localeCompare(a.loan.createdAt));
+}
+
+function treasuryFromContext(context: FinancialContext) {
+  return {
+    availableFundMinor: calculateTreasuryBalance(context),
+    totalContributionsMinor: sumMinor(context.contributions.map(row => row.amountMinor)),
+  };
+}
+
+/** Reuses one read-only IndexedDB transaction for the two shared dashboard views. */
+export async function getTreasuryAndLoanPortfolio(workspaceId: string, fiscalYearId: string) {
+  return financialTransaction(workspaceId, fiscalYearId, "readonly", context => ({
+    treasury: treasuryFromContext(context),
+    portfolio: loanPortfolioFromContext(context),
+  }));
+}
+
 /** Actual FY cash, including settled principal and recorded distribution payouts. */
 export async function getTreasurySnapshot(workspaceId: string, fiscalYearId: string):
   Promise<{ availableFundMinor: number; totalContributionsMinor: number }> {
-  return financialTransaction(workspaceId, fiscalYearId, "readonly", context => ({
-    availableFundMinor: calculateTreasuryBalance(context),
-    totalContributionsMinor: sumMinor(context.contributions.map(row => row.amountMinor)),
-  }));
+  return financialTransaction(workspaceId, fiscalYearId, "readonly", treasuryFromContext);
 }
 
 /** Lists the stored loan calculation snapshots and current repayment balances. */
 export async function getLoanPortfolio(workspaceId: string, fiscalYearId: string): Promise<LoanPortfolioItem[]> {
-  return financialTransaction(workspaceId, fiscalYearId, "readonly", context => {
-    const members = new Map(context.members.map(member => [member.id, member.name]));
-    return context.loans.map(loan => {
-      const paidMinor = sumMinor(context.repayments.filter(row => row.loanId === loan.id).map(row => row.amountMinor));
-      return { loan, memberName: members.get(loan.memberId) ?? "Unknown member", paidMinor,
-        remainingMinor: Math.max(loan.totalDueMinor - paidMinor, 0) };
-    }).sort((a, b) => b.loan.createdAt.localeCompare(a.loan.createdAt));
-  });
+  return financialTransaction(workspaceId, fiscalYearId, "readonly", loanPortfolioFromContext);
 }
 
 export async function getLoanRepaymentHistory(workspaceId: string, fiscalYearId: string,
