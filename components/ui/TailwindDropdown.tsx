@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -139,6 +140,17 @@ export default function TailwindDropdown({
   }, [open, options.length, onCreate]);
 
   const menuVisible = open && menuPosition !== null;
+  useLayoutEffect(() => {
+    const menu = listboxRef.current;
+    if (!menuVisible || !menu?.showPopover) return;
+
+    // Keep the body portal as the fallback on browsers without top-layer support.
+    menu.showPopover();
+    return () => {
+      if (menu.matches(":popover-open")) menu.hidePopover();
+    };
+  }, [menuVisible]);
+
   useEffect(() => {
     if (!menuVisible) return;
     const selectedOption = listboxRef.current?.querySelector<HTMLButtonElement>(
@@ -236,14 +248,19 @@ export default function TailwindDropdown({
             ref={listboxRef}
             id={listboxId}
             role="listbox"
+            popover="manual"
             aria-label={ariaLabel}
             onKeyDown={handleListboxKeyDown}
             style={{
               position: "fixed",
+              margin: 0,
+              right: "auto",
+              top: "auto",
+              bottom: "auto",
               ...menuPosition,
               zIndex: 10000,
             }}
-            className="overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 ring-1 ring-border"
+            className="overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 text-text-primary shadow-xl shadow-black/20 ring-1 ring-border"
           >
             {options.map((option) => (
               <button
