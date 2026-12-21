@@ -91,10 +91,11 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
     .objectStore("memberFiscalYears")
     .index("by-workspace")
     .getAll(workspaceId);
+  // Indexed by fiscal year: avoid loading other years of this workspace.
   const contributionsRequest = tx
     .objectStore("contributions")
-    .index("by-workspace")
-    .getAll(workspaceId);
+    .index("by-fiscal-year")
+    .getAll(fiscalYearId);
   const settingsRequest = tx
     .objectStore("workspaceSettings")
     .index("by-workspace")
@@ -167,18 +168,19 @@ export async function getWeeklyContributionSummary(
   const memberMap = new Map(
     context.members.map((member) => [member.id, member]),
   );
+  // Build weekly totals once, rather than scanning all payments for each member.
+  const paidByMember = new Map<string, number>();
+  for (const record of context.contributions) {
+    if (record.weekStart !== weekStart) continue;
+    paidByMember.set(record.memberId, (paidByMember.get(record.memberId) ?? 0) + record.amountMinor);
+  }
   const members = context.assignments
     .filter((assignment) => memberMap.has(assignment.memberId))
     .map((assignment) => {
       const member = memberMap.get(assignment.memberId)!;
       const allocatedHeads = getAllocatedHeadsAt(assignment, weekStart);
       const dueMinor = safeMinor(allocatedHeads * context.perHeadMinor, "Weekly contribution due");
-      const paidMinor = sumMinor(context.contributions
-        .filter(
-          (record) =>
-            record.memberId === member.id && record.weekStart === weekStart,
-        )
-        .map(record => record.amountMinor));
+      const paidMinor = paidByMember.get(member.id) ?? 0;
       return {
         memberId: member.id,
         memberName: member.name,
@@ -212,7 +214,7 @@ export async function getCollectionWeekNumber(
   if (!workspaceId.trim() || !fiscalYearId.trim()) return 1;
   const db = await openDatabase();
   const tx = db.transaction("contributions", "readonly");
-  const request = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
+  const request = tx.objectStore("contributions").index("by-fiscal-year").getAll(fiscalYearId);
   const records = await getAll<ContributionRecord>(request);
   const weeks = Array.from(new Set(
     records
@@ -297,8 +299,8 @@ export async function getFiscalYearContributionTotals(
   const tx = db.transaction("contributions", "readonly");
   const request = tx
     .objectStore("contributions")
-    .index("by-workspace")
-    .getAll(workspaceId);
+    .index("by-fiscal-year")
+    .getAll(fiscalYearId);
   const records = await getAll<ContributionRecord>(request);
   return records
     .filter(
