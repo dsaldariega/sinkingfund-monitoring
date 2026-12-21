@@ -349,6 +349,9 @@ export default function AdminWorkspaceConsole({
   const [driveBackupsLoading, setDriveBackupsLoading] = useState(false);
   const [driveBackupUploading, setDriveBackupUploading] = useState(false);
   const [driveRestoreLoadingId, setDriveRestoreLoadingId] = useState("");
+  const [localBackupReading, setLocalBackupReading] = useState(false);
+  const localBackupInputRef = useRef<HTMLInputElement>(null);
+  const backupPreparationLockRef = useRef(false);
   const [reportExporting, setReportExporting] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showContributionModal, setShowContributionModal] = useState(false);
@@ -1458,66 +1461,131 @@ export default function AdminWorkspaceConsole({
     }
   };
 
-  const confirmBackupRestore = (value: unknown, source: string) => {
+  const confirmBackupRestore = async (value: unknown, source: string) => {
     const snapshot = validateWorkspaceBackup(value);
-    const existingGroup = workspaces.find(
+    const currentGroups = await listWorkspaces();
+    const existingGroup = currentGroups.find(
       (item) => item.id === snapshot.workspace.id,
     );
+    const recordSummary =
+      " Backup contents: " +
+      (snapshot.records.fiscalYears?.length ?? 0) + " fiscal year(s), " +
+      (snapshot.records.members?.length ?? 0) + " member(s), " +
+      (snapshot.records.contributions?.length ?? 0) + " contribution(s), " +
+      (snapshot.records.loans?.length ?? 0) + " loan(s), " +
+      (snapshot.records.loanRepayments?.length ?? 0) + " repayment(s), and " +
+      (snapshot.records.distributions?.length ?? 0) + " payout(s).";
     requestConfirmation({
       title: existingGroup
         ? "Replace this group's data?"
         : "Restore this Sinking Fund Group?",
-      description: existingGroup
+      description: (existingGroup
         ? "The backup from " +
           source +
           " will replace all current records for “" +
-          snapshot.workspace.name +
-          "” in this browser. This includes members, fiscal years, contributions, loans, repayments, settings, and audit history. Other groups will not be changed. This cannot be undone."
+          existingGroup.name +
+          "” and restore the group as “" + snapshot.workspace.name +
+          "”. This includes members, fiscal years, contributions, loans, repayments, payouts, settings, and audit history. Other groups will not be changed. Download a current backup first if you need to keep the data being replaced."
         : "Restore “" +
           snapshot.workspace.name +
           "” from " +
           source +
-          "? The group and all records in this backup will be added to this browser. No existing group records will be merged or overwritten.",
+          "? The group and all records in this backup will be added to this browser. No existing group records will be merged or overwritten.") +
+          recordSummary +
+          (snapshot.workspace.isArchived ? " This backup's group is archived and will remain archived." : ""),
       confirmLabel: existingGroup ? "Replace group data" : "Restore group",
       destructive: Boolean(existingGroup),
       execute: async () => {
-        const restored = await restoreWorkspaceBackup(snapshot);
+        const restored = await restoreWorkspaceBackup(snapshot, {
+          expectedWorkspaceExists: Boolean(existingGroup),
+        });
+        // A replacement can keep the same group and FY IDs. Discard the old
+        // display values before reloading so they cannot survive a failed read.
+        setYears([]);
+        setMembers([]);
+        setYearId("");
+        setSummary(null);
+        setLoans([]);
+        setTierOverview([]);
+        setFiscalYearAssignments([]);
+        setFiscalYearContributionTotals({});
+        setAudit([]);
+        setTreasurySnapshot(null);
+        setHeadPool({
+          allocated: 0,
+          current: 0,
+          reserved: 0,
+          totalAvailable: null,
+          memberCapacity: null,
+        });
+        setAllowHeadChangesDuringActiveFiscalYear(false);
+        setGroupLoanPolicy(null);
+        setContributionPerHeadMinor(0);
         const groups = await listWorkspaces();
+        const nextGroup = restored.isArchived
+          ? groups.find((item) => item.id === workspaceId && !item.isArchived) ??
+            groups.find((item) => !item.isArchived)
+          : restored;
         setWorkspaces(groups);
-        setWorkspaceId(restored.id);
-        await refresh(restored.id);
+        setWorkspaceId(nextGroup?.id ?? "");
+        setShowGroupSetup(false);
+        if (nextGroup) {
+          localStorage.setItem("sfm-workspace-id", nextGroup.id);
+          await refresh(nextGroup.id);
+        } else {
+          localStorage.removeItem("sfm-workspace-id");
+        }
         navigate("dashboard");
         setMessage(
           "“" +
             restored.name +
             "” was restored successfully from " +
             source +
-            ".",
+            "." + (restored.isArchived ? " The group remains archived." : ""),
         );
       },
     });
   };
 
+  const restoreFromLocalFile = async (file: File) => {
+    if (busy || pendingAction || backupPreparationLockRef.current) return;
+    backupPreparationLockRef.current = true;
+    setLocalBackupReading(true);
+    try {
+      await run(async () => {
+        const contents = await file.text();
+        let value: unknown;
+        try {
+          value = JSON.parse(contents.replace(/^\uFEFF/, ""));
+        } catch {
+          throw new Error("This file is not valid JSON. Choose a PondoTa JSON backup. No group records were changed.");
+        }
+        await confirmBackupRestore(value, "local file “" + file.name + "”");
+      });
+    } finally {
+      backupPreparationLockRef.current = false;
+      setLocalBackupReading(false);
+    }
+  };
+
   const restoreFromDrive = async (file: GoogleDriveBackupFile) => {
+    if (busy || pendingAction || backupPreparationLockRef.current) return;
     if (!driveAccessToken) {
       setError("Connect Google Drive before restoring a backup.");
       return;
     }
+    backupPreparationLockRef.current = true;
     setDriveRestoreLoadingId(file.id);
-    setError("");
     try {
-      const snapshot = await downloadWorkspaceBackupFromDrive(
-        driveAccessToken,
-        file.id,
-      );
-      confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The Google Drive backup could not be restored.",
-      );
+      await run(async () => {
+        const snapshot = await downloadWorkspaceBackupFromDrive(
+          driveAccessToken,
+          file.id,
+        );
+        await confirmBackupRestore(snapshot, "Google Drive file “" + file.name + "”");
+      });
     } finally {
+      backupPreparationLockRef.current = false;
       setDriveRestoreLoadingId("");
     }
   };
@@ -2127,6 +2195,20 @@ export default function AdminWorkspaceConsole({
         }}
       />
 
+      <input
+        ref={localBackupInputRef}
+        type="file"
+        accept=".json,application/json"
+        aria-label="Select a PondoTa JSON backup"
+        className="hidden"
+        disabled={busy || localBackupReading || Boolean(pendingAction)}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void restoreFromLocalFile(file);
+        }}
+      />
+
       <main
         className={
           "sfm-app-main mx-auto w-full max-w-360 px-4 py-6 sm:px-6 xl:px-8 " +
@@ -2214,7 +2296,23 @@ export default function AdminWorkspaceConsole({
                   <FlaskConical size={16} className="shrink-0 text-warning-text" />
                   Explore Demo Space
                 </button>
+                <button
+                  type="button"
+                  className={secondary}
+                  disabled={busy || localBackupReading || Boolean(pendingAction)}
+                  onClick={() => localBackupInputRef.current?.click()}
+                >
+                  {localBackupReading
+                    ? <RefreshCw size={16} className="animate-spin" />
+                    : <FileUp size={16} />}
+                  {localBackupReading ? "Reading backup…" : "Restore JSON Backup"}
+                </button>
               </div>
+              <p className="mx-auto mt-4 max-w-xl text-xs leading-5 text-text-muted">
+                Already have a backup? Restore it from this device without
+                creating a group or connecting Google Drive. You can review
+                the group before confirming.
+              </p>
             </section>
           )}
 
@@ -3000,7 +3098,8 @@ export default function AdminWorkspaceConsole({
                       </h3>
                       <p className="mt-1 max-w-2xl text-xs leading-5 text-text-muted">
                         Full-group JSON backups preserve the group&apos;s
-                        records for restore. {reportScope}
+                        records for restore. Restore a downloaded backup from
+                        this device or use Google Drive. {reportScope}
                       </p>
                     </div>
                     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
@@ -3014,6 +3113,20 @@ export default function AdminWorkspaceConsole({
                         onClick={() => void run(downloadBackup)}
                       >
                         <Download size={15} /> JSON Backup
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          secondary +
+                          " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
+                        }
+                        disabled={busy || localBackupReading || Boolean(pendingAction)}
+                        onClick={() => localBackupInputRef.current?.click()}
+                      >
+                        {localBackupReading
+                          ? <RefreshCw size={15} className="animate-spin" />
+                          : <FileUp size={15} />}
+                        {localBackupReading ? "Reading backup…" : "Restore JSON Backup"}
                       </button>
                       <button
                         type="button"
@@ -3754,7 +3867,7 @@ export default function AdminWorkspaceConsole({
                   Estimated repayment summary
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-primary">
-                  <span>Interest ({interest}% monthly)</span>
+                  <span>Total interest for term ({interest}% per month)</span>
                   <strong className="text-right">
                     {money(loanQuote.interestMinor, workspace.currency)}
                   </strong>

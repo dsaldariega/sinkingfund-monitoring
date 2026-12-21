@@ -288,7 +288,9 @@ export default function LoansAndRepayments({
                 {quote && (
                   <div className="space-y-2 rounded-xl border border-primary/25 bg-primary-soft p-4 text-sm">
                     <div className="flex justify-between text-xs text-text-muted">
-                      <span>Monthly Interest ({interestRatePercent}%)</span>
+                      <span>
+                        Total interest for term ({interestRatePercent}% per month)
+                      </span>
                       <strong className="text-text-primary">
                         {money(quote.interestMinor, currency)}
                       </strong>

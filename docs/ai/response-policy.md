@@ -60,6 +60,8 @@ Analytics must remain separate from AI context. Never place prompts, responses, 
 - Distinguish new-entry restrictions from historical compatibility: valid old records can remain in backups without making the same input acceptable for a new transaction.
 - For head-change questions, distinguish the default lock, initial assignment, current effective count, pending target/date, and reserved capacity. Do not imply that enabled edits change past dues or that Settings can enable the policy for an existing group.
 - Do not promise that closing, restoring, or deactivating will repair or erase historical financial records. Closed FYs cannot reopen; inactive members retain their contribution-based entitlement.
+- Direct users to Restore JSON Backup in Settings or the empty-group screen for local-file recovery; do not require a Google account or placeholder group. Explain the reviewed target group and replacement consequence, and never describe this as record merging or unarchiving.
+- Distinguish total interest for the term from the displayed monthly rate. Treat historical Overpaid as a recorded excess, not negative remaining dues or an automatic refund. Restored 7/8-month preferences do not authorize new unsupported loan terms.
 - For ambiguous requests, ask one focused clarification.
 - For unsupported requests, say what is unsupported and, if useful, identify the closest available feature.
 - Do not provide fabricated citations or claim a document was consulted if retrieval did not return it.
@@ -76,6 +78,8 @@ Test at minimum:
 - A legacy FY tier mode and a new explicit FY policy snapshot returning their correct effective limits.
 - An inactive member's contribution history/distribution entitlement and a blocked reactivation when capacity is full.
 - A locked active-year head allocation, an allowed initial registration, and an opted-in pending change whose future heads differ from the current week's due.
+- Local JSON recovery into an empty browser, replacement of an existing backup group while another group is selected, and cancellation/invalid-file handling without a mutation.
+- Historical Overpaid, a multi-month quote showing total interest with a monthly rate, and a legacy 7/8-month preference that remains unavailable for new issuance.
 - The difference between Active Treasury and Year-End Ready without inventing special demo permissions.
 - A closed FY with historical unsettled loans and an unavailable payout, without suggesting unsupported reopening.
 - Missing fiscal year or missing records.

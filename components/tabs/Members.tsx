@@ -142,9 +142,14 @@ export default function MembersAndTiers({
               🔒 Rules Set for This Year
             </span>
           )}
-          {!isActiveYear && fiscalYear && (
+          {fiscalYear?.status === "draft" && (
             <span className="inline-flex items-center self-start rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-text">
               Not Yet Finalized
+            </span>
+          )}
+          {fiscalYear?.status === "closed" && (
+            <span className="inline-flex items-center self-start rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold text-text-muted">
+              Closed · Read-only
             </span>
           )}
         </div>
@@ -526,7 +531,9 @@ export default function MembersAndTiers({
                     disabled={busy || !isActiveYear}
                     title={
                       !isActiveYear
-                        ? "Start or activate a fiscal year before changing member status."
+                        ? fiscalYear?.status === "closed"
+                          ? "Member status cannot change while viewing a closed fiscal year. Select the active fiscal year."
+                          : "Start or activate a fiscal year before changing member status."
                         : busy
                           ? "Another group action is in progress."
                           : member.status === "active"

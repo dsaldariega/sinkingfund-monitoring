@@ -53,11 +53,15 @@ Do not describe this architecture as encrypted, cloud-synchronized, multi-user, 
 
 The app supports full-group JSON backup download and optional Google Drive backup/restore. Google Drive is a backup destination, not the live database or an authentication provider. Backups are on-demand; automatic synchronization is not implemented.
 
+Local JSON restore reads a selected device file in the browser, validates it, and reuses the confirmation and atomic restore repository used by Drive. Settings and the initial empty-group screen expose this path, so recovery does not require an existing group, Google account, or Google client configuration. The group ID inside the backup determines replacement versus addition; other groups remain isolated and archived status is retained.
+
 Vercel Analytics and Speed Insights are included for aggregate page-view/visitor and performance reporting. The application is not intended to send financial records, group/member names, IDs, balances, or form contents to analytics.
 
 ## Fast verification
 
 `npm run test:logic` runs Node tests through `tsx` with `fake-indexeddb`, covering real repository paths, rollback/concurrency, money math, fiscal/member invariants, backup round-trips, distribution, and demo isolation without launching a browser. Run typecheck and lint alongside these tests. Use targeted Playwright tests for interactions that need a browser; CI/CD remains on hold and is not an assumed verification gate.
+
+`e2e/release-readiness.spec.ts` exercises the real setup, download, file-picker, confirmation, and restore paths, including a clean browser context and mobile cancellation/error recovery. Its assertions compare stored records without writing fixtures directly into IndexedDB. These tests complement logic coverage; report their execution separately and do not infer a browser pass from typecheck or unit results.
 
 ## Future AI boundary
 

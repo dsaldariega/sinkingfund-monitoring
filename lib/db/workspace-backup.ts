@@ -304,7 +304,11 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     }
     if (settings.groupConfiguration !== undefined) {
       try {
-        const configuration = validateGroupConfiguration(settings.groupConfiguration as GroupConfiguration);
+        // Earlier versions accepted 7/8-month preferences. Keep them and all saved loan
+        // snapshots intact; new setup and issuance still use the calculator's supported terms.
+        const configuration = validateGroupConfiguration(settings.groupConfiguration as GroupConfiguration, {
+          allowLegacyLoanTerms: true,
+        });
         boolean(configuration.contributions.allowPartialPayments, "Partial-payment policy");
         boolean(configuration.contributions.allowMultipleHeads, "Multiple-head policy");
         for (const key of ["allowEarlyRepayment", "allowMultipleOutstandingLoans", "approvalRequired"] as const) {
@@ -370,7 +374,10 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
  * Atomically replaces this one group after preflighting every globally keyed ID.
  * A rejected import cannot delete, merge, or overwrite any group's records.
  */
-export async function restoreWorkspaceBackup(value: unknown): Promise<WorkspaceRecord> {
+export async function restoreWorkspaceBackup(
+  value: unknown,
+  options: { expectedWorkspaceExists?: boolean } = {},
+): Promise<WorkspaceRecord> {
   const backup = validateWorkspaceBackup(value);
   const database = await openDatabase();
   const transaction = database.transaction([...STORE_NAMES], "readwrite");
@@ -385,6 +392,12 @@ export async function restoreWorkspaceBackup(value: unknown): Promise<WorkspaceR
         await readRequest<Array<{ id: string; workspaceId: string }>>(transaction.objectStore(name).getAll()),
       ] as const)),
     ]);
+    // Keep a new-group confirmation from becoming an overwrite (or the reverse)
+    // if another tab changed group presence while the backup was under review.
+    if (options.expectedWorkspaceExists !== undefined &&
+        options.expectedWorkspaceExists !== Boolean(existingWorkspace)) {
+      throw new Error("The group's presence changed while this restore was being reviewed. Review the backup again. No data was restored.");
+    }
     const existing = Object.fromEntries(entries) as Record<BackupStore, Array<{ id: string; workspaceId: string }>>;
     if (backup.records.distributions === undefined && existing.distributions.some((item) => item.workspaceId === backup.workspace.id)) {
       throw new Error("This legacy backup has no distribution section and cannot replace a group with recorded payouts. Use a complete current backup.");

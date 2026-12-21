@@ -33,10 +33,10 @@ Enforced policies include database partial-payment restrictions, the default-off
 
 - Add Remaining Weekly Contributions records payments for outstanding balances. It is not a generator of unpaid invoices or a collection schedule; confirm the money was received before using it.
 - Bulk recording requires every active group member to be assigned to the active FY. It pays the full remaining balance for each member, irrespective of whether partial entry is enabled.
-- Supported contribution entry rejects overpayment. The existing Overpaid filter cannot identify historical excess payments because summary remaining balances are clamped at zero. Historical paid amounts remain in the records; correcting this status display is separate work.
+- Supported contribution entry rejects overpayment. Historical excess payments are identified by the Overpaid filter and shown separately from the clamped balance due; the app does not automatically refund, reassign, or rewrite them.
 - The Contributions screen is a member/week summary, not a paginated individual-payment ledger. Repository history and JSON exports retain the underlying rows.
 - Repayment dates cannot be future dates, but are not constrained to a loan installment schedule, the loan term, or the FY range. The active FY and stored remaining loan balance still gate entry.
-- Quote terms are 1, 2, 3, 4, 5, 6, and 9 months. The calculator enforces a PHP 500 floor; group rules may be stricter.
+- Quote terms and new setup are restricted to 1, 2, 3, 4, 5, 6, and 9 months. Restoring historical 7/8-month settings preserves those saved preferences and old loan snapshots but does not make those terms available for new issuance. The calculator enforces a PHP 500 floor; group rules may be stricter.
 
 ## Members, policies, and audit
 
@@ -58,9 +58,10 @@ Enforced policies include database partial-payment restrictions, the default-off
 
 ## Backup, reporting, and external services
 
-- Full-group JSON download is available. Restore in the console uses the optional connected Google Drive backup list; no local JSON-file import control is exposed.
+- Full-group JSON download and local file restore are available without Google Drive. Restore JSON Backup is offered in Settings and on the empty-group screen. Google Drive is an optional additional source, not a prerequisite for recovery.
 - Restore validates structure, financial snapshots, and cross-record relationships, checks collisions and sample classification, and replaces one group atomically. It cannot independently verify whether entered cash movements occurred in real life.
 - Valid historical records are preserved instead of reinterpreted under current policy. A legacy backup lacking distributions is rejected when replacing a group with existing payouts.
+- Restore replaces the group identified in the file; it does not merge selected records, keep an automatic undo copy, or unarchive an archived backup. Cancel and validation errors leave current records unchanged.
 - Google Drive stores on-demand backups, not live synchronization. Listing is limited to 100 matching files without further pagination.
 - Contribution CSV is a selected-week member summary with FY totals, not a monthly aggregate or complete transaction export. It omits loan, repayment, distribution, and audit detail and cannot restore a group.
 - CSV quotes text and escapes embedded quotes, but does not neutralize spreadsheet formula prefixes in member names or other user text. Treat exported files as data. JSON backups contain even more confidential operational and financial detail.

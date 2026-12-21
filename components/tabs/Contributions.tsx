@@ -5,6 +5,11 @@ import { CalendarDays, Sparkles } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import DataTable from "@/components/ui/DataTable";
 import type { FiscalYearRecord, WorkspaceRecord } from "@/lib/db/indexed-db";
+import {
+  getContributionPaymentStatus as statusFor,
+  getContributionOverpaidMinor,
+  type ContributionPaymentStatus,
+} from "@/lib/db/contribution-status";
 
 type LedgerMember = {
   id: string;
@@ -18,8 +23,7 @@ type LedgerMember = {
   fiscalYearPaidMinor: number;
 };
 
-type PaymentStatus = "PAID" | "PARTIAL" | "UNPAID" | "OVERPAID";
-type StatusFilter = "ALL" | PaymentStatus;
+type StatusFilter = "ALL" | ContributionPaymentStatus;
 
 type Props = {
   workspace: WorkspaceRecord;
@@ -53,13 +57,7 @@ const money = (minor: number, currency: string) =>
     minimumFractionDigits: 2,
   }).format((Number.isFinite(minor) ? minor : 0) / 100);
 
-const statusFor = (member: LedgerMember): PaymentStatus => {
-  if (member.remainingMinor < 0) return "OVERPAID";
-  if (member.remainingMinor === 0) return "PAID";
-  return member.paidMinor > 0 ? "PARTIAL" : "UNPAID";
-};
-
-const statusStyles: Record<PaymentStatus, string> = {
+const statusStyles: Record<ContributionPaymentStatus, string> = {
   PAID: "border-success/20 bg-success-soft text-success-text",
   PARTIAL: "border-warning/30 bg-warning-soft text-warning-text",
   UNPAID: "border-danger/25 bg-danger-soft text-danger-text",
@@ -115,6 +113,10 @@ export default function ContributionsLedger({
   );
   const totalRemaining = members.reduce(
     (total, member) => total + member.remainingMinor,
+    0,
+  );
+  const totalOverpaid = members.reduce(
+    (total, member) => total + getContributionOverpaidMinor(member),
     0,
   );
   const datesWithinYear = Boolean(fiscalYear && weekStart >= fiscalYear.startsOn && weekStart <= fiscalYear.endsOn &&
@@ -241,7 +243,9 @@ export default function ContributionsLedger({
             money(member.remainingMinor, workspace.currency),
             money(member.fiscalYearPaidMinor, workspace.currency),
             statusFor(member),
-            member.remainingMinor === 0 ? "Settled" : "",
+            statusFor(member) === "PAID" ? "Settled" : "",
+            getContributionOverpaidMinor(member) > 0
+              ? money(getContributionOverpaidMinor(member), workspace.currency) : "",
           ]}
           getRowKey={(member) => member.id}
           loading={loading}
@@ -353,20 +357,16 @@ export default function ContributionsLedger({
               headerClassName: "text-right",
               cellClassName:
                 "break-words text-right font-semibold tabular-nums [overflow-wrap:anywhere]",
-              render: (member) => (
-                <span
-                  className={
-                    member.remainingMinor < 0
-                      ? "text-primary"
-                      : member.remainingMinor === 0
-                        ? "text-primary"
-                        : "text-danger-text"
-                  }
-                >
-                  {member.remainingMinor < 0 ? "Overpaid " : ""}
-                  {money(member.remainingMinor, workspace.currency)}
-                </span>
-              ),
+              render: (member) => {
+                const overpaidMinor = getContributionOverpaidMinor(member);
+                return (
+                  <span className={statusFor(member) === "PAID" ? "text-primary" : "text-danger-text"}>
+                    {overpaidMinor > 0
+                      ? "Overpaid " + money(overpaidMinor, workspace.currency)
+                      : money(member.remainingMinor, workspace.currency)}
+                  </span>
+                );
+              },
             },
             {
               key: "yearPaid",
@@ -422,9 +422,9 @@ export default function ContributionsLedger({
                   }
                   className="min-h-11 whitespace-nowrap rounded-lg border border-transparent bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-hover disabled:text-text-muted max-lg:disabled:text-text-muted! disabled:!opacity-100"
                 >
-                  {member.remainingMinor < 0
+                  {statusFor(member) === "OVERPAID"
                     ? "Overpaid"
-                    : member.remainingMinor === 0
+                    : statusFor(member) === "PAID"
                       ? "Settled"
                       : "Record Payment"}
                 </button>
@@ -446,16 +446,17 @@ export default function ContributionsLedger({
                 </span>
                 <span
                   className={
-                    totalRemaining < 0
-                      ? "text-primary"
-                      : totalRemaining === 0
-                        ? "text-primary"
-                        : "text-danger-text"
+                    totalRemaining === 0 ? "text-primary" : "text-danger-text"
                   }
                 >
-                  {totalRemaining < 0 ? "Net Overpaid: " : "Balance Due: "}
+                  Balance Due:{" "}
                   {money(totalRemaining, workspace.currency)}
                 </span>
+                {totalOverpaid > 0 && (
+                  <span className="text-danger-text">
+                    Overpaid: {money(totalOverpaid, workspace.currency)}
+                  </span>
+                )}
               </div>
             </div>
           }

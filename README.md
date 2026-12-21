@@ -37,7 +37,7 @@ The main workflows are:
 5. Review loan eligibility, issue loans, and record repayments.
 6. Close a fiscal year, review its distribution, and record member payouts.
 7. Review group rules and recorded activity.
-8. Export reports and create backups.
+8. Export reports and create or restore full-group JSON backups.
 
 ## Getting started
 
@@ -80,7 +80,7 @@ NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID=your-google-oauth-web-client-id
 
 The repository includes an .env.example file. Restart the development server after changing environment variables.
 
-The browser client ID is public by design. Do not put a Google client secret or other private credential in a NEXT_PUBLIC_* variable. Without this configuration, the app remains usable for local JSON backup downloads and CSV reporting. Google Drive restore requires a configured client and a connected Google account.
+The browser client ID is public by design. Do not put a Google client secret or other private credential in a NEXT_PUBLIC_* variable. Local JSON backup download, local JSON restore, and CSV reporting work without Google Drive configuration or an account. Google Drive backup and restore require a configured client and a connected Google account.
 
 ## Navigation and application areas
 
@@ -109,7 +109,7 @@ The footer retains links to the Privacy Policy and Terms of Service.
 | Distribution | Sinking fund distribution for a fiscal year | Review member payout calculations and record each payout |
 | Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, and deactivate/reactivate members |
 | Rules and Audit | Group rules and recorded activity | Review the configured group policy summary and supported administrative and financial events |
-| Settings | Fiscal-year and group administration | Create, start, close, or delete eligible fiscal years; export reports and backups; connect Google Drive; archive or delete the selected group |
+| Settings | Fiscal-year and group administration | Create, start, close, or delete eligible fiscal years; export reports and backups; restore a JSON backup; connect Google Drive; archive or delete the selected group |
 | Demo Space | Isolated sample environment | Create and open sample groups, reset a sample group, or clear all sample groups |
 
 Settings is opened from the header rather than being a separate main financial screen. Demo Space is also opened from the header and manages sample groups inside the same application shell.
@@ -167,7 +167,7 @@ Open Contributions to review weekly dues and member payment status. The live led
 
 For new payments, both the Sunday collection week and the payment date must fall inside the selected fiscal year, and the payment date cannot be in the future. Previously saved out-of-range records remain readable and are preserved in backups. Closed-year summaries use their saved assignments, including members who are now inactive, without requiring members added in a later year.
 
-The database enforces the partial-payment policy: when disabled, a payment must cover the full remaining weekly balance. Supported writes reject overpayments. The ledger distinguishes paid, partial, and unpaid balances. Remaining amounts are clamped at zero; the existing Overpaid filter does not currently identify historical excess payments. Stored payment records remain unchanged.
+The database enforces the partial-payment policy: when disabled, a payment must cover the full remaining weekly balance. Supported writes reject overpayments. The ledger distinguishes paid, partial, unpaid, and historical overpaid balances. The Overpaid filter compares recorded paid amounts with the selected week's due, and displays any excess separately. Remaining amounts are clamped at zero; excess never offsets another member's unpaid balance. Stored payment records remain unchanged.
 
 **Add Remaining Weekly Contributions records payments**, one for each active member’s remaining balance for the selected week. Confirm that these funds were received before using it. It preserves prior payments, skips covered balances, and rechecks them inside the write transaction so reruns do not duplicate covered payments.
 
@@ -177,7 +177,7 @@ Although the setup wizard can store other contribution-frequency choices, the cu
 
 Open Loans to select an active member and review their eligibility, contribution-based or tier-based loan limit, and available group funds. The app displays a quote with the estimated interest, monthly repayment, and total amount to repay before the loan is submitted.
 
-The current live calculation uses flat/simple monthly interest. The live loan workflow supports repayment terms of 1, 2, 3, 4, 5, 6, or 9 months, subject to the group's configured permitted terms. The standard minimum loan amount is ₱500, and the configured group minimum/maximum loan amounts are validated.
+The current live calculation uses flat/simple monthly interest. The quote labels interest as the **total interest for the selected term**, with the monthly rate stated separately from that amount. The live loan workflow and new group configuration support repayment terms of 1, 2, 3, 4, 5, 6, or 9 months, subject to the group's configured permitted terms. Older backups may retain previously accepted 7- or 8-month preferences and historical loan snapshots; restoring them does not enable those terms for new loans. The standard minimum loan amount is ₱500, and the configured group minimum/maximum loan amounts are validated.
 
 A member with an outstanding loan cannot receive another loan. Loan issuance checks active membership, fiscal-year tier eligibility, the tier’s contribution-based or custom limit, any smaller configured loan caps, and available funds again inside the write transaction. New loans store their quoted principal, interest, total due, and term; repayments use these snapshots and never recalculate old loans at a new rate.
 
@@ -234,6 +234,14 @@ The JSON Backup action downloads a full-group JSON backup for the selected group
 
 Keep backup files in a safe location and export one before major changes or destructive actions.
 
+### Restore a local JSON backup
+
+Choose **Restore JSON Backup** in **Settings → Group Backups & Reports**, or on the initial **Create your first Sinking Fund Group** screen when the browser has no active group. Select a PondoTa JSON backup saved on the device. No Google Drive configuration, account, or placeholder group is needed.
+
+The app reads and validates the file before showing a confirmation with the target group and record counts. A matching group ID prompts **Replace this group's data?**; a new group ID prompts **Restore this Sinking Fund Group?**. Replacement affects the group identified inside the file, even if another group is currently selected. Cancel leaves all records unchanged. Invalid files fail before replacement, and the same file can be selected again after cancellation or failure.
+
+After a successful restore, the app opens the restored active group. An archived group stays archived; restoring its backup does not unarchive it. Local file restore uses the same validation and atomic replacement as Google Drive restore.
+
 ### Google Drive backup and restore
 
 When configured and connected, the administrator can:
@@ -244,11 +252,11 @@ When configured and connected, the administrator can:
 
 Google Drive is optional and does not replace IndexedDB as the live database. Backups are created on demand; the app does not automatically synchronize the local database to Drive.
 
+### Restore integrity and historical compatibility
+
 When restoring a backup whose group ID already exists, its records are replaced atomically; a different group ID adds a group. Restore validates required sections, workspace/FY/member/loan relationships, IDs and duplicate records, PHP integer-centavo amounts, loan snapshots and repayments, payout totals, and timestamps/statuses before writing. A primary-key collision with another group rejects the entire restore. Other groups remain unchanged; records are never merged. An existing group keeps its original sample/real classification.
 
 Backup format version 1 and database schema version 3 are unchanged. Optional head-allocation histories are included and validated when present; older assignments without one retain their saved count. Legacy records may lack generated references or a distribution date, and valid historical records are not rewritten to satisfy new payment-date, head-limit, or installment policies. A legacy backup without the distributions section can be restored only when the target group has no existing payouts; otherwise it is rejected to protect payout history.
-
-**Current interface limitation:** the console provides JSON backup download and Google Drive restore. It does not currently provide a local JSON-file import control for restoring a downloaded backup directly from the device.
 
 ### Archive or permanently delete a group
 
@@ -344,7 +352,7 @@ Distribution includes contributions and loan interest actually collected. There 
 
 ### Backup and restore
 
-JSON backup download is available locally. In-app restore is currently available through the connected Google Drive backup list; local JSON-file import is not exposed in the current console.
+Full-group JSON backups can be downloaded and restored directly on the device, including recovery into an empty browser. Google Drive provides an optional second backup source. Restore replaces the matching group rather than merging records and cannot independently verify whether recorded cash movements occurred in real life.
 
 ### Legal pages
 
@@ -413,6 +421,8 @@ npm run start
 
 For financial and data-integrity changes, start with `npm run typecheck`, `npm run lint`, and `npm run test:logic`. The logic tests exercise real repository functions with an in-memory IndexedDB database, including rollback, concurrent writes, round-trip backups, sample isolation, and distribution rounding. Run a targeted Playwright test when a UI interaction needs browser verification; a full E2E run is not the primary logic check. `npm run check` retains its existing Playwright-inclusive behavior and does not run `test:logic` automatically.
 
+The focused browser cases in `e2e/release-readiness.spec.ts` cover downloaded-file recovery into a clean browser, group replacement/isolation, malformed and cancelled imports, default and opted-in head changes, and a mobile recovery flow. Run them with `npx playwright test e2e/release-readiness.spec.ts --workers=1`; test availability does not imply a particular environment has executed them. The separate `e2e/demo-parity.spec.ts` covers the two demo scenarios.
+
 ### CI/CD status
 
 A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/CD is currently on hold by project decision; do not assume pushes or pull requests are being checked automatically. Run the local checks above before merging.
@@ -449,6 +459,7 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | lib/db/group-configuration.ts | Group configuration types, defaults, and validation |
 | lib/db/fiscal-years.ts | Fiscal-year lifecycle, tier settings, and member assignments |
 | lib/db/contributions.ts | Weekly contribution queries, payment recording, and bulk payment recording |
+| lib/db/contribution-status.ts | Paid/partial/unpaid/overpaid classification and separate historical excess amounts |
 | lib/db/financial-rules.ts | Shared financial validation, cash calculation, and record/audit preparation for real and sample data |
 | lib/db/financial-transaction.ts | Scoped reads and atomic financial writes with lifecycle and policy checks |
 | lib/db/member-allocation.ts | Shared member/head validation and historical tier/head carry-forward |

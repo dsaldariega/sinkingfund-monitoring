@@ -48,6 +48,8 @@ Active-year head changes are locked by default, including for older groups witho
 
 Explain that closure requires actual loan settlement and that closed years cannot be reopened. Historical compatibility on restore does not allow new out-of-FY contributions or disabled partial payments. Inactive members retain history and distribution entitlement; sample groups follow the same financial rules as real groups.
 
+Local JSON recovery is available from Settings and the empty-group screen without Google Drive or a placeholder group. Explain whether confirmation adds a new group or replaces the ID contained in the file, and never describe restore as merging or unarchiving. Historical Overpaid means recorded paid exceeds due; excess is displayed separately from remaining dues and is not automatically refunded or reassigned. The quote's interest amount covers the whole term even though its stated rate is monthly. Old 7/8-month settings can survive a backup restore without becoming valid options for new setup or issuance.
+
 Before updating an expected answer, check the current repository tests with `npm run test:logic` plus typecheck/lint and any necessary targeted UI verification. CI/CD is on hold; never assume a pushed commit was automatically checked.
 
 ## Answer quality

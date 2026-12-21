@@ -14,7 +14,7 @@ Choose **New Group** and complete five steps:
 4. **Member Tiers** — Bronze/Silver/Gold names, head limits, eligibility, and loan limits.
 5. **Review & Create** — review the policies and confirm creation.
 
-Currency is PHP. Group creation stores its own workspace, settings, and audit entry; it does not copy the selected group's members, fiscal years, or transactions. Create a fiscal year next. Check the wizard's enforcement notes: several saved preferences do not change the live weekly/flat-interest workflows.
+Currency is PHP. Group creation stores its own workspace, settings, and audit entry; it does not copy the selected group's members, fiscal years, or transactions. Create a fiscal year next. To recover an existing group into an empty browser, choose **Restore JSON Backup** on the initial screen instead; no placeholder group is needed. Check the wizard's enforcement notes: several saved preferences do not change the live weekly/flat-interest workflows.
 
 ## Fiscal years
 
@@ -23,6 +23,8 @@ Open **Settings → Fiscal Year Management**. The normal creation form makes an 
 Creation copies the group's tier policies and assigns existing active members atomically. It carries each member's most recent valid tier and allocated heads from prior years; it does not reset everybody to Bronze or modify historical assignments. A member without prior assignments uses the first enabled tier fitting their profile heads. If the roster cannot fit the rules, nothing is partially created. The repository supports drafts for configuring limits before activation; **Start Year** starts an existing draft after validation.
 
 Close the current year only after settling every loan. The close operation checks both paid status and actual repayment coverage, preserves financial history, and makes the year read-only for contributions, loans, repayments, and allocation changes. Starting another year never closes the old one automatically. A closed year cannot be reactivated through the UI or repository.
+
+Members identifies closed fiscal years as **Closed · Read-only**. **Not Yet Finalized** is reserved for drafts; choosing a closed year for review does not reopen it.
 
 Select saved years for review. The UI initially prefers the active year, otherwise the newest by start date. Draft and closed years can be deleted after reviewing the impact and confirming. Deletion removes the selected FY's tiers, assignments, contributions, loans, repayments, and payouts together, retaining historical audit entries and adding a deletion event. Active years cannot be deleted.
 
@@ -46,6 +48,8 @@ Select the group/FY, a Sunday **Collection Week**, and a **Payment Date**. The w
 
 The ledger shows member tiers/allocations, selected-week due/paid/remaining, FY contributions, and status. Weekly due is the heads effective for the selected Sunday × weekly contribution per head. Permitted new share changes use dated history, so earlier weeks keep their previous due. An older assignment without history uses its saved count; the app cannot reconstruct changes overwritten before history was introduced.
 
+Use **Overpaid** to find historical records where paid exceeds due. The excess appears separately from the balance due and does not cancel another member's unpaid amount. Normal payment entry continues to reject overpayment; viewing this status does not modify the saved payment.
+
 Choose **Record Payment** for an individual amount. It must be positive and no greater than the remaining due. If partial payments are disabled, the database requires the full remaining balance; otherwise smaller payments are accepted. The UI adds confirmation for unusually large manual payments (PHP 100,000 or more). A successful payment stores a normal `CP` reference and audit and refreshes totals.
 
 **Add Remaining Weekly Contributions records received payments for every positive remaining balance**. Confirm that the funds were received, review the impact, and confirm the bulk action. It preserves existing payments and skips covered members. It requires an active FY and assignments for the active roster. Re-running or concurrently submitting the action rechecks balances atomically and does not duplicate a covered payment. It does not generate a future schedule or unpaid invoices.
@@ -56,7 +60,7 @@ Draft/closed FYs are read-only for payment entry. Closed-year summaries use save
 
 Open **Loans** and select an active member. Review their contribution basis, assigned tier eligibility, loan cap, and available funds. An eligible preview is not a guarantee that any amount will be accepted: issuance rechecks the live roster, FY state, outstanding loans, limits, and cash inside the transaction.
 
-The quote uses flat monthly interest on original principal. Supported terms are 1, 2, 3, 4, 5, 6, and 9 months, restricted further by the group. The calculator requires PHP 500 or more; group minimum/maximum and tier caps also apply. A new FY's saved tier policy supports own contributions, total group FY contributions, or a custom amount, with any smaller configured caps still enforced. Legacy FYs retain their formerly effective group-policy precedence.
+The quote uses flat monthly interest on original principal. Its interest amount is the **total interest for the term**, and the percentage alongside it is the monthly rate. Supported terms are 1, 2, 3, 4, 5, 6, and 9 months, restricted further by the group. New setup rejects unsupported terms; old 7/8-month preferences can remain in a restored backup but are unavailable for new loans. The calculator requires PHP 500 or more; group minimum/maximum and tier caps also apply. A new FY's saved tier policy supports own contributions, total group FY contributions, or a custom amount, with any smaller configured caps still enforced. Legacy FYs retain their formerly effective group-policy precedence.
 
 Confirm issuance to create an active loan with its `LN` reference, stored principal/interest/total/term, and audit entry. The live workflow permits one outstanding loan per member per FY and does not run a pending approval process.
 
@@ -82,17 +86,23 @@ Settings contains fiscal-year management, report/backup actions, Google Drive co
 
 - **Contribution CSV**, available from Overview and Settings, exports a member summary for the selected week with separate FY contribution totals. It includes names, tiers, heads, due, and paid amounts. It is not a monthly aggregate, complete transaction export, or backup.
 - **JSON Backup** downloads the complete selected group across every FY and store, including distributions and audit history. Treat this file as confidential.
+- **Restore JSON Backup** opens a file picker for a downloaded PondoTa JSON backup. It also appears on the initial empty-group screen, so a clean browser can recover directly without creating a group or connecting an account.
 - **Google Drive**, when configured and connected, can upload and list backups and restore a selected one after confirmation. It is optional on-demand backup storage, not live synchronization.
-- Local JSON-file import is not currently exposed in the console.
 - **Archive Group** hides the group from normal selection but retains its records.
 - **Permanently Delete Group** removes all group-owned stores and audits. The flow offers a JSON backup first, permits continuing without one, and requires the exact group name.
 - Use Demo Space to manage sample groups; the normal group Settings archive/delete actions are disabled for samples.
 
 ### Restore behavior
 
+Select a local backup file or a backup from the connected Drive list. The app validates its contents, then shows **Restore this Sinking Fund Group?** for a new group ID or **Replace this group's data?** for an existing ID. Check the target name and record counts. Replacement targets the group named in the backup even when another group is currently selected. Download a current backup before confirming if you need the records that will be replaced. **Cancel** writes nothing, and you can select the same file again.
+
+If another tab adds or removes the target group while its backup is being reviewed, restore stops without changes. Select and review the backup again so the confirmation reflects the current addition or replacement action.
+
 The backup is validated for required sections, ownership/relationships, safe PHP amounts, snapshots, duplicates, timestamps, and statuses. A matching workspace ID causes atomic full replacement; a new ID adds a group. Records are never merged. A per-store record-ID collision with another workspace rejects the whole restore. Existing real/sample classification is preserved, so importing a sample flag cannot put a real group into sample cleanup.
 
-Valid historical dates, old repayment sizes/head limits, optional old references, and stored loan calculations are retained rather than migrated to new policies. Optional head-allocation timelines are validated and restored intact; older assignments need not have one, and a missing active-year edit permission defaults to locked. A legacy backup missing distributions is allowed only when no current payout records would be erased. A failed validation/write leaves the old data intact; success adds a restore audit event.
+Valid historical dates, old repayment sizes/head limits, optional old references, previously accepted 7/8-month settings, and stored loan calculations are retained rather than migrated to new policies. Optional head-allocation timelines are validated and restored intact; older assignments need not have one, and a missing active-year edit permission defaults to locked. A legacy backup missing distributions is allowed only when no current payout records would be erased. A failed validation/write leaves the old data intact; success adds a restore audit event.
+
+Successful recovery opens the restored active group. A backup marked archived stays archived, with another active group retained in view when available. Local recovery uses the same repository as Drive recovery and requires no Google configuration or account.
 
 ## Demo Space
 

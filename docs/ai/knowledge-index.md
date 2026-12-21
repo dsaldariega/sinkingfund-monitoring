@@ -8,7 +8,7 @@ Use this index to locate verified application knowledge. Implementation paths ar
 | Main navigation and screens | [Workflows](../application/workflows.md) | `components/layout/Header.tsx`, `components/workspaces/AdminWorkspaceConsole.tsx`, `app/(system)/*/page.tsx` |
 | Group setup and policy fields | [Business rules](../application/business-rules.md) | `components/workspaces/GroupSetupWizard.tsx`, `lib/db/group-configuration.ts`, `lib/db/workspaces.ts` |
 | Fiscal-year lifecycle | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `lib/db/fiscal-years.ts`, `components/workspaces/AdminWorkspaceConsole.tsx` |
-| Contributions | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Contributions.tsx`, `lib/db/contributions.ts`, `lib/db/financial-rules.ts`, `lib/db/financial-transaction.ts` |
+| Contributions | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Contributions.tsx`, `lib/db/contributions.ts`, `lib/db/contribution-status.ts`, `lib/db/financial-rules.ts`, `lib/db/financial-transaction.ts` |
 | Loans and repayments | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Loans.tsx`, `lib/db/loans.ts`, `lib/db/loan-calculations.ts`, `lib/db/financial-rules.ts` |
 | Members, tiers, and active-year head changes | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/tabs/Members.tsx`, `lib/db/members.ts`, `lib/db/fiscal-years.ts`, `lib/db/member-allocation.ts`, `lib/db/head-allocations.ts` |
 | Distribution | [Workflows](../application/workflows.md), [Business rules](../application/business-rules.md) | `components/workspaces/SinkingFundDistribution.tsx`, `lib/db/distributions.ts` |
@@ -25,6 +25,8 @@ Use this index to locate verified application knowledge. Implementation paths ar
 - A new FY's marked loan-policy snapshot is authoritative; older unmarked FYs retain the former group-first mode precedence. Always obtain the effective limit through the repository rather than interpreting a tier row alone.
 - Active-year head changes are locked unless explicitly enabled during setup. A permitted change is prospective from the next Sunday strictly after both today and the FY start; read effective heads for the requested week and distinguish current use from reserved capacity. The latest scalar may be a pending target; its displayed date must match that latest target, and legacy assignments may have no history.
 - Demo scenarios differ in starting state, not in permissions: Active Treasury has outstanding loans; Year-End Ready has settled loans and reached distribution dates. A sample badge is not a bypass.
+- Local JSON restore is available from Settings and the empty-group screen and shares Drive's validation/atomic repository. A matching file group ID means replacement, not merging with the selected group. Check `e2e/release-readiness.spec.ts` for focused UI recovery coverage and the actual command result before claiming it passed.
+- Historical Overpaid derives from paid exceeding due, while excess is separate from the remaining balance. New group terms match executable calculator terms; backup compatibility for 7/8-month settings does not enable new loans with those terms.
 
 ## Live-data query candidates
 
