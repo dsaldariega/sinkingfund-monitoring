@@ -240,6 +240,13 @@ test("portfolio and weekly summaries aggregate multiple payments without mixing 
   await fund(context, first.id, 12);
   await fund(context, second.id, 12);
   const week = "2020-03-29";
+  // A payment for another FY in the same workspace must not leak into this view.
+  const otherYearId = crypto.randomUUID();
+  await putRecord("contributions", {
+    id: crypto.randomUUID(), workspaceId: context.workspace.id, fiscalYearId: otherYearId,
+    memberId: first.id, amountMinor: 9000, currency: "PHP", weekStart: week,
+    paidAt: week, createdAt: "2020-03-29T00:00:00.000Z", updatedAt: "2020-03-29T00:00:00.000Z",
+  } satisfies ContributionRecord);
   await recordWeeklyContribution(context.workspace.id, context.year.id, {
     memberId: first.id, weekStart: week, paidAt: week, amountMinor: 1000,
   });
