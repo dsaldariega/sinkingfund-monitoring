@@ -19,7 +19,9 @@ export interface LoanPortfolioItem {
 function loanPortfolioFromContext(context: FinancialContext): LoanPortfolioItem[] {
   const members = new Map(context.members.map(member => [member.id, member.name]));
   const paidByLoan = new Map<string, number>();
+  const loanIds = new Set(context.loans.map(loan => loan.id));
   for (const repayment of context.repayments) {
+    if (!loanIds.has(repayment.loanId)) continue;
     const amount = safeMinor(repayment.amountMinor, "Financial total");
     const previous = paidByLoan.get(repayment.loanId) ?? 0;
     if (amount > Number.MAX_SAFE_INTEGER - previous) throw new Error("Financial total exceeds the supported centavo range.");
