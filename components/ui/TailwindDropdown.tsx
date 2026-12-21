@@ -58,6 +58,8 @@ export default function TailwindDropdown({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
@@ -127,17 +129,25 @@ export default function TailwindDropdown({
     };
   }, [open, options.length, onCreate]);
 
+  const menuVisible = open && menuPosition !== null;
   useEffect(() => {
-    if (!open) return;
+    if (!menuVisible) return;
     const selectedOption = listboxRef.current?.querySelector<HTMLButtonElement>(
       '[role="option"][aria-selected="true"]',
     );
     const firstOption =
       listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
     (selectedOption ?? firstOption)?.focus();
-  }, [open]);
+  }, [menuVisible]);
 
   const handleListboxKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      if (onCreate && !event.shiftKey &&
+          (event.target as HTMLElement).getAttribute("role") === "option") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
         '[role="option"]',
@@ -192,25 +202,25 @@ export default function TailwindDropdown({
           }
         }}
         className={
-          "flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white text-left font-medium text-slate-800 shadow-sm outline-none transition hover:border-slate-300 hover:bg-slate-50 focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 " +
+          "flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface text-left font-medium text-text-primary shadow-sm outline-none transition hover:border-border hover:bg-background focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50 " +
           (compact
             ? "min-w-0 w-full px-3 py-2 text-xs"
             : "px-3.5 py-2.5 text-sm")
         }
       >
-        <span className={"truncate " + (selected ? "" : "text-slate-400")}>
+        <span className={"truncate " + (selected ? "" : "text-text-muted")}>
           {selected?.label ?? placeholder}
         </span>
         <ChevronDown
           size={compact ? 14 : 16}
           className={
-            "shrink-0 text-slate-400 transition-transform " +
+            "shrink-0 text-text-muted transition-transform " +
             (open ? "rotate-180" : "")
           }
         />
       </button>
 
-      {open &&
+      {menuVisible &&
         typeof document !== "undefined" &&
         createPortal(
           <div
@@ -225,10 +235,9 @@ export default function TailwindDropdown({
               left: menuPosition?.left ?? 0,
               width: menuPosition?.width ?? 0,
               maxHeight: menuPosition?.maxHeight ?? 0,
-              visibility: menuPosition ? "visible" : "hidden",
               zIndex: 10000,
             }}
-            className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_38px_rgba(15,23,42,.2)] ring-1 ring-slate-900/5"
+            className="animate-content-enter overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 ring-1 ring-border"
           >
             {options.map((option) => (
               <button
@@ -245,30 +254,30 @@ export default function TailwindDropdown({
                 className={
                   "flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition " +
                   (option.value === value
-                    ? "bg-emerald-50 font-semibold text-emerald-800"
-                    : "font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950")
+                    ? "bg-primary-soft font-semibold text-primary"
+                    : "font-medium text-text-primary hover:bg-background hover:text-text-primary")
                 }
               >
                 <span className="truncate">{option.label}</span>
                 {option.value === value && (
-                  <Check size={15} className="shrink-0 text-emerald-600" />
+                  <Check size={15} className="shrink-0 text-primary" />
                 )}
               </button>
             ))}
             {!options.length && (
-              <p className="px-3 py-3 text-xs text-slate-500">
+              <p className="px-3 py-3 text-xs text-text-muted">
                 No options available.
               </p>
             )}
             {onCreate && (
-              <div className="mt-1 border-t border-slate-100 p-1.5">
+              <div className="mt-1 border-t border-border p-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     closeMenu();
                     onCreate();
                   }}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover"
                 >
                   <Plus size={14} />
                   {createLabel}

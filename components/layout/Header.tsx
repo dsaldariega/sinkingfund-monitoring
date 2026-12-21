@@ -12,10 +12,13 @@ import {
   ChevronDown,
   FlaskConical,
   MoreHorizontal,
+  Moon,
   Settings2,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import type { WorkspaceRecord, FiscalYearRecord } from "@/lib/db/indexed-db";
 import type { Section } from "@/lib/types";
 
@@ -31,7 +34,7 @@ type HeaderProps = {
   workspaces: WorkspaceRecord[];
   workspaceId: string;
   workspace: WorkspaceRecord | undefined;
-  years: FiscalYearRecord[];
+  selectedYear: FiscalYearRecord | undefined;
   activeSection: Section;
   tabs: NavTabItem[];
   fiscalYearLabel: (fiscalYear: FiscalYearRecord) => string;
@@ -45,7 +48,7 @@ export default function Header({
   workspaces,
   workspaceId,
   workspace,
-  years,
+  selectedYear,
   activeSection,
   tabs,
   fiscalYearLabel,
@@ -53,6 +56,7 @@ export default function Header({
   onOpenNewGroup,
   onSelectWorkspace,
 }: HeaderProps) {
+  const { theme, toggleTheme } = useTheme();
   const navigationRef = useRef<HTMLElement>(null);
   const navigationMeasureRef = useRef<HTMLDivElement>(null);
   const desktopMoreRef = useRef<HTMLDetailsElement>(null);
@@ -187,8 +191,8 @@ export default function Header({
           "group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-2 py-3 text-xs font-medium transition-colors sm:gap-2 sm:px-3.5 sm:py-3.5 sm:text-sm " +
           responsiveClass +
           (active
-            ? "border-emerald-600 text-emerald-700"
-            : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
+            ? "border-primary bg-primary-soft text-primary"
+            : "border-transparent text-text-muted hover:border-primary/25 hover:bg-primary-soft hover:text-primary")
         }
       >
         <Icon
@@ -196,8 +200,8 @@ export default function Header({
           className={
             "shrink-0 sm:size-4 " +
             (active
-              ? "text-emerald-600"
-              : "text-slate-400 group-hover:text-slate-600")
+              ? "bg-primary-soft text-primary"
+              : "text-text-muted group-hover:text-text-muted")
           }
         />
         <span>{tab.label}</span>
@@ -224,48 +228,28 @@ export default function Header({
   const activeWorkspaces = workspaces.filter((item) => !item.isArchived);
 
   return (
-    <header className="sticky top-0 z-40 overflow-x-clip border-b border-slate-200/80 bg-white/95 shadow-[0_1px_5px_rgba(15,23,42,.035)] backdrop-blur-xl">
-      <div className="mx-auto w-full max-w-360 px-3 sm:px-4 lg:px-6 xl:px-8">
-        <div className="flex min-w-0 flex-row flex-nowrap items-center justify-between gap-2 py-2 sm:py-3 lg:gap-4 xl:gap-6">
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-sm sm:size-10">
-              <Image
-                src="/sf-logo.svg"
-                alt="Sinking Fund Monitoring"
-                width={40}
-                height={40}
-                priority
-                className="block size-full object-cover"
-              />
-            </div>
-            {!workspace ? (
-              <div className="min-w-0">
-                <h1 className="min-w-0 whitespace-nowrap text-base font-bold leading-5 tracking-tight text-slate-900 sm:text-lg">
-                  Sinking Fund Monitoring
-                </h1>
-              </div>
-            ) : (
-              <div className="hidden min-w-0 xl:block">
-                <div className="flex items-center gap-2">
-                  <h1 className="min-w-0 whitespace-nowrap text-lg font-bold leading-5 tracking-tight text-slate-900">
-                    Sinking Fund Monitoring
-                  </h1>
-                  {isSampleWorkspace && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      <FlaskConical size={11} aria-hidden="true" /> SAMPLE
-                    </span>
-                  )}
-                </div>
-                <p className="whitespace-nowrap text-xs text-slate-500">
-                  Group Fund Management
-                </p>
-              </div>
+    <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface/95 shadow-[0_1px_5px_rgba(0,0,0,.06)] backdrop-blur-xl">
+      <div className="mx-auto w-full max-w-360 px-2 sm:px-4 lg:px-6 xl:px-8">
+        <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-1.5 py-2 sm:flex-nowrap sm:py-3 lg:gap-4 xl:gap-6">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <Image
+              src="/PondoTaLogo.svg"
+              alt="PondoTa"
+              width={180}
+              height={52}
+              priority
+              className="h-10 w-auto sm:h-11 md:h-12"
+            />
+            {workspace && isSampleWorkspace && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning-text">
+                <FlaskConical size={11} aria-hidden="true" /> SAMPLE
+              </span>
             )}
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1 sm:flex-nowrap sm:gap-2">
             {activeWorkspaces.length > 0 && (
-              <div className="min-w-0 flex-1">
+              <div className="order-last min-w-0 basis-full sm:order-none sm:basis-auto sm:flex-1">
                 <TailwindDropdown
                   ariaLabel="Sinking Fund Group"
                   value={workspaceId}
@@ -282,53 +266,64 @@ export default function Header({
             )}
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {workspace && years.length > 0 && (
-                <div className="flex shrink-0 items-center">
-                  {(() => {
-                    const activeYear = years.find(
-                      (item) => item.status === "active",
-                    );
-                    if (!activeYear) {
-                      return (
-                        <div className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-600 md:px-2.5 md:text-xs lg:px-3">
-                          <span className="md:hidden">No FY</span>
-                          <span className="hidden md:inline">
-                            No current fiscal year
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    const fullLabel = fiscalYearLabel(activeYear);
-                    const shortLabel = fullLabel
-                      .replace(/^FY\s*20(\d{2})$/i, "FY$1")
-                      .replace(/\s+/g, "");
-
-                    return (
-                      <div className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-800 md:gap-1.5 md:px-2.5 md:text-xs lg:px-3">
-                        <span className="size-1.5 animate-pulse rounded-full bg-emerald-500 md:size-2" />
-                        <span className="md:hidden">{shortLabel}</span>
-                        <span className="hidden md:inline">
-                          {fullLabel} · Active
-                        </span>
-                      </div>
-                    );
-                  })()}
+              {workspace && (
+                <div
+                  className={
+                    "inline-flex h-10 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-xl border px-2 text-[11px] font-semibold leading-tight md:flex-row md:gap-1 md:text-xs " +
+                    (selectedYear?.status === "active"
+                      ? "border-primary/25 bg-primary-soft text-primary"
+                      : "border-border bg-background text-text-muted")
+                  }
+                >
+                  {selectedYear ? (
+                    <>
+                      <span className="sr-only">Viewing </span>
+                      <span>{fiscalYearLabel(selectedYear)}</span>
+                      <span className="hidden md:inline" aria-hidden="true">·</span>
+                      <span className="capitalize">{selectedYear.status}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="md:hidden">No FY</span>
+                      <span className="hidden md:inline">No fiscal year selected</span>
+                    </>
+                  )}
                 </div>
               )}
 
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={
+                  theme === "dark"
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+                }
+                title={
+                  theme === "dark"
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+                }
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition hover:border-primary/25 hover:bg-primary-soft hover:text-primary"
+              >
+                {theme === "dark" ? (
+                  <Sun size={18} aria-hidden="true" />
+                ) : (
+                  <Moon size={18} aria-hidden="true" />
+                )}
+              </button>
               {workspace && (
                 <>
                   <button
                     type="button"
                     onClick={() => handleNavigate("demo-space")}
                     aria-label="Demo Space"
-                    className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-warning/30 bg-warning-soft text-xs font-semibold text-warning-text transition-colors hover:bg-warning/20 md:w-auto md:px-2.5 lg:gap-2 lg:px-3 lg:text-sm"
                   >
                     <FlaskConical
                       size={16}
                       aria-hidden="true"
-                      className="shrink-0 text-amber-600"
+                      className="shrink-0 text-warning-text"
                     />
                     <span className="hidden md:inline">Demo Space</span>
                   </button>
@@ -336,7 +331,7 @@ export default function Header({
                     type="button"
                     onClick={() => handleNavigate("settings")}
                     aria-label="Settings"
-                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
+                    className="inline-flex size-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface text-sm font-semibold text-text-primary transition hover:border-primary/25 hover:bg-primary-soft hover:text-primary md:w-auto md:px-2.5 md:text-xs lg:px-4 lg:text-sm"
                   >
                     <Settings2
                       size={18}
@@ -386,18 +381,18 @@ export default function Header({
                     className={
                       "inline-flex min-h-11 list-none cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden " +
                       (moreActive
-                        ? "border-emerald-600 text-emerald-700"
-                        : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800")
+                        ? "border-primary bg-primary-soft text-primary"
+                        : "border-transparent text-text-muted hover:border-primary/25 hover:bg-primary-soft hover:text-primary")
                     }
                   >
-                    <MoreHorizontal size={16} className="text-slate-400" />
+                    <MoreHorizontal size={16} className="text-text-muted" />
                     More
                     <ChevronDown
                       size={14}
-                      className="text-slate-400 transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
+                      className="text-text-muted transition-transform group-open:rotate-180 group-data-[closing=true]:rotate-0"
                     />
                   </summary>
-                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 sm:w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                  <div className="sfm-details-menu absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/20 sm:w-60">
                     {overflowItems.map((item) => {
                       const Icon = item.tab.icon;
                       const active = activeSection === item.tab.id;
@@ -410,15 +405,15 @@ export default function Header({
                           className={
                             "flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition " +
                             (active
-                              ? "bg-emerald-50 text-emerald-800"
-                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
+                              ? "bg-primary-soft text-primary"
+                              : "text-text-muted hover:bg-surface-hover hover:text-text-primary")
                           }
                         >
                           <Icon
                             size={16}
                             className={
                               "shrink-0 " +
-                              (active ? "text-emerald-600" : "text-slate-400")
+                              (active ? "text-primary" : "text-text-muted")
                             }
                           />
                           <span>{item.tab.label}</span>
@@ -445,7 +440,7 @@ export default function Header({
                 ))}
                 <span
                   data-nav-more-measure
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-xs font-medium sm:gap-2 sm:px-3 sm:py-3.5 sm:text-sm"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-xs font-medium sm:gap-2 sm:px-3.5 sm:py-3.5 sm:text-sm"
                 >
                   <MoreHorizontal size={15} className="shrink-0 sm:size-4" />
                   <span>More</span>

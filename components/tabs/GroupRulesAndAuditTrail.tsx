@@ -27,11 +27,17 @@ type TierOverviewItem = {
 type Props = {
   workspace: WorkspaceRecord;
   audit: AuditLogRecord[];
+  reportScope: string;
   fiscalYears: FiscalYearRecord[];
+  fiscalYear: FiscalYearRecord | undefined;
   weeklyContributionPerHeadMinor: number;
   monthlyLoanInterestRatePercent: number;
+  allowPartialPayments: boolean;
+  allowHeadChangesDuringActiveFiscalYear: boolean;
   headPool: {
     allocated: number;
+    current: number;
+    reserved: number;
     totalAvailable: number | null;
     memberCapacity: number | null;
   };
@@ -78,7 +84,9 @@ const detailValue = (key: string, value: unknown, currency: string): string => {
     return new Intl.NumberFormat("en-PH").format(value);
   }
   if (typeof value === "string") {
-    if (/^(weekStart|paidAt|startsOn|endsOn|distributionOn)$/i.test(key)) {
+    if (
+      /^(weekStart|paidAt|startsOn|endsOn|distributionOn|effectiveFrom)$/i.test(key)
+    ) {
       const date = new Date(value.length === 10 ? value + "T00:00:00" : value);
       if (!Number.isNaN(date.getTime())) {
         return date.toLocaleDateString("en-PH", {
@@ -213,9 +221,13 @@ const timestamp = (value: string) => {
 export default function GroupRulesAndAuditTrail({
   workspace,
   audit,
+  reportScope,
   fiscalYears,
+  fiscalYear,
   weeklyContributionPerHeadMinor,
   monthlyLoanInterestRatePercent,
+  allowPartialPayments,
+  allowHeadChangesDuringActiveFiscalYear,
   headPool,
   tiers,
   driveConnected,
@@ -236,8 +248,22 @@ export default function GroupRulesAndAuditTrail({
     [fiscalYears],
   );
 
+  const yearLabel = (log: AuditLogRecord) =>
+    log.fiscalYearId
+      ? (fiscalYearNames.get(log.fiscalYearId) ??
+        (typeof log.details?.name === "string"
+          ? log.details.name
+          : "Fiscal Year unavailable"))
+      : "All Group Activities";
+  const summaryLabel = (log: AuditLogRecord) =>
+    auditSummary(
+      log,
+      workspace.currency,
+      fiscalYearNames.get(log.fiscalYearId ?? ""),
+    );
+
   const ruleCard =
-    "flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
+    "flex h-full flex-col justify-between rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5";
   const rowClass = "flex items-baseline justify-between gap-3 text-sm";
 
   return (
@@ -245,24 +271,24 @@ export default function GroupRulesAndAuditTrail({
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
         <section className={ruleCard}>
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-text-primary">
               1. Group Size &amp; Currency
             </h3>
             <div className="space-y-2.5">
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Currency</span>
-                <span className="text-right font-bold text-emerald-700">
+                <span className="shrink-0 text-text-muted">Currency</span>
+                <span className="text-right font-bold text-primary">
                   Philippine Peso (₱ PHP)
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Member capacity</span>
+                <span className="shrink-0 text-text-muted">Member capacity</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
                   {headPool.memberCapacity ?? "Not set"}
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Total Available Shares
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
@@ -272,23 +298,52 @@ export default function GroupRulesAndAuditTrail({
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Shares Assigned</span>
+                <span className="shrink-0 text-text-muted">Shares Assigned</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
-                  {headPool.allocated}
+                  {headPool.current}
+                </span>
+              </div>
+              {headPool.reserved > 0 && (
+                <div className={rowClass}>
+                  <span className="text-text-muted">
+                    Reserved for scheduled increases
+                  </span>
+                  <span className="whitespace-nowrap text-right font-semibold tabular-nums">
+                    {headPool.reserved}
+                  </span>
+                </div>
+              )}
+              <div className={rowClass}>
+                <span className="text-text-muted">Active-year share changes</span>
+                <span className="text-right font-semibold">
+                  {!fiscalYear
+                    ? "Available after fiscal-year setup"
+                    : allowHeadChangesDuringActiveFiscalYear
+                      ? "Allowed from the next eligible Sunday"
+                      : "Locked"}
                 </span>
               </div>
             </div>
           </div>
+          <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
+            {!fiscalYear
+              ? "Start a fiscal year to apply and view the share-change policy chosen during group setup."
+              : allowHeadChangesDuringActiveFiscalYear
+                ? "Changes to existing shares begin on the next eligible Sunday; earlier weekly dues stay unchanged. Increases reserve capacity, and decreases free capacity when they take effect."
+                : "Existing shares cannot increase or decrease while a fiscal year is active."}{" "}
+            Initial shares can still be assigned when registering a member.
+            This rule is saved during group setup.
+          </p>
         </section>
 
         <section className={ruleCard}>
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-text-primary">
               2. Contribution Policy
             </h3>
             <div className="space-y-2.5">
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Contribution per Share
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
@@ -296,45 +351,46 @@ export default function GroupRulesAndAuditTrail({
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Schedule</span>
+                <span className="shrink-0 text-text-muted">Schedule</span>
                 <span className="whitespace-nowrap text-right font-semibold">
                   Weekly
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Contribution Rules
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
-                  Group Settings
+                  {allowPartialPayments ? "Partial payments allowed" : "Full remaining balance required"}
                 </span>
               </div>
             </div>
           </div>
-          <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-5 text-slate-500">
-            The current application records weekly contributions. Historical
-            transactions retain their recorded amounts.
+          <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
+            The ledger and bulk dues use weeks starting on Sunday, regardless
+            of the collection schedule saved during setup. New collection weeks and payment dates
+            must fall within the selected fiscal year. Bulk generation records the remaining balances as paid.
           </p>
         </section>
 
         <section className={ruleCard}>
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">3. Loan Rules</h3>
+            <h3 className="text-sm font-bold text-text-primary">3. Loan Rules</h3>
             <div className="space-y-2.5">
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Interest rate</span>
+                <span className="shrink-0 text-text-muted">Interest rate</span>
                 <span className="whitespace-nowrap text-right font-semibold tabular-nums">
                   {monthlyLoanInterestRatePercent}% monthly
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">Interest Method</span>
+                <span className="shrink-0 text-text-muted">Interest Method</span>
                 <span className="whitespace-nowrap text-right font-semibold">
                   Flat / Simple
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Member Tier Rules
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
@@ -342,7 +398,7 @@ export default function GroupRulesAndAuditTrail({
                 </span>
               </div>
               <div className={rowClass}>
-                <span className="shrink-0 text-slate-500">
+                <span className="shrink-0 text-text-muted">
                   Who Can Apply for a Loan
                 </span>
                 <span className="whitespace-nowrap text-right font-semibold">
@@ -352,21 +408,29 @@ export default function GroupRulesAndAuditTrail({
               </div>
             </div>
           </div>
+          <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
+            Quotes use flat monthly interest on the original loan amount.
+            One outstanding loan per member is enforced. Repayments must cover at least
+            one monthly amount or the smaller final balance. Track installment dates and late charges manually.
+          </p>
         </section>
       </div>
 
-      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+      <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            <Database className="size-4 shrink-0 text-emerald-600" />
-            <h3 className="text-base font-bold text-slate-900">
+            <Database className="size-4 shrink-0 text-primary" />
+            <h3 className="text-base font-bold text-text-primary">
               Group Records &amp; Backups
             </h3>
           </div>
-          <p className="text-xs leading-5 text-slate-500">
+          <p className="text-xs leading-5 text-text-muted">
             Records for <strong>{workspace.name}</strong> are saved in this
             browser. Download a backup copy or connect Google Drive to store a
             backup.
+          </p>
+          <p className="text-xs leading-5 text-text-muted">
+            {reportScope}
           </p>
         </div>
         <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3 xl:w-auto xl:shrink-0">
@@ -374,7 +438,7 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportJSON}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="size-3.5 shrink-0" /> Group Backup
           </button>
@@ -382,9 +446,9 @@ export default function GroupRulesAndAuditTrail({
             type="button"
             onClick={onExportCSV}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <FileSpreadsheet className="size-3.5 shrink-0" /> Monthly Report
+            <FileSpreadsheet className="size-3.5 shrink-0" /> Contribution CSV
           </button>
           <button
             type="button"
@@ -393,37 +457,43 @@ export default function GroupRulesAndAuditTrail({
             className={
               "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " +
               (driveConnected
-                ? "border-sky-300 bg-sky-50 text-sky-800"
-                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50")
+                ? "border-primary/25 bg-primary-soft text-primary"
+                : "border-border bg-surface text-text-primary hover:border-border hover:bg-background")
             }
           >
-            <Cloud className="size-3.5 shrink-0 text-sky-600" />
+            <Cloud className="size-3.5 shrink-0 text-primary" />
             {driveConnected ? "Drive Connected" : "Connect Drive"}
           </button>
         </div>
       </section>
 
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex min-w-0 flex-col gap-1 border-b border-slate-200 p-4 sm:p-5">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <div className="flex min-w-0 flex-col gap-1 border-b border-border p-4 sm:p-5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <ShieldCheck className="size-4 text-emerald-600" />
-            <h3 className="min-w-0 wrap-break-word text-base font-bold text-slate-900">
-              Recent Activity &amp; Transaction History
+            <ShieldCheck className="size-4 text-primary" />
+            <h3 className="min-w-0 wrap-break-word text-base font-bold text-text-primary">
+              Recent Activity
             </h3>
           </div>
-          <p className="text-xs text-slate-500">
-            A history of group changes, payments, loans, and other financial
-            activities.
+          <p className="text-xs text-text-muted">
+            Up to 50 of the most recent activities for the selected fiscal year.
           </p>
         </div>
         <DataTable
           data={safeAudit}
+          getSearchValues={(log) => [
+            actionLabel(log.action),
+            detailLabel(log.entityType),
+            summaryLabel(log),
+            yearLabel(log),
+            timestamp(log.occurredAt),
+          ]}
           getRowKey={(log) => log.id}
-          emptyMessage="No activity has been recorded yet."
+          emptyMessage="No activity to show for the selected fiscal year."
           tableClassName="w-full min-w-[820px] table-fixed border-collapse text-left"
-          thClassName="border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500"
-          tdClassName="border-b border-slate-100 px-4 py-3 text-xs"
-          tbodyClassName="divide-y divide-slate-100 text-xs"
+          thClassName="border-b border-border bg-background px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-text-muted"
+          tdClassName="border-b border-border px-4 py-3 text-xs"
+          tbodyClassName="divide-y divide-border text-xs"
           mobileColumns={["activity", "type", "details", "year", "date"]}
           columns={[
             {
@@ -432,7 +502,7 @@ export default function GroupRulesAndAuditTrail({
               minWidth: 150,
               weight: 1.0,
               cellClassName:
-                "break-words font-semibold text-slate-800 [overflow-wrap:anywhere]",
+                "break-words font-semibold text-text-primary [overflow-wrap:anywhere]",
               render: (log) => actionLabel(log.action),
             },
             {
@@ -443,7 +513,7 @@ export default function GroupRulesAndAuditTrail({
               headerClassName: "text-center",
               cellClassName: "text-center",
               render: (log) => (
-                <span className="inline-flex whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-bold text-slate-700">
+                <span className="inline-flex whitespace-nowrap rounded-md border border-border bg-background px-2 py-1 font-bold text-text-primary">
                   {detailLabel(log.entityType)}
                 </span>
               ),
@@ -454,13 +524,8 @@ export default function GroupRulesAndAuditTrail({
               minWidth: 260,
               weight: 2.3,
               cellClassName:
-                "break-words text-slate-700 [overflow-wrap:anywhere]",
-              render: (log) =>
-                auditSummary(
-                  log,
-                  workspace.currency,
-                  fiscalYearNames.get(log.fiscalYearId ?? ""),
-                ),
+                "break-words text-text-primary [overflow-wrap:anywhere]",
+              render: summaryLabel,
             },
             {
               key: "year",
@@ -468,14 +533,8 @@ export default function GroupRulesAndAuditTrail({
               minWidth: 140,
               weight: 0.95,
               cellClassName:
-                "break-words text-slate-600 [overflow-wrap:anywhere]",
-              render: (log) =>
-                log.fiscalYearId
-                  ? (fiscalYearNames.get(log.fiscalYearId) ??
-                    (typeof log.details?.name === "string"
-                      ? log.details.name
-                      : "Fiscal Year unavailable"))
-                  : "All Group Activities",
+                "break-words text-text-muted [overflow-wrap:anywhere]",
+              render: yearLabel,
             },
             {
               key: "date",
@@ -484,7 +543,7 @@ export default function GroupRulesAndAuditTrail({
               weight: 0.95,
               headerClassName: "text-right",
               cellClassName:
-                "break-words text-right text-slate-500 [overflow-wrap:anywhere] sm:whitespace-nowrap",
+                "break-words text-right text-text-muted [overflow-wrap:anywhere] sm:whitespace-nowrap",
               render: (log) => timestamp(log.occurredAt),
             },
           ]}

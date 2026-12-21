@@ -16,7 +16,6 @@ import NumberInput from "@/components/ui/NumberInput";
 import DataTable, { type DataTableColumn } from "@/components/ui/DataTable";
 import {
   calculateLoanQuote,
-  SUPPORTED_LOAN_TERMS,
   type LoanEligibility,
   type LoanQuote,
   type LoanPortfolioItem,
@@ -38,6 +37,8 @@ type Props = {
   selectedMemberId: string;
   onSelectMember: (memberId: string) => void;
   interestRatePercent: number;
+  minimumLoanMinor: number;
+  allowedTerms: readonly number[];
   fiscalYearActive: boolean;
   busy: boolean;
   onIssueLoan: (
@@ -64,6 +65,8 @@ export default function LoansAndRepayments({
   selectedMemberId,
   onSelectMember,
   interestRatePercent,
+  minimumLoanMinor,
+  allowedTerms,
   fiscalYearActive,
   busy,
   onIssueLoan,
@@ -71,7 +74,8 @@ export default function LoansAndRepayments({
   onViewHistory,
 }: Props) {
   const [principal, setPrincipal] = useState("1000");
-  const [term, setTerm] = useState("3");
+  const [selectedTerm, setTerm] = useState("3");
+  const term = allowedTerms.includes(Number(selectedTerm)) ? selectedTerm : String(allowedTerms[0] ?? "");
   const selectedMember = members.find(
     (member) => member.id === selectedMemberId,
   );
@@ -94,8 +98,8 @@ export default function LoansAndRepayments({
   }, [principalMinor, term, interestRatePercent]);
   const validationMessage = !selectedMember
     ? "Select an active member to evaluate eligibility."
-    : !quote
-      ? "Enter a valid principal of at least ₱500 and choose an allowed term."
+    : !quote || principalMinor < minimumLoanMinor || !allowedTerms.includes(Number(term))
+      ? "Enter at least " + money(minimumLoanMinor, currency) + " and choose a group-approved term."
       : !eligibility?.eligible
         ? (eligibility?.reason ?? "Eligibility is being checked.")
         : principalMinor > eligibility.loanLimitMinor
@@ -137,7 +141,7 @@ export default function LoansAndRepayments({
           value={money(totalRepaid, currency)}
           note="Payments received"
           icon={<Receipt size={16} />}
-          tone="amber"
+          tone="emerald"
         />
         <Metric
           label="Total Loan Balance Due"
@@ -149,16 +153,16 @@ export default function LoansAndRepayments({
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-5">
-          <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 pb-4 pt-5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm xl:col-span-5">
+          <div className="flex shrink-0 items-center gap-3 border-b border-border px-5 pb-4 pt-5">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-warning-soft text-warning-text">
               <Calculator size={19} />
             </span>
             <div>
-              <h3 className="font-bold text-slate-900">
+              <h3 className="font-bold text-text-primary">
                 Loan Amount & Member Eligibility
               </h3>
-              <p className="mt-0.5 text-xs leading-5 text-slate-600">
+              <p className="mt-0.5 text-xs leading-5 text-text-muted">
                 Check whether a member qualifies for a loan and how much they
                 can borrow.
               </p>
@@ -166,7 +170,7 @@ export default function LoansAndRepayments({
           </div>
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5">
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-text-muted">
                 Select Member
               </label>
               <TailwindDropdown
@@ -182,23 +186,23 @@ export default function LoansAndRepayments({
               />
             </div>
             {selectedMember && (
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="space-y-2 rounded-xl border border-border bg-background p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Member Tier</span>
-                  <strong className="capitalize text-slate-800">
+                  <span className="text-text-muted">Member Tier</span>
+                  <strong className="capitalize text-text-primary">
                     {assignment?.tier ?? "Not assigned"}
                   </strong>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Member Shares</span>
-                  <strong className="text-slate-800">
+                  <span className="text-text-muted">Member Shares</span>
+                  <strong className="text-text-primary">
                     {assignment?.allocatedHeads ?? "—"}
                   </strong>
                 </div>
                 {eligibility && (
                   <>
-                    <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
-                      <span className="text-slate-500">
+                    <div className="flex items-center justify-between border-t border-border pt-2 text-xs">
+                      <span className="text-text-muted">
                         Member Contributions
                       </span>
                       <strong>
@@ -206,10 +210,10 @@ export default function LoansAndRepayments({
                       </strong>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500">
+                      <span className="text-text-muted">
                         Available Loan Limit
                       </span>
-                      <strong className="text-emerald-700">
+                      <strong className="text-primary">
                         {money(eligibility.loanLimitMinor, currency)}
                       </strong>
                     </div>
@@ -219,18 +223,18 @@ export default function LoansAndRepayments({
             )}
             {hasOutstandingLoan ? (
               <div
-                className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950"
+                className="flex items-start gap-3 rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger-text"
                 role="alert"
               >
                 <AlertCircle
                   size={19}
-                  className="mt-0.5 shrink-0 text-red-600"
+                  className="mt-0.5 shrink-0 text-danger-text"
                 />
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {selectedMember?.name} already has an active loan.
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-red-900">
+                  <p className="mt-1 text-xs leading-5 text-danger-text">
                     Outstanding loan reference:{" "}
                     <span className="font-mono font-semibold">
                       {eligibility?.outstandingLoanId}
@@ -242,24 +246,24 @@ export default function LoansAndRepayments({
             ) : (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-text-muted">
                     Loan Amount (₱)
                     <NumberInput
-                      className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50"
-                      min="500"
-                      step="500"
+                      className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-medium text-text-primary outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:bg-background"
+                      min={String(minimumLoanMinor / 100)}
+                      step="0.01"
                       value={principal}
                       onChange={setPrincipal}
                       ariaLabel="Loan amount in pesos"
                     />
                   </label>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-text-muted">
                     Repayment Term
                     <TailwindDropdown
                       ariaLabel="Repayment Term"
                       value={term}
                       onChange={setTerm}
-                      options={SUPPORTED_LOAN_TERMS.map((value) => ({
+                      options={allowedTerms.map((value) => ({
                         value: String(value),
                         label: value + " months",
                       }))}
@@ -268,40 +272,42 @@ export default function LoansAndRepayments({
                   </label>
                 </div>
                 {eligibilityLoading ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-text-muted">
                     Checking member eligibility…
                   </p>
                 ) : null}
                 {validationMessage ? (
-                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs leading-5 text-warning-text">
                     <AlertCircle
                       size={16}
-                      className="mt-0.5 shrink-0 text-amber-600"
+                      className="mt-0.5 shrink-0 text-warning-text"
                     />
                     {validationMessage}
                   </div>
                 ) : null}
                 {quote && (
-                  <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm">
-                    <div className="flex justify-between text-xs text-slate-600">
-                      <span>Monthly Interest ({interestRatePercent}%)</span>
-                      <strong className="text-slate-800">
+                  <div className="space-y-2 rounded-xl border border-primary/25 bg-primary-soft p-4 text-sm">
+                    <div className="flex justify-between text-xs text-text-muted">
+                      <span>
+                        Total interest for term ({interestRatePercent}% per month)
+                      </span>
+                      <strong className="text-text-primary">
                         {money(quote.interestMinor, currency)}
                       </strong>
                     </div>
-                    <div className="flex justify-between text-xs text-slate-600">
+                    <div className="flex justify-between text-xs text-text-muted">
                       <span>Estimated Monthly Repayment</span>
-                      <strong className="text-slate-800">
+                      <strong className="text-text-primary">
                         {money(quote.monthlyDueMinor, currency)}
                       </strong>
                     </div>
-                    <div className="flex justify-between border-t border-emerald-200 pt-2 font-bold text-emerald-950">
+                    <div className="flex justify-between border-t border-primary/25 pt-2 font-bold text-primary">
                       <span>Total Amount to Repay</span>
                       <span>{money(quote.totalDueMinor, currency)}</span>
                     </div>
                   </div>
                 )}
-                <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
+                <div className="flex items-start gap-2 rounded-lg border border-border bg-background p-3 text-[11px] leading-5 text-text-muted">
                   <LockKeyhole size={14} className="mt-0.5 shrink-0" />
                   <span>
                     Interest and repayment amounts are calculated using the
@@ -335,7 +341,7 @@ export default function LoansAndRepayments({
                     quote &&
                     onIssueLoan(selectedMember.id, principalMinor, Number(term))
                   }
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Issue loan ·{" "}
                   {quote
@@ -344,7 +350,7 @@ export default function LoansAndRepayments({
                 </button>
                 <p
                   id="loan-issue-disabled-reason"
-                  className="text-xs text-slate-600"
+                  className="text-xs text-text-muted"
                 >
                   {!fiscalYearActive
                     ? "Start this fiscal year before issuing loans or recording payments."
@@ -360,22 +366,40 @@ export default function LoansAndRepayments({
           </div>
         </section>
 
-        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-7">
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <section className="flex h-auto min-h-0 flex-col xl:h-155 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm xl:col-span-7">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
-              <h3 className="font-bold text-slate-900">
+              <h3 className="font-bold text-text-primary">
                 Loan Records & Repayments
               </h3>
-              <p className="mt-1 text-xs leading-5 text-slate-600">
+              <p className="mt-1 text-xs leading-5 text-text-muted">
                 Track loans given, remaining balances, and repayment schedules.
               </p>
             </div>
-            <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+            <span className="rounded-lg bg-background px-3 py-1.5 text-xs font-semibold text-text-muted">
               {loans.length} record(s)
             </span>
           </div>
           <DataTable
             data={loans}
+            getSearchValues={(item) => {
+              const created = new Date(item.loan.createdAt);
+              return [
+                item.loan.referenceId ?? item.loan.id.slice(0, 8),
+                item.memberName,
+                item.loan.termMonths + "-month term",
+                created.toLocaleDateString("en-PH"),
+                created.toLocaleDateString("en-PH", {
+                  month: "long",
+                  year: "numeric",
+                }),
+                money(item.loan.principalMinor, currency),
+                money(item.loan.totalDueMinor, currency),
+                money(item.paidMinor, currency),
+                money(item.remainingMinor, currency),
+                item.loan.status,
+              ];
+            }}
             columns={
               [
                 {
@@ -385,13 +409,13 @@ export default function LoansAndRepayments({
                   weight: 1.5,
                   render: (item) => (
                     <div className="w-full min-w-0">
-                      <p className="font-mono text-[10px] font-semibold text-slate-500">
+                      <p className="font-mono text-[10px] font-semibold text-text-muted">
                         {item.loan.referenceId ?? item.loan.id.slice(0, 8)}
                       </p>
-                      <p className="mt-1 min-w-0 wrap-break-word font-semibold text-slate-900">
+                      <p className="mt-1 min-w-0 wrap-break-word font-semibold text-text-primary">
                         {item.memberName}
                       </p>
-                      <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                      <p className="mt-0.5 text-xs leading-5 text-text-muted">
                         {item.loan.termMonths}-month term ·{" "}
                         {new Date(item.loan.createdAt).toLocaleDateString(
                           "en-PH",
@@ -409,10 +433,10 @@ export default function LoansAndRepayments({
                   cellClassName: "text-right",
                   render: (item) => (
                     <div className="w-full min-w-0">
-                      <p className="font-semibold tabular-nums text-slate-800">
+                      <p className="font-semibold tabular-nums text-text-primary">
                         {money(item.loan.principalMinor, currency)}
                       </p>
-                      <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                      <p className="mt-0.5 text-xs leading-5 text-text-muted">
                         Total: {money(item.loan.totalDueMinor, currency)}
                       </p>
                     </div>
@@ -435,16 +459,16 @@ export default function LoansAndRepayments({
                         : 100;
                     return (
                       <div className="w-full min-w-0">
-                        <p className="font-semibold tabular-nums text-slate-800">
+                        <p className="font-semibold tabular-nums text-text-primary">
                           {money(item.paidMinor, currency)}
                         </p>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                           <div
-                            className="h-full rounded-full bg-emerald-600"
+                            className="h-full rounded-full bg-primary"
                             style={{ width: progress + "%" }}
                           />
                         </div>
-                        <p className="mt-1 text-[10px] text-slate-500">
+                        <p className="mt-1 text-[10px] text-text-muted">
                           {progress}% paid
                         </p>
                       </div>
@@ -463,10 +487,10 @@ export default function LoansAndRepayments({
                       className={
                         "min-w-0 wrap-break-word font-semibold tabular-nums " +
                         (item.remainingMinor < 0
-                          ? "text-violet-800"
+                          ? "text-primary"
                           : item.remainingMinor === 0
-                            ? "text-emerald-700"
-                            : "text-slate-900")
+                            ? "text-primary"
+                            : "text-text-primary")
                       }
                     >
                       {money(item.remainingMinor, currency)}
@@ -485,16 +509,16 @@ export default function LoansAndRepayments({
                 {
                   key: "actions",
                   header: "Actions",
-                  minWidth: 195,
-                  weight: 1.3,
+                  minWidth: 270,
+                  weight: 1.5,
                   headerClassName: "text-right",
                   cellClassName: "text-right",
                   render: (item) => (
-                    <div className="flex w-full min-w-0 flex-wrap justify-start gap-2 sm:justify-end">
+                    <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onViewHistory(item)}
-                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 sm:min-h-0 sm:px-2.5"
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text-muted transition hover:bg-background sm:min-h-0 sm:px-2.5"
                       >
                         <History size={14} />
                         History
@@ -512,7 +536,7 @@ export default function LoansAndRepayments({
                           }
                           aria-label={"Record payment for " + item.memberName}
                           onClick={() => onRecordRepayment(item)}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5"
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5"
                         >
                           <Receipt size={14} />
                           Record Payment
@@ -526,11 +550,11 @@ export default function LoansAndRepayments({
             getRowKey={(item) => item.loan.id}
             emptyContent={
               <div className="flex flex-col items-center justify-center px-5 text-center">
-                <HandCoins className="size-9 text-slate-300" />
-                <p className="mt-3 text-sm font-semibold text-slate-700">
+                <HandCoins className="size-9 text-border" />
+                <p className="mt-3 text-sm font-semibold text-text-primary">
                   No loans given yet
                 </p>
-                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-text-muted">
                   {members.length === 0
                     ? "There are no active members available. Add a member and assign their tier and shares in Members before checking loan eligibility."
                     : !fiscalYearActive
@@ -540,7 +564,7 @@ export default function LoansAndRepayments({
               </div>
             }
             emptyMessage="No loans given yet."
-            tableClassName="w-full min-w-[860px] table-fixed border-collapse text-left text-sm"
+            tableClassName="w-full min-w-[960px] table-fixed border-collapse text-left text-sm"
             mobileColumns={[
               "loan",
               "loanAmount",
@@ -549,19 +573,19 @@ export default function LoansAndRepayments({
               "status",
               "actions",
             ]}
-            thClassName="border-b border-slate-200 px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
-            tdClassName="border-b border-slate-100 px-3 py-3 text-sm text-slate-700 align-middle"
+            thClassName="border-b border-border px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-text-muted"
+            tdClassName="border-b border-border px-3 py-3 text-sm text-text-primary align-middle"
             fillHeight
           />
         </section>
       </div>
-      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" />
+      <section className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-5">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
         <div>
-          <h3 className="text-sm font-bold text-slate-900">
+          <h3 className="text-sm font-bold text-text-primary">
             Loan Rules & Repayment Checks
           </h3>
-          <p className="mt-1 text-xs leading-5 text-slate-600">
+          <p className="mt-1 text-xs leading-5 text-text-muted">
             Loan approval depends on the member&apos;s tier, loan limit, current
             loans, and available group funds. Each repayment is checked against
             the balance due and required monthly amount. All transactions are
@@ -587,16 +611,16 @@ function Metric({
   tone: "emerald" | "sky" | "amber" | "violet";
 }) {
   const tones = {
-    emerald: "bg-emerald-50 text-emerald-600",
-    sky: "bg-sky-50 text-sky-600",
-    amber: "bg-amber-50 text-amber-600",
-    violet: "bg-violet-50 text-violet-600",
+    emerald: "bg-success-soft text-success-text",
+    sky: "bg-primary-soft text-primary",
+    amber: "bg-warning-soft text-warning-text",
+    violet: "bg-primary-soft text-primary",
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
           {label}
         </span>
         <span
@@ -608,21 +632,21 @@ function Metric({
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
+      <p className="mt-3 text-xl font-bold tabular-nums text-text-primary sm:text-2xl">
         {value}
       </p>
-      <p className="mt-1.5 text-xs leading-5 text-slate-600">{note}</p>
+      <p className="mt-1.5 text-xs leading-5 text-text-muted">{note}</p>
     </section>
   );
 }
 
 function Status({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    active: "border-amber-200 bg-amber-50 text-amber-800",
-    paid: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    pending: "border-sky-200 bg-sky-50 text-sky-700",
-    rejected: "border-rose-200 bg-rose-50 text-rose-700",
-    cancelled: "border-slate-200 bg-slate-100 text-slate-600",
+    active: "border-warning/30 bg-warning-soft text-warning-text",
+    paid: "border-success/20 bg-success-soft text-success-text",
+    pending: "border-warning/30 bg-warning-soft text-warning-text",
+    rejected: "border-danger/25 bg-danger-soft text-danger-text",
+    cancelled: "border-border bg-background text-text-muted",
   };
   return (
     <span

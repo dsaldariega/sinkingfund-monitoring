@@ -2,22 +2,46 @@ import {
   openDatabase,
   STORE_NAMES,
   type AuditLogRecord,
-  type ContributionRecord,
   type FiscalYearRecord,
-  type LoanRecord,
-  type LoanRepaymentRecord,
   type MemberFiscalYearRecord,
   type MemberRecord,
   type TierSettingRecord,
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
-import { createDefaultGroupConfiguration } from "@/lib/db/group-configuration";
+import {
+  createDefaultGroupConfiguration,
+  validateGroupConfiguration,
+} from "@/lib/db/group-configuration";
+import {
+  prepareContribution,
+  prepareLoan,
+  prepareRepayment,
+  type FinancialContext,
+} from "@/lib/db/financial-rules";
+import { validateMemberAllocation } from "@/lib/db/member-allocation";
+import { assertFiscalYearCanClose } from "@/lib/db/fiscal-years";
+import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
+import {
+  validateWorkspaceBackup,
+  type WorkspaceBackup,
+} from "@/lib/db/workspace-backup";
 
-/**
- * Demo records are created as one IndexedDB transaction. Every record carries
- * the sample workspace ID so normal workspace-scoped queries remain isolated.
- */
+export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready";
+
+export const SAMPLE_WORKSPACE_SCENARIOS = [
+  {
+    value: "active-treasury" as const,
+    label: "Active Treasury",
+    description: "Practice collections, borrowing, and repayments with 120 members and an active fiscal year.",
+  },
+  {
+    value: "year-end-ready" as const,
+    label: "Year-End Ready",
+    description: "Practice distribution payouts for a closed fiscal year with all loans settled.",
+  },
+];
+
 function makeId(): string {
   return crypto.randomUUID();
 }
@@ -26,10 +50,14 @@ function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function sundayOnOrBefore(date: Date): Date {
-  const result = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  result.setUTCDate(result.getUTCDate() - result.getUTCDay());
+function shiftDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + days);
   return result;
+}
+
+function sundayOnOrBefore(date: Date): Date {
+  return shiftDays(date, -date.getUTCDay());
 }
 
 function transactionComplete(transaction: IDBTransaction): Promise<void> {
@@ -54,86 +82,117 @@ function uniqueDemoName(names: string[]): string {
   return "Demo Sinking Fund " + crypto.randomUUID().slice(0, 8);
 }
 
-export async function listSampleWorkspaces(): Promise<WorkspaceRecord[]> {
-  const database = await openDatabase();
-  const transaction = database.transaction("workspaces", "readonly");
-  const request = transaction.objectStore("workspaces").getAll();
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve((request.result as WorkspaceRecord[]).filter((item) => item.isSample === true));
-    request.onerror = () => reject(request.error ?? new Error("Unable to load demo groups."));
-  });
-}
-
-export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
-  const database = await openDatabase();
-  const read = database.transaction("workspaces", "readonly");
-  const existing = await new Promise<WorkspaceRecord[]>((resolve, reject) => {
-    const request = read.objectStore("workspaces").getAll();
-    request.onsuccess = () => resolve(request.result as WorkspaceRecord[]);
-    request.onerror = () => reject(request.error ?? new Error("Unable to check existing group names."));
-  });
-
-  const timestamp = new Date().toISOString();
+/**
+ * Builds a chronological seed through the same financial rules and audit
+ * constructors used for user writes. Persistence remains one atomic operation;
+ * no partially seeded group is ever visible to another tab.
+ */
+export function buildSampleWorkspaceRecords(
+  scenario: SampleWorkspaceScenario,
+  existingNames: string[] = [],
+  asOf = new Date(),
+): WorkspaceBackup {
+  const option = SAMPLE_WORKSPACE_SCENARIOS.find((item) => item.value === scenario);
+  if (!option) throw new Error("Choose a supported demo scenario.");
+  if (Number.isNaN(asOf.getTime())) throw new Error("The demo creation date is invalid.");
+  const timestamp = asOf.toISOString();
+  // Use the device's calendar date, matching contribution payment forms. UTC
+  // arithmetic below keeps Sunday boundaries independent of daylight saving.
+  const today = new Date(Date.UTC(asOf.getFullYear(), asOf.getMonth(), asOf.getDate()));
+  const currentWeek = sundayOnOrBefore(today);
+  const start = shiftDays(currentWeek, -(scenario === "active-treasury" ? 29 : 54) * 7);
+  const end = new Date(start);
+  end.setUTCFullYear(end.getUTCFullYear() + 1);
+  end.setUTCDate(end.getUTCDate() - 1);
+  const distribution = shiftDays(sundayOnOrBefore(end), 7);
+  const lastWeek = scenario === "active-treasury" ? currentWeek : sundayOnOrBefore(end);
+  const weekStarts = Array.from({ length: 30 }, (_, index) =>
+    isoDate(shiftDays(lastWeek, -(29 - index) * 7)),
+  );
+  const eventAt = (date: string, hour: number, seconds = 0): string => {
+    const planned = new Date(date + "T00:00:00.000Z");
+    planned.setUTCHours(hour, 0, seconds);
+    return new Date(Math.min(planned.getTime(), asOf.getTime())).toISOString();
+  };
+  const createdAt = eventAt(isoDate(start), 0);
   const workspaceId = makeId();
   const fiscalYearId = makeId();
   const workspace: WorkspaceRecord = {
     id: workspaceId,
-    name: uniqueDemoName(existing.map((item) => item.name)),
-    description: "Sample records for exploring Sinking Fund Monitoring. Safe to clear at any time.",
+    name: uniqueDemoName(existingNames),
+    description: option.label + ": sample records for exploring PondoTa. Safe to clear at any time.",
     currency: "PHP",
     isArchived: false,
     isSample: true,
-    createdAt: timestamp,
-    updatedAt: timestamp,
+    createdAt,
+    updatedAt: createdAt,
   };
-
   const configuration = createDefaultGroupConfiguration();
   configuration.information.maxMembers = 150;
   configuration.information.totalAvailableHeads = 250;
   configuration.information.defaultHeadsPerMember = 2;
-  configuration.contributions.amountPerHeadMinor = 5000;
-  configuration.contributions.frequency = "weekly";
-  configuration.contributions.collectionDay = 0;
-  configuration.contributions.allowPartialPayments = true;
-  configuration.contributions.effectiveFrom = "2026-01-04";
-  configuration.loans.monthlyInterestRatePercent = 5;
-  configuration.loans.calculationMethod = "flat";
-  configuration.loans.minimumLoanMinor = 50000;
-  configuration.loans.allowMultipleOutstandingLoans = false;
-  configuration.eligibility.maximumOutstandingLoansPerMember = 1;
-
-  const start = new Date(Date.UTC(2026, 0, 4));
-  const end = new Date(Date.UTC(2027, 0, 2));
-  const distribution = new Date(Date.UTC(2027, 0, 3));
+  configuration.information.maximumHeadsPerMember = 3;
+  configuration.contributions.effectiveFrom = isoDate(start);
+  configuration.tiers.silver.maxHeadsPerMember = 3;
+  configuration.tiers.gold.maxHeadsPerMember = 3;
+  validateGroupConfiguration(configuration);
   const fiscalYear: FiscalYearRecord = {
     id: fiscalYearId,
     workspaceId,
-    name: "FY 26",
+    name: "FY " + start.getUTCFullYear(),
     startsOn: isoDate(start),
     endsOn: isoDate(end),
     distributionOn: isoDate(distribution),
     status: "active",
-    maxTotalHeads: 250,
-    maxHeadsPerMember: 3,
+    maxTotalHeads: configuration.information.totalAvailableHeads,
+    maxHeadsPerMember: configuration.information.maximumHeadsPerMember,
     headRestrictionsEnabled: true,
     retentionMonths: 3,
-    activatedAt: timestamp,
-    createdAt: timestamp,
-    updatedAt: timestamp,
+    activatedAt: createdAt,
+    createdAt,
+    updatedAt: createdAt,
   };
-
   const settings: WorkspaceSettingsRecord = {
     id: "workspace-settings:" + workspaceId,
     workspaceId,
     settings: {
-      weeklyContributionPerHeadMinor: 5000,
-      loanMonthlyInterestRatePercent: 5,
+      weeklyContributionPerHeadMinor: configuration.contributions.amountPerHeadMinor,
+      loanMonthlyInterestRatePercent: configuration.loans.monthlyInterestRatePercent,
       groupConfiguration: configuration,
     },
-    createdAt: timestamp,
-    updatedAt: timestamp,
+    createdAt,
+    updatedAt: createdAt,
   };
-
+  const tiers: TierSettingRecord[] = (["bronze", "silver", "gold"] as const).map((tier) => ({
+    id: fiscalYearId + ":" + tier,
+    workspaceId,
+    fiscalYearId,
+    tier,
+    settings: { ...configuration.tiers[tier], loanPolicyVersion: 1 },
+    createdAt,
+    updatedAt: createdAt,
+  }));
+  const members: MemberRecord[] = [];
+  const assignments: MemberFiscalYearRecord[] = [];
+  const audits: AuditLogRecord[] = [{
+    id: makeId(),
+    workspaceId,
+    action: "workspace.created",
+    entityType: "workspace",
+    entityId: workspaceId,
+    details: { name: workspace.name, configuration },
+    occurredAt: createdAt,
+    createdAt,
+    updatedAt: createdAt,
+  }, {
+    id: makeId(), workspaceId, fiscalYearId,
+    action: "fiscal_year.created", entityType: "fiscal_year", entityId: fiscalYearId,
+    details: {
+      name: fiscalYear.name, startsOn: fiscalYear.startsOn, endsOn: fiscalYear.endsOn,
+      distributionOn: fiscalYear.distributionOn, status: "active", assignedMembers: 0,
+    },
+    occurredAt: createdAt, createdAt, updatedAt: createdAt,
+  }];
   const firstNames = [
     "Maria", "Jose", "Ana", "Mark", "Liza", "Carlo", "Rosa", "Miguel", "Angela", "Rafael",
     "Camille", "Daniel", "Patricia", "Gabriel", "Beatriz", "Nathaniel", "Sofia", "Enrique",
@@ -161,291 +220,210 @@ export async function createSampleWorkspace(): Promise<WorkspaceRecord> {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [shuffledNames[index], shuffledNames[swapIndex]] = [shuffledNames[swapIndex], shuffledNames[index]];
   }
-  const people = shuffledNames.slice(0, 120).map((name, index) => ({
-    name,
-    heads: [1, 2, 1, 3, 2, 1, 2][index % 7],
-    tier: (index % 10 < 2 ? "gold" : index % 10 < 6 ? "silver" : "bronze") as "bronze" | "silver" | "gold",
-  }));
-  const members: MemberRecord[] = people.map((person) => ({
-    id: makeId(),
-    workspaceId,
-    name: person.name,
-    heads: person.heads,
-    status: "active",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  }));
-  const assignments: MemberFiscalYearRecord[] = members.map((member, index) => ({
-    id: makeId(),
-    workspaceId,
-    fiscalYearId,
-    memberId: member.id,
-    tier: people[index].tier,
-    allocatedHeads: people[index].heads,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  }));
-  const tiers: TierSettingRecord[] = (["bronze", "silver", "gold"] as const).map((tier) => ({
-    id: makeId(),
-    workspaceId,
-    fiscalYearId,
-    tier,
-    settings: {
-      displayName: tier[0].toUpperCase() + tier.slice(1),
-      enabled: true,
-      loanEligible: true,
-      loanLimitMode: tier === "gold" ? "total_contribution" : "member_contribution",
-      maxHeadsPerMember: 3,
-    },
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  }));
-
-  const currentWeek = sundayOnOrBefore(new Date());
-  const weekStarts = Array.from({ length: 30 }, (_, index) => {
-    const date = new Date(currentWeek);
-    date.setUTCDate(date.getUTCDate() - (29 - index) * 7);
-    return isoDate(date);
+  shuffledNames.slice(0, 120).forEach((name, index) => {
+    const tier = index % 10 < 2 ? "gold" : index % 10 < 6 ? "silver" : "bronze";
+    const heads = Math.min([1, 2, 1, 3, 2, 1, 2][index % 7], configuration.tiers[tier].maxHeadsPerMember!);
+    const registeredAt = eventAt(isoDate(start), 1, index);
+    const member: MemberRecord = {
+      id: makeId(), workspaceId, name, heads, status: "active",
+      createdAt: registeredAt, updatedAt: registeredAt,
+    };
+    validateMemberAllocation({
+      workspaceId, fiscalYear, member, members: [...members, member],
+      assignments, tiers, groupConfiguration: configuration,
+      tier, allocatedHeads: heads,
+    });
+    members.push(member);
+    assignments.push({
+      id: fiscalYearId + ":" + member.id,
+      workspaceId, fiscalYearId, memberId: member.id, tier,
+      allocatedHeads: heads, createdAt: registeredAt, updatedAt: registeredAt,
+    });
+    audits.push({
+      id: makeId(), workspaceId, fiscalYearId,
+      action: "member.created", entityType: "member", entityId: member.id,
+      details: { name, heads, tier }, occurredAt: registeredAt,
+      createdAt: registeredAt, updatedAt: registeredAt,
+    });
   });
-  const contributions: ContributionRecord[] = [];
-  members.forEach((member, memberIndex) => {
-    weekStarts.forEach((weekStart, weekIndex) => {
-      // Spread missed and partial payments across the sample history.
+  const context: FinancialContext = {
+    workspace, fiscalYear, members, assignments, tiers, settings: settings.settings,
+    contributions: [], loans: [], repayments: [], distributions: [],
+  };
+  context.allContributions = context.contributions;
+  context.allLoans = context.loans;
+  const creationDay = isoDate(today);
+
+  weekStarts.forEach((weekStart, weekIndex) => {
+    members.forEach((member, memberIndex) => {
       const missedCurrentWeek = weekIndex === 29 && memberIndex % 9 === 0;
       const missedEarlierWeek = weekIndex === 14 && memberIndex % 13 === 0;
       if (missedCurrentWeek || missedEarlierWeek) return;
-      const due = member.heads * 5000;
+      const dueMinor = member.heads * configuration.contributions.amountPerHeadMinor;
       const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0);
-      const amountMinor = partial ? Math.max(1000, due - 5000) : due;
-      contributions.push({
-        id: makeId(),
-        workspaceId,
-        fiscalYearId,
-        memberId: member.id,
-        weekStart,
-        amountMinor,
-        currency: "PHP",
-        paidAt: weekStart,
-        reference: "DEMO-" + String(weekIndex + 1).padStart(2, "0") + "-" + String(memberIndex + 1).padStart(2, "0"),
-        ...(partial ? { notes: "Sample partial payment; remaining balance is still due." } : {}),
-        createdAt: timestamp,
-        updatedAt: timestamp,
+      const amountMinor = partial ? Math.max(1000, dueMinor - 5000) : dueMinor;
+      const result = prepareContribution(context, {
+        memberId: member.id, weekStart, amountMinor, paidAt: weekStart,
+        ...(partial ? { notes: "Partial payment; remaining balance is still due." } : {}),
+      }, eventAt(weekStart, 8, memberIndex), creationDay);
+      context.contributions.push(result.record);
+      audits.push(result.audit);
+    });
+    if (weekIndex === 16) {
+      // Seventeen funded weeks precede lending. Each borrower is checked
+      // against the contributions and treasury that existed at issuance.
+      members.slice(0, 75).forEach((member, index) => {
+        const result = prepareLoan(context, member.id, member.heads * 50000, 3,
+          eventAt(weekStart, 12, index));
+        context.loans.push(result.loan);
+        audits.push(result.audit);
       });
+    }
+    const installment = [20, 24, 28].indexOf(weekIndex);
+    if (installment < 0) return;
+    context.loans.forEach((loan, index) => {
+      const installmentCount = scenario === "year-end-ready" || index % 4 === 0 ? 3 : index % 3;
+      if (installment >= installmentCount || loan.status === "paid") return;
+      const alreadyPaid = context.repayments.filter((item) => item.loanId === loan.id)
+        .reduce((sum, item) => sum + item.amountMinor, 0);
+      const remaining = loan.totalDueMinor - alreadyPaid;
+      const amountMinor = installment === 2 ? remaining : Math.min(monthlyLoanDueMinor(loan.totalDueMinor, loan.termMonths), remaining);
+      const result = prepareRepayment(context, loan.id, amountMinor, weekStart,
+        undefined, eventAt(weekStart, 14, index), creationDay);
+      context.repayments.push(result.repayment);
+      context.loans[index] = result.loan;
+      audits.push(result.audit);
     });
   });
 
-  const loanPlans = members.slice(0, 75).map((_, memberIndex) => {
-    const principalMinor = [50000, 75000, 100000, 125000, 150000][memberIndex % 5];
-    const status = (memberIndex % 4 === 0 ? "paid" : "active") as "active" | "paid";
-    const interestMinor = Math.round(principalMinor * 0.05 * 3);
-    const totalDueMinor = principalMinor + interestMinor;
-    const repaymentMinor = status === "paid" ? totalDueMinor : [0, 25000, 50000][memberIndex % 3];
-    return { memberIndex, principalMinor, status, repaymentMinor };
-  });
-  const loans: LoanRecord[] = loanPlans.map((plan) => {
-    const interestMinor = Math.round(plan.principalMinor * 0.05 * 3);
-    return {
-      id: makeId(),
-      workspaceId,
-      fiscalYearId,
-      memberId: members[plan.memberIndex].id,
-      principalMinor: plan.principalMinor,
-      interestMinor,
-      totalDueMinor: plan.principalMinor + interestMinor,
-      currency: "PHP",
-      termMonths: 3,
-      status: plan.status,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-  });
-  const repayments: LoanRepaymentRecord[] = loans.flatMap((loan, index) => {
-    const amount = loanPlans[index].repaymentMinor;
-    if (amount <= 0) return [];
-    const firstAmount = Math.round(amount * 0.55);
-    const secondAmount = amount - firstAmount;
-    const common = {
-      workspaceId,
-      fiscalYearId,
-      loanId: loan.id,
-      memberId: loan.memberId,
-      currency: "PHP",
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    return [
-      {
-        ...common,
-        id: makeId(),
-        amountMinor: firstAmount,
-        paidAt: isoDate(new Date(Date.UTC(2026, 8, 13))),
-        reference: "DEMO-REPAYMENT-" + String(index + 1).padStart(2, "0") + "-A",
-      },
-      ...(secondAmount > 0 ? [{
-        ...common,
-        id: makeId(),
-        amountMinor: secondAmount,
-        paidAt: isoDate(new Date(Date.UTC(2026, 10, 15))),
-        reference: "DEMO-REPAYMENT-" + String(index + 1).padStart(2, "0") + "-B",
-      }] : []),
-    ];
-  });
-  const memberAudits: AuditLogRecord[] = members.map((member, index) => {
-    const occurredAt = new Date(Date.UTC(2026, 0, 4 + index * 2, 9 + (index % 8), 15)).toISOString();
-    return {
-      id: makeId(),
-      workspaceId,
-      fiscalYearId,
-      action: "member.added",
-      entityType: "member",
-      entityId: member.id,
-      details: { memberName: member.name, heads: member.heads, tier: assignments[index].tier, isSample: true },
-      occurredAt,
-      createdAt: occurredAt,
-      updatedAt: occurredAt,
-    };
-  });
-  const contributionAudits: AuditLogRecord[] = contributions.map((contribution, index) => {
-    const occurredAt = new Date(contribution.paidAt + "T" + String(8 + (index % 9)).padStart(2, "0") + ":" + String((index * 7) % 60).padStart(2, "0") + ":00.000Z").toISOString();
-    return {
-      id: makeId(),
-      workspaceId,
-      fiscalYearId,
-      action: "contribution.payment_recorded",
-      entityType: "contribution",
-      entityId: contribution.id,
-      details: {
-        memberId: contribution.memberId,
-        amountMinor: contribution.amountMinor,
-        weekStart: contribution.weekStart,
-        reference: contribution.reference,
-        isSample: true,
-      },
-      occurredAt,
-      createdAt: occurredAt,
-      updatedAt: occurredAt,
-    };
-  });
-  const loanAudits: AuditLogRecord[] = loans.map((loan, index) => {
-    const occurredAt = new Date(Date.UTC(2026, 2 + (index % 9), 3 + (index % 24), 10 + (index % 7), (index * 11) % 60)).toISOString();
-    return {
-      id: makeId(),
-      workspaceId,
-      fiscalYearId,
-      action: "loan.created",
-      entityType: "loan",
-      entityId: loan.id,
-      details: {
-        memberId: loan.memberId,
-        principalMinor: loan.principalMinor,
-        interestMinor: loan.interestMinor,
-        totalDueMinor: loan.totalDueMinor,
-        termMonths: loan.termMonths,
-        interestRatePercent: 5,
-        calculationMethod: "flat",
-        currency: "PHP",
-        isSample: true,
-      },
-      occurredAt,
-      createdAt: occurredAt,
-      updatedAt: occurredAt,
-    };
-  });
-  const repaymentAudits: AuditLogRecord[] = repayments.map((repayment) => {
-    const occurredAt = new Date(repayment.paidAt + "T14:30:00.000Z").toISOString();
-    return {
-      id: makeId(),
-      workspaceId,
-      fiscalYearId,
-      action: "loan.repayment_recorded",
-      entityType: "loan",
-      entityId: repayment.loanId,
-      details: {
-        memberId: repayment.memberId,
-        amountMinor: repayment.amountMinor,
-        paidAt: repayment.paidAt,
-        reference: repayment.reference,
-        isSample: true,
-      },
-      occurredAt,
-      createdAt: occurredAt,
-      updatedAt: occurredAt,
-    };
-  });
-  const audit: AuditLogRecord = {
-    id: makeId(),
-    workspaceId,
-    fiscalYearId,
-    action: "workspace.demo_seeded",
-    entityType: "workspace",
-    entityId: workspaceId,
+  if (scenario === "year-end-ready") {
+    assertFiscalYearCanClose(fiscalYear, context.loans, context.repayments);
+    const closedAt = eventAt(fiscalYear.endsOn, 23);
+    fiscalYear.status = "closed";
+    fiscalYear.closedAt = closedAt;
+    fiscalYear.updatedAt = closedAt;
+    audits.push({
+      id: makeId(), workspaceId, fiscalYearId,
+      action: "fiscal_year.closed", entityType: "fiscal_year", entityId: fiscalYearId,
+      details: { name: fiscalYear.name },
+      occurredAt: closedAt, createdAt: closedAt, updatedAt: closedAt,
+    });
+  }
+  audits.push({
+    id: makeId(), workspaceId, fiscalYearId,
+    action: "workspace.demo_seeded", entityType: "workspace", entityId: workspaceId,
     details: {
-      isSample: true,
-      description: "Created an isolated demo dataset with 120 members, 30 weeks of contributions, 75 loans, and repayment activity.",
-      members: members.length,
-      contributions: contributions.length,
-      loans: loans.length,
-      repayments: repayments.length,
+      scenario, members: members.length, contributionWeeks: weekStarts.length,
+      contributions: context.contributions.length, loans: context.loans.length,
+      repayments: context.repayments.length,
     },
-    occurredAt: timestamp,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-
-  const transaction = database.transaction(
-    ["workspaces", "workspaceSettings", "fiscalYears", "tierSettings", "members", "memberFiscalYears", "contributions", "loans", "loanRepayments", "auditLogs"],
-    "readwrite",
-  );
-  const completed = transactionComplete(transaction);
-  transaction.objectStore("workspaces").add(workspace);
-  transaction.objectStore("workspaceSettings").add(settings);
-  transaction.objectStore("fiscalYears").add(fiscalYear);
-  for (const record of tiers) transaction.objectStore("tierSettings").add(record);
-  for (const record of members) transaction.objectStore("members").add(record);
-  for (const record of assignments) transaction.objectStore("memberFiscalYears").add(record);
-  for (const record of contributions) transaction.objectStore("contributions").add(record);
-  for (const record of loans) transaction.objectStore("loans").add(record);
-  for (const record of repayments) transaction.objectStore("loanRepayments").add(record);
-  transaction.objectStore("auditLogs").add(audit);
-  for (const record of memberAudits) transaction.objectStore("auditLogs").add(record);
-  for (const record of contributionAudits) transaction.objectStore("auditLogs").add(record);
-  for (const record of loanAudits) transaction.objectStore("auditLogs").add(record);
-  for (const record of repaymentAudits) transaction.objectStore("auditLogs").add(record);
-  await completed;
-  return workspace;
+    occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
+  });
+  return validateWorkspaceBackup({
+    format: "sinking-fund-monitoring-workspace", version: 1, exportedAt: timestamp,
+    workspace,
+    records: {
+      fiscalYears: [fiscalYear], members, tierSettings: tiers,
+      memberFiscalYears: assignments, contributions: context.contributions,
+      loans: context.loans, loanRepayments: context.repayments, auditLogs: audits,
+      workspaceSettings: [settings], distributions: [],
+    },
+  });
 }
 
-/**
- * Deletes only workspaces explicitly marked isSample=true. The sample marker is
- * rechecked inside the same transaction that removes all workspace-owned data.
- */
+export async function listSampleWorkspaces(): Promise<WorkspaceRecord[]> {
+  const database = await openDatabase();
+  const transaction = database.transaction("workspaces", "readonly");
+  const request = transaction.objectStore("workspaces").getAll();
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve((request.result as WorkspaceRecord[]).filter((item) => item.isSample === true));
+    request.onerror = () => reject(request.error ?? new Error("Unable to load demo groups."));
+  });
+}
+
+function removeWorkspaceRecords(transaction: IDBTransaction, workspaceId: string): void {
+  transaction.objectStore("workspaces").delete(workspaceId);
+  for (const storeName of STORE_NAMES) {
+    if (storeName === "workspaces") continue;
+    const request = transaction.objectStore(storeName).index("by-workspace").openCursor(IDBKeyRange.only(workspaceId));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      cursor.delete();
+      cursor.continue();
+    };
+  }
+}
+
+async function writeSampleWorkspace(
+  scenario?: SampleWorkspaceScenario,
+  replaceWorkspaceId?: string,
+): Promise<WorkspaceRecord> {
+  const database = await openDatabase();
+  const transaction = database.transaction([...STORE_NAMES], "readwrite");
+  const completed = transactionComplete(transaction);
+  const request = transaction.objectStore("workspaces").getAll();
+  let result: WorkspaceRecord | undefined;
+  let failure: Error | undefined;
+  request.onsuccess = () => {
+    try {
+      const existing = request.result as WorkspaceRecord[];
+      const previous = replaceWorkspaceId ? existing.find((item) => item.id === replaceWorkspaceId) : undefined;
+      if (replaceWorkspaceId && previous?.isSample !== true) {
+        throw new Error("Only an existing sample group can be reset.");
+      }
+      const selectedScenario = scenario ?? (previous?.description?.startsWith("Year-End Ready:") ? "year-end-ready" : "active-treasury");
+      const backup = buildSampleWorkspaceRecords(selectedScenario, existing.map((item) => item.name));
+      result = backup.workspace;
+      if (replaceWorkspaceId) removeWorkspaceRecords(transaction, replaceWorkspaceId);
+      transaction.objectStore("workspaces").add(backup.workspace);
+      for (const storeName of STORE_NAMES) {
+        if (storeName === "workspaces") continue;
+        for (const record of backup.records[storeName] ?? []) {
+          transaction.objectStore(storeName).add(record);
+        }
+      }
+    } catch (error) {
+      failure = error instanceof Error ? error : new Error("Unable to prepare the demo group.");
+      transaction.abort();
+    }
+  };
+  try {
+    await completed;
+  } catch (error) {
+    throw failure ?? error;
+  }
+  if (!result) throw new Error("The demo group could not be created.");
+  return result;
+}
+
+export function createSampleWorkspace(
+  scenario: SampleWorkspaceScenario = "active-treasury",
+): Promise<WorkspaceRecord> {
+  return writeSampleWorkspace(scenario);
+}
+
+/** Rechecks the sample marker and replaces the group in one transaction. */
+export function resetSampleWorkspace(
+  workspaceId: string,
+  scenario?: SampleWorkspaceScenario,
+): Promise<WorkspaceRecord> {
+  if (!workspaceId.trim()) return Promise.reject(new Error("Select a sample group first."));
+  return writeSampleWorkspace(scenario, workspaceId);
+}
+
+/** Only strict isSample=true groups are removed; real groups are never selected. */
 export async function clearSampleWorkspaces(): Promise<number> {
   const database = await openDatabase();
   const transaction = database.transaction([...STORE_NAMES], "readwrite");
   const completed = transactionComplete(transaction);
-  const workspaces = transaction.objectStore("workspaces");
-  const request = workspaces.getAll();
+  const request = transaction.objectStore("workspaces").getAll();
+  let count = 0;
   request.onsuccess = () => {
-    const sampleIds = (request.result as WorkspaceRecord[])
-      .filter((item) => item.isSample === true)
-      .map((item) => item.id);
-    for (const id of sampleIds) {
-      workspaces.delete(id);
-      for (const storeName of STORE_NAMES) {
-        if (storeName === "workspaces") continue;
-        const cursorRequest = transaction.objectStore(storeName)
-          .index("by-workspace")
-          .openCursor(IDBKeyRange.only(id));
-        cursorRequest.onsuccess = () => {
-          const cursor = cursorRequest.result;
-          if (!cursor) return;
-          cursor.delete();
-          cursor.continue();
-        };
-      }
-    }
+    const samples = (request.result as WorkspaceRecord[]).filter((item) => item.isSample === true);
+    count = samples.length;
+    for (const sample of samples) removeWorkspaceRecords(transaction, sample.id);
   };
-  request.onerror = () => transaction.abort();
   await completed;
-  return (request.result as WorkspaceRecord[]).filter((item) => item.isSample === true).length;
+  return count;
 }

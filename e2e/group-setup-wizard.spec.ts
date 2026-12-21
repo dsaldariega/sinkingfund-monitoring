@@ -39,8 +39,8 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   ).toBe(true);
   await calculationMenu.getByRole("option", { name: "Interest decreases as the balance is paid" }).click();
 
-  const latePenalty = page.getByLabel("Extra charge for late payment");
-  await latePenalty.focus();
+  const latePenalty = page.getByLabel("Late Payment Charge");
+  await latePenalty.fill("0");
   await latePenalty.press("7");
   await expect(latePenalty).toHaveValue("7");
   await page.getByRole("button", { name: "Continue" }).click();
@@ -68,6 +68,7 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     page.getByRole("button", { name: "Sinking Fund Group" }),
   ).toContainText("Community Test Group");
 
+  await page.getByRole("button", { name: "Members", exact: true }).click();
   const addMemberButton = page.getByRole("button", { name: "Add member" });
   await expect(addMemberButton).toBeDisabled();
   await expect(page.getByText(/Fiscal year required\./)).toBeVisible();
@@ -92,6 +93,8 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
     fiscalYearDialog.locator("label").filter({ hasText: /^To/ }),
   ).toBeVisible();
   await expect(fiscalYearDialog).toContainText("one calendar year later, minus one day");
+  await fiscalYearDialog.getByRole("button", { name: "Open calendar" }).first().click();
+  await page.getByRole("button", { name: "This week" }).click();
   const endDateField = fiscalYearDialog.locator("label").filter({ hasText: /^To/ });
   const distributionDateField = fiscalYearDialog.locator("label").filter({
     hasText: "Sinking Fund Distribution Date",
@@ -110,47 +113,38 @@ test("creates a sinking fund group through the five-step setup wizard", async ({
   await fiscalYearDialog.getByRole("button", { name: "Create fiscal year" }).click();
 
   const fiscalYearConfirmation = page.getByRole("dialog", {
-    name: "Create fiscal year FY " + String(selectedFiscalYear).slice(-2) + "?",
+    name: "Create fiscal year FY " + String(selectedFiscalYear) + "?",
   });
   await expect(fiscalYearConfirmation).toBeVisible();
   await fiscalYearConfirmation
     .getByRole("button", { name: "Create fiscal year" })
     .click();
   await expect(page.locator('[data-toast="true"]')).toContainText(
-    "Draft fiscal year created. Activate it before starting group activity.",
+    "Fiscal year created and activated.",
   );
-  await expect(addMemberButton).toBeDisabled();
-
-  const yearLabel = "FY " + String(selectedFiscalYear).slice(-2);
-  const draftYearRow = page.getByText(yearLabel, { exact: true }).locator("../..");
-  await draftYearRow.getByRole("button", { name: "Activate" }).click();
-  const activationConfirmation = page.getByRole("dialog", {
-    name: "Activate " + yearLabel + "?",
-  });
-  await activationConfirmation.getByRole("button", { name: "Activate year" }).click();
-  await expect(page.locator('[data-toast="true"]')).toContainText("Fiscal year activated.");
+  await expect(page.locator("header").first()).toContainText("FY " + selectedFiscalYear);
   await expect(addMemberButton).toBeEnabled();
 
   await addMemberButton.click();
-  const memberDialog = page.getByRole("dialog", { name: "Register a member" });
-  await memberDialog.getByLabel("Member full name").fill("First FY Member");
-  await memberDialog.getByLabel("Allocated heads").fill("2");
-  await memberDialog.getByRole("button", { name: "Register member" }).click();
+  const memberDialog = page.getByRole("dialog", { name: "Add a Member" });
+  await memberDialog.getByLabel("Full name").fill("First FY Member");
+  await memberDialog.getByLabel("Initial heads").fill("3");
+  await memberDialog.getByRole("button", { name: "Add member" }).click();
   const rejectedMemberConfirmation = page.getByRole("dialog", {
     name: "Register this member?",
   });
-  await rejectedMemberConfirmation.getByRole("button", { name: "Register member" }).click();
+  await rejectedMemberConfirmation.getByRole("button", { name: "Add a Member" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Allocated heads exceed" }),
-  ).toContainText(/limit of 1 per member/);
+    page.getByRole("alert").filter({ hasText: "Assigned Shares exceed" }),
+  ).toContainText(/limit of 2 per member/);
   await expect(page.getByText("First FY Member", { exact: true })).toHaveCount(0);
 
-  await memberDialog.getByLabel("Allocated heads").fill("1");
-  await memberDialog.getByRole("button", { name: "Register member" }).click();
+  await memberDialog.getByLabel("Initial heads").fill("1");
+  await memberDialog.getByRole("button", { name: "Add member" }).click();
   const memberConfirmation = page.getByRole("dialog", {
     name: "Register this member?",
   });
-  await memberConfirmation.getByRole("button", { name: "Register member" }).click();
+  await memberConfirmation.getByRole("button", { name: "Add a Member" }).click();
   await expect(page.locator('[data-toast="true"]')).toContainText(
     "Member added to the group.",
   );

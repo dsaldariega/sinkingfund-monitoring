@@ -1,4 +1,5 @@
 import type { TierSettingRecord } from "@/lib/db/indexed-db";
+import { SUPPORTED_LOAN_TERMS } from "@/lib/db/loan-calculations";
 
 export type ContributionFrequency = "weekly" | "biweekly" | "monthly";
 export type LoanCalculationMethod = "flat" | "declining_balance";
@@ -12,6 +13,8 @@ export interface GroupInformation {
   minimumHeadsPerMember: number;
   maximumHeadsPerMember: number | null;
   headAllocationPolicy: "fixed" | "flexible" | "minimum";
+  /** Missing in older groups/backups; existing active-year allocations stay locked. */
+  allowHeadChangesDuringActiveFiscalYear?: boolean;
 }
 
 export interface GroupContributionPolicy {
@@ -76,6 +79,7 @@ export const DEFAULT_GROUP_CONFIGURATION: GroupConfiguration = {
     minimumHeadsPerMember: 1,
     maximumHeadsPerMember: null,
     headAllocationPolicy: "flexible",
+    allowHeadChangesDuringActiveFiscalYear: false,
   },
   contributions: {
     amountPerHeadMinor: 5000,
@@ -160,14 +164,24 @@ function validDate(value: string, label: string): void {
   }
 }
 
-/** Validates and returns a detached, normalized group setup configuration. */
+export interface GroupConfigurationValidationOptions {
+  /** Backup compatibility only: retain the previously accepted 7/8-month preferences verbatim. */
+  allowLegacyLoanTerms?: boolean;
+}
+
+/** New setup uses executable loan terms; backup validation may explicitly preserve older preferences. */
 export function validateGroupConfiguration(
   input: GroupConfiguration,
+  options: GroupConfigurationValidationOptions = {},
 ): GroupConfiguration {
   if (input.version !== 1)
     throw new Error("Unsupported group configuration version.");
 
   const information = input.information;
+  if (information.allowHeadChangesDuringActiveFiscalYear !== undefined &&
+      typeof information.allowHeadChangesDuringActiveFiscalYear !== "boolean") {
+    throw new Error("Active fiscal-year head changes must be enabled or disabled.");
+  }
   positiveInteger(information.maxMembers, "Maximum members");
   positiveInteger(information.totalAvailableHeads, "Total available heads");
   positiveInteger(
@@ -274,13 +288,18 @@ export function validateGroupConfiguration(
   if (
     !loans.repaymentTermsMonths.length ||
     loans.repaymentTermsMonths.some(
-      (term) => !Number.isSafeInteger(term) || term <= 0 || term > 9,
+      (term) => !Number.isSafeInteger(term) ||
+        (options.allowLegacyLoanTerms
+          ? term <= 0 || term > 9
+          : !SUPPORTED_LOAN_TERMS.includes(term as (typeof SUPPORTED_LOAN_TERMS)[number])),
     ) ||
     new Set(loans.repaymentTermsMonths).size !==
       loans.repaymentTermsMonths.length
   ) {
     throw new Error(
-      "Choose one or more repayment terms from 1 to 9 months.",
+      options.allowLegacyLoanTerms
+        ? "Choose one or more repayment terms from 1 to 9 months."
+        : "Choose one or more supported repayment terms (" + SUPPORTED_LOAN_TERMS.join(", ") + " months).",
     );
   }
   if (!["weekly", "biweekly", "monthly"].includes(loans.repaymentFrequency)) {

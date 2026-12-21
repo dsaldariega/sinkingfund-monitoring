@@ -1,17 +1,32 @@
 @import "tailwindcss";
-
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-primary: #059669;
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-danger: #e11d48;
-
-  /* Shared responsive breakpoints: keep these aligned with the Tailwind v4
-     defaults used by the application. Prefer these tokens over ad-hoc widths. */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
   --breakpoint-xs: 30rem;
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
@@ -19,108 +34,165 @@
   --breakpoint-xl: 80rem;
   --breakpoint-2xl: 96rem;
 }
-
-:root {
-  color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: #f4f8f6;
+    --surface: #ffffff;
+    --surface-hover: #f0f6f3;
+    --border: #e1ece7;
+    --primary: #045b45;
+    --primary-hover: #034a38;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e6f3ee;
+    --accent: #22c58b;
+    --accent-hover: #19a372;
+    --accent-foreground: #033629;
+    --accent-soft: #e6faf3;
+    --text-primary: #0a241e;
+    --text-muted: #53736a;
+    --success: #10b981;
+    --success-text: #046c4e;
+    --success-soft: #e6f7f1;
+    --warning: #d97706;
+    --warning-text: #874500;
+    --warning-soft: #fef3c7;
+    --danger: #dc2626;
+    --danger-foreground: #ffffff;
+    --warning-foreground: #422006;
+    --danger-text: #b91c1c;
+    --danger-soft: #fee2e2;
+  }
+  .dark {
+    color-scheme: dark;
+    --background: #101715;
+    --surface: #17211e;
+    --surface-hover: #1f2d29;
+    --border: #2b3d37;
+    --primary: #5ce2b3;
+    --primary-hover: #48d0a1;
+    --primary-foreground: #02231a;
+    --primary-soft: rgb(92 226 179 / 14%);
+    --accent: #5ce2b3;
+    --accent-hover: #48d0a1;
+    --accent-foreground: #02231a;
+    --accent-soft: rgb(92 226 179 / 12%);
+    --text-primary: #ecf5f1;
+    --text-muted: #9bb0a8;
+    --success: #34d399;
+    --success-text: #5ce2b3;
+    --success-soft: rgb(52 211 153 / 13%);
+    --warning: #f59e0b;
+    --warning-text: #ffc266;
+    --warning-soft: rgb(245 158 11 / 14%);
+    --danger: #f87171;
+    --danger-foreground: #2b1111;
+    --warning-foreground: #271a00;
+    --danger-text: #ff9696;
+    --danger-soft: rgb(248 113 113 / 14%);
+  }
 }
-
 html,
 body {
   min-height: 100%;
   margin: 0;
 }
-
-/*
- * Keep the viewport's content width constant while moving between sections.
- * The stable, symmetric gutter prevents the entire console from shifting when
- * one page is tall enough to show a vertical scrollbar and another is not.
- */
 html {
   scrollbar-gutter: stable;
 }
-
-/* Keep scrollbars quiet and proportional to the interface without hiding them. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: var(--border) transparent;
 }
-
 @media (hover: hover) and (pointer: fine) {
   *::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
-
   *::-webkit-scrollbar-track {
     background: transparent;
   }
-
   *::-webkit-scrollbar-thumb {
     border: 1px solid transparent;
     border-radius: 999px;
-    background-color: #cbd5e1;
+    background-color: var(--border);
     background-clip: padding-box;
   }
-
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #94a3b8;
+    background-color: var(--text-muted);
   }
-
   *::-webkit-scrollbar-corner {
     background: transparent;
   }
 }
-
-/* Give every route wrapper a continuous viewport-height flex chain. */
-body.sfm-document-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-.sfm-route-shell {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-/* Keep the short-page footer at the viewport bottom on mobile and desktop. */
+body.sfm-document-body,
+.sfm-route-shell,
 .sfm-app-shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
 }
-
+.sfm-document-body,
+.sfm-route-shell {
+  flex: 1 0 auto;
+}
 .sfm-app-main {
   flex: 1 0 auto;
 }
-
 body {
   background: var(--background);
-  color: var(--foreground);
+  color: var(--text-primary);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
-
 button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
-
 button {
   cursor: pointer;
 }
-
-::selection {
-  background: #d1fae5;
-  color: #064e3b;
+/* Ghost controls intentionally use a transparent fill and an authored semantic text color. */
+button:not([class*="bg-"]) {
+  background-color: transparent;
 }
-
+::selection {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+button.bg-primary,
+a.bg-primary,
+button.bg-primary-hover,
+a.bg-primary-hover,
+button.bg-accent,
+a.bg-accent {
+  color: var(--primary-foreground);
+}
+button.bg-danger,
+a.bg-danger {
+  color: var(--danger-foreground);
+}
+button.bg-warning,
+a.bg-warning {
+  color: var(--warning-foreground);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 1 !important;
+}
+button:disabled:not([class*="disabled:bg-"]) {
+  background-color: var(--surface-hover);
+  border-width: 1px;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+.dark header {
+  --tw-shadow-color: rgb(0 0 0 / 0.22);
+}
+.dark header img[alt="PondoTa"],
+.dark .pondota-splash img {
+  filter: brightness(0) invert(1);
+}
 @keyframes sfm-backdrop-in {
   from {
     opacity: 0;
@@ -129,7 +201,6 @@ button {
     opacity: 1;
   }
 }
-
 @keyframes sfm-modal-in {
   from {
     opacity: 0;
@@ -140,12 +211,10 @@ button {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
-
 .sfm-dashboard-enter {
   animation: sfm-dashboard-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity, transform;
 }
-
 @keyframes sfm-dashboard-enter {
   from {
     opacity: 0;
@@ -156,7 +225,6 @@ button {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
-
 @keyframes sfm-content-in {
   from {
     opacity: 0;
@@ -167,7 +235,6 @@ button {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
-
 @keyframes sfm-toast-in {
   from {
     opacity: 0;
@@ -178,25 +245,19 @@ button {
     transform: translate3d(0, 0, 0);
   }
 }
-
 .animate-modal-backdrop {
   animation: sfm-backdrop-in 180ms ease-out both;
 }
-
 .animate-modal-panel {
   animation: sfm-modal-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: center;
 }
-
 .animate-content-enter {
-  /* Shared subtle entrance for each mounted page section. */
   animation: sfm-content-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-
 .animate-toast-pop {
   animation: sfm-toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-
 button,
 a,
 input,
@@ -204,12 +265,10 @@ select,
 textarea {
   transition-duration: 160ms;
 }
-
 :where(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid #059669;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -220,9 +279,6 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
-
-/* Tablet and compact desktop safeguards. Keep horizontal overflow inside the
-   navigation and table regions that intentionally support it. */
 @media (max-width: 1023px) {
   main,
   header,
@@ -230,16 +286,13 @@ textarea {
     min-width: 0;
     max-width: 100%;
   }
-
   main {
     width: 100%;
   }
-
   nav[aria-label="Main navigation"] {
     min-width: 0;
     max-width: 100%;
   }
-
   .dlmsf-table-responsive {
     max-width: 100%;
     overflow-x: auto;
@@ -247,32 +300,26 @@ textarea {
     -webkit-overflow-scrolling: touch;
   }
 }
-
-/* Mobile-only responsive safeguards; preserve desktop sizing and wrapping. */
 @media (max-width: 639px) {
   html,
   body {
     width: 100%;
     max-width: 100%;
   }
-
   *,
   *::before,
   *::after {
     min-width: 0;
   }
-
   img,
   svg,
   video,
   canvas {
     max-width: 100%;
   }
-
   body {
     overflow-wrap: anywhere;
   }
-
   button,
   a,
   input,
@@ -281,7 +328,6 @@ textarea {
   [role="button"] {
     touch-action: manipulation;
   }
-
   button,
   a,
   input,
@@ -289,43 +335,34 @@ textarea {
   textarea {
     min-height: 44px;
   }
-
-  /* Keep footer legal links and dropdown menu items from wrapping mid-word. */
   footer a {
     min-height: auto;
     padding-block: 0.125rem;
   }
-
   details button {
     overflow-wrap: normal;
     word-break: normal;
   }
-
   header button.size-10 {
     min-height: 2.5rem;
     min-width: 2.5rem;
   }
-
   input,
   select,
   textarea {
     max-width: 100%;
   }
-
   main {
     min-width: 0;
   }
-
   .sfm-modal-panel,
   .sfm-modal-viewport {
     max-height: calc(100dvh - 1rem);
     min-height: 0;
   }
-
   body:has(.sfm-modal-panel, .sfm-modal-viewport) {
     overflow: hidden;
   }
-
   .sfm-modal-panel > form,
   .sfm-modal-panel > div {
     min-height: 0;
@@ -334,18 +371,15 @@ textarea {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-
   .sfm-date-picker-popover {
     max-height: calc(100dvh - 1.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-
   .sfm-date-picker-popover button {
     min-height: 2.5rem;
   }
-
   .dlmsf-table-responsive {
     max-width: 100%;
     overflow-x: auto;
@@ -353,26 +387,20 @@ textarea {
     -webkit-overflow-scrolling: touch;
   }
 }
-
 @supports (height: 100dvh) {
   .sfm-modal-viewport {
     max-height: calc(100dvh - 1.5rem);
   }
 }
-
-/* Short landscape viewports are common on phones. Keep dialogs and their
-   action areas reachable without forcing a device orientation. */
 @media (orientation: landscape) and (max-height: 480px) {
   .sfm-modal-panel,
   .sfm-modal-viewport {
     max-height: calc(100dvh - 0.75rem);
     min-height: 0;
   }
-
   .sfm-date-picker-popover {
     max-height: calc(100dvh - 1rem);
   }
-
   .sfm-modal-viewport {
     max-height: calc(100dvh - 0.75rem);
     overflow-y: auto;
@@ -380,26 +408,172 @@ textarea {
     -webkit-overflow-scrolling: touch;
   }
 }
-
-/* Mobile app navigation: keep section switching anchored while the active
-   workspace content remains naturally scrollable. */
 @media (max-width: 767px) {
   .sfm-app-shell {
     min-height: 100vh;
     min-height: 100dvh;
   }
-
   .sfm-app-main {
     min-width: 0;
   }
-
   footer {
     margin-top: auto;
     padding-top: 0.625rem;
     padding-bottom: 0.625rem;
   }
-
   nav[aria-label="Mobile navigation"] {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes pondota-splash-float {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.94;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+@keyframes pondota-splash-bar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.pondota-splash {
+  transition: opacity 280ms ease-out;
+}
+.pondota-splash-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.pondota-splash-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.pondota-splash img {
+  animation: pondota-splash-float 2.8s ease-in-out infinite;
+}
+.pondota-splash-bar {
+  display: block;
+  width: 5px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--accent);
+  transform-origin: center bottom;
+  animation: pondota-splash-bar 900ms ease-in-out infinite;
+}
+.pondota-splash-bar-two {
+  height: 18px;
+  background: var(--primary);
+  animation-delay: 140ms;
+}
+.pondota-splash-bar-three {
+  animation-delay: 280ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pondota-splash,
+  .pondota-splash img,
+  .pondota-splash-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pondota-splash-hidden {
+    opacity: 0;
+  }
+}
+
+/* Only page tables use the compact card and pagination layout. */
+@media (width < 40rem) {
+  main .sfm-table dl:has(> [data-field="yearPaid"]) > div {
+    padding-block: 0.375rem;
+  }
+  main .sfm-table .sfm-card-label {
+    max-width: 45%;
+    overflow-wrap: anywhere;
+  }
+  main .sfm-table :is([data-field="actions"], [data-field="action"]) {
+    flex-wrap: wrap;
+  }
+  main .sfm-table :is([data-field="actions"], [data-field="action"]) dd {
+    flex: 1 1 150px;
+    justify-content: flex-end;
+  }
+}
+@media (40rem <= width < 64rem) {
+  main .sfm-table dd.tabular-nums {
+    justify-content: flex-end;
+    text-align: right;
+  }
+}
+
+/* Keep the compact desktop controls for fine pointers on wide screens. */
+@media (width < 80rem), (any-pointer: coarse) {
+  .sfm-app-shell > header button,
+  main .sfm-table button,
+  main .sfm-contribution-filters button,
+  main button[aria-haspopup="listbox"],
+  main button[aria-label="Open calendar"],
+  [data-ledger-calendar] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  main .sfm-table input[type="search"] {
+    height: 44px;
+    padding-right: 48px;
+  }
+  main .sfm-table input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+  }
+  main .sfm-table button[aria-label="Clear search"] {
+    right: 0;
+  }
+  main .sfm-table-footer {
+    container-type: inline-size;
+    flex-wrap: wrap;
+  }
+  main .sfm-table-footer [role="navigation"] {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  @container (width < 332px) {
+    main .sfm-table-footer [data-page-distance="2"] {
+      display: none;
+    }
+  }
+  @container (width < 236px) {
+    main .sfm-table-footer [data-page-distance="1"] {
+      display: none;
+    }
+  }
+
+  /* Seven 44px day columns fit inside the existing 320px popover. */
+  .sfm-date-picker-popover[data-ledger-calendar] {
+    padding-inline: 5px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  [data-ledger-calendar] .grid-cols-7 {
+    column-gap: 0;
+  }
+  [data-ledger-calendar] button[aria-label] {
+    display: grid;
+    place-items: center;
+  }
+  @media (width < 344px) {
+    .sfm-date-picker-popover[data-ledger-calendar] {
+      left: 0 !important;
+      width: 100% !important;
+      max-width: 100%;
+    }
   }
 }
