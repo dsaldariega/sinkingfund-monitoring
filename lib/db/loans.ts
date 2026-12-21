@@ -1,7 +1,7 @@
 import { calculateLoanQuote, SUPPORTED_LOAN_TERMS, type LoanQuote } from "@/lib/db/loan-calculations";
 import { financialTransaction } from "@/lib/db/financial-transaction";
 import {
-  calculateTreasuryBalance, getLoanEligibility, prepareLoan, prepareRepayment, sumMinor,
+  calculateTreasuryBalance, getLoanEligibility, prepareLoan, prepareRepayment, safeMinor, sumMinor,
   type LoanEligibility,
 } from "@/lib/db/financial-rules";
 import type { LoanRecord, LoanRepaymentRecord } from "@/lib/db/indexed-db";
@@ -32,7 +32,10 @@ export async function getLoanPortfolio(workspaceId: string, fiscalYearId: string
     // Aggregate once instead of scanning every repayment for every loan.
     const paidByLoan = new Map<string, number>();
     for (const repayment of context.repayments) {
-      paidByLoan.set(repayment.loanId, (paidByLoan.get(repayment.loanId) ?? 0) + repayment.amountMinor);
+      const amount = safeMinor(repayment.amountMinor, "Financial total");
+      const previous = paidByLoan.get(repayment.loanId) ?? 0;
+      if (amount > Number.MAX_SAFE_INTEGER - previous) throw new Error("Financial total exceeds the supported centavo range.");
+      paidByLoan.set(repayment.loanId, previous + amount);
     }
     return context.loans.map(loan => {
       const paidMinor = paidByLoan.get(loan.id) ?? 0;
