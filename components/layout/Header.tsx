@@ -262,7 +262,7 @@ export default function Header({
   return (
     <header className="sticky top-0 z-40 overflow-x-clip border-b border-border/80 bg-surface shadow-[0_1px_5px_rgba(0,0,0,.06)] lg:bg-surface/95 lg:backdrop-blur-xl">
       <div className="mx-auto w-full max-w-360 px-2 sm:px-4 lg:px-6 xl:px-8">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-2 md:flex md:flex-nowrap md:justify-between md:gap-2 md:py-3 lg:gap-4 xl:gap-6">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-2 md:flex md:flex-nowrap md:justify-between md:gap-1.5 md:py-3 lg:gap-4 xl:gap-6">
           <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 md:shrink-0 md:gap-2.5">
             <Image
               src="/PondoTaLogo.svg"
@@ -270,7 +270,7 @@ export default function Header({
               width={180}
               height={52}
               priority
-              className="h-9 w-auto max-w-full md:h-11 lg:h-12"
+              className="h-9 w-auto max-w-full md:h-12"
             />
             {workspace && isSampleWorkspace && (
               <span className="hidden items-center gap-1 rounded-md border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning-text md:inline-flex">
