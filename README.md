@@ -283,13 +283,13 @@ The CSV is intended for reporting and spreadsheet review. It is not a complete b
 
 ### Member statements and printing
 
-Go to **Members** and select **Statement** for the member. Choose the fiscal year and one of three views:
+Go to **Members → View** for the member. The member-details dialog shows a short financial overview; choose **View Financial Statement** to select the fiscal year and one of three reporting periods. The detail and statement views share the same modal, avoiding stacked dialogs:
 
 - **One month:** a selected calendar month, clipped to the fiscal-year start/end dates.
 - **Six months:** the first or remaining half of the selected fiscal year.
 - **Whole fiscal year:** all recorded payments for that year.
 
-The statement provides contribution payment history, loan issuance and repayment details, a balance calculated as of the statement date, and the member's fiscal-year interest/payout preview. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
+The statement provides contribution payment history, loan issuance and repayment details, a balance calculated as of the statement date, and the member's fiscal-year interest/payout preview. Contribution rows display **Collection week → Paid on → Payment timing → Amount**. Timing is an informational display-only indicator relative to the recorded collection date: **Early / On time** (green), **1–3 days late** (warning), or **4+ days late** (red). Partial-payment rules and financial records are unaffected. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
 
 Choose **Print / Save as PDF** to open a clean A4 print view with the browser print dialog (or press Ctrl+P in the print tab). Choose your printer for a hard copy or **Save as PDF** to create a PDF locally. Printing is read-only and does not create financial transactions. Pop-up permission may be required by the browser.
 
