@@ -2,7 +2,7 @@
  * Public-facing release notes. Finalize entries on the development branch before production deployment.
  * The app's display version must match package.json and CHANGELOG.md.
  */
-export const APP_VERSION = "1.2.1";
+export const APP_VERSION = "1.3.0";
 
 export type ReleaseNoteGroup = {
   title: string;
@@ -18,6 +18,39 @@ export type AppRelease = {
 };
 
 export const APP_RELEASES: readonly AppRelease[] = [
+  {
+    version: "1.3.0",
+    date: "2026-12-24",
+    title: "Flexible Contribution Schedules",
+    summary: "Manage daily, weekly, Kinsenas and monthly collections with fiscal-year-specific schedules, updated reports and richer demo data.",
+    groups: [
+      {
+        title: "Flexible collections",
+        changes: [
+          "Choose Daily, Weekly (any weekday), Kinsenas (15th and 30th), or Monthly (day 1–31) when creating a fiscal year.",
+          "February and shorter months adjust to the last available day; the collection schedule locks upon activation.",
+          "Collection calendars, individual and bulk payments, period numbers and head changes follow the saved schedule.",
+          "The amount per head applies to each collection and is not automatically converted when the schedule changes.",
+        ],
+      },
+      {
+        title: "Reports and Demo Space",
+        changes: [
+          "Overview, Contributions, Members, Rules & Audit, Settings and member statements reflect the selected fiscal-year schedule.",
+          "Contribution CSVs include the fiscal year, schedule, collection date, remaining balance and fiscal-year totals.",
+          "Explore four new sample scenarios with varied loan amounts, terms, repayments and detailed member histories.",
+        ],
+      },
+      {
+        title: "Compatibility and safeguards",
+        changes: [
+          "Existing fiscal years without an explicit schedule retain Sunday-based weekly collections.",
+          "Preserve existing financial calculations, contribution-weighted distributions, IndexedDB stores and backup format.",
+          "Export a pre-upgrade backup and close old tabs before using flexible schedules. Older application versions do not safely support new non-Sunday records.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.2.1",
     date: "2026-12-24",
