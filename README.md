@@ -4,6 +4,12 @@ A browser-based administration tool for managing Philippine sinking fund groups,
 
 The application is designed for an administrator/custodian managing multiple independent groups. It is a web application only. Operational records are stored in the browser using IndexedDB; there is no member login or hosted financial database.
 
+## Releases and app changelog
+
+**PondoTa v1.0.0** is the first officially versioned public release (December 24, 2026). The human-readable history is in [CHANGELOG.md](CHANGELOG.md) and in **Settings → App Updates & Changelog**. Release notes are defined in `lib/app-releases.ts` and the in-app current version is displayed there. Keep the app release notes, `package.json`, `package-lock.json`, and `CHANGELOG.md` synchronized for each release.
+
+Daily, Kinsenas (15th and 30th, with February fallback to the last day), and monthly contribution schedules are **planned for v1.1.0**; the operational contribution logic remains weekly until the scheduling change is implemented and verified.
+
 ## Contents
 
 - [Application overview](#application-overview)
