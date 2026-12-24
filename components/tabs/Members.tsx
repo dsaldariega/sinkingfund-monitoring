@@ -7,6 +7,7 @@ import type {
   FiscalYearRecord,
 } from "@/lib/db/indexed-db";
 import DataTable from "@/components/ui/DataTable";
+import MemberStatementDialog from "@/components/workspaces/MemberStatementDialog";
 
 type TierKey = "bronze" | "silver" | "gold";
 type TierPolicy = {
@@ -29,6 +30,7 @@ type Assignment = {
 type Props = {
   workspace: WorkspaceRecord;
   fiscalYear: FiscalYearRecord | undefined;
+  fiscalYears: FiscalYearRecord[];
   members: MemberRecord[];
   assignments: Assignment[];
   tiers: TierPolicy[];
@@ -91,6 +93,7 @@ const loanBasisLabel = (mode: string) =>
 export default function MembersAndTiers({
   workspace,
   fiscalYear,
+  fiscalYears,
   members,
   assignments,
   tiers,
@@ -106,6 +109,7 @@ export default function MembersAndTiers({
   onDeleteMember,
 }: Props) {
   const [savingMemberId, setSavingMemberId] = useState("");
+  const [statementMember, setStatementMember] = useState<MemberRecord | null>(null);
   const assignmentByMember = new Map(
     assignments.map((item) => [item.memberId, item]),
   );
@@ -520,12 +524,21 @@ export default function MembersAndTiers({
             {
               key: "actions",
               header: "Actions",
-              minWidth: 175,
+              minWidth: 214,
               weight: 1.15,
               headerClassName: "text-right",
               cellClassName: "text-right",
               render: (member) => (
                 <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 sm:justify-end">
+                  <button
+                    type="button"
+                    disabled={busy || fiscalYears.length === 0}
+                    onClick={() => setStatementMember(member)}
+                    title="Review contributions, loans, earnings and print this member\u0027s statement"
+                    className="min-h-11 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-hover-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
+                  >
+                    Statement
+                  </button>
                   <button
                     type="button"
                     disabled={busy || !isActiveYear}
@@ -566,6 +579,17 @@ export default function MembersAndTiers({
           ]}
         />
       </section>
+      {statementMember && (
+        <MemberStatementDialog
+          key={statementMember.id + ":" + workspace.id}
+          workspaceId={workspace.id}
+          memberId={statementMember.id}
+          memberName={statementMember.name}
+          fiscalYears={fiscalYears}
+          initialFiscalYearId={fiscalYear?.id}
+          onClose={() => setStatementMember(null)}
+        />
+      )}
     </div>
   );
 }
