@@ -39,7 +39,7 @@ export default function MemberStatementDialog({
   workspaceId, memberId, memberName, fiscalYears, initialFiscalYearId, onClose,
 }: Props) {
   const [fiscalYearId, setFiscalYearId] = useState(initialFiscalYearId || fiscalYears[0]?.id || "");
-  const [scope, setScope] = useState<MemberStatementScope>("month");
+  const [scope, setScope] = useState<MemberStatementScope>("year");
   const [periodIndex, setPeriodIndex] = useState(0);
   const [rawSnapshot, setSnapshot] = useState<MemberStatementSnapshot | null>(null);
   // Never display or print an older fiscal year while the new one is loading.
@@ -165,7 +165,7 @@ export default function MemberStatementDialog({
       "<div class='meta'><div><b>Group:</b> " + escapeHtml(snapshot.groupName) + "</div>" +
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
       "<div><b>Fiscal year:</b> " + escapeHtml(snapshot.fiscalYear.name) + "</div>" +
-      "<div><b>Member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
+      "<div><b>Current member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
       "<div><b>Tier:</b> " + escapeHtml(snapshot.assignment?.tier ?? "Not assigned") + "</div>" +
       "<div><b>Shares at as-of date:</b> " + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</div>" +
       "<div><b>Statement period:</b> " + escapeHtml(labelDate(period.start) + " – " + labelDate(period.end)) + "</div></div>" +
