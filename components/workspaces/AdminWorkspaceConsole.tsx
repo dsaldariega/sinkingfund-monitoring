@@ -1611,6 +1611,7 @@ export default function AdminWorkspaceConsole({
 
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (actionLockRef.current || pendingAction) return;
     if (!workspace || !year || year.status !== "active") {
       setError("Select the active fiscal year before registering members.");
       return;
@@ -1841,6 +1842,7 @@ export default function AdminWorkspaceConsole({
 
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (actionLockRef.current || pendingAction) return;
     if (!workspace || !year) return;
     if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
       setError("Enter a valid principal amount.");
@@ -1947,6 +1949,7 @@ export default function AdminWorkspaceConsole({
   };
 
   const openSampleWorkspace = (sample: WorkspaceRecord, startedAt: number) => {
+    if (actionLockRef.current || pendingAction || sampleSwitching || groupSwitching) return;
     if (sample.isSample !== true || sample.isArchived) return;
     if (sample.id === workspaceId) {
       navigate("dashboard");
@@ -2117,6 +2120,7 @@ export default function AdminWorkspaceConsole({
 
   const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (actionLockRef.current || pendingAction) return;
     if (!workspace) return;
     try {
       if (listCollectionDates({ startsOn: fiscalYearStartsOn, endsOn: fiscalYearEndsOn }, fyCollectionSchedule).length === 0) throw new Error("Choose a fiscal-year range containing at least one scheduled collection.");
@@ -2227,6 +2231,7 @@ export default function AdminWorkspaceConsole({
         fiscalYears={years.filter(item => item.workspaceId === workspaceId)}
         onSelectFiscalYear={selectFiscalYear}
         fiscalYearSwitchDisabled={busy || Boolean(pendingAction) || groupSwitching}
+        workspaceSwitchDisabled={busy || Boolean(pendingAction) || groupSwitching || sampleSwitching}
         activeSection={activeSection}
         tabs={tabs}
         fiscalYearLabel={fiscalYearLabel}
@@ -2393,6 +2398,7 @@ export default function AdminWorkspaceConsole({
                 <TailwindDropdown
                   ariaLabel="Sample scenario"
                   value={sampleScenario}
+                  disabled={busy}
                   onChange={value => setSampleScenario(value as SampleWorkspaceScenario)}
                   options={SAMPLE_WORKSPACE_SCENARIOS.map(scenario => ({ value: scenario.value, label: scenario.label }))}
                   className="w-full"
@@ -2477,6 +2483,7 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={secondary}
+                            disabled={busy || sampleSwitching || groupSwitching}
                             onClick={() =>
                               openSampleWorkspace(sample, Date.now())
                             }
@@ -2539,15 +2546,15 @@ export default function AdminWorkspaceConsole({
                   <button
                     type="button"
                     className={(years.length ? secondary : primary) + " shrink-0"}
+                    disabled={busy}
+                    aria-busy={busyAction === "fy-prepare"}
                     onClick={() =>
                       years.length
                         ? navigate("settings")
                         : void openFiscalYearModal()
                     }
                   >
-                    {years.length
-                      ? "Manage fiscal years"
-                      : "Create Fiscal Year"}
+                    <BusyLabel busy={busyAction === "fy-prepare"} label="Preparing fiscal year…">{years.length ? "Manage fiscal years" : "Create Fiscal Year"}</BusyLabel>
                   </button>
                 </div>
               )}
@@ -3452,6 +3459,7 @@ export default function AdminWorkspaceConsole({
           title={pendingAction.title}
           subtitle="Please review this action before continuing."
           onClose={cancelPendingAction}
+          busy={busy}
           layer="confirmation"
         >
           <div className="space-y-5 p-5">
@@ -3491,6 +3499,7 @@ export default function AdminWorkspaceConsole({
                     : primary
                 }
                 disabled={busy}
+                aria-busy={busyAction === "confirmation"}
                 onClick={() => void executePendingAction()}
               >
                 <BusyLabel busy={busyAction === "confirmation"} label="Processing…">{pendingAction.confirmLabel}</BusyLabel>
@@ -3538,6 +3547,7 @@ export default function AdminWorkspaceConsole({
                 " head(s) available")
           }
           onClose={() => { if (!busy) setShowMemberModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -3663,6 +3673,7 @@ export default function AdminWorkspaceConsole({
             week
           }
           onClose={() => { if (!busy) setShowContributionModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={recordContribution}>
             <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
@@ -3793,6 +3804,7 @@ export default function AdminWorkspaceConsole({
                   year?.status !== "active" ||
                   remainingContributionMinor <= 0
                 }
+                aria-busy={busyAction === "contribution"}
               >
                 <BusyLabel busy={busyAction === "contribution"} label="Saving payment…">Save payment</BusyLabel>
               </button>
@@ -3806,6 +3818,7 @@ export default function AdminWorkspaceConsole({
           title="Give a Loan"
           subtitle={"Give a Loan for " + workspace.name}
           onClose={() => { if (!busy) setShowLoanModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -3966,6 +3979,7 @@ export default function AdminWorkspaceConsole({
             selectedRepaymentLoan.loan.id
           }
           onClose={() => { if (!busy) setRepaymentLoanId(""); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={recordRepayment}>
             <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
@@ -4076,6 +4090,7 @@ export default function AdminWorkspaceConsole({
                 type="submit"
                 className={primary}
                 disabled={busy || selectedRepaymentLoan.remainingMinor <= 0}
+                aria-busy={busyAction === "repayment"}
               >
                 <BusyLabel busy={busyAction === "repayment"} label="Recording repayment…">Confirm repayment</BusyLabel>
               </button>
@@ -4182,6 +4197,7 @@ export default function AdminWorkspaceConsole({
           title="Create Fiscal Year"
           subtitle={"Choose the date range for " + workspace.name}
           onClose={() => { if (!busy) setShowFiscalYearModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={submitFiscalYear}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -4564,24 +4580,26 @@ function Modal({
   onClose,
   children,
   layer = "normal",
+  busy = false,
 }: {
   title: string;
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   layer?: "normal" | "confirmation";
+  busy?: boolean;
 }) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented ||
-          !panel.current || panel.current.closest("[inert]")) return;
+          busy || !panel.current || panel.current.closest("[inert]")) return;
       event.preventDefault();
       onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, busy]);
 
   return (
     <div
@@ -4591,12 +4609,13 @@ function Modal({
         " flex items-center justify-center overflow-y-auto overscroll-contain bg-text-muted/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!busy && event.target === event.currentTarget) onClose();
       }}
     >
       <section
         role="dialog"
         aria-modal="true"
+        aria-busy={busy}
         ref={panel}
         tabIndex={-1}
         data-confirmation={layer === "confirmation" || undefined}
@@ -4617,6 +4636,7 @@ function Modal({
           <button
             type="button"
             aria-label="Close dialog"
+            disabled={busy}
             onClick={onClose}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text-primary"
           >
