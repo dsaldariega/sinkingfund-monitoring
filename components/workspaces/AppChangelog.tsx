@@ -1,6 +1,7 @@
 "use client";
 
-import { BookOpen, ChevronDown, Sparkles } from "lucide-react";
+import { BookOpen, ChevronDown, Download, Sparkles } from "lucide-react";
+import { USER_GUIDE_AVAILABLE, USER_GUIDE_URL, USER_GUIDE_VERSION } from "@/lib/user-guide";
 import { APP_RELEASES, APP_VERSION } from "@/lib/app-releases";
 
 /** Product-wide release history, independent of the selected group. */
@@ -28,6 +29,18 @@ export default function AppChangelog() {
           Version {APP_VERSION}
         </span>
       </div>
+
+      {USER_GUIDE_AVAILABLE && (
+        <div className="mt-5 flex flex-col gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h4 className="text-sm font-semibold text-text-primary">PondoTa User Guide</h4>
+            <p className="mt-1 text-xs leading-5 text-text-muted">Version {USER_GUIDE_VERSION} · PDF · Setup, collections, loans, reports and backups.</p>
+          </div>
+          <a href={USER_GUIDE_URL} download className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover sm:w-auto">
+            <Download size={16} aria-hidden="true" /> Download User Guide
+          </a>
+        </div>
+      )}
 
       <div className="mt-5 space-y-3">
         {APP_RELEASES.map((release, index) => (
