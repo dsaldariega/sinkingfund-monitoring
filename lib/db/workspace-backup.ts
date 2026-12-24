@@ -173,6 +173,7 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     if (endsOn < startsOn) invalid("A fiscal year ends before it starts.");
     if (year.distributionOn !== undefined) date(year.distributionOn, "Distribution date");
     choice(year.status, ["draft", "active", "closed"], "Fiscal year status");
+    if (year.memberEnrollment !== undefined) choice(year.memberEnrollment, ["carry-over", "empty"], "Member enrollment");
     for (const key of ["maxTotalHeads", "maxHeadsPerMember", "retentionMonths"]) {
       if (year[key] !== undefined && year[key] !== null) integer(year[key], "Fiscal year " + key);
     }
