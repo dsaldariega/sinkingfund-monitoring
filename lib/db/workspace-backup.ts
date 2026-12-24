@@ -12,7 +12,7 @@ import {
   type AuditLogRecord,
 } from "@/lib/db/indexed-db";
 import { validateGroupConfiguration, type GroupConfiguration } from "@/lib/db/group-configuration";
-import { assertCollectionScheduleOperational, isCollectionDate, LEGACY_COLLECTION_SCHEDULE, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
+import { isCollectionDate, LEGACY_COLLECTION_SCHEDULE, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import { calculateSinkingFundDistribution } from "@/lib/db/distributions";
 
 export interface WorkspaceBackup {
@@ -177,7 +177,6 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     choice(year.status, ["draft", "active", "closed"], "Fiscal year status");
     try {
       const schedule = validateCollectionSchedule(year.collectionSchedule === undefined ? LEGACY_COLLECTION_SCHEDULE : year.collectionSchedule);
-      if (year.status !== "draft") assertCollectionScheduleOperational(schedule);
       schedules.set(year.id, schedule);
     } catch (error) {
       invalid(error instanceof Error ? error.message : "Invalid fiscal-year collection schedule.");
