@@ -1,13 +1,15 @@
 import { financialTransaction } from "@/lib/db/financial-transaction";
 import { calculateSinkingFundDistribution } from "@/lib/db/distributions";
 import { safeMinor, sumMinor } from "@/lib/db/financial-rules";
-import type { ContributionRecord, FiscalYearRecord, LoanRecord, LoanRepaymentRecord } from "@/lib/db/indexed-db";
+import type { ContributionRecord, FiscalYearRecord, LoanRecord, LoanRepaymentRecord, MemberFiscalYearRecord } from "@/lib/db/indexed-db";
 
 export interface MemberStatementSnapshot {
   memberId: string;
   memberName: string;
   groupName: string;
   fiscalYear: FiscalYearRecord;
+  memberStatus: "active" | "inactive";
+  assignment?: MemberFiscalYearRecord;
   contributions: ContributionRecord[];
   loans: LoanRecord[];
   repayments: LoanRepaymentRecord[];
@@ -29,6 +31,7 @@ export async function getMemberStatementSnapshot(
       row.id === memberId && row.workspaceId === workspaceId,
     );
     if (!member) throw new Error("Member was not found in this group.");
+    const assignment = context.assignments.find((row) => row.memberId === memberId);
     const contributions = context.contributions.filter((row) => row.memberId === memberId);
     const loans = context.loans.filter((row) => row.memberId === memberId);
     const loanIds = new Set(loans.map((row) => row.id));
@@ -52,6 +55,8 @@ export async function getMemberStatementSnapshot(
       memberName: member.name,
       groupName: context.workspace.name,
       fiscalYear: context.fiscalYear,
+      memberStatus: member.status,
+      ...(assignment ? { assignment } : {}),
       contributions,
       loans,
       repayments,
