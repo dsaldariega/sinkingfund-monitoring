@@ -107,7 +107,7 @@ export default function MembersAndTiers({
   onDeleteMember,
 }: Props) {
   const [savingMemberId, setSavingMemberId] = useState("");
-  const [statementMember, setStatementMember] = useState<MemberRecord | null>(null);
+  const [statementMember, setStatementMember] = useState<{ member: MemberRecord; fiscalYearId: string; workspaceId: string } | null>(null);
   const assignmentByMember = new Map(
     assignments.map((item) => [item.memberId, item]),
   );
@@ -531,7 +531,7 @@ export default function MembersAndTiers({
                   <button
                     type="button"
                     disabled={busy || !fiscalYear}
-                    onClick={() => setStatementMember(member)}
+                    onClick={() => fiscalYear && setStatementMember({ member, fiscalYearId: fiscalYear.id, workspaceId: workspace.id })}
                     title="View member details and financial statement"
                     className="min-h-11 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-hover-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                   >
@@ -577,12 +577,12 @@ export default function MembersAndTiers({
           ]}
         />
       </section>
-      {statementMember && fiscalYear && (
+      {statementMember && fiscalYear && statementMember.fiscalYearId === fiscalYear.id && statementMember.workspaceId === workspace.id && (
         <MemberStatementDialog
-          key={statementMember.id + ":" + workspace.id + ":" + fiscalYear.id}
+          key={statementMember.member.id + ":" + workspace.id + ":" + fiscalYear.id}
           workspaceId={workspace.id}
-          memberId={statementMember.id}
-          memberName={statementMember.name}
+          memberId={statementMember.member.id}
+          memberName={statementMember.member.name}
           fiscalYear={fiscalYear}
           onClose={() => setStatementMember(null)}
         />
