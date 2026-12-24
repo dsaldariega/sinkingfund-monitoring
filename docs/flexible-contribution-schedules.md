@@ -1,6 +1,6 @@
 # PondoTa v1.3.0 — Flexible contribution schedules
 
-Status: calendar foundation, fiscal-year schedule persistence and schedule-aware financial engine on dev; non-Sunday activation remains gated until UI integration. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
+Status: calendar foundation, fiscal-year schedule persistence, schedule-aware financial engine and core UI integration on dev. Flexible schedules can be activated for testing. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
 
 ## Audit findings and rollout
 
@@ -33,7 +33,7 @@ Status: calendar foundation, fiscal-year schedule persistence and schedule-aware
 1. Calendar foundation — shared pure calendar functions and regression tests (added).
 2. FY policy and persistence — explicit validated snapshots, backup compatibility, locked active-year configuration (implemented; verification pending).
 3. Financial engine — date validation, period summaries, payment generation, head-change effective dates (implemented; verification pending).
-4. Product UI — setup, FY creation, contribution controls, dashboard and responsive date selection.
+4. Product UI — setup, FY creation, contribution controls, dashboard and responsive date selection (implemented; verification pending).
 5. Reports and demos — statements, exports, sample groups, historical review and distribution parity.
 6. Release verification — complete logic and browser checks, then update version, README, CHANGELOG.md and in-app release notes to v1.3.0.
 
@@ -55,4 +55,10 @@ Status: calendar foundation, fiscal-year schedule persistence and schedule-aware
 - Added transaction-level regression cases for daily, alternate-weekday weekly, Kinsenas and monthly schedules, including concurrent bulk top-ups, invalid dates, unpaid period numbering and head changes. Test fixtures bypass the temporary activation gate solely to exercise the financial engine.
 - Activation and non-draft backup restore remain restricted to Sunday weekly until UI integration; test execution is pending.
 
-Do not expose nonweekly operational choices until policy, financial validation and UI integration are complete. No hosted database or member login is required.
+### Phase 4 implementation notes
+
+- New setup preferences are explicitly marked as operational. Legacy stored preferences remain informational and existing FYs are not reinterpreted.
+- FY creation defaults to the last non-draft FY schedule, or the explicit group preference for the first FY, and permits an explicit choice before activation. Activation requires at least one scheduled collection date. FY start and distribution date policies remain unchanged.
+- The Contributions calendar restricts collection dates to the FY schedule and offers a current-collection shortcut. Dashboard, Members, Rules & Audit and Settings labels reflect the schedule; an empty collection calendar does not block unrelated FY data loading.
+- The temporary activation/restore gate has been removed. Regression fixtures now exercise actual activation, rather than bypassing it. New tests cover default inheritance and backup validation. Execution and browser verification remain pending.
+- Reports, statement presentation, schedule-specific demo data and distribution parity are the next phase. No hosted database or member login is required. Keep these changes in dev until release verification.
