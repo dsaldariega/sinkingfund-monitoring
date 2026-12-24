@@ -1,6 +1,6 @@
 import type { FiscalYearRecord } from "@/lib/db/indexed-db";
 
-export type MemberStatementScope = "month" | "six-months" | "year";
+export type MemberStatementScope = "month" | "six-months" | "year" | "last-3-months" | "last-6-months";
 export type MemberStatementPeriod = {
   start: string;
   end: string;
@@ -35,10 +35,24 @@ function dayBefore(value: string) {
 export function memberStatementPeriods(
   year: FiscalYearDates,
   scope: MemberStatementScope,
+  today?: string,
 ): MemberStatementPeriod[] {
   if (year.endsOn < year.startsOn) throw new Error("Invalid fiscal-year dates.");
   if (scope === "year") {
     return [{ start: year.startsOn, end: year.endsOn, label: "Whole fiscal year" }];
+  }
+  if (scope === "last-3-months" || scope === "last-6-months") {
+    // Active years end the rolling window today; closed years end at FY end.
+    // Use calendar-month subtraction (clamp month-end) and inclusive dates.
+    const now = today ?? dateKey(new Date());
+    const end = now < year.startsOn ? year.startsOn : now > year.endsOn ? year.endsOn : now;
+    const months = scope === "last-3-months" ? 3 : 6;
+    const candidate = nextMonths(end, -months);
+    return [{
+      start: candidate < year.startsOn ? year.startsOn : candidate,
+      end,
+      label: "Last " + months + " months",
+    }];
   }
   if (scope === "six-months") {
     const secondHalfStart = nextMonths(year.startsOn, 6);
