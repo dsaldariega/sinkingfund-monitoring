@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { memberStatementPeriods, type MemberStatementScope } from "@/lib/member-statement-periods";
 import { createPortal } from "react-dom";
 import { ArrowLeft, FileText, Printer, UserRound, X } from "lucide-react";
@@ -46,7 +46,18 @@ export default function MemberStatementDialog({
   // Never display or print an older fiscal year while the new one is loading.
   const snapshot = rawSnapshot?.fiscalYear.id === fiscalYearId ? rawSnapshot : null;
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => () => { if (closeTimer.current !== null) window.clearTimeout(closeTimer.current); }, []);
+  const requestClose = useCallback(() => {
+    if (closeTimer.current !== null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { closeRef.current(); return; }
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => closeRef.current(), 180);
+  }, []);
   const dialogRef = useRef<HTMLElement>(null);
   const periods = useMemo(() => fiscalYear ? memberStatementPeriods(fiscalYear, scope) : [], [fiscalYear, scope]);
   const period = periods[Math.min(periodIndex, periods.length - 1)];
@@ -57,10 +68,7 @@ export default function MemberStatementDialog({
 
   useEffect(() => {
     let active = true;
-    setSnapshot(null);
-    setError("");
-    if (!fiscalYearId) return;
-    setLoading(true);
+    // This dialog is keyed by workspace, fiscal year and member in its parent.
     void getMemberStatementSnapshot(workspaceId, fiscalYearId, memberId)
       .then((result) => { if (active) setSnapshot(result); })
       .catch((reason: unknown) => {
@@ -76,7 +84,7 @@ export default function MemberStatementDialog({
     const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled)") ?? []);
     focusables()[0]?.focus({ preventScroll: true });
     const onKeyboard = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
+      if (event.key === "Escape") { event.preventDefault(); requestClose(); return; }
       if (event.key !== "Tab") return;
       const items = focusables();
       if (!items.length) return;
@@ -96,7 +104,7 @@ export default function MemberStatementDialog({
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, [requestClose]);
 
   useEffect(() => {
     const selector = view === "statement" ? "[data-statement-back]" : "[data-statement-open]";
@@ -132,7 +140,7 @@ export default function MemberStatementDialog({
   const repaymentSum = sumMinor(repayments.map((item) => item.amountMinor));
 
   function openPrintView() {
-    if (!snapshot || !period) return;
+    if (closing || !snapshot || !period) return;
     const popup = window.open("", "_blank");
     if (!popup) {
       setError("Your browser blocked the print tab. Allow pop-ups for PondoTa and try again.");
@@ -187,7 +195,7 @@ export default function MemberStatementDialog({
       "<div class='meta'><div><b>Group:</b> " + escapeHtml(snapshot.groupName) + "</div>" +
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
       "<div><b>Fiscal year:</b> " + escapeHtml(snapshot.fiscalYear.name) + "</div>" +
-      "<div><b>Current member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
+      "<div><b>Fiscal-year member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
       "<div><b>Tier:</b> " + escapeHtml(snapshot.assignment?.tier ?? "Not assigned") + "</div>" +
       "<div><b>Shares at as-of date:</b> " + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</div>" +
       "<div><b>Statement period:</b> " + escapeHtml(labelDate(period.start) + " – " + labelDate(period.end)) + "</div></div>" +
@@ -222,10 +230,10 @@ export default function MemberStatementDialog({
   }
 
   return createPortal(
-    <div className="animate-modal-backdrop fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto overscroll-contain bg-text-muted/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
-      role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={`${closing ? "animate-modal-backdrop-exit" : "animate-modal-backdrop"} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto overscroll-contain bg-text-muted/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6`}
+      role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-statement-heading"
-        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+        className={`sfm-modal-panel ${closing ? "animate-modal-panel-exit pointer-events-none" : "animate-modal-panel"} my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-2xl sm:max-h-[calc(100dvh-3rem)]`}>
         <div className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5">
           <div>
             <h2 id="member-statement-heading" className="flex items-center gap-2 text-lg font-bold tracking-tight text-text-primary">
@@ -236,7 +244,7 @@ export default function MemberStatementDialog({
               {memberName} · {view === "details" ? "Review the member before opening a statement." : "Choose a reporting period."}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close member details"
+          <button type="button" onClick={requestClose} aria-label="Close member details"
             className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:bg-background">
             <X size={18} />
           </button>
@@ -280,7 +288,7 @@ export default function MemberStatementDialog({
             )}
             <p className="text-xs leading-5 text-text-muted">
               Financial statements show recorded payments, loans and repayments for a selected reporting period.
-              Annual interest shares use PondoTa's existing contribution-weighted allocation.
+              Annual interest shares use PondoTa&apos;s existing contribution-weighted allocation.
             </p>
           </div>
         ) : (
@@ -420,15 +428,15 @@ export default function MemberStatementDialog({
         </div>
         )}
         <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-background/50 p-4 sm:px-6">
-          <button type="button" onClick={onClose}
+          <button type="button" onClick={requestClose}
             className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text-muted hover:bg-background">Close</button>
           {view === "details" ? (
-            <button type="button" data-statement-open onClick={() => setView("statement")} disabled={loading || !snapshot}
+            <button type="button" data-statement-open onClick={() => setView("statement")} disabled={closing || loading || !snapshot}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50">
               <FileText size={16} /> View Financial Statement
             </button>
           ) : (
-            <button type="button" onClick={openPrintView} disabled={loading || !snapshot || !period}
+            <button type="button" onClick={openPrintView} disabled={closing || loading || !snapshot || !period}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50">
               <Printer size={16} /> Print / Save as PDF
             </button>
