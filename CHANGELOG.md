@@ -2,7 +2,25 @@
 
 PondoTa records notable **released** changes here. The in-app history in **Settings → App Updates & Changelog** uses the same release summaries from `lib/app-releases.ts`.
 
-This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before this official versioned release, the npm package was labeled `0.1.0`. The package version now reflects the first public release.
+This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
+
+## [1.1.0] - 2026-12-24
+
+### Release history and product presentation
+
+**Added**
+- **App Updates & Changelog** section in Settings, displaying the current app version and expandable notes for every shipped release.
+- Official repository `CHANGELOG.md`, with a product-facing release history starting at v1.0.0.
+
+**Improved**
+- Redesigned the GitHub README with the PondoTa logo, technology badges, live app and release links, and a clearer feature overview.
+- Documented responsive support for desktop, tablet/iPad, and mobile, without claiming an unavailable tablet screenshot.
+- Fixed small, rounding-induced desktop DataTable horizontal overflow.
+- Aligned the Distribution total footer across desktop and compact layouts.
+
+**Compatibility**
+- No contribution frequency, financial calculation, or IndexedDB schema changes in this version. Existing group data and backup formats are preserved.
+- The operational contribution workflow remains weekly. Daily, Kinsenas, and monthly collection workflows are not shipped yet.
 
 ## [1.0.0] - 2026-12-22
 
@@ -35,6 +53,6 @@ This is a curated product history reconstructed from the repository and existing
 - Daily, Kinsenas (15th/30th, February month-end fallback), and fully supported monthly collections are **planned for a later version**, not included in v1.0.0.
 - Browser-local records do not automatically sync between devices or domains.
 
-## Planned — v1.1.0 (not released)
+## Planned — flexible contribution scheduling (future release, not shipped)
 
 Flexible contribution scheduling: **Daily**, **Weekly**, **Kinsenas** (15th and 30th, with February automatically using its last day), and **Monthly**. Release only after contribution validation, reporting, distributions, sample records and backup compatibility are updated and verified. This section is a roadmap, not a shipped changelog entry.
