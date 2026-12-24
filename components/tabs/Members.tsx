@@ -534,10 +534,10 @@ export default function MembersAndTiers({
                     type="button"
                     disabled={busy || fiscalYears.length === 0}
                     onClick={() => setStatementMember(member)}
-                    title="Review contributions, loans, earnings and print this member\u0027s statement"
+                    title="View member details and financial statement"
                     className="min-h-11 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-hover-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                   >
-                    Statement
+                    View
                   </button>
                   <button
                     type="button"
