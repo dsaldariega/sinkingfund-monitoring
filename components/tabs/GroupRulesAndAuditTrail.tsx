@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import DataTable from "@/components/ui/DataTable";
+import { collectionScheduleLabel, resolveCollectionSchedule } from "@/lib/db/collection-schedule";
 import type {
   AuditLogRecord,
   FiscalYearRecord,
@@ -319,7 +320,7 @@ export default function GroupRulesAndAuditTrail({
                   {!fiscalYear
                     ? "Available after fiscal-year setup"
                     : allowHeadChangesDuringActiveFiscalYear
-                      ? "Allowed from the next eligible Sunday"
+                      ? "Allowed from the next scheduled collection date"
                       : "Locked"}
                 </span>
               </div>
@@ -329,7 +330,7 @@ export default function GroupRulesAndAuditTrail({
             {!fiscalYear
               ? "Start a fiscal year to apply and view the share-change policy chosen during group setup."
               : allowHeadChangesDuringActiveFiscalYear
-                ? "Changes to existing shares begin on the next eligible Sunday; earlier weekly dues stay unchanged. Increases reserve capacity, and decreases free capacity when they take effect."
+                ? "Changes to existing shares begin on the next scheduled collection date; earlier dues stay unchanged. Increases reserve capacity, and decreases free capacity when they take effect."
                 : "Existing shares cannot increase or decrease while a fiscal year is active."}{" "}
             Initial shares can still be assigned when registering a member.
             This rule is saved during group setup.
@@ -353,7 +354,7 @@ export default function GroupRulesAndAuditTrail({
               <div className={rowClass}>
                 <span className="shrink-0 text-text-muted">Schedule</span>
                 <span className="whitespace-nowrap text-right font-semibold">
-                  Weekly
+                  {fiscalYear ? collectionScheduleLabel(resolveCollectionSchedule(fiscalYear)) : "Select a fiscal year"}
                 </span>
               </div>
               <div className={rowClass}>
@@ -367,9 +368,7 @@ export default function GroupRulesAndAuditTrail({
             </div>
           </div>
           <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
-            The ledger and bulk dues use weeks starting on Sunday, regardless
-            of the collection schedule saved during setup. New collection weeks and payment dates
-            must fall within the selected fiscal year. Bulk generation records the remaining balances as paid.
+            The ledger uses the selected fiscal year&apos;s locked schedule. Scheduled collection dates and payment dates must fall within that fiscal year. Bulk generation records the remaining balances as paid.
           </p>
         </section>
 
