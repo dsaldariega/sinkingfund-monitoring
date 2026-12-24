@@ -46,6 +46,7 @@ export function validateMemberAllocation(input: MemberAllocationInput): void {
   const candidate: MemberFiscalYearRecord = {
     id: previous?.id ?? fiscalYear.id + ":" + member.id,
     workspaceId, fiscalYearId: fiscalYear.id, memberId: member.id, tier, allocatedHeads,
+    memberStatus: member.status,
     headHistory: input.headHistory ?? (previous?.allocatedHeads === allocatedHeads ? previous.headHistory : undefined),
     createdAt: previous?.createdAt ?? member.createdAt,
     updatedAt: previous?.updatedAt ?? member.updatedAt,
@@ -65,7 +66,7 @@ export function validateMemberAllocation(input: MemberAllocationInput): void {
 
   // Replace the candidate in the roster so a reactivation is counted before it is saved.
   const roster = input.members.filter((item) => item.workspaceId === workspaceId && item.id !== member.id).concat(member);
-  const activeMemberIds = new Set(roster.filter((item) => item.status === "active").map((item) => item.id));
+  const activeMemberIds = new Set(roster.filter((item) => item.id === member.id ? member.status === "active" : assignments.some(row => row.workspaceId === workspaceId && row.fiscalYearId === fiscalYear.id && row.memberId === item.id && (row.memberStatus ?? item.status) === "active")).map((item) => item.id));
   if (information && activeMemberIds.size > information.maxMembers) {
     throw new Error("The group has reached its maximum of " + information.maxMembers + " active members.");
   }
