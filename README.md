@@ -49,6 +49,10 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 ---
 
+## User guide
+
+The versioned PDF user guide is served from `public/guides/PondoTa_User_Guide_v1.3.0.pdf`. Include the PDF in the release commit before deploying. The footer and Settings → App Updates & Changelog show the download when the exact guide file is present at build time. No login or external storage is required. To update the guide, commit the new PDF and update `lib/user-guide.ts` together; older guide files can be retained to preserve shared links.
+
 ## Latest release
 
 **v1.3.0 · December 24, 2026 (release candidate on dev)** — Daily, any-weekday weekly, Kinsenas and monthly collections; locked FY schedules, schedule-aware dates, head changes, statements, CSV and expanded Demo Space. Existing financial rules and stored records are retained. See the [changelog](CHANGELOG.md) and [release checklist](docs/v1.3.0-release-checklist.md).
