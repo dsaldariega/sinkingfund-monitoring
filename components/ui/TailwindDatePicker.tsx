@@ -21,6 +21,8 @@ export default function TailwindDatePicker({
   min,
   max,
   sundayOnly = false,
+  isDateAllowed,
+  currentCollectionDate,
   ledgerLayout = false,
 }: {
   value: string;
@@ -31,6 +33,8 @@ export default function TailwindDatePicker({
   min?: string;
   max?: string;
   sundayOnly?: boolean;
+  isDateAllowed?: (date: string) => boolean;
+  currentCollectionDate?: string;
   ledgerLayout?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -176,13 +180,11 @@ export default function TailwindDatePicker({
         new Date(current.getFullYear(), current.getMonth() + amount, 1),
     );
 
+  const unavailableDate = (date: string) => Boolean((min && date < min) || (max && date > max) || (sundayOnly && parseIso(date).getDay() !== 0) || (isDateAllowed && !isDateAllowed(date)));
+  const quickDate = currentCollectionDate ?? toIso(sundayOnly ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - new Date().getDay(), 12) : new Date());
   const chooseDate = (day: number) => {
     const chosen = toIso(new Date(year, month, day, 12));
-    if (
-      (min && chosen < min) ||
-      (max && chosen > max) ||
-      (sundayOnly && new Date(year, month, day, 12).getDay() !== 0)
-    ) {
+    if (unavailableDate(chosen)) {
       return;
     }
     onChange(chosen);
@@ -309,11 +311,7 @@ export default function TailwindDatePicker({
                 const dateValue = toIso(new Date(year, month, day, 12));
                 const selected = value === dateValue;
                 const today = toIso(new Date()) === dateValue;
-                const unavailable = Boolean(
-                  (min && dateValue < min) ||
-                  (max && dateValue > max) ||
-                  (sundayOnly && new Date(year, month, day, 12).getDay() !== 0),
-                );
+                const unavailable = unavailableDate(dateValue);
                 return (
                   <button
                     key={dateValue}
@@ -353,34 +351,11 @@ export default function TailwindDatePicker({
               </button>
               <button
                 type="button"
-                disabled={Boolean(
-                  (min &&
-                    (sundayOnly
-                      ? toIso(
-                          new Date(
-                            new Date().getFullYear(),
-                            new Date().getMonth(),
-                            new Date().getDate() - new Date().getDay(),
-                            12,
-                          ),
-                        )
-                      : toIso(new Date())) < min) ||
-                  (max &&
-                    (sundayOnly
-                      ? toIso(
-                          new Date(
-                            new Date().getFullYear(),
-                            new Date().getMonth(),
-                            new Date().getDate() - new Date().getDay(),
-                            12,
-                          ),
-                        )
-                      : toIso(new Date())) > max),
-                )}
+                disabled={!quickDate || unavailableDate(quickDate)}
                 onClick={() => {
-                  const now = new Date();
-                  if (sundayOnly) now.setDate(now.getDate() - now.getDay());
-                  const chosen = toIso(now);
+                  if (!quickDate || unavailableDate(quickDate)) return;
+                  const chosen = quickDate;
+                  const now = parseIso(chosen);
                   setVisibleMonth(
                     new Date(now.getFullYear(), now.getMonth(), 1),
                   );
@@ -390,7 +365,7 @@ export default function TailwindDatePicker({
                 }}
                 className="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-100"
               >
-                {sundayOnly ? "This week" : "Today"}
+                {currentCollectionDate !== undefined ? "Current collection" : sundayOnly ? "This week" : "Today"}
               </button>
             </div>
           </div>,
