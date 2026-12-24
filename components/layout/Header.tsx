@@ -38,6 +38,7 @@ type HeaderProps = {
   fiscalYears?: FiscalYearRecord[];
   onSelectFiscalYear?: (id: string) => void;
   fiscalYearSwitchDisabled?: boolean;
+  workspaceSwitchDisabled?: boolean;
   activeSection: Section;
   tabs: NavTabItem[];
   fiscalYearLabel: (fiscalYear: FiscalYearRecord) => string;
@@ -55,6 +56,7 @@ export default function Header({
   fiscalYears = [],
   onSelectFiscalYear,
   fiscalYearSwitchDisabled = false,
+  workspaceSwitchDisabled = false,
   activeSection,
   tabs,
   fiscalYearLabel,
@@ -290,6 +292,7 @@ export default function Header({
               <div className="col-span-2 row-start-3 min-w-0 md:order-none md:basis-auto md:flex-1">
                 <TailwindDropdown
                   ariaLabel="Sinking Fund Group"
+                  disabled={workspaceSwitchDisabled}
                   value={workspaceId}
                   onChange={onSelectWorkspace}
                   onCreate={onOpenNewGroup}
