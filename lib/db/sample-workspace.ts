@@ -22,12 +22,13 @@ import {
 import { validateMemberAllocation } from "@/lib/db/member-allocation";
 import { assertFiscalYearCanClose } from "@/lib/db/fiscal-years";
 import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
+import { LEGACY_COLLECTION_SCHEDULE, listCollectionDates, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import {
   validateWorkspaceBackup,
   type WorkspaceBackup,
 } from "@/lib/db/workspace-backup";
 
-export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready" | "multi-year-membership";
+export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready" | "multi-year-membership" | "daily-collections" | "friday-collections" | "kinsenas-collections" | "monthly-collections";
 
 export const SAMPLE_WORKSPACE_SCENARIOS = [
   {
@@ -45,6 +46,10 @@ export const SAMPLE_WORKSPACE_SCENARIOS = [
     label: "Multi-Year Membership",
     description: "Switch between a closed FY and an active FY, compare returning members, enroll former members, and print statements with mixed payment timing.",
   },
+  { value: "daily-collections" as const, label: "Daily Collections", description: "Explore daily dues with 120 members and recent daily payments." },
+  { value: "friday-collections" as const, label: "Weekly Friday Collections", description: "Explore weekly contributions on a weekday other than Sunday." },
+  { value: "kinsenas-collections" as const, label: "Kinsenas Collections", description: "Practice collections on the 15th and 30th, with February month-end adjustment." },
+  { value: "monthly-collections" as const, label: "Monthly Collections", description: "Explore monthly dues on the 31st, adjusted to month-end for shorter months." },
 ];
 
 function makeId(): string {
@@ -111,10 +116,21 @@ export function buildSampleWorkspaceRecords(
   end.setUTCFullYear(end.getUTCFullYear() + 1);
   end.setUTCDate(end.getUTCDate() - 1);
   const distribution = shiftDays(sundayOnOrBefore(end), 7);
+  const schedule: CollectionSchedule = scenario === "daily-collections" ? { frequency: "daily" }
+    : scenario === "friday-collections" ? { frequency: "weekly", collectionDay: 5 }
+    : scenario === "kinsenas-collections" ? { frequency: "kinsenas" }
+    : scenario === "monthly-collections" ? { frequency: "monthly", collectionDay: 31 }
+    : LEGACY_COLLECTION_SCHEDULE;
+  const flexibleDemo = ["daily-collections", "friday-collections", "kinsenas-collections", "monthly-collections"].includes(scenario);
   const lastWeek = scenario === "year-end-ready" ? sundayOnOrBefore(end) : currentWeek;
-  const weekStarts = Array.from({ length: 30 }, (_, index) =>
-    isoDate(shiftDays(lastWeek, -(29 - index) * 7)),
-  );
+  const weekStarts = flexibleDemo
+    ? listCollectionDates({ startsOn: isoDate(start), endsOn: isoDate(today) }, schedule).slice(-30)
+    : Array.from({ length: 30 }, (_, index) => isoDate(shiftDays(lastWeek, -(29 - index) * 7)));
+  const lastPeriodIndex = weekStarts.length - 1;
+  const loanPeriodIndex = flexibleDemo ? Math.floor(lastPeriodIndex * 0.5) : 16;
+  const repaymentPeriods = flexibleDemo
+    ? Array.from({ length: 3 }, (_, index) => loanPeriodIndex + Math.ceil((lastPeriodIndex - loanPeriodIndex) * (index + 1) / 3))
+    : [20, 24, 28];
   const eventAt = (date: string, hour: number, seconds = 0): string => {
     const planned = new Date(date + "T00:00:00.000Z");
     planned.setUTCHours(hour, 0, seconds);
@@ -140,6 +156,11 @@ export function buildSampleWorkspaceRecords(
   configuration.information.defaultHeadsPerMember = 2;
   configuration.information.maximumHeadsPerMember = 3;
   configuration.contributions.effectiveFrom = isoDate(scenario === "multi-year-membership" ? priorStart : start);
+  configuration.contributions.frequency = schedule.frequency;
+  configuration.contributions.collectionDay = "collectionDay" in schedule ? schedule.collectionDay : 0;
+  configuration.contributions.scheduleVersion = 1;
+  if (scenario === "monthly-collections") configuration.contributions.amountPerHeadMinor = 50000;
+  if (scenario === "kinsenas-collections") configuration.contributions.amountPerHeadMinor = 20000;
   configuration.tiers.silver.maxHeadsPerMember = 3;
   configuration.tiers.gold.maxHeadsPerMember = 3;
   validateGroupConfiguration(configuration);
@@ -151,6 +172,7 @@ export function buildSampleWorkspaceRecords(
     endsOn: isoDate(end),
     distributionOn: isoDate(distribution),
     status: "active",
+    collectionSchedule: schedule,
     memberEnrollment: scenario === "multi-year-membership" ? "carry-over" : "empty",
     maxTotalHeads: configuration.information.totalAvailableHeads,
     maxHeadsPerMember: configuration.information.maximumHeadsPerMember,
@@ -197,7 +219,7 @@ export function buildSampleWorkspaceRecords(
     action: "fiscal_year.created", entityType: "fiscal_year", entityId: fiscalYearId,
     details: {
       name: fiscalYear.name, startsOn: fiscalYear.startsOn, endsOn: fiscalYear.endsOn,
-      distributionOn: fiscalYear.distributionOn, status: "active", assignedMembers: 0,
+      distributionOn: fiscalYear.distributionOn, collectionSchedule: schedule, status: "active", assignedMembers: 0,
     },
     occurredAt: activeYearCreatedAt, createdAt: activeYearCreatedAt, updatedAt: activeYearCreatedAt,
   }];
@@ -264,8 +286,8 @@ export function buildSampleWorkspaceRecords(
 
   weekStarts.forEach((weekStart, weekIndex) => {
     members.forEach((member, memberIndex) => {
-      const missedCurrentWeek = weekIndex === 29 && memberIndex % 9 === 0;
-      const missedEarlierWeek = weekIndex === 14 && memberIndex % 13 === 0;
+      const missedCurrentWeek = weekIndex === lastPeriodIndex && memberIndex % 9 === 0;
+      const missedEarlierWeek = weekIndex === Math.floor(lastPeriodIndex / 2) && memberIndex % 13 === 0;
       if (missedCurrentWeek || missedEarlierWeek) return;
       const dueMinor = member.heads * configuration.contributions.amountPerHeadMinor;
       const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0);
@@ -279,9 +301,8 @@ export function buildSampleWorkspaceRecords(
       context.contributions.push(result.record);
       audits.push(result.audit);
     });
-    if (weekIndex === 16) {
-      // Seventeen funded weeks precede lending. Each borrower is checked
-      // against the contributions and treasury that existed at issuance.
+    if (weekIndex === loanPeriodIndex) {
+      // Each borrower is checked against actual contributions and treasury at issuance.
       members.slice(0, 75).forEach((member, index) => {
         const result = prepareLoan(context, member.id, member.heads * 50000, 3,
           eventAt(weekStart, 12, index));
@@ -289,7 +310,7 @@ export function buildSampleWorkspaceRecords(
         audits.push(result.audit);
       });
     }
-    const installment = [20, 24, 28].indexOf(weekIndex);
+    const installment = repaymentPeriods.indexOf(weekIndex);
     if (installment < 0) return;
     context.loans.forEach((loan, index) => {
       const installmentCount = scenario === "year-end-ready" || index % 4 === 0 ? 3 : index % 3;
@@ -323,7 +344,7 @@ export function buildSampleWorkspaceRecords(
     id: makeId(), workspaceId, fiscalYearId,
     action: "workspace.demo_seeded", entityType: "workspace", entityId: workspaceId,
     details: {
-      scenario, members: members.length, contributionWeeks: weekStarts.length,
+      scenario, members: members.length, contributionWeeks: weekStarts.length, collectionPeriods: weekStarts.length, collectionSchedule: schedule,
       contributions: context.contributions.length, loans: context.loans.length,
       repayments: context.repayments.length,
     },
@@ -453,7 +474,7 @@ async function writeSampleWorkspace(
       if (replaceWorkspaceId && previous?.isSample !== true) {
         throw new Error("Only an existing sample group can be reset.");
       }
-      const selectedScenario = scenario ?? (previous?.description?.startsWith("Multi-Year Membership:") ? "multi-year-membership" : previous?.description?.startsWith("Year-End Ready:") ? "year-end-ready" : "active-treasury");
+      const selectedScenario = scenario ?? SAMPLE_WORKSPACE_SCENARIOS.find(item => previous?.description?.startsWith(item.label + ":"))?.value ?? "active-treasury";
       const backup = buildSampleWorkspaceRecords(selectedScenario, existing.map((item) => item.name));
       result = backup.workspace;
       if (replaceWorkspaceId) removeWorkspaceRecords(transaction, replaceWorkspaceId);
