@@ -2,7 +2,7 @@
  * Public-facing release notes. Finalize entries on the development branch before production deployment.
  * The app's display version must match package.json and CHANGELOG.md.
  */
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.2.1";
 
 export type ReleaseNoteGroup = {
   title: string;
@@ -18,6 +18,21 @@ export type AppRelease = {
 };
 
 export const APP_RELEASES: readonly AppRelease[] = [
+  {
+    version: "1.2.1",
+    date: "2026-12-24",
+    title: "Branding refinement",
+    summary: "A refreshed browser-tab favicon using the official PondoTa peso emblem.",
+    groups: [
+      {
+        title: "Fixed",
+        changes: [
+          "Use the official square PondoTa emblem as the browser-tab icon.",
+          "Preserve existing branding, financial behavior and stored data.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.2.0",
     date: "2026-12-24",
