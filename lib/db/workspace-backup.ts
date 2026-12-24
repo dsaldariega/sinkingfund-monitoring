@@ -245,7 +245,10 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
           invalid("Head allocation effective dates must be within their fiscal year.");
         }
         if (index > 0 && (effectiveFrom <= previousDate || !isCollectionDate(schedules.get(year.id)!, effectiveFrom))) {
-          invalid("Head allocation changes must use strictly increasing scheduled collection dates.");
+          const schedule = schedules.get(year.id)!;
+          invalid(schedule.frequency === "weekly" && schedule.collectionDay === 0
+            ? "Head allocation changes must use strictly increasing Sunday dates."
+            : "Head allocation changes must use strictly increasing scheduled collection dates.");
         }
         previousDate = effectiveFrom;
       }
@@ -267,7 +270,12 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
   for (const contribution of records.contributions) {
     requireFinancialOwner(contribution, "Contribution");
     const weekStart = date(contribution.weekStart, "Contribution collection date");
-    if (!isCollectionDate(schedules.get(contribution.fiscalYearId)!, weekStart)) invalid("Contribution date must match its fiscal-year collection schedule.");
+    const schedule = schedules.get(contribution.fiscalYearId)!;
+    if (!isCollectionDate(schedule, weekStart)) {
+      invalid(schedule.frequency === "weekly" && schedule.collectionDay === 0
+        ? "Contribution weeks must start on Sunday."
+        : "Contribution date must match its fiscal-year collection schedule.");
+    }
     date(contribution.paidAt, "Contribution paid date");
     integer(contribution.amountMinor, "Contribution amount", 1);
     if (contribution.referenceId !== undefined) text(contribution.referenceId, "Contribution reference ID");
