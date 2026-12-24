@@ -136,7 +136,7 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
       (member) =>
         member.workspaceId === workspaceId &&
         assignments.some((assignment) => assignment.workspaceId === workspaceId && assignment.fiscalYearId === fiscalYearId && assignment.memberId === member.id) &&
-        (fiscalYear.status !== "active" || member.status === "active"),
+        (fiscalYear.status !== "active" || (assignments.find(item => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId && item.memberId === member.id)?.memberStatus ?? member.status) === "active"),
     ),
     assignments: assignments.filter(
       (item) =>
