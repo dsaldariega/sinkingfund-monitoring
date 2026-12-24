@@ -51,7 +51,7 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 ## Latest release
 
-**v1.2.0 · December 24, 2026 (unreleased on dev)** — Fiscal-year member management, returning-member enrollment, historical review, and member statements with monthly/six-month/whole-year views, A4 printing and Save as PDF. Interest allocation uses PondoTa's existing fiscal-year distribution rules. See the [full changelog](CHANGELOG.md).
+**v1.2.0 · December 24, 2026 (unreleased on dev)** — Fiscal-year member management, returning-member enrollment, historical review, and member statements with whole-year, recent three/six-month and specific-month date ranges, A4 printing and Save as PDF. Interest allocation uses PondoTa's existing fiscal-year distribution rules. See the [full changelog](CHANGELOG.md).
 
 **v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
 
@@ -283,15 +283,15 @@ The CSV is intended for reporting and spreadsheet review. It is not a complete b
 
 ### Member statements and printing
 
-Go to **Members → View** for the member. The member-details dialog shows a short financial overview; choose **View Financial Statement** to select one of three reporting periods within the fiscal year already selected in the header. The detail and statement views share the same modal, avoiding stacked dialogs:
+Go to **Members → View** for the member. The single Member Details dialog displays the member identity, fiscal-year summary and transaction histories. **Date range** filters the histories and exports within the FY already selected in the header:
 
 - **One month:** a selected calendar month, clipped to the fiscal-year start/end dates.
-- **Six months:** the first or remaining half of the selected fiscal year.
+- **Last 3 or 6 months:** a rolling range ending today or at the end of the selected FY, whichever is earlier, clipped to the FY start.
 - **Whole fiscal year:** all recorded payments for that year.
 
 The statement provides contribution payment history, loan issuance and repayment details, a balance calculated as of the statement date, and the member's fiscal-year interest/payout preview. Contribution rows display **Collection week → Paid on → Payment timing → Amount**. Timing is an informational display-only indicator relative to the recorded collection date: **Early / On time** (green), **1–3 days late** (warning), or **4+ days late** (red). Partial-payment rules and financial records are unaffected. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
 
-Choose **Print / Save as PDF** to open a clean A4 print view with the browser print dialog (or press Ctrl+P in the print tab). Choose your printer for a hard copy or **Save as PDF** to create a PDF locally. Printing is read-only and does not create financial transactions. Pop-up permission may be required by the browser.
+Choose **Export → Print statement** or **Save as PDF** to open a clean A4 print view with the browser print dialog (or press Ctrl+P in the print tab). Choose your printer for a hard copy or **Save as PDF** to create a PDF locally. Printing is read-only and does not create financial transactions. Pop-up permission may be required by the browser. **Export → Share via email** opens the print-ready statement with instructions to save the PDF and open an email draft; attach the saved file manually. No records are sent automatically.
 
 ### JSON backup download
 
