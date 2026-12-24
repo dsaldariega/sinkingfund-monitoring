@@ -2844,7 +2844,9 @@ export default function AdminWorkspaceConsole({
                         ? "Deactivate member"
                         : "Reactivate member",
                     execute: async () => {
+                      if (!year || year.status !== "active") throw new Error("Select the active fiscal year first.");
                       await updateMember(workspace.id, item.id, {
+                        fiscalYearId: year.id,
                         status:
                           item.status === "active" ? "inactive" : "active",
                       });
@@ -2862,11 +2864,12 @@ export default function AdminWorkspaceConsole({
                   requestConfirmation({
                     title: "Permanently delete " + item.name + "?",
                     description:
-                      "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
+                      "Only an inactive member exclusive to the active fiscal year and without contributions or loans can be deleted. Historical memberships and financial records are preserved.",
                     confirmLabel: "Delete member",
                     destructive: true,
                     execute: async () => {
-                      await deleteInactiveMember(workspace.id, item.id);
+                      if (!year || year.status !== "active") throw new Error("Select the active fiscal year first.");
+                      await deleteInactiveMember(workspace.id, item.id, year.id);
                       await reload();
                       setMessage("Inactive member deleted.");
                     },
