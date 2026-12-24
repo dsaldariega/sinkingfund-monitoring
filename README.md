@@ -1,8 +1,59 @@
-# PondoTa
+<div align="center">
 
-A browser-based administration tool for managing Philippine sinking fund groups, member contributions, loans, repayments, fiscal years, member distributions, and activity history.
+<img src="public/PondoTaLogo.svg" alt="PondoTa official logo" width="260" />
 
-The application is designed for an administrator/custodian managing multiple independent groups. It is a web application only. Operational records are stored in the browser using IndexedDB; there is no member login or hosted financial database.
+### Group savings and loans, made simpler.
+
+A **local-first** financial administration application for Philippine sinking fund groups. Manage members, contributions, loans, fiscal years, and member payouts — all from a responsive workspace.
+
+[![Release](https://img.shields.io/badge/release-v1.1.0-0A3D2F?style=flat-square)](CHANGELOG.md)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![IndexedDB](https://img.shields.io/badge/storage-IndexedDB-22C58B?style=flat-square)
+
+**[Launch PondoTa](https://pondota.vercel.app)** · **[Release notes](CHANGELOG.md)** · **[Setup guide](#getting-started)**
+
+</div>
+
+---
+
+## Meet PondoTa
+
+PondoTa helps an administrator manage savings groups without asking members to create accounts or storing financial records in a hosted database. Explore **Demo Space** with sample records before setting up a real group.
+
+| Area | What it helps you do |
+| :--- | :--- |
+| **Overview & Treasury** | Monitor group balances and recent activity. |
+| **Contributions** | Record weekly dues, partial payments where permitted, and bulk collections. |
+| **Loans & Repayments** | Review eligibility, manage loans, and follow repayment history. |
+| **Members & Tiers** | Maintain member lists, share allocations, and group tiers. |
+| **Fiscal Years & Distribution** | Manage annual cycles, calculate distributions, and record payouts. |
+| **Rules & Audit** | Review financial settings and activity records. |
+| **Backups & Exports** | Save JSON backups locally or optionally to Google Drive, and export reports. |
+
+### Responsive on desktop, tablet, and mobile
+
+PondoTa supports **desktop monitors, tablets (including iPad), and phones**. The interface adapts its navigation, forms, data tables, and member views to smaller screens. **Tablet support is included — a separate tablet screenshot is not required.**
+
+**Desktop:** Full workspace views and searchable financial tables.  
+**Tablet / iPad:** Responsive navigation and layouts for medium-width screens.  
+**Mobile:** Compact controls and member-friendly cards for managing the group on the go.
+
+### Local first. Administrator-controlled.
+
+Financial records are saved in the current browser using **IndexedDB**. No member login or hosted financial database is required. Backup and restore are administrator actions, and **Google Drive is optional**.
+
+> **Remember:** Data does not automatically sync across browsers, devices, or website origins. Export backups regularly. Browser storage is not encrypted by default.
+
+> **Release scope:** v1.1.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
+
+---
+
+## Latest release
+
+**v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
+
+**v1.0.0 · December 22, 2026** — First official PondoTa release.
 
 ## Contents
 

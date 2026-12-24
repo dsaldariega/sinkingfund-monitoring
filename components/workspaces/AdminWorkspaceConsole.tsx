@@ -64,6 +64,7 @@ import MembersAndTiers from "@/components/tabs/Members";
 import type { GroupConfiguration } from "@/lib/db/group-configuration";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import AppChangelog from "@/components/workspaces/AppChangelog";
 
 import {
   listFiscalYears,
@@ -3355,6 +3356,8 @@ export default function AdminWorkspaceConsole({
                     </div>
                   )}
                 </section>
+
+                <AppChangelog />
               </div>
             )}
           </>
