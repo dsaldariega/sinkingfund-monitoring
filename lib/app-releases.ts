@@ -20,7 +20,7 @@ export type AppRelease = {
 export const APP_RELEASES: readonly AppRelease[] = [
   {
     version: "1.0.0",
-    date: "2026-12-24",
+    date: "2026-12-22",
     title: "First official release",
     summary: "PondoTa is ready for managing group savings, contributions, loans, and year-end distributions in one local-first workspace.",
     groups: [
