@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture, addMember, getRows } from "./helpers";
-import { putRecord, type ContributionRecord } from "@/lib/db/indexed-db";
+import { type ContributionRecord } from "@/lib/db/indexed-db";
 import { getCollectionSummary, getCollectionPeriodNumber, recordContribution, generateCollectionContributions } from "@/lib/db/contributions";
 import { getNextHeadChangeDate, planHeadAllocationChange, getAllocatedHeadsAt } from "@/lib/db/head-allocations";
 import type { CollectionSchedule } from "@/lib/db/collection-schedule";
@@ -16,13 +16,15 @@ const cases: { schedule: CollectionSchedule; date: string; invalidDate?: string;
 
 for (const { schedule, date, invalidDate, ordinal } of cases) {
   test(schedule.frequency + " collection: schedule validation, partial payments and concurrent bulk top-ups", async () => {
-    const context = await fixture();
+    const context = await fixture(configuration => {
+      configuration.contributions.frequency = schedule.frequency;
+      configuration.contributions.collectionDay = "collectionDay" in schedule ? schedule.collectionDay : 0;
+      configuration.contributions.scheduleVersion = 1;
+    });
     const { workspace, year } = context;
+    assert.deepEqual(year.collectionSchedule, schedule);
     const first = await addMember(context, "Partial payer");
     await addMember(context, "Unpaid member");
-    // Test-only fixture: bypass the temporary activation gate to exercise the
-    // real transaction layer before the new schedule controls are shipped.
-    await putRecord("fiscalYears", { ...year, collectionSchedule: schedule });
     assert.equal(await getCollectionPeriodNumber(workspace.id, year.id, date), ordinal);
     const initial = await getCollectionSummary(workspace.id, year.id, date);
     assert.equal(initial.totalDueMinor, 10000);
