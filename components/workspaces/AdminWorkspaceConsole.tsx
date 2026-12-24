@@ -556,10 +556,13 @@ export default function AdminWorkspaceConsole({
       "."
     : "Select a fiscal year to export a contribution CSV.";
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
-  const activeMembers = useMemo(
-    () => members.filter((member) => fiscalYearAssignments.some((assignment) => assignment.memberId === member.id && (assignment.memberStatus ?? member.status) === "active")),
-    [members, fiscalYearAssignments],
-  );
+  const yearMembers = useMemo(() => {
+    if (!matchingYear) return [];
+    const byMember = new Map(fiscalYearAssignments.map(assignment => [assignment.memberId, assignment]));
+    return members.filter(member => member.workspaceId === workspaceId && byMember.has(member.id))
+      .map(member => ({ ...member, status: byMember.get(member.id)?.memberStatus ?? member.status }));
+  }, [matchingYear, members, fiscalYearAssignments, workspaceId]);
+  const activeMembers = useMemo(() => yearMembers.filter(member => member.status === "active"), [yearMembers]);
   const contributionLedgerMembers = useMemo(
     () =>
       (summary?.members ?? []).map((line) => {
@@ -1757,7 +1760,7 @@ export default function AdminWorkspaceConsole({
           );
         }
         if (returning) {
-          await assignMemberToFiscalYear(workspace.id, year.id, returning.id, memberTier, requestedHeads);
+          await assignMemberToFiscalYear(workspace.id, year.id, returning.id, memberTier, requestedHeads, { enrollOnly: true });
         } else {
           await createMember(workspace.id, {
             name: memberName,
@@ -2586,7 +2589,7 @@ export default function AdminWorkspaceConsole({
                 loanInterestRatePercent={Number(interest) || 0}
                 loanCalculationLabel="Flat/Simple"
                 summary={summary}
-                members={members}
+                members={yearMembers}
                 loans={loans}
                 audit={audit}
                 availableFundsMinor={
@@ -2750,7 +2753,7 @@ export default function AdminWorkspaceConsole({
               <MembersAndTiers
                 workspace={workspace}
                 fiscalYear={year}
-                members={members.filter((member) => fiscalYearAssignments.some((assignment) => assignment.memberId === member.id)).map(member => ({ ...member, status: fiscalYearAssignments.find(assignment => assignment.memberId === member.id)?.memberStatus ?? member.status }))}
+                members={yearMembers}
                 assignments={fiscalYearAssignments}
                 tiers={tierOverview}
                 weeklyContributionPerHeadMinor={Math.round(
