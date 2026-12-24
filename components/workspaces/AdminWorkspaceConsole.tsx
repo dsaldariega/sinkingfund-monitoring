@@ -358,6 +358,7 @@ export default function AdminWorkspaceConsole({
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
+  const [memberEnrollment, setMemberEnrollment] = useState<"carry-over" | "empty">("carry-over");
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
   const [loanEligibility, setLoanEligibility] = useState<Awaited<
     ReturnType<typeof checkLoanEligibility>
@@ -554,8 +555,8 @@ export default function AdminWorkspaceConsole({
     : "Select a fiscal year to export a contribution CSV.";
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
   const activeMembers = useMemo(
-    () => members.filter((member) => member.status === "active"),
-    [members],
+    () => members.filter((member) => member.status === "active" && fiscalYearAssignments.some((assignment) => assignment.memberId === member.id)),
+    [members, fiscalYearAssignments],
   );
   const contributionLedgerMembers = useMemo(
     () =>
@@ -2114,7 +2115,7 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". It will be created as the active fiscal year. Close the current active year first if this group already has one.",
+        ". It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
       confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
@@ -2166,6 +2167,7 @@ export default function AdminWorkspaceConsole({
       startsOn,
       endsOn,
       distributionOn,
+      memberEnrollment,
     });
     return created;
   };
@@ -4216,6 +4218,20 @@ export default function AdminWorkspaceConsole({
                 Distribution also requires a closed year and fully settled loans.
               </span>
             </label>
+            <fieldset className="space-y-3 rounded-xl border border-border p-4">
+              <legend className="px-1 text-sm font-semibold text-text-primary">Member enrollment</legend>
+              {([
+                ["carry-over", "Carry over existing members", "Create new year assignments without copying contributions, loans or payouts."],
+                ["empty", "Start with an empty member list", "No previous members will be automatically enrolled."],
+              ] as const).map(([value, label, description]) => (
+                <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-3">
+                  <input type="radio" name="memberEnrollment" value={value} checked={memberEnrollment === value}
+                    onChange={() => setMemberEnrollment(value)} className="mt-1 accent-primary" />
+                  <span className="min-w-0"><span className="block text-sm font-semibold text-text-primary">{label}</span>
+                    <span className="mt-1 block text-xs leading-5 text-text-muted">{description}</span></span>
+                </label>
+              ))}
+            </fieldset>
             <div className="rounded-xl border border-border bg-background p-4">
               <p className="text-sm font-semibold text-text-primary">
                 Fiscal year: FY {fiscalYearYear}
