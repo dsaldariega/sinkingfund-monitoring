@@ -144,6 +144,7 @@ export async function createFiscalYear(
   if (!Number.isSafeInteger(retentionMonths) || retentionMonths < 3 || retentionMonths > 60) {
     throw new Error("Retention months must be a whole number between 3 and 60.");
   }
+  if (input.memberEnrollment !== undefined && input.memberEnrollment !== "carry-over" && input.memberEnrollment !== "empty") throw new Error("Choose a valid fiscal-year enrollment option.");
   const activateImmediately = input.activate !== false;
   const database = await openDatabase();
   const transaction = database.transaction(
@@ -272,9 +273,11 @@ export function assertFiscalYearCanClose(
 export async function closeFiscalYear(workspaceId: string, fiscalYearId: string): Promise<FiscalYearRecord> {
   if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
   const database = await openDatabase();
-  const transaction = database.transaction(["workspaces", "fiscalYears", "loans", "loanRepayments", "auditLogs"], "readwrite");
+  const transaction = database.transaction(["workspaces", "fiscalYears", "members", "memberFiscalYears", "loans", "loanRepayments", "auditLogs"], "readwrite");
   const store = transaction.objectStore("fiscalYears");
   const yearRequest = store.get(fiscalYearId);
+  const memberRequest = transaction.objectStore("members").index("by-workspace").getAll(workspaceId);
+  const assignmentRequest = transaction.objectStore("memberFiscalYears").index("by-fiscal-year").getAll(fiscalYearId);
   const workspaceRequest = transaction.objectStore("workspaces").get(workspaceId);
   const loansRequest = transaction.objectStore("loans").index("by-fiscal-year").getAll(fiscalYearId);
   const repaymentsRequest = transaction.objectStore("loanRepayments").index("by-fiscal-year").getAll(fiscalYearId);
@@ -283,7 +286,7 @@ export async function closeFiscalYear(workspaceId: string, fiscalYearId: string)
     let failure: Error | undefined;
     let ready = 0;
     const apply = () => {
-      if (++ready !== 4) return;
+      if (++ready !== 6) return;
       try {
         const workspace = workspaceRequest.result as WorkspaceRecord | undefined;
         if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
@@ -292,6 +295,12 @@ export async function closeFiscalYear(workspaceId: string, fiscalYearId: string)
         if (existing.status === "closed") { closed = existing; return; }
         assertFiscalYearCanClose(existing, loansRequest.result as LoanRecord[], repaymentsRequest.result as LoanRepaymentRecord[]);
         const now = timestamp();
+        const memberStatuses = new Map((memberRequest.result as MemberRecord[]).filter(member => member.workspaceId === workspaceId).map(member => [member.id, member.status]));
+        for (const assignment of assignmentRequest.result as MemberFiscalYearRecord[]) {
+          if (assignment.workspaceId !== workspaceId || assignment.fiscalYearId !== fiscalYearId || assignment.memberStatus !== undefined) continue;
+          const memberStatus = memberStatuses.get(assignment.memberId);
+          if (memberStatus) transaction.objectStore("memberFiscalYears").put({ ...assignment, memberStatus });
+        }
         closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
         store.put(closed);
         transaction.objectStore("auditLogs").add({
@@ -304,7 +313,7 @@ export async function closeFiscalYear(workspaceId: string, fiscalYearId: string)
         transaction.abort();
       }
     };
-    for (const request of [yearRequest, workspaceRequest, loansRequest, repaymentsRequest]) request.onsuccess = apply;
+    for (const request of [yearRequest, workspaceRequest, loansRequest, repaymentsRequest, memberRequest, assignmentRequest]) request.onsuccess = apply;
     transaction.oncomplete = () => closed ? resolve(closed) : reject(new Error("The fiscal year could not be closed."));
     transaction.onerror = () => reject(failure ?? transactionError(transaction));
     transaction.onabort = () => reject(failure ?? transactionError(transaction));
