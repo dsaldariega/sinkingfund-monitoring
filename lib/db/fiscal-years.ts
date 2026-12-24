@@ -881,7 +881,7 @@ export async function assignMemberToFiscalYear(
             paidByWeek.set(contribution.weekStart, payments);
           }
           for (const [weekStart, payments] of paidByWeek) {
-            const dueMinor = safeMinor(getAllocatedHeadsAt(saved, weekStart) * perHeadMinor, "Weekly contribution due");
+            const dueMinor = safeMinor(getAllocatedHeadsAt(saved, weekStart) * perHeadMinor, "Contribution due");
             if (sumMinor(payments) > dueMinor) {
               throw new Error("The head decrease would reduce the contribution due below payments already recorded for " + weekStart + ". Existing payments must be preserved.");
             }
