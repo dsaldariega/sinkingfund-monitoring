@@ -371,6 +371,7 @@ export default function AdminWorkspaceConsole({
   const [loanHistoryLoading, setLoanHistoryLoading] = useState(false);
   const loanHistoryRequestRef = useRef(0);
   const [memberName, setMemberName] = useState("");
+  const [returningMemberId, setReturningMemberId] = useState("");
   const [heads, setHeads] = useState("1");
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
     "bronze",
@@ -1623,13 +1624,15 @@ export default function AdminWorkspaceConsole({
       setError("Select the active fiscal year before registering members.");
       return;
     }
+    const returning = returningMemberId ? members.find((item) => item.id === returningMemberId && item.status === "active" && !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)) : undefined;
+    if (returningMemberId && !returning) { setError("Choose an eligible returning member."); return; }
     const normalizedName = memberName
       .normalize("NFKC")
       .trim()
       .replace(/\s+/g, " ")
       .toLocaleLowerCase();
     if (
-      members.some(
+      !returning && members.some(
         (item) =>
           item.name
             .normalize("NFKC")
@@ -1645,7 +1648,7 @@ export default function AdminWorkspaceConsole({
       title: "Register this member?",
       description:
         "Add " +
-        memberName.trim() +
+        (returning?.name ?? memberName.trim()) +
         " with " +
         heads +
         " allocated head(s) to " +
@@ -1751,12 +1754,17 @@ export default function AdminWorkspaceConsole({
               " members.",
           );
         }
-        await createMember(workspace.id, {
-          name: memberName,
-          heads: requestedHeads,
-          fiscalYearId: year.id,
-          tier: memberTier,
-        });
+        if (returning) {
+          await assignMemberToFiscalYear(workspace.id, year.id, returning.id, memberTier, requestedHeads);
+        } else {
+          await createMember(workspace.id, {
+            name: memberName,
+            heads: requestedHeads,
+            fiscalYearId: year.id,
+            tier: memberTier,
+          });
+        }
+        setReturningMemberId("");
         setMemberName("");
         setHeads("1");
         setShowMemberModal(false);
@@ -2732,6 +2740,7 @@ export default function AdminWorkspaceConsole({
                 busy={busy}
                 onOpenNewMember={() => {
                   setMemberName("");
+                  setReturningMemberId("");
                   setHeads(String(defaultHeadsPerMember));
                   setError("");
                   setShowMemberModal(true);
@@ -3503,6 +3512,11 @@ export default function AdminWorkspaceConsole({
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-text-primary">
+              Member enrollment
+              <TailwindDropdown ariaLabel="Member enrollment" value={returningMemberId || "new"} onChange={(value) => { setReturningMemberId(value === "new" ? "" : value); setMemberName(""); }} options={[{ value: "new", label: "Register a new member" }, ...members.filter((item) => item.status === "active" && !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)).map((item) => ({ value: item.id, label: "Returning: " + item.name }))]} className="mt-1.5 w-full" />
+              <span className="mt-1 block text-xs font-normal text-text-muted">Returning members keep their identity; this year starts with fresh financial records.</span>
+            </label>
+            {!returningMemberId && <label className="block text-sm font-semibold text-text-primary">
               Full name
               <input
                 className={field}
@@ -3513,7 +3527,7 @@ export default function AdminWorkspaceConsole({
                 onChange={(event) => setMemberName(event.target.value)}
                 placeholder="Enter member full name"
               />
-            </label>
+            </label>}
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-text-primary">
                 Member Tier
