@@ -1,4 +1,5 @@
 "use client";
+import BusyLabel from "@/components/ui/BusyLabel";
 
 import { useMemo } from "react";
 import {
@@ -45,6 +46,9 @@ type Props = {
   tiers: TierOverviewItem[];
   driveConnected: boolean;
   busy: boolean;
+  backupExporting?: boolean;
+  reportExporting?: boolean;
+  driveConnecting?: boolean;
   onExportJSON: () => void;
   onExportCSV: () => void;
   onToggleDrive: () => void;
@@ -233,6 +237,9 @@ export default function GroupRulesAndAuditTrail({
   tiers,
   driveConnected,
   busy,
+  backupExporting = false,
+  reportExporting = false,
+  driveConnecting = false,
   onExportJSON,
   onExportCSV,
   onToggleDrive,
@@ -439,7 +446,7 @@ export default function GroupRulesAndAuditTrail({
             disabled={busy}
             className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Download className="size-3.5 shrink-0" /> Group Backup
+            <BusyLabel busy={backupExporting} label="Preparing backup…"><Download className="size-3.5 shrink-0" /> Group Backup</BusyLabel>
           </button>
           <button
             type="button"
@@ -447,7 +454,7 @@ export default function GroupRulesAndAuditTrail({
             disabled={busy}
             className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <FileSpreadsheet className="size-3.5 shrink-0" /> Contribution CSV
+            <BusyLabel busy={reportExporting} label="Generating CSV…"><FileSpreadsheet className="size-3.5 shrink-0" /> Contribution CSV</BusyLabel>
           </button>
           <button
             type="button"
@@ -460,8 +467,7 @@ export default function GroupRulesAndAuditTrail({
                 : "border-border bg-surface text-text-primary hover:border-border hover:bg-background")
             }
           >
-            <Cloud className="size-3.5 shrink-0 text-primary" />
-            {driveConnected ? "Drive Connected" : "Connect Drive"}
+            <BusyLabel busy={driveConnecting} label="Connecting…"><Cloud className="size-3.5 shrink-0 text-primary" />{driveConnected ? "Drive Connected" : "Connect Drive"}</BusyLabel>
           </button>
         </div>
       </section>
