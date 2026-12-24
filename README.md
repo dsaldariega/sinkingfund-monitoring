@@ -51,7 +51,7 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 ## Latest release
 
-**v1.2.0 · December 24, 2026** — Member financial statements with fiscal-year selection, monthly/six-month/whole-year views, A4 printing, and the browser's Save as PDF option. Interest allocation uses PondoTa's existing fiscal-year distribution rules. See the [full changelog](CHANGELOG.md).
+**v1.2.0 · December 24, 2026 (unreleased on dev)** — Fiscal-year member management, returning-member enrollment, historical review, and member statements with monthly/six-month/whole-year views, A4 printing and Save as PDF. Interest allocation uses PondoTa's existing fiscal-year distribution rules. See the [full changelog](CHANGELOG.md).
 
 **v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
 
@@ -196,13 +196,13 @@ The form asks for:
 
 The fiscal-year identifier is independent of the date range. The start date must be a Sunday to align the year with weekly collections. The end date is suggested as one calendar year after the start date, minus one day, and can be adjusted. The distribution date defaults to the next Sunday after the end date and cannot precede the end date.
 
-A newly created fiscal year is activated automatically. Its tier settings copy the saved group policies (older FY records retain their existing effective policy), and existing active members receive their most recent valid tier and allocated heads in the same transaction. A member without previous assignments uses the first enabled tier that fits their profile heads. Activation fails without partial changes if the roster cannot fit the new limits; previous assignments remain unchanged. Only one fiscal year may be active for a group, so settle its loans and close the current active year before creating another.
+A newly created fiscal year is activated automatically. Its tier settings copy the saved group policies (older FY records retain their existing effective policy). Choose to carry over eligible active members from the preceding year or start with an empty roster. Activation fails without partial changes if the roster cannot fit the new limits; previous assignments remain unchanged. Only one fiscal year may be active for a group, so settle its loans and close the current active year before creating another.
 
-The header shows the active fiscal year. Saved fiscal years can be selected from Settings for review. Closed fiscal years remain available for historical review but cannot accept new financial transactions or be reactivated simply by selecting them.
+The header fiscal-year selector and Settings control the same selected year. Closed years remain available for historical viewing, printing and export. They cannot be reactivated or accept new contributions, loans or repayments; pending year-end distribution payouts are the existing exception.
 
 ### 3. Register members and assign tiers/heads
 
-Open Members while a fiscal year is active. Register each member, select an enabled tier, and assign their heads/shares within the configured group and fiscal-year limits.
+Open Members while a fiscal year is active. Add a new member or select a returning profile not yet enrolled in that year, choose an enabled tier, and assign shares within the configured limits. Member identity is reusable, but status, tier, shares and financial records belong to the selected fiscal year. No separate global member directory is needed. Legacy membership status falls back to the saved profile status until captured; historical statuses that were never recorded independently cannot be reconstructed.
 
 Registration saves the member, fiscal-year assignment, and audit entry atomically. Database checks enforce active member capacity and the strictest applicable group, fiscal-year, and tier head limits, including during reactivation.
 
@@ -283,7 +283,7 @@ The CSV is intended for reporting and spreadsheet review. It is not a complete b
 
 ### Member statements and printing
 
-Go to **Members → View** for the member. The member-details dialog shows a short financial overview; choose **View Financial Statement** to select the fiscal year and one of three reporting periods. The detail and statement views share the same modal, avoiding stacked dialogs:
+Go to **Members → View** for the member. The member-details dialog shows a short financial overview; choose **View Financial Statement** to select one of three reporting periods within the fiscal year already selected in the header. The detail and statement views share the same modal, avoiding stacked dialogs:
 
 - **One month:** a selected calendar month, clipped to the fiscal-year start/end dates.
 - **Six months:** the first or remaining half of the selected fiscal year.
@@ -338,8 +338,9 @@ Open Demo Space from the header and choose a scenario before creating a sample g
 |---|---|---|
 | **Active Treasury** | Active FY, paid/partial/unpaid weekly contributions, 19 settled and 56 active loans | Record payments, bulk-record received balances, borrow with an eligible member, inspect loan history, repay and settle loans |
 | **Year-End Ready** | Historical closed FY, all 75 loans settled, distribution date reached, no payouts recorded | Review contribution-weighted distribution, record payouts, verify duplicate protection, export and restore a backup |
+| **Multi-Year Membership** | One closed FY with 100 members and one active FY with 120 members; 90 shared identities, 10 historical-only, 30 current-only | Switch fiscal years, inspect historical status and allocations, enroll a returning member, review payment timing and print statements |
 
-Both scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
+The original two scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
 
 New sample groups use the same default lock on existing active-year shares. Active Treasury still permits registering new members within its remaining capacity; samples do not bypass the head-change policy.
 
