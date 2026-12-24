@@ -36,6 +36,7 @@ export const APP_RELEASES: readonly AppRelease[] = [
       {
         title: "Reports and Demo Space",
         changes: [
+          "Show clear loading feedback on asynchronous actions and prevent repeated console submissions while processing.",
           "Overview, Contributions, Members, Rules & Audit, Settings and member statements reflect the selected fiscal-year schedule.",
           "Contribution CSVs include the fiscal year, schedule, collection date, remaining balance and fiscal-year totals.",
           "Explore four new sample scenarios with varied loan amounts, terms, repayments and detailed member histories.",
