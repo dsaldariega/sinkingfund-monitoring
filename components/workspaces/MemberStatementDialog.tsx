@@ -59,7 +59,9 @@ export default function MemberStatementDialog({
   const [fiscalYearId, setFiscalYearId] = useState(initialFiscalYearId || fiscalYears[0]?.id || "");
   const [scope, setScope] = useState<Scope>("month");
   const [periodIndex, setPeriodIndex] = useState(0);
-  const [snapshot, setSnapshot] = useState<MemberStatementSnapshot | null>(null);
+  const [rawSnapshot, setSnapshot] = useState<MemberStatementSnapshot | null>(null);
+  // Never display or print an older fiscal year while the new one is loading.
+  const snapshot = rawSnapshot?.fiscalYear.id === fiscalYearId ? rawSnapshot : null;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
