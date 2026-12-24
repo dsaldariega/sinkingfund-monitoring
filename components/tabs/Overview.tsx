@@ -220,7 +220,7 @@ export default function OverviewAndTreasury({
       const date = new Date(details.weekStart + "T00:00:00");
       if (!Number.isNaN(date.getTime()))
         parts.push(
-          "Week of " +
+          "Collection date " +
             date.toLocaleDateString("en-PH", {
               month: "short",
               day: "numeric",
@@ -469,7 +469,7 @@ export default function OverviewAndTreasury({
                   </p>
                   <p className="max-w-xs text-xs leading-5 text-text-muted">
                     Add a member or reactivate an existing member, then assign
-                    their shares in Members to start weekly collections.
+                    their shares in Members to start collections.
                   </p>
                 </div>
               ) : summary.members.length === 0 ? (
@@ -480,7 +480,7 @@ export default function OverviewAndTreasury({
                   </p>
                   <p className="max-w-xs text-xs leading-5 text-text-muted">
                     Assign active members to this fiscal year, then generate
-                    weekly dues or record the first contribution. Their balances
+                    collection dues or record the first contribution. Their balances
                     will appear here.
                   </p>
                 </div>
