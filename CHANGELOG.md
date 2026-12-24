@@ -9,12 +9,12 @@ This is a curated product history reconstructed from the repository and existing
 ### Member Management & Financial Statements
 
 **Added**
-- **Members → View** opens a member-details dialog. Choose **View Financial Statement** within the same dialog to review and print the member's records.
-- Switch fiscal years in the header or Settings. Statements follow the selected year and offer calendar-month, six-month, and whole-year reporting periods.
+- **Members → View** opens a single member-details modal with full-FY summary, contributions, loan and repayment histories, and an Export menu.
+- Switch fiscal years in the header or Settings. Statements follow the selected year and offer specific-month, last three/six months, and entire FY (default) date ranges.
 - View recorded contributions, loan repayments, loans issued in the period, and outstanding loan balances as of the selected date.
 - Show collection week before payment date, with lightweight early/on-time (green), 1–3 days late (warning), and 4+ days late (red) payment indicators in both the on-screen preview and printout.
 - Simplify printed wording by removing the browser-local-records footer line.
-- Open a print-ready A4 statement and use the browser's native **Print / Save as PDF** dialog.
+- Export a print-ready A4 statement via browser Print or Save as PDF, or open an email draft and attach the saved PDF manually.
 - Include member tier/share information, a generated timestamp, and a signature line; internal payment reference IDs are omitted for members.
 
 **Fiscal-year membership and historical review**
