@@ -2,10 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSampleWorkspaceRecords } from "@/lib/db/sample-workspace";
 import { contributionPaymentTiming } from "@/lib/member-payment-timeliness";
+import type { FiscalYearRecord, MemberFiscalYearRecord, ContributionRecord, LoanRecord, LoanRepaymentRecord } from "@/lib/db/indexed-db";
 
 test("multi-year sample has isolated rosters, historical status, financial data and mixed payment timing", () => {
   const backup = buildSampleWorkspaceRecords("multi-year-membership", [], new Date("2026-12-24T12:00:00Z"));
-  const { records, workspace } = backup;
+  const { workspace } = backup;
+  const records = {
+    fiscalYears: (backup.records.fiscalYears ?? []) as FiscalYearRecord[],
+    memberFiscalYears: (backup.records.memberFiscalYears ?? []) as MemberFiscalYearRecord[],
+    contributions: (backup.records.contributions ?? []) as ContributionRecord[],
+    loans: (backup.records.loans ?? []) as LoanRecord[],
+    loanRepayments: (backup.records.loanRepayments ?? []) as LoanRepaymentRecord[],
+  };
   assert.equal(workspace.isSample, true);
   assert.equal(records.fiscalYears.length, 2);
   const old = records.fiscalYears.find(year => year.status === "closed");
