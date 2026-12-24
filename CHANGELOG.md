@@ -16,6 +16,7 @@ This is a curated product history reconstructed from the repository and existing
 - Add Daily, Weekly Friday, Kinsenas and Monthly Demo Space scenarios, with 120 members, varied loan principals and terms, repayment states, split payments and a detailed-history cohort of 24 members.
 
 **Improved**
+- Show action-specific loading indicators for fiscal-year preparation, payment recording, confirmation dialogs, sample creation, distribution payouts, backups and reports; disable conflicting controls during processing.
 - Update Overview, Contributions, Members, Rules & Audit, Settings, Member Details, A4 statements and CSV exports for the selected schedule.
 - CSV includes fiscal year, schedule, exact collection date, due, paid, remaining and total FY contributions, with the collection date in the filename.
 - Preserve the existing partial-payment, available-treasury, centavo and transactional duplicate-payment safeguards; distribution remains weighted by actual contributions and realized interest.
