@@ -445,7 +445,7 @@ export default function MemberStatementDialog({
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50">
               <Printer size={16} /> Print / Save as PDF
             </button>
-          )
+          )}
         </div>
       </section>
     </div>,
