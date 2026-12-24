@@ -308,13 +308,13 @@ export default function MemberStatementDialog({
           </button>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0">
-              <p className="mb-1.5 text-sm font-semibold text-text-primary">View</p>
+              <p className="mb-1.5 text-sm font-semibold text-text-primary">Statement coverage</p>
               <TailwindDropdown
-                ariaLabel="Statement view"
+                ariaLabel="Statement coverage"
                 value={scope}
                 onChange={(value) => { setScope(value as MemberStatementScope); setPeriodIndex(0); }}
                 options={[
-                  { value: "month", label: "One month" },
+                  { value: "month", label: "Monthly" },
                   { value: "six-months", label: "Six months" },
                   { value: "year", label: "Whole fiscal year" },
                 ]}
@@ -322,19 +322,27 @@ export default function MemberStatementDialog({
                 className="w-full"
               />
             </div>
-            <div className="min-w-0">
-              <p className="mb-1.5 text-sm font-semibold text-text-primary">Period</p>
-              <TailwindDropdown
-                ariaLabel="Statement period"
-                value={String(Math.min(periodIndex, periods.length - 1))}
-                onChange={(value) => setPeriodIndex(Number(value))}
-                options={periods.map((item, index) => ({ value: String(index), label: item.label }))}
-                disabled={closing || periods.length <= 1}
-                className="w-full"
-              />
-            </div>
+            {scope !== "year" && (
+              <div className="min-w-0">
+                <p className="mb-1.5 text-sm font-semibold text-text-primary">{scope === "month" ? "Select month" : "Select half-year"}</p>
+                <TailwindDropdown
+                  ariaLabel={scope === "month" ? "Select month" : "Select half-year"}
+                  value={String(Math.min(periodIndex, periods.length - 1))}
+                  onChange={(value) => setPeriodIndex(Number(value))}
+                  options={periods.map((item, index) => ({ value: String(index), label: item.label }))}
+                  disabled={closing || periods.length <= 1}
+                  className="w-full"
+                />
+              </div>
+            )}
+            {scope === "year" && period && (
+              <div className="min-w-0 rounded-xl border border-border bg-background px-3.5 py-2.5">
+                <p className="text-xs text-text-muted">Covered dates</p>
+                <p className="mt-1 text-sm font-semibold text-text-primary">{labelDate(period.start)} – {labelDate(period.end)}</p>
+              </div>
+            )}
           </div>
-          {period && <p className="text-xs text-text-muted">Statement coverage: {labelDate(period.start)} – {labelDate(period.end)}</p>}
+          {scope !== "year" && period && <p className="text-xs text-text-muted">Covered dates: {labelDate(period.start)} – {labelDate(period.end)}</p>}
           {loading && <p role="status" className="rounded-xl bg-background p-4 text-sm">Loading recorded financial transactions…</p>}
           {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-text">{error}</p>}
           {!loading && snapshot && period && (
