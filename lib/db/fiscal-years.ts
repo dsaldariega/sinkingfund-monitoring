@@ -552,7 +552,7 @@ export interface FiscalYearSettings {
             ...assignment,
             memberName: member?.name ?? "Unknown member",
             currentHeads: getAllocatedHeadsAt(assignment, localDateKey()),
-            memberStatus: member?.status,
+            memberStatus: assignment.memberStatus ?? member?.status,
           };
         }),
     };
@@ -840,6 +840,7 @@ export async function assignMemberToFiscalYear(
           ...planned,
           id: current?.id ?? fiscalYearId + ":" + memberId,
           workspaceId, fiscalYearId, memberId, tier: tierCode, allocatedHeads,
+          memberStatus: current?.memberStatus ?? "active",
           createdAt: current?.createdAt ?? now, updatedAt: now,
         };
         validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments,
