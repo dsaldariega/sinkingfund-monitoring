@@ -233,7 +233,7 @@ export default function MemberStatementDialog({
               {memberName} · {view === "details" ? "Review the member before opening a statement." : "Choose a fiscal year and reporting period."}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close member statement"
+          <button type="button" onClick={onClose} aria-label="Close member details"
             className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:bg-background">
             <X size={18} />
           </button>
@@ -287,20 +287,20 @@ export default function MemberStatementDialog({
             </p>
           </div>
         ) : (
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
           <button type="button" onClick={() => setView("details")}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-primary transition hover:bg-primary-soft">
             <ArrowLeft size={15} aria-hidden="true" /> Member details
           </button>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-xs font-semibold">Fiscal year
-              <select className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-text-primary"
+              <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
                 value={fiscalYearId} onChange={(event) => { setFiscalYearId(event.target.value); setPeriodIndex(0); }}>
                 {fiscalYears.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </label>
             <label className="space-y-1 text-xs font-semibold">View
-              <select className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-text-primary"
+              <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
                 value={scope} onChange={(event) => { setScope(event.target.value as MemberStatementScope); setPeriodIndex(0); }}>
                 <option value="month">One month</option>
                 <option value="six-months">Six months</option>
@@ -308,7 +308,7 @@ export default function MemberStatementDialog({
               </select>
             </label>
             <label className="space-y-1 text-xs font-semibold">Period
-              <select className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-text-primary"
+              <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
                 value={Math.min(periodIndex, periods.length - 1)}
                 onChange={(event) => setPeriodIndex(Number(event.target.value))}>
                 {periods.map((item, index) => <option key={item.start} value={index}>
@@ -329,9 +329,9 @@ export default function MemberStatementDialog({
                   ["Loans issued (principal)", sumMinor(loansIssued.map((item) => item.principalMinor))],
                   ["Outstanding loans as of " + labelDate(asOfDate), outstandingAsOfEnd],
                 ].map(([label, amount]) => (
-                  <div key={label} className="rounded-xl border border-border bg-background p-3">
+                  <div key={label} className="rounded-xl border border-border bg-background p-4">
                     <p className="text-xs text-text-muted">{label}</p>
-                    <p className="mt-1 text-lg font-bold tabular-nums">{money(amount as number)}</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-text-primary">{money(amount as number)}</p>
                   </div>
                 ))}
               </div>
@@ -403,8 +403,8 @@ export default function MemberStatementDialog({
                   </>
                 )}
               </section>
-              <div className="rounded-xl border border-border p-4">
-                <h3 className="text-sm font-bold">Fiscal-year interest and payout</h3>
+              <div className="rounded-xl border border-border bg-background p-4">
+                <h3 className="text-sm font-bold text-text-primary">Fiscal-year interest and payout</h3>
                 <p className="mt-2 text-xs leading-6 text-text-muted">
                   Tier: <b className="text-text-primary">{snapshot.assignment?.tier ?? "Not assigned"}</b>
                   {" · "}Shares at {labelDate(asOfDate)}: <b className="text-text-primary">{headsAtEnd ?? "Not assigned"}</b>
