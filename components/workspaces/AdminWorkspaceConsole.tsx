@@ -510,13 +510,13 @@ export default function AdminWorkspaceConsole({
     return () => observer.disconnect();
   }, [workspace, activeSection]);
 
-  const year = years.find((item) => item.id === yearId);
+  const year = years.find((item) => item.id === yearId && item.workspaceId === workspaceId);
   const collectionSchedule = resolveCollectionSchedule(year ?? {});
   const nextHeadChangeDate =
     year?.status === "active"
       ? getNextHeadChangeDate(year, localDateKey())
       : undefined;
-  const week = selectedWeek;
+  const week = year ? collectionWeekInYear(selectedWeek, year) : "";
   // Selection changes render before the next IndexedDB effect runs.
   const matchingYear =
     loadedSummary?.workspaceId === workspaceId &&
@@ -533,7 +533,7 @@ export default function AdminWorkspaceConsole({
   const showPeriodStatus =
     (activeSection === "dashboard" && waitingForWeek) ||
     (waitingForYear && ["loans", "members", "audit"].includes(activeSection));
-  const weekLabel = waitingForWeek
+  const weekLabel = year && !week ? "No scheduled collection in this fiscal year" : waitingForWeek
     ? !week
       ? "Select a collection date"
       : periodFailed
@@ -1004,10 +1004,9 @@ export default function AdminWorkspaceConsole({
         cancelled = true;
       };
     }
-    if (!week) return;
     void Promise.all([
-      getWeeklyContributionSummary(workspaceId, yearId, week),
-      getCollectionWeekNumber(workspaceId, yearId, week).catch(() => 1),
+      week ? getWeeklyContributionSummary(workspaceId, yearId, week) : Promise.resolve({ workspaceId, fiscalYearId: yearId, weekStart: "", currency: "PHP", perHeadMinor: 0, totalDueMinor: 0, totalPaidMinor: 0, totalRemainingMinor: 0, members: [] }),
+      week ? getCollectionWeekNumber(workspaceId, yearId, week).catch(() => 1) : Promise.resolve(0),
       getFiscalYearContributionTotals(workspaceId, yearId),
       getTreasuryAndLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
@@ -1334,7 +1333,7 @@ export default function AdminWorkspaceConsole({
   };
 
   const exportMonthlyReport = async () => {
-    if (!workspace || !year) return;
+    if (!workspace || !year || !week) return;
     setReportExporting(true);
     try {
       const currentPeriod = await getWeeklyContributionSummary(
@@ -1773,7 +1772,7 @@ export default function AdminWorkspaceConsole({
 
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !year || !selectedContributionMember) return;
+    if (!workspace || !year || !week || !selectedContributionMember) return;
     const amountMinor = parseMinorAmount(amount);
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
       setError("Please enter a valid PHP amount greater than ₱0.00.");
@@ -2670,7 +2669,7 @@ export default function AdminWorkspaceConsole({
                 loading={waitingForWeek}
                 loadFailed={periodFailed && waitingForWeek}
                 busy={busy}
-                onWeekChange={setSelectedWeek}
+                onWeekChange={value => setSelectedWeek(value || (year ? collectionWeekInYear(today(), year) : ""))}
                 onPaymentDateChange={setPaidAt}
                 onBulkGenerate={() =>
                   requestConfirmation({
@@ -3030,7 +3029,7 @@ export default function AdminWorkspaceConsole({
                             {formalDate(item.endsOn)} · Distribution Date:{" "}
                             {item.distributionOn
                               ? formalDate(item.distributionOn)
-                              : "Not set"}
+                              : "Not set"} · {collectionScheduleLabel(resolveCollectionSchedule(item))}
                           </p>
                         </div>
                         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
