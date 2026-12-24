@@ -277,8 +277,8 @@ export default function MembersAndTiers({
               ? nextHeadChangeDate
                 ? "Share changes start on " +
                   dateLabel(nextHeadChangeDate) +
-                  ". This week's and earlier dues stay unchanged. Scheduled increases reserve capacity until they take effect."
-                : "Share changes require an active fiscal year with a remaining eligible Sunday. Earlier weekly dues stay unchanged."
+                  ". The current and earlier collection dues stay unchanged. Scheduled increases reserve capacity until they take effect."
+                : "Share changes require an active fiscal year with a remaining scheduled collection date. Earlier dues stay unchanged."
               : "This group's setup locks increases and decreases to existing shares during an active fiscal year. Initial shares can still be assigned when adding a member."}
         </p>
         <DataTable
@@ -399,7 +399,7 @@ export default function MembersAndTiers({
                     : !allowHeadChangesDuringActiveFiscalYear
                       ? "This group's setup locks existing member shares during an active fiscal year."
                       : !nextHeadChangeDate
-                        ? "No eligible Sunday remains within this fiscal year for a share change."
+                        ? "No scheduled collection date remains within this fiscal year for a share change."
                         : busy || rowSaving
                           ? "A group action is in progress."
                           : null;
@@ -426,7 +426,7 @@ export default function MembersAndTiers({
                           unavailableReason ??
                           (allocatedHeads <= 1
                             ? "A member must retain at least one share."
-                            : "Reduce shares from the next eligible Sunday")
+                            : "Reduce shares from the next scheduled collection date")
                         }
                         disabled={
                           Boolean(unavailableReason) || allocatedHeads <= 1
@@ -450,7 +450,7 @@ export default function MembersAndTiers({
                             ? "This member's applicable share limit is " +
                               maximumHeads +
                               "."
-                            : "Increase shares from the next eligible Sunday")
+                            : "Increase shares from the next scheduled collection date")
                         }
                         disabled={Boolean(unavailableReason) || atMaximum}
                         onClick={() => void updateHeads(allocatedHeads + 1)}
@@ -480,7 +480,7 @@ export default function MembersAndTiers({
             },
             {
               key: "due",
-              header: "Weekly Amount Due",
+              header: "Amount Due per Collection",
               minWidth: 136,
               weight: 0.95,
               headerClassName: "text-right",
