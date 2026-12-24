@@ -53,6 +53,7 @@ export interface FiscalYearRecord extends WorkspaceOwnedRecord {
   endsOn: string;
   /** Planned single-day disbursement for this fiscal year. Optional for legacy records. */
   distributionOn?: string;
+  memberEnrollment?: "carry-over" | "empty";
   status: "draft" | "active" | "closed";
   maxTotalHeads?: number | null;
   maxHeadsPerMember?: number | null;
@@ -81,6 +82,8 @@ export interface HeadAllocationHistoryEntry {
 }
 
 export interface MemberFiscalYearRecord extends WorkspaceOwnedRecord {
+  /** Optional on legacy assignments; preserve the status belonging to this fiscal year. */
+  memberStatus?: "active" | "inactive";
   fiscalYearId: string;
   memberId: string;
   tier: "bronze" | "silver" | "gold";

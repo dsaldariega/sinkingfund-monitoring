@@ -45,8 +45,11 @@ export async function financialTransaction<T>(workspaceId: string, fiscalYearId:
           const fiscalYear = requests.fiscalYear.result;
           if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
           if (!fiscalYear || fiscalYear.workspaceId !== workspaceId) throw new Error("Fiscal year was not found in this workspace.");
-          result = apply({ workspace, fiscalYear, members: requests.members.result,
-            assignments: inYear(requests.assignments.result), tiers: inYear(requests.tiers.result),
+          const assignments = inYear(requests.assignments.result as import("@/lib/db/indexed-db").MemberFiscalYearRecord[]);
+          const statusByMember = new Map(assignments.map(row => [row.memberId, row.memberStatus]));
+          const members = (requests.members.result as import("@/lib/db/indexed-db").MemberRecord[]).filter(row => statusByMember.has(row.id)).map(row => ({ ...row, status: statusByMember.get(row.id) ?? row.status }));
+          result = apply({ workspace, fiscalYear, members,
+            assignments, tiers: inYear(requests.tiers.result),
             settings: (requests.settings.result as WorkspaceSettingsRecord[])[0]?.settings ?? {},
             contributions: inYear(requests.contributions.result), loans: inYear(requests.loans.result),
             repayments: inYear(requests.repayments.result), distributions: inYear(requests.distributions.result),

@@ -258,17 +258,19 @@ test("portfolio and weekly summaries aggregate multiple payments without mixing 
   assert.equal(totals[second.id], 60000);
   assert.equal(await getCollectionWeekNumber(context.workspace.id, context.year.id, week), 13);
 
-  const firstLoan = await createLoan(context.workspace.id, context.year.id, first.id, 20000, 3);
-  const secondLoan = await createLoan(context.workspace.id, context.year.id, second.id, 20000, 3);
-  await recordLoanRepayment(context.workspace.id, context.year.id, firstLoan.id, 7667, "2020-04-01");
-  await recordLoanRepayment(context.workspace.id, context.year.id, firstLoan.id, 7667, "2020-04-08");
-  await recordLoanRepayment(context.workspace.id, context.year.id, secondLoan.id, 7667, "2020-04-01");
+  // Use the supported PHP 500 minimum; the test is about FY isolation and aggregation.
+  await assert.rejects(createLoan(context.workspace.id, context.year.id, first.id, 20000, 3), /minimum|at least/);
+  const firstLoan = await createLoan(context.workspace.id, context.year.id, first.id, 50000, 3);
+  const secondLoan = await createLoan(context.workspace.id, context.year.id, second.id, 50000, 3);
+  await recordLoanRepayment(context.workspace.id, context.year.id, firstLoan.id, 19167, "2020-04-01");
+  await recordLoanRepayment(context.workspace.id, context.year.id, firstLoan.id, 19167, "2020-04-08");
+  await recordLoanRepayment(context.workspace.id, context.year.id, secondLoan.id, 19167, "2020-04-01");
   const portfolio = await getLoanPortfolio(context.workspace.id, context.year.id);
   const overview = await getTreasuryAndLoanPortfolio(context.workspace.id, context.year.id);
   assert.deepEqual(overview.portfolio, portfolio);
   assert.deepEqual(overview.treasury, await getTreasurySnapshot(context.workspace.id, context.year.id));
-  assert.equal(portfolio.find(row => row.loan.id === firstLoan.id)?.paidMinor, 15334);
-  assert.equal(portfolio.find(row => row.loan.id === secondLoan.id)?.paidMinor, 7667);
-  assert.equal(portfolio.find(row => row.loan.id === firstLoan.id)?.remainingMinor, 7666);
-  assert.equal(portfolio.find(row => row.loan.id === secondLoan.id)?.remainingMinor, 15333);
+  assert.equal(portfolio.find(row => row.loan.id === firstLoan.id)?.paidMinor, 38334);
+  assert.equal(portfolio.find(row => row.loan.id === secondLoan.id)?.paidMinor, 19167);
+  assert.equal(portfolio.find(row => row.loan.id === firstLoan.id)?.remainingMinor, 19166);
+  assert.equal(portfolio.find(row => row.loan.id === secondLoan.id)?.remainingMinor, 38333);
 });

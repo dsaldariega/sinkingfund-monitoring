@@ -173,6 +173,7 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     if (endsOn < startsOn) invalid("A fiscal year ends before it starts.");
     if (year.distributionOn !== undefined) date(year.distributionOn, "Distribution date");
     choice(year.status, ["draft", "active", "closed"], "Fiscal year status");
+    if (year.memberEnrollment !== undefined) choice(year.memberEnrollment, ["carry-over", "empty"], "Member enrollment");
     for (const key of ["maxTotalHeads", "maxHeadsPerMember", "retentionMonths"]) {
       if (year[key] !== undefined && year[key] !== null) integer(year[key], "Fiscal year " + key);
     }
@@ -216,6 +217,7 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     const year = requireYear(assignment, "Assignment");
     requireMember(assignment, "Assignment");
     choice(assignment.tier, TIERS, "Assigned tier");
+    if (assignment.memberStatus !== undefined) choice(assignment.memberStatus, ["active", "inactive"], "Fiscal-year member status");
     integer(assignment.allocatedHeads, "Allocated heads");
     if (assignment.headHistory !== undefined) {
       if (!Array.isArray(assignment.headHistory) || assignment.headHistory.length === 0) {

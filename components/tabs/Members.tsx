@@ -7,6 +7,7 @@ import type {
   FiscalYearRecord,
 } from "@/lib/db/indexed-db";
 import DataTable from "@/components/ui/DataTable";
+import MemberStatementDialog from "@/components/workspaces/MemberStatementDialog";
 
 type TierKey = "bronze" | "silver" | "gold";
 type TierPolicy = {
@@ -106,6 +107,7 @@ export default function MembersAndTiers({
   onDeleteMember,
 }: Props) {
   const [savingMemberId, setSavingMemberId] = useState("");
+  const [statementMember, setStatementMember] = useState<{ member: MemberRecord; fiscalYearId: string; workspaceId: string } | null>(null);
   const assignmentByMember = new Map(
     assignments.map((item) => [item.memberId, item]),
   );
@@ -520,13 +522,22 @@ export default function MembersAndTiers({
             {
               key: "actions",
               header: "Actions",
-              minWidth: 175,
+              minWidth: 214,
               weight: 1.15,
               headerClassName: "text-right",
               cellClassName: "text-right",
               render: (member) => (
                 <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 sm:justify-end">
                   <button
+                    type="button"
+                    disabled={busy || !fiscalYear}
+                    onClick={() => fiscalYear && setStatementMember({ member, fiscalYearId: fiscalYear.id, workspaceId: workspace.id })}
+                    title="View member details and financial statement"
+                    className="min-h-11 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-hover-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
+                  >
+                    View
+                  </button>
+                  {isActiveYear && <button
                     type="button"
                     disabled={busy || !isActiveYear}
                     title={
@@ -544,8 +555,8 @@ export default function MembersAndTiers({
                     className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                   >
                     {member.status === "active" ? "Deactivate" : "Reactivate"}
-                  </button>
-                  {member.status === "inactive" && (
+                  </button>}
+                  {isActiveYear && member.status === "inactive" && (
                     <button
                       type="button"
                       disabled={busy}
@@ -566,6 +577,16 @@ export default function MembersAndTiers({
           ]}
         />
       </section>
+      {statementMember && fiscalYear && statementMember.fiscalYearId === fiscalYear.id && statementMember.workspaceId === workspace.id && (
+        <MemberStatementDialog
+          key={statementMember.member.id + ":" + workspace.id + ":" + fiscalYear.id}
+          workspaceId={workspace.id}
+          memberId={statementMember.member.id}
+          memberName={statementMember.member.name}
+          fiscalYear={fiscalYear}
+          onClose={() => setStatementMember(null)}
+        />
+      )}
     </div>
   );
 }

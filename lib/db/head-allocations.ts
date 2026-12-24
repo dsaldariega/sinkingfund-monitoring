@@ -81,7 +81,7 @@ export function getHeadAllocationCapacity(
 ): { current: number; reserved: number; allocated: number } {
   calendarDate(asOf);
   const activeIds = new Set(members
-    .filter((member) => member.workspaceId === fiscalYear.workspaceId && member.status === "active")
+    .filter((member) => member.workspaceId === fiscalYear.workspaceId && (assignments.find(row => row.workspaceId === fiscalYear.workspaceId && row.fiscalYearId === fiscalYear.id && row.memberId === member.id)?.memberStatus ?? member.status) === "active")
     .map((member) => member.id));
   const activeAssignments = assignments.filter((assignment) =>
     assignment.workspaceId === fiscalYear.workspaceId && assignment.fiscalYearId === fiscalYear.id &&

@@ -24,6 +24,7 @@ export interface CreateFiscalYearInput {
   distributionOn?: string;
   /** Set false to create a draft and configure tiers before activation. Defaults to true for legacy workflow parity. */
   activate?: boolean;
+  memberEnrollment?: "carry-over" | "empty";
   settings?: FiscalYearSettings;
   tiers?: Partial<Record<TierSettingRecord["tier"], TierConfiguration>>;
 }
@@ -143,6 +144,7 @@ export async function createFiscalYear(
   if (!Number.isSafeInteger(retentionMonths) || retentionMonths < 3 || retentionMonths > 60) {
     throw new Error("Retention months must be a whole number between 3 and 60.");
   }
+  if (input.memberEnrollment !== undefined && input.memberEnrollment !== "carry-over" && input.memberEnrollment !== "empty") throw new Error("Choose a valid fiscal-year enrollment option.");
   const activateImmediately = input.activate !== false;
   const database = await openDatabase();
   const transaction = database.transaction(
@@ -187,6 +189,7 @@ export async function createFiscalYear(
           id: makeId(), workspaceId, name, startsOn, endsOn,
           ...(distributionOn ? { distributionOn } : {}),
           status: activateImmediately ? "active" : "draft",
+          memberEnrollment: input.memberEnrollment ?? "carry-over",
           ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
           ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
           headRestrictionsEnabled: settings.headRestrictionsEnabled ?? true,
@@ -270,9 +273,11 @@ export function assertFiscalYearCanClose(
 export async function closeFiscalYear(workspaceId: string, fiscalYearId: string): Promise<FiscalYearRecord> {
   if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
   const database = await openDatabase();
-  const transaction = database.transaction(["workspaces", "fiscalYears", "loans", "loanRepayments", "auditLogs"], "readwrite");
+  const transaction = database.transaction(["workspaces", "fiscalYears", "members", "memberFiscalYears", "loans", "loanRepayments", "auditLogs"], "readwrite");
   const store = transaction.objectStore("fiscalYears");
   const yearRequest = store.get(fiscalYearId);
+  const memberRequest = transaction.objectStore("members").index("by-workspace").getAll(workspaceId);
+  const assignmentRequest = transaction.objectStore("memberFiscalYears").index("by-fiscal-year").getAll(fiscalYearId);
   const workspaceRequest = transaction.objectStore("workspaces").get(workspaceId);
   const loansRequest = transaction.objectStore("loans").index("by-fiscal-year").getAll(fiscalYearId);
   const repaymentsRequest = transaction.objectStore("loanRepayments").index("by-fiscal-year").getAll(fiscalYearId);
@@ -281,7 +286,7 @@ export async function closeFiscalYear(workspaceId: string, fiscalYearId: string)
     let failure: Error | undefined;
     let ready = 0;
     const apply = () => {
-      if (++ready !== 4) return;
+      if (++ready !== 6) return;
       try {
         const workspace = workspaceRequest.result as WorkspaceRecord | undefined;
         if (!workspace || workspace.isArchived) throw new Error("Workspace was not found or is archived.");
@@ -290,6 +295,12 @@ export async function closeFiscalYear(workspaceId: string, fiscalYearId: string)
         if (existing.status === "closed") { closed = existing; return; }
         assertFiscalYearCanClose(existing, loansRequest.result as LoanRecord[], repaymentsRequest.result as LoanRepaymentRecord[]);
         const now = timestamp();
+        const memberStatuses = new Map((memberRequest.result as MemberRecord[]).filter(member => member.workspaceId === workspaceId).map(member => [member.id, member.status]));
+        for (const assignment of assignmentRequest.result as MemberFiscalYearRecord[]) {
+          if (assignment.workspaceId !== workspaceId || assignment.fiscalYearId !== fiscalYearId || assignment.memberStatus !== undefined) continue;
+          const memberStatus = memberStatuses.get(assignment.memberId);
+          if (memberStatus) transaction.objectStore("memberFiscalYears").put({ ...assignment, memberStatus });
+        }
         closed = { ...existing, status: "closed", closedAt: now, updatedAt: now };
         store.put(closed);
         transaction.objectStore("auditLogs").add({
@@ -302,7 +313,7 @@ export async function closeFiscalYear(workspaceId: string, fiscalYearId: string)
         transaction.abort();
       }
     };
-    for (const request of [yearRequest, workspaceRequest, loansRequest, repaymentsRequest]) request.onsuccess = apply;
+    for (const request of [yearRequest, workspaceRequest, loansRequest, repaymentsRequest, memberRequest, assignmentRequest]) request.onsuccess = apply;
     transaction.oncomplete = () => closed ? resolve(closed) : reject(new Error("The fiscal year could not be closed."));
     transaction.onerror = () => reject(failure ?? transactionError(transaction));
     transaction.onabort = () => reject(failure ?? transactionError(transaction));
@@ -550,7 +561,7 @@ export interface FiscalYearSettings {
             ...assignment,
             memberName: member?.name ?? "Unknown member",
             currentHeads: getAllocatedHeadsAt(assignment, localDateKey()),
-            memberStatus: member?.status,
+            memberStatus: assignment.memberStatus ?? member?.status,
           };
         }),
     };
@@ -789,6 +800,7 @@ export async function assignMemberToFiscalYear(
   memberId: string,
   tierCode: TierSettingRecord["tier"],
   allocatedHeads: number,
+  options: { enrollOnly?: boolean } = {},
 ): Promise<MemberFiscalYearAssignment> {
   if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
   validateTier(tierCode);
@@ -824,7 +836,8 @@ export async function assignMemberToFiscalYear(
         const settings = (settingsRequest.result as WorkspaceSettingsRecord[])
           .find((item) => item.workspaceId === workspaceId)?.settings ?? {};
         const groupConfiguration = settings.groupConfiguration as GroupConfiguration | undefined;
-        const current = assignments.find((item) => item.memberId === memberId && item.workspaceId === workspaceId);
+        const current = assignments.find((item) => item.memberId === memberId && item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId);
+        if (current && options.enrollOnly) throw new Error("This member is already enrolled in the selected fiscal year.");
         const headChange = Boolean(current && current.allocatedHeads !== allocatedHeads);
         if (headChange && groupConfiguration?.information.allowHeadChangesDuringActiveFiscalYear !== true) {
           throw new Error("Head changes during an active fiscal year are disabled by this group's setup policy.");
@@ -838,9 +851,10 @@ export async function assignMemberToFiscalYear(
           ...planned,
           id: current?.id ?? fiscalYearId + ":" + memberId,
           workspaceId, fiscalYearId, memberId, tier: tierCode, allocatedHeads,
+          memberStatus: current ? (current.memberStatus ?? member.status) : "active",
           createdAt: current?.createdAt ?? now, updatedAt: now,
         };
-        validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments,
+        validateMemberAllocation({ workspaceId, fiscalYear, member: { ...member, status: saved.memberStatus ?? "active" }, members, assignments,
           tiers: tiersRequest.result as TierSettingRecord[], groupConfiguration, tier: tierCode,
           allocatedHeads, headHistory: saved.headHistory, asOf: today });
         if (current && headChange) {
@@ -921,6 +935,7 @@ export async function assignExistingMembersOnActivation(
         if (years.some((year) => year.workspaceId === workspaceId && year.status === "active" && year.id !== fiscalYearId)) {
           throw new Error("Another fiscal year is already active. Close it before activating this fiscal year.");
         }
+        if (fiscalYear.status === "active") return;
         const now = timestamp();
         created = planActivationAssignments({
           workspaceId, fiscalYear, tiers: tiersRequest.result as TierSettingRecord[],
@@ -931,7 +946,7 @@ export async function assignExistingMembersOnActivation(
           timestamp: now,
         });
         for (const assignment of created) assignmentStore.add(assignment);
-        if (fiscalYear.status !== "active") {
+        {
           fiscalYearStore.put({ ...fiscalYear, status: "active", activatedAt: now, updatedAt: now });
           transaction.objectStore("auditLogs").add({
             id: makeId(), workspaceId, fiscalYearId,

@@ -6,7 +6,7 @@
 
 A **local-first** financial administration application for Philippine sinking fund groups. Manage members, contributions, loans, fiscal years, and member payouts — all from a responsive workspace.
 
-[![Release](https://img.shields.io/badge/release-v1.1.0-0A3D2F?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.2.0-0A3D2F?style=flat-square)](CHANGELOG.md)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![IndexedDB](https://img.shields.io/badge/storage-IndexedDB-22C58B?style=flat-square)
@@ -26,7 +26,7 @@ PondoTa helps an administrator manage savings groups without asking members to c
 | **Overview & Treasury** | Monitor group balances and recent activity. |
 | **Contributions** | Record weekly dues, partial payments where permitted, and bulk collections. |
 | **Loans & Repayments** | Review eligibility, manage loans, and follow repayment history. |
-| **Members & Tiers** | Maintain member lists, share allocations, and group tiers. |
+| **Members & Tiers** | Maintain member lists, share allocations, group tiers, and printable member statements. |
 | **Fiscal Years & Distribution** | Manage annual cycles, calculate distributions, and record payouts. |
 | **Rules & Audit** | Review financial settings and activity records. |
 | **Backups & Exports** | Save JSON backups locally or optionally to Google Drive, and export reports. |
@@ -45,11 +45,13 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 > **Remember:** Data does not automatically sync across browsers, devices, or website origins. Export backups regularly. Browser storage is not encrypted by default.
 
-> **Release scope:** v1.1.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
+> **Release scope:** v1.2.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
 
 ---
 
 ## Latest release
+
+**v1.2.0 · December 24, 2026** — Independent fiscal-year memberships, returning-member enrollment, historical review, and a unified Member Details modal with a full-FY summary, filterable contribution, loan and repayment histories, and local statement exports (Print, Save as PDF, or manual email attachment). Improved FY roster isolation, duplicate enrollment protection, and statement balance accuracy. Interest allocation uses PondoTa's existing fiscal-year distribution rules. Finalized on `dev`; production deployment remains pending acceptance checks. See the [full changelog](CHANGELOG.md).
 
 **v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
 
@@ -158,7 +160,7 @@ The footer retains links to the Privacy Policy and Terms of Service.
 | Contributions | Weekly contribution ledger | Review member dues and payment status, and record individual or bulk payments of remaining weekly balances |
 | Loans | Loan portfolio and repayments | Check member eligibility, review a loan quote, issue a loan, record repayments, and view repayment history |
 | Distribution | Sinking fund distribution for a fiscal year | Review member payout calculations and record each payout |
-| Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, and deactivate/reactivate members |
+| Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, deactivate/reactivate members, and print individual member statements |
 | Rules and Audit | Group rules and recorded activity | Review the configured group policy summary and supported administrative and financial events |
 | Settings | Fiscal-year and group administration | Create, start, close, or delete eligible fiscal years; export reports and backups; restore a JSON backup; connect Google Drive; archive or delete the selected group |
 | Demo Space | Isolated sample environment | Create and open sample groups, reset a sample group, or clear all sample groups |
@@ -194,13 +196,13 @@ The form asks for:
 
 The fiscal-year identifier is independent of the date range. The start date must be a Sunday to align the year with weekly collections. The end date is suggested as one calendar year after the start date, minus one day, and can be adjusted. The distribution date defaults to the next Sunday after the end date and cannot precede the end date.
 
-A newly created fiscal year is activated automatically. Its tier settings copy the saved group policies (older FY records retain their existing effective policy), and existing active members receive their most recent valid tier and allocated heads in the same transaction. A member without previous assignments uses the first enabled tier that fits their profile heads. Activation fails without partial changes if the roster cannot fit the new limits; previous assignments remain unchanged. Only one fiscal year may be active for a group, so settle its loans and close the current active year before creating another.
+A newly created fiscal year is activated automatically. Its tier settings copy the saved group policies (older FY records retain their existing effective policy). Choose to carry over eligible active members from the preceding year or start with an empty roster. Activation fails without partial changes if the roster cannot fit the new limits; previous assignments remain unchanged. Only one fiscal year may be active for a group, so settle its loans and close the current active year before creating another.
 
-The header shows the active fiscal year. Saved fiscal years can be selected from Settings for review. Closed fiscal years remain available for historical review but cannot accept new financial transactions or be reactivated simply by selecting them.
+The header fiscal-year selector and Settings control the same selected year. Closed years remain available for historical viewing, printing and export. They cannot be reactivated or accept new contributions, loans or repayments; pending year-end distribution payouts are the existing exception.
 
 ### 3. Register members and assign tiers/heads
 
-Open Members while a fiscal year is active. Register each member, select an enabled tier, and assign their heads/shares within the configured group and fiscal-year limits.
+Open Members while a fiscal year is active. Add a new member or select a returning profile not yet enrolled in that year, choose an enabled tier, and assign shares within the configured limits. Member identity is reusable, but status, tier, shares and financial records belong to the selected fiscal year. No separate global member directory is needed. Legacy membership status falls back to the saved profile status until captured; historical statuses that were never recorded independently cannot be reconstructed.
 
 Registration saves the member, fiscal-year assignment, and audit entry atomically. Database checks enforce active member capacity and the strictest applicable group, fiscal-year, and tier head limits, including during reactivation.
 
@@ -279,6 +281,18 @@ The Contribution CSV action is available from Overview and Settings. It includes
 
 The CSV is intended for reporting and spreadsheet review. It is not a complete backup and does not contain the relational data needed to restore a group.
 
+### Member statements and printing
+
+Go to **Members → View** for the member. The single Member Details dialog displays the member identity, fiscal-year summary and transaction histories. **Date range** filters the histories and exports within the FY already selected in the header:
+
+- **Specific month:** a selected calendar month, clipped to the fiscal-year start/end dates.
+- **Last 3 or 6 months:** a rolling range ending today or at the end of the selected FY, whichever is earlier, clipped to the FY start.
+- **Entire fiscal year (default):** all ledger entries assigned to that FY, including recorded late settlements outside its calendar dates. No records from other FYs are included.
+
+The statement provides contribution payment history, loan issuance and repayment details, a recorded full-FY balance or historical as-of balance for a narrower date range, and the member's fiscal-year interest/payout preview. Contribution rows display **Collection week → Paid on → Payment timing → Amount**. Timing is an informational display-only indicator relative to the recorded collection date: **Early / On time** (green), **1–3 days late** (warning), or **4+ days late** (red). Partial-payment rules and financial records are unaffected. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
+
+Choose **Export → Print statement** or **Save as PDF** to open a clean A4 print view with the browser print dialog (or press Ctrl+P in the print tab). Choose your printer for a hard copy or **Save as PDF** to create a PDF locally. Printing is read-only and does not create financial transactions. Pop-up permission may be required by the browser. **Export → Share via email** opens the print-ready statement with instructions to save the PDF and open an email draft; attach the saved file manually. No records are sent automatically.
+
 ### JSON backup download
 
 The JSON Backup action downloads a full-group JSON backup for the selected group. It includes the group record and its associated members, fiscal years, tier settings and assignments, contributions, loans, repayments, group settings, distributions, and activity history.
@@ -324,8 +338,9 @@ Open Demo Space from the header and choose a scenario before creating a sample g
 |---|---|---|
 | **Active Treasury** | Active FY, paid/partial/unpaid weekly contributions, 19 settled and 56 active loans | Record payments, bulk-record received balances, borrow with an eligible member, inspect loan history, repay and settle loans |
 | **Year-End Ready** | Historical closed FY, all 75 loans settled, distribution date reached, no payouts recorded | Review contribution-weighted distribution, record payouts, verify duplicate protection, export and restore a backup |
+| **Multi-Year Membership** | One closed FY with 100 members and one active FY with 120 members; 90 shared identities, 10 historical-only, 30 current-only | Switch fiscal years, inspect historical status and allocations, enroll a returning member, review payment timing and print statements |
 
-Both scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
+The original two scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
 
 New sample groups use the same default lock on existing active-year shares. Active Treasury still permits registering new members within its remaining capacity; samples do not bypass the head-change policy.
 

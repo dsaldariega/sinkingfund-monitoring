@@ -302,6 +302,7 @@ export default function AdminWorkspaceConsole({
       allocatedHeads: number;
       currentHeads: number;
       pendingEffectiveFrom?: string;
+      memberStatus?: "active" | "inactive";
     }>
   >([]);
   const [fiscalYearContributionTotals, setFiscalYearContributionTotals] =
@@ -358,6 +359,7 @@ export default function AdminWorkspaceConsole({
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
+  const [memberEnrollment, setMemberEnrollment] = useState<"carry-over" | "empty">("carry-over");
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
   const [loanEligibility, setLoanEligibility] = useState<Awaited<
     ReturnType<typeof checkLoanEligibility>
@@ -370,6 +372,7 @@ export default function AdminWorkspaceConsole({
   const [loanHistoryLoading, setLoanHistoryLoading] = useState(false);
   const loanHistoryRequestRef = useRef(0);
   const [memberName, setMemberName] = useState("");
+  const [returningMemberId, setReturningMemberId] = useState("");
   const [heads, setHeads] = useState("1");
   const [memberTier, setMemberTier] = useState<"bronze" | "silver" | "gold">(
     "bronze",
@@ -553,10 +556,13 @@ export default function AdminWorkspaceConsole({
       "."
     : "Select a fiscal year to export a contribution CSV.";
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
-  const activeMembers = useMemo(
-    () => members.filter((member) => member.status === "active"),
-    [members],
-  );
+  const yearMembers = useMemo(() => {
+    if (!matchingYear) return [];
+    const byMember = new Map(fiscalYearAssignments.map(assignment => [assignment.memberId, assignment]));
+    return members.filter(member => member.workspaceId === workspaceId && byMember.has(member.id))
+      .map(member => ({ ...member, status: byMember.get(member.id)?.memberStatus ?? member.status }));
+  }, [matchingYear, members, fiscalYearAssignments, workspaceId]);
+  const activeMembers = useMemo(() => yearMembers.filter(member => member.status === "active"), [yearMembers]);
   const contributionLedgerMembers = useMemo(
     () =>
       (summary?.members ?? []).map((line) => {
@@ -1036,6 +1042,7 @@ export default function AdminWorkspaceConsole({
           setFiscalYearAssignments(
             fyConfiguration.assignments.map((assignment) => ({
               memberId: assignment.memberId,
+              memberStatus: assignment.memberStatus,
               tier: assignment.tier,
               allocatedHeads: assignment.allocatedHeads,
               currentHeads: getAllocatedHeadsAt(assignment, allocationDate),
@@ -1622,13 +1629,15 @@ export default function AdminWorkspaceConsole({
       setError("Select the active fiscal year before registering members.");
       return;
     }
+    const returning = returningMemberId ? members.find((item) => item.id === returningMemberId && !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)) : undefined;
+    if (returningMemberId && !returning) { setError("Choose an eligible returning member."); return; }
     const normalizedName = memberName
       .normalize("NFKC")
       .trim()
       .replace(/\s+/g, " ")
       .toLocaleLowerCase();
     if (
-      members.some(
+      !returning && members.some(
         (item) =>
           item.name
             .normalize("NFKC")
@@ -1644,7 +1653,7 @@ export default function AdminWorkspaceConsole({
       title: "Register this member?",
       description:
         "Add " +
-        memberName.trim() +
+        (returning?.name ?? memberName.trim()) +
         " with " +
         heads +
         " allocated head(s) to " +
@@ -1750,12 +1759,17 @@ export default function AdminWorkspaceConsole({
               " members.",
           );
         }
-        await createMember(workspace.id, {
-          name: memberName,
-          heads: requestedHeads,
-          fiscalYearId: year.id,
-          tier: memberTier,
-        });
+        if (returning) {
+          await assignMemberToFiscalYear(workspace.id, year.id, returning.id, memberTier, requestedHeads, { enrollOnly: true });
+        } else {
+          await createMember(workspace.id, {
+            name: memberName,
+            heads: requestedHeads,
+            fiscalYearId: year.id,
+            tier: memberTier,
+          });
+        }
+        setReturningMemberId("");
         setMemberName("");
         setHeads("1");
         setShowMemberModal(false);
@@ -2114,7 +2128,7 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". It will be created as the active fiscal year. Close the current active year first if this group already has one.",
+        ". It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
       confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
@@ -2166,8 +2180,32 @@ export default function AdminWorkspaceConsole({
       startsOn,
       endsOn,
       distributionOn,
+      memberEnrollment,
     });
     return created;
+  };
+
+  const selectFiscalYear = (id: string) => {
+    if (busy || pendingAction || id === yearId) return;
+    const selected = years.find(item => item.id === id && item.workspaceId === workspaceId);
+    if (!selected) return;
+    setShowMemberModal(false);
+    setShowContributionModal(false);
+    setShowLoanModal(false);
+    setRepaymentLoanId("");
+    setMemberId("");
+    setLoanMember("");
+    setReturningMemberId("");
+    setLoanEligibility(null);
+    loanHistoryRequestRef.current += 1;
+    setHistoryLoan(null);
+    setLoanHistory([]);
+    setLoanHistoryLoading(false);
+    setError("");
+    setMessage("");
+    setYearId(selected.id);
+    setSelectedWeek(collectionWeekInYear(sunday(), selected));
+    setPaidAt(paymentDateInYear(today(), selected));
   };
 
   return (
@@ -2179,6 +2217,9 @@ export default function AdminWorkspaceConsole({
         workspaceId={workspaceId}
         workspace={workspace}
         selectedYear={year}
+        fiscalYears={years.filter(item => item.workspaceId === workspaceId)}
+        onSelectFiscalYear={selectFiscalYear}
+        fiscalYearSwitchDisabled={busy || Boolean(pendingAction) || groupSwitching}
         activeSection={activeSection}
         tabs={tabs}
         fiscalYearLabel={fiscalYearLabel}
@@ -2504,12 +2545,9 @@ export default function AdminWorkspaceConsole({
               )}
             {activeSection !== "settings" &&
               activeSection !== "demo-space" &&
-              hasActiveFiscalYear &&
-              year?.status !== "active" && (
+              year?.status === "closed" && (
                 <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning-text">
-                  The selected fiscal year is not active. This view is
-                  read-only. Select the active fiscal year in the group settings
-                  before recording contributions, loans, or repayments.
+                  <strong>Closed fiscal year.</strong> Historical records are read-only. Select the active fiscal year to record contributions, loans or repayments. Outstanding year-end distributions may still be recorded.
                 </div>
               )}
             {(showPeriodStatus ||
@@ -2551,7 +2589,7 @@ export default function AdminWorkspaceConsole({
                 loanInterestRatePercent={Number(interest) || 0}
                 loanCalculationLabel="Flat/Simple"
                 summary={summary}
-                members={members}
+                members={yearMembers}
                 loans={loans}
                 audit={audit}
                 availableFundsMinor={
@@ -2715,7 +2753,7 @@ export default function AdminWorkspaceConsole({
               <MembersAndTiers
                 workspace={workspace}
                 fiscalYear={year}
-                members={members}
+                members={yearMembers}
                 assignments={fiscalYearAssignments}
                 tiers={tierOverview}
                 weeklyContributionPerHeadMinor={Math.round(
@@ -2730,6 +2768,7 @@ export default function AdminWorkspaceConsole({
                 busy={busy}
                 onOpenNewMember={() => {
                   setMemberName("");
+                  setReturningMemberId("");
                   setHeads(String(defaultHeadsPerMember));
                   setError("");
                   setShowMemberModal(true);
@@ -2834,7 +2873,9 @@ export default function AdminWorkspaceConsole({
                         ? "Deactivate member"
                         : "Reactivate member",
                     execute: async () => {
+                      if (!year || year.status !== "active") throw new Error("Select the active fiscal year first.");
                       await updateMember(workspace.id, item.id, {
+                        fiscalYearId: year.id,
                         status:
                           item.status === "active" ? "inactive" : "active",
                       });
@@ -2852,11 +2893,12 @@ export default function AdminWorkspaceConsole({
                   requestConfirmation({
                     title: "Permanently delete " + item.name + "?",
                     description:
-                      "This is allowed only when the member has no contribution or loan records. Financial history is never deleted; members with financial history must remain inactive.",
+                      "Only an inactive member exclusive to the active fiscal year and without contributions or loans can be deleted. Historical memberships and financial records are preserved.",
                     confirmLabel: "Delete member",
                     destructive: true,
                     execute: async () => {
-                      await deleteInactiveMember(workspace.id, item.id);
+                      if (!year || year.status !== "active") throw new Error("Select the active fiscal year first.");
+                      await deleteInactiveMember(workspace.id, item.id, year.id);
                       await reload();
                       setMessage("Inactive member deleted.");
                     },
@@ -2992,11 +3034,7 @@ export default function AdminWorkspaceConsole({
                                 " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                               }
                               disabled={busy}
-                              onClick={() => {
-                                setYearId(item.id);
-                                setSelectedWeek(collectionWeekInYear(sunday(), item));
-                                setPaidAt(paymentDateInYear(today(), item));
-                              }}
+                              onClick={() => selectFiscalYear(item.id)}
                             >
                               View Fiscal Year
                             </button>
@@ -3501,6 +3539,11 @@ export default function AdminWorkspaceConsole({
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-text-primary">
+              Member enrollment
+              <TailwindDropdown ariaLabel="Member enrollment" value={returningMemberId || "new"} onChange={(value) => { setReturningMemberId(value === "new" ? "" : value); setMemberName(""); }} options={[{ value: "new", label: "Register a new member" }, ...members.filter((item) => !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)).map((item) => ({ value: item.id, label: "Returning: " + item.name }))]} className="mt-1.5 w-full" />
+              <span className="mt-1 block text-xs font-normal text-text-muted">Returning members keep their identity; this year starts with fresh financial records.</span>
+            </label>
+            {!returningMemberId && <label className="block text-sm font-semibold text-text-primary">
               Full name
               <input
                 className={field}
@@ -3511,7 +3554,7 @@ export default function AdminWorkspaceConsole({
                 onChange={(event) => setMemberName(event.target.value)}
                 placeholder="Enter member full name"
               />
-            </label>
+            </label>}
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-text-primary">
                 Member Tier
@@ -4216,6 +4259,20 @@ export default function AdminWorkspaceConsole({
                 Distribution also requires a closed year and fully settled loans.
               </span>
             </label>
+            <fieldset className="space-y-3 rounded-xl border border-border p-4">
+              <legend className="px-1 text-sm font-semibold text-text-primary">Member enrollment</legend>
+              {([
+                ["carry-over", "Carry over existing members", "Create new year assignments without copying contributions, loans or payouts."],
+                ["empty", "Start with an empty member list", "No previous members will be automatically enrolled."],
+              ] as const).map(([value, label, description]) => (
+                <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-3">
+                  <input type="radio" name="memberEnrollment" value={value} checked={memberEnrollment === value}
+                    onChange={() => setMemberEnrollment(value)} className="mt-1 accent-primary" />
+                  <span className="min-w-0"><span className="block text-sm font-semibold text-text-primary">{label}</span>
+                    <span className="mt-1 block text-xs leading-5 text-text-muted">{description}</span></span>
+                </label>
+              ))}
+            </fieldset>
             <div className="rounded-xl border border-border bg-background p-4">
               <p className="text-sm font-semibold text-text-primary">
                 Fiscal year: FY {fiscalYearYear}

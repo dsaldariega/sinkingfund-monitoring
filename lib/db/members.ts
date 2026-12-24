@@ -93,7 +93,7 @@ export async function createMember(workspaceId: string, input: CreateMemberInput
         tx.objectStore("members").add(member);
         tx.objectStore("memberFiscalYears").add({
           id: fiscalYear.id + ":" + member.id, workspaceId, fiscalYearId: fiscalYear.id,
-          memberId: member.id, tier, allocatedHeads: input.heads, createdAt: t, updatedAt: t,
+          memberId: member.id, tier, allocatedHeads: input.heads, memberStatus: "active", createdAt: t, updatedAt: t,
         } satisfies MemberFiscalYearRecord);
         tx.objectStore("auditLogs").add({
           id: id(), workspaceId, fiscalYearId: fiscalYear.id,
@@ -123,7 +123,7 @@ function validateProfile(name: string, heads: number): void {
 export async function updateMember(
   workspaceId: string,
   memberId: string,
-  changes: { name?: string; heads?: number; notes?: string; status?: "active" | "inactive" },
+  changes: { name?: string; heads?: number; notes?: string; status?: "active" | "inactive"; fiscalYearId?: string },
 ): Promise<MemberRecord> {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const db = await openDatabase();
@@ -148,7 +148,7 @@ export async function updateMember(
         if (!workspace || workspace.isArchived) throw new Error("Group was not found or is archived.");
         const fiscalYears = yearsRequest.result as FiscalYearRecord[];
         const activeYears = fiscalYears.filter((year) => year.workspaceId === workspaceId && year.status === "active");
-        if (activeYears.length !== 1) throw new Error("Activate a fiscal year before changing member details or status.");
+        if (activeYears.length !== 1 || (changes.fiscalYearId && changes.fiscalYearId !== activeYears[0].id)) throw new Error("Select the active fiscal year before changing member details or status.");
         const fiscalYear = activeYears[0];
         const members = membersRequest.result as MemberRecord[];
         const old = members.find((item) => item.id === memberId && item.workspaceId === workspaceId);
@@ -159,6 +159,8 @@ export async function updateMember(
         const assignments = assignmentsRequest.result as MemberFiscalYearRecord[];
         const currentAssignment = assignments.find((item) => item.workspaceId === workspaceId &&
           item.fiscalYearId === fiscalYear.id && item.memberId === memberId);
+        if (changes.fiscalYearId && !currentAssignment) throw new Error("Enroll this member in the selected fiscal year first.");
+        const previousStatus = currentAssignment?.memberStatus ?? old.status;
         if (changes.heads !== undefined && heads !== old.heads && currentAssignment) {
           throw new Error("Change heads through the fiscal-year member allocation controls. Profile heads cannot replace an existing fiscal-year allocation.");
         }
@@ -167,18 +169,18 @@ export async function updateMember(
           throw new Error("A member with this name already exists in the group.");
         }
         const t = now();
-        saved = { ...old, name, heads, status: changes.status ?? old.status,
+        saved = { ...old, name, heads, status: changes.status ?? previousStatus,
           notes: changes.notes === undefined ? old.notes : changes.notes.trim().slice(0, 500) || undefined,
           updatedAt: t,
         };
         // Recheck capacity before reactivation; deactivation never rewrites old allocations.
-        if (saved.status === "active" && (old.status !== "active" || changes.heads !== undefined)) {
+        if (saved.status === "active" && (previousStatus !== "active" || changes.heads !== undefined)) {
           const tiers = tiersRequest.result as TierSettingRecord[];
           const groupConfiguration = (settingsRequest.result as WorkspaceSettingsRecord[])
             .find((item) => item.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined;
           let assignment = currentAssignment;
           if (!assignment) {
-            assignment = planActivationAssignments({ workspaceId, fiscalYear, tiers, members: [saved], assignments, fiscalYears, groupConfiguration, timestamp: t })[0];
+            assignment = planActivationAssignments({ workspaceId, fiscalYear: { ...fiscalYear, memberEnrollment: undefined }, tiers, members: [saved], assignments, fiscalYears, groupConfiguration, timestamp: t })[0];
           }
           if (!assignment) throw new Error("A fiscal-year allocation is required before reactivating this member.");
           validateMemberAllocation({ workspaceId, fiscalYear, member: saved, members, assignments, tiers,
@@ -187,6 +189,16 @@ export async function updateMember(
             validateMemberAllocation({ workspaceId, fiscalYear, member: saved, members, assignments, tiers, groupConfiguration, tier: assignment.tier, allocatedHeads: heads });
           }
           if (!assignments.some((item) => item.id === assignment.id)) tx.objectStore("memberFiscalYears").add(assignment);
+        }
+        if (changes.status !== undefined || saved.status !== old.status) {
+          for (const assignment of assignments) {
+            if (assignment.workspaceId !== workspaceId || assignment.memberId !== memberId) continue;
+            if (assignment.fiscalYearId === fiscalYear.id) {
+              tx.objectStore("memberFiscalYears").put({ ...assignment, memberStatus: saved.status, updatedAt: t });
+            } else if (assignment.memberStatus === undefined) {
+              tx.objectStore("memberFiscalYears").put({ ...assignment, memberStatus: old.status });
+            }
+          }
         }
         tx.objectStore("members").put(saved);
         tx.objectStore("auditLogs").add({
@@ -215,11 +227,12 @@ export async function updateMember(
 export async function deleteInactiveMember(
   workspaceId: string,
   memberId: string,
+  fiscalYearId?: string,
 ): Promise<void> {
   if (!workspaceId.trim()) throw new Error("Select a workspace first.");
   const db = await openDatabase();
   const tx = db.transaction(
-    ["members", "memberFiscalYears", "contributions", "loans", "auditLogs"],
+    ["members", "memberFiscalYears", "fiscalYears", "contributions", "loans", "auditLogs"],
     "readwrite",
   );
   let failure: Error | undefined;
@@ -232,17 +245,26 @@ export async function deleteInactiveMember(
   const contributionsRequest = tx.objectStore("contributions").index("by-workspace").getAll(workspaceId);
   const loansRequest = tx.objectStore("loans").index("by-workspace").getAll(workspaceId);
   const assignmentsRequest = tx.objectStore("memberFiscalYears").index("by-workspace").getAll(workspaceId);
+  const yearsRequest = tx.objectStore("fiscalYears").index("by-workspace").getAll(workspaceId);
   let ready = 0;
   const apply = () => {
     ready += 1;
-    if (ready !== 4) return;
+    if (ready !== 5) return;
     const member = memberRequest.result as MemberRecord | undefined;
     if (!member || member.workspaceId !== workspaceId) {
       failure = new Error("Member was not found in this group.");
       tx.abort();
       return;
     }
-    if (member.status !== "inactive") {
+    const activeYear = (yearsRequest.result as FiscalYearRecord[]).find(year => year.workspaceId === workspaceId && year.status === "active");
+    const memberAssignments = (assignmentsRequest.result as MemberFiscalYearRecord[]).filter(row => row.workspaceId === workspaceId && row.memberId === memberId);
+    const current = memberAssignments.find(row => row.fiscalYearId === activeYear?.id);
+    if (!activeYear || (fiscalYearId && fiscalYearId !== activeYear.id) || !current || memberAssignments.some(row => row.fiscalYearId !== activeYear.id)) {
+      failure = new Error("Only members exclusive to the active fiscal year can be deleted. Historical memberships must be preserved.");
+      tx.abort();
+      return;
+    }
+    if ((current.memberStatus ?? member.status) !== "inactive") {
       failure = new Error("Deactivate the member before permanently deleting them.");
       tx.abort();
       return;
@@ -277,5 +299,6 @@ export async function deleteInactiveMember(
   contributionsRequest.onsuccess = apply;
   loansRequest.onsuccess = apply;
   assignmentsRequest.onsuccess = apply;
+  yearsRequest.onsuccess = apply;
   await done;
 }
