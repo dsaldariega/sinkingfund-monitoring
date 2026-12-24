@@ -2,7 +2,7 @@
  * Public-facing release notes. Finalize entries on the development branch before production deployment.
  * The app's display version must match package.json and CHANGELOG.md.
  */
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "1.3.1";
 
 export type ReleaseNoteGroup = {
   title: string;
@@ -18,6 +18,22 @@ export type AppRelease = {
 };
 
 export const APP_RELEASES: readonly AppRelease[] = [
+  {
+    version: "1.3.1",
+    date: "2026-12-24",
+    title: "Downloadable User Guide",
+    summary: "Access the versioned PondoTa PDF user guide directly from the application when bundled with the release.",
+    groups: [
+      {
+        title: "Help and documentation",
+        changes: [
+          "Download the user guide from the footer or Settings → App Updates & Changelog, with no sign-in or Google Drive connection required.",
+          "Keep the PDF version aligned with the application and hide download controls if the guide is missing at build time.",
+          "Retain the existing collection schedules, financial rules and local database without changes.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.3.0",
     date: "2026-12-24",
