@@ -4,6 +4,14 @@ PondoTa records notable product changes here, including release candidates await
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
 
+## [1.2.1] - 2026-12-24
+
+### Branding refinement
+
+**Fixed**
+- Replace the browser-tab favicon with the official square PondoTa peso emblem, using an optimized 64×64 PNG with transparent corners.
+- Preserve the full application logo, splash screen, themes, financial calculations and existing data.
+
 ## [1.2.0] - 2026-12-24
 
 ### Member Management & Financial Statements
@@ -40,7 +48,6 @@ This is a curated product history reconstructed from the repository and existing
 - Regression coverage includes workspace isolation, financial-preview parity, rolling date ranges and month-end clipping, membership isolation, duplicate enrollment, legacy status fallback, multi-year demo data, late settlements and historical loan balances.
 
 **Release scope**
-- Version 1.2.0 is finalized on the development branch; production deployment and final acceptance checks remain pending until the administrator completes verification.
 - Contribution collection remains weekly. Daily, Kinsenas and monthly contribution workflows are still planned, not shipped.
 
 ## [1.1.0] - 2026-12-24
