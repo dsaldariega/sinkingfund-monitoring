@@ -34,7 +34,7 @@ test("draft schedule changes round-trip in backup; activated schedules stay lock
   }), /locked/);
   await closeFiscalYear(workspace.id, year.id);
   const input = { name: "FY 2021", startsOn: "2021-01-03", endsOn: "2021-12-31", memberEnrollment: "empty" as const };
-  await assert.rejects(createFiscalYear(workspace.id, { ...input, collectionSchedule: { frequency: "kinsenas" } }), /flexible contribution engine/);
+  await assert.rejects(createFiscalYear(workspace.id, { ...input, startsOn: "2021-01-03", endsOn: "2021-01-04", collectionSchedule: { frequency: "kinsenas" } }), /at least one scheduled collection/);
   const draft = await createFiscalYear(workspace.id, {
     ...input, activate: false, collectionSchedule: { frequency: "kinsenas" },
   });
@@ -51,16 +51,24 @@ test("draft schedule changes round-trip in backup; activated schedules stay lock
   const invalidDraft = (invalid.records.fiscalYears as FiscalYearRecord[]).find(row => row.id === draft.id)!;
   invalidDraft.collectionSchedule = { frequency: "weekly", collectionDay: 7 };
   assert.throws(() => validateWorkspaceBackup(invalid), /weekday/);
-  const premature = structuredClone(backup);
-  (premature.records.fiscalYears as FiscalYearRecord[]).find(row => row.id === draft.id)!.status = "active";
-  assert.throws(() => validateWorkspaceBackup(premature), /flexible contribution engine/);
   await restoreWorkspaceBackup(backup, { expectedWorkspaceExists: true });
-  await assert.rejects(activateFiscalYear(workspace.id, draft.id), /flexible contribution engine/);
-  assert.equal((await getRows<FiscalYearRecord>("fiscalYears", workspace.id)).find(row => row.id === draft.id)?.status, "draft");
-  await updateFiscalYear(workspace.id, draft.id, { collectionSchedule: { frequency: "weekly", collectionDay: 0 } });
   const active = await activateFiscalYear(workspace.id, draft.id);
-  assert.deepEqual(active.collectionSchedule, { frequency: "weekly", collectionDay: 0 });
+  assert.deepEqual(active.collectionSchedule, { frequency: "monthly", collectionDay: 30 });
+  assert.equal(active.status, "active");
   const after = await exportWorkspaceBackup(workspace.id);
   assert.deepEqual(after.records.contributions, backup.records.contributions);
   await assert.rejects(updateFiscalYear(workspace.id, draft.id, { collectionSchedule: { frequency: "daily" } }), /locked/);
+});
+
+test("new explicit setup preference becomes first FY schedule and later FY inherits it", async () => {
+  const { workspace, year } = await fixture(configuration => {
+    configuration.contributions.frequency = "kinsenas";
+    configuration.contributions.collectionDay = 0;
+    configuration.contributions.scheduleVersion = 1;
+  });
+  assert.deepEqual(year.collectionSchedule, { frequency: "kinsenas" });
+  await closeFiscalYear(workspace.id, year.id);
+  const next = await createFiscalYear(workspace.id, { name: "FY 2021", startsOn: "2021-01-03", endsOn: "2021-12-31" });
+  assert.deepEqual(next.collectionSchedule, { frequency: "kinsenas" });
+  assert.equal(validateWorkspaceBackup(await exportWorkspaceBackup(workspace.id)).version, 1);
 });
