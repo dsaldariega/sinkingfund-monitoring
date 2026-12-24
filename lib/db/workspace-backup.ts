@@ -217,6 +217,7 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     const year = requireYear(assignment, "Assignment");
     requireMember(assignment, "Assignment");
     choice(assignment.tier, TIERS, "Assigned tier");
+    if (assignment.memberStatus !== undefined) choice(assignment.memberStatus, ["active", "inactive"], "Fiscal-year member status");
     integer(assignment.allocatedHeads, "Allocated heads");
     if (assignment.headHistory !== undefined) {
       if (!Array.isArray(assignment.headHistory) || assignment.headHistory.length === 0) {
