@@ -55,6 +55,7 @@ import {
   type GoogleDriveBackupFile,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
+import BusyLabel from "@/components/ui/BusyLabel";
 import OverviewAndTreasury from "@/components/tabs/Overview";
 import ContributionsLedger from "@/components/tabs/Contributions";
 import LoansAndRepayments from "@/components/tabs/Loans";
@@ -319,6 +320,8 @@ export default function AdminWorkspaceConsole({
   const [error, setError] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState("");
+  const actionLockRef = useRef(false);
   const pendingActionLockRef = useRef(false);
   const financialSubmissionLocksRef = useRef({
     contribution: false,
@@ -624,7 +627,10 @@ export default function AdminWorkspaceConsole({
     requestedLoanMinor <= loanEligibility.availableFundMinor,
   );
 
-  const run = useCallback(async (operation: () => Promise<void>) => {
+  const run = useCallback(async (operation: () => Promise<void>, action = "working") => {
+    if (actionLockRef.current) return false;
+    actionLockRef.current = true;
+    setBusyAction(action);
     setBusy(true);
     setError("");
     setMessage("");
@@ -639,6 +645,8 @@ export default function AdminWorkspaceConsole({
       );
       return false;
     } finally {
+      actionLockRef.current = false;
+      setBusyAction("");
       setBusy(false);
     }
   }, []);
@@ -651,11 +659,11 @@ export default function AdminWorkspaceConsole({
     setPendingAction(null);
   };
   const executePendingAction = async () => {
-    if (!pendingAction || busy || pendingActionLockRef.current) return;
+    if (!pendingAction || busy || actionLockRef.current || pendingActionLockRef.current) return;
     pendingActionLockRef.current = true;
     const action = pendingAction;
     try {
-      const succeeded = await run(action.execute);
+      const succeeded = await run(action.execute, "confirmation");
       if (!succeeded) action.onCancel?.();
       setPendingAction(null);
     } finally {
@@ -667,8 +675,9 @@ export default function AdminWorkspaceConsole({
     item: FiscalYearRecord,
     action: "delete" | "close",
   ) => {
-    if (!workspace) return;
-    try {
+    if (!workspace || busy || pendingAction) return;
+    const requestId = workspaceSwitchRequestRef.current;
+    await run(async () => {
       const [contributionHistory, portfolio, configuration, distribution] = await Promise.all(
         [
           getContributionHistory(workspace.id, {
@@ -709,6 +718,7 @@ export default function AdminWorkspaceConsole({
         " member share assignment(s), and " +
         distribution.lines.filter(line => Boolean(line.paidAt)).length +
         " distribution payout(s).";
+      if (requestId !== workspaceSwitchRequestRef.current) return;
       if (action === "delete") {
         requestConfirmation({
           title: "Delete " + fiscalYearLabel(item) + "?",
@@ -744,13 +754,7 @@ export default function AdminWorkspaceConsole({
           },
         });
       }
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to load the fiscal-year impact summary.",
-      );
-    }
+    }, "fy-impact-" + item.id + "-" + action);
   };
 
   const refresh = useCallback(async (id: string, preferred?: string) => {
@@ -1763,7 +1767,7 @@ export default function AdminWorkspaceConsole({
 
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !year || !week || !selectedContributionMember) return;
+    if (actionLockRef.current || pendingAction || !workspace || !year || !week || !selectedContributionMember) return;
     const amountMinor = parseMinorAmount(amount);
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
       setError("Please enter a valid PHP amount greater than ₱0.00.");
@@ -1831,7 +1835,7 @@ export default function AdminWorkspaceConsole({
         execute: executeContribution,
       });
     } else {
-      void run(executeContribution);
+      void run(executeContribution, "contribution");
     }
   };
 
@@ -1883,7 +1887,7 @@ export default function AdminWorkspaceConsole({
 
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !year || !selectedRepaymentLoan) return;
+    if (actionLockRef.current || pendingAction || !workspace || !year || !selectedRepaymentLoan) return;
     const repayMinor = parseMinorAmount(repayAmount);
     if (!Number.isSafeInteger(repayMinor) || repayMinor <= 0) {
       setError("Repayment must be greater than ₱0.00.");
@@ -1938,7 +1942,7 @@ export default function AdminWorkspaceConsole({
         execute: executeRepayment,
       });
     } else {
-      void run(executeRepayment);
+      void run(executeRepayment, "repayment");
     }
   };
 
@@ -1960,6 +1964,7 @@ export default function AdminWorkspaceConsole({
   };
 
   const createAndOpenSample = async () => {
+    if (actionLockRef.current || pendingAction) return;
     setSampleCreating(true);
     try {
       await run(async () => {
@@ -1980,7 +1985,7 @@ export default function AdminWorkspaceConsole({
         setMessage(
           "A fresh sample group is ready. Your actual groups were not changed.",
         );
-      });
+      }, "sample-create");
     } finally {
       setSampleCreating(false);
     }
@@ -2095,9 +2100,9 @@ export default function AdminWorkspaceConsole({
   };
 
   const openFiscalYearModal = async () => {
-    if (!workspace || busy) return;
+    if (!workspace || busy || pendingAction) return;
     const requestId = workspaceSwitchRequestRef.current;
-    try {
+    await run(async () => {
       const previous = [...years].filter(item => item.workspaceId === workspace.id && item.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
       const [schedule, financialSettings] = await Promise.all([
         previous ? Promise.resolve(resolveCollectionSchedule(previous)) : getWorkspaceDefaultCollectionSchedule(workspace.id),
@@ -2107,9 +2112,7 @@ export default function AdminWorkspaceConsole({
       setFyCollectionSchedule(schedule);
       setFyContributionMinor(financialSettings.weeklyContributionPerHeadMinor);
       setShowFiscalYearModal(true);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load the collection schedule.");
-    }
+    }, "fy-prepare");
   };
 
   const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
@@ -2229,12 +2232,13 @@ export default function AdminWorkspaceConsole({
         fiscalYearLabel={fiscalYearLabel}
         onNavigate={navigate}
         onOpenNewGroup={() => {
+          if (actionLockRef.current || pendingAction) return;
           setError("");
           setMessage("");
           setShowGroupSetup(true);
         }}
         onSelectWorkspace={(nextId) => {
-          if (!nextId || nextId === workspaceId) return;
+          if (actionLockRef.current || pendingAction || !nextId || nextId === workspaceId) return;
           localStorage.setItem("sfm-workspace-id", nextId);
           window.dispatchEvent(new Event("sfm-workspace-change"));
         }}
@@ -2404,7 +2408,7 @@ export default function AdminWorkspaceConsole({
                   disabled={busy}
                   onClick={() => void createAndOpenSample()}
                 >
-                  <Plus size={16} /> Create &amp; open sample group
+                  <BusyLabel busy={busyAction === "sample-create"} label="Creating sample…"><Plus size={16} /> Create &amp; open sample group</BusyLabel>
                 </button>
                 {isSampleWorkspace && (
                   <button
@@ -2607,7 +2611,8 @@ export default function AdminWorkspaceConsole({
                 totalAvailableHeads={headPool.totalAvailable}
                 totalMemberCapacity={headPool.memberCapacity}
                 busy={busy}
-                onExportMonthlyReport={() => void run(exportMonthlyReport)}
+                reportExporting={reportExporting}
+                onExportMonthlyReport={() => void run(exportMonthlyReport, "report-csv")}
                 onBulkGenerate={() =>
                   requestConfirmation({
                     title: "Generate remaining dues?",
@@ -2943,9 +2948,12 @@ export default function AdminWorkspaceConsole({
                   tiers={tierOverview}
                   driveConnected={Boolean(driveAccessToken)}
                   busy={busy || driveConnecting}
-                  onExportJSON={() => void run(downloadBackup)}
-                  onToggleDrive={() => void run(connectDrive)}
-                  onExportCSV={() => void run(exportMonthlyReport)}
+                  backupExporting={busyAction === "backup-json"}
+                  reportExporting={reportExporting}
+                  driveConnecting={driveConnecting}
+                  onExportJSON={() => void run(downloadBackup, "backup-json")}
+                  onToggleDrive={() => void run(connectDrive, "drive-connect")}
+                  onExportCSV={() => void run(exportMonthlyReport, "report-csv")}
                 />
               </div>
             )}
@@ -2999,8 +3007,7 @@ export default function AdminWorkspaceConsole({
                       disabled={busy || hasActiveFiscalYear}
                       onClick={() => void openFiscalYearModal()}
                     >
-                      <Plus size={15} aria-hidden="true" />
-                      Create Fiscal Year
+                      <BusyLabel busy={busyAction === "fy-prepare"} label="Preparing fiscal year…"><Plus size={15} aria-hidden="true" /> Create Fiscal Year</BusyLabel>
                     </button>
                   </div>
 
@@ -3085,8 +3092,7 @@ export default function AdminWorkspaceConsole({
                                   )
                                 }
                               >
-                                <Trash2 size={13} className="mr-1 inline" />{" "}
-                                Delete
+                                <BusyLabel busy={busyAction === "fy-impact-" + item.id + "-delete"} label="Checking records…"><Trash2 size={13} className="mr-1 inline" /> Delete</BusyLabel>
                               </button>
                             </>
                           )}
@@ -3102,7 +3108,7 @@ export default function AdminWorkspaceConsole({
                                 )
                               }
                             >
-                              Close Year
+                              <BusyLabel busy={busyAction === "fy-impact-" + item.id + "-close"} label="Checking records…">Close Year</BusyLabel>
                             </button>
                           )}
                           {item.status === "closed" && (
@@ -3117,8 +3123,7 @@ export default function AdminWorkspaceConsole({
                                 )
                               }
                             >
-                              <Trash2 size={13} className="mr-1 inline" />{" "}
-                              Delete
+                              <BusyLabel busy={busyAction === "fy-impact-" + item.id + "-delete"} label="Checking records…"><Trash2 size={13} className="mr-1 inline" /> Delete</BusyLabel>
                             </button>
                           )}
                         </div>
@@ -3153,9 +3158,9 @@ export default function AdminWorkspaceConsole({
                           " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy}
-                        onClick={() => void run(downloadBackup)}
+                        onClick={() => void run(downloadBackup, "backup-json")}
                       >
-                        <Download size={15} /> JSON Backup
+                        <BusyLabel busy={busyAction === "backup-json"} label="Preparing backup…"><Download size={15} /> JSON Backup</BusyLabel>
                       </button>
                       <button
                         type="button"
@@ -3178,7 +3183,7 @@ export default function AdminWorkspaceConsole({
                           " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy || reportExporting || !week}
-                        onClick={() => void run(exportMonthlyReport)}
+                        onClick={() => void run(exportMonthlyReport, "report-csv")}
                       >
                         {reportExporting ? (
                           <RefreshCw size={15} className="animate-spin" />
@@ -3197,14 +3202,9 @@ export default function AdminWorkspaceConsole({
                         disabled={
                           busy || driveConnecting || Boolean(driveAccessToken)
                         }
-                        onClick={() => void run(connectDrive)}
+                        onClick={() => void run(connectDrive, "drive-connect")}
                       >
-                        <Cloud size={15} />{" "}
-                        {driveAccessToken
-                          ? "Drive Connected"
-                          : driveConnecting
-                            ? "Connecting…"
-                            : "Google Drive"}
+                        <BusyLabel busy={driveConnecting} label="Connecting…"><Cloud size={15} /> {driveAccessToken ? "Drive Connected" : "Google Drive"}</BusyLabel>
                       </button>
                     </div>
                   </div>
@@ -3227,7 +3227,7 @@ export default function AdminWorkspaceConsole({
                               " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupUploading}
-                            onClick={() => void run(backupToDrive)}
+                            onClick={() => void run(backupToDrive, "drive-upload")}
                           >
                             {driveBackupUploading ? (
                               <RefreshCw size={14} className="animate-spin" />
@@ -3253,7 +3253,7 @@ export default function AdminWorkspaceConsole({
                                 driveBackupsLoading ? "animate-spin" : ""
                               }
                             />{" "}
-                            View Backups
+                            {driveBackupsLoading ? "Loading backups…" : "View Backups"}
                           </button>
                         </div>
                       </div>
@@ -3493,10 +3493,7 @@ export default function AdminWorkspaceConsole({
                 disabled={busy}
                 onClick={() => void executePendingAction()}
               >
-                {busy && (
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                )}
-                {pendingAction.confirmLabel}
+                <BusyLabel busy={busyAction === "confirmation"} label="Processing…">{pendingAction.confirmLabel}</BusyLabel>
               </button>
             </div>
           </div>
@@ -3540,7 +3537,7 @@ export default function AdminWorkspaceConsole({
               : Math.max(0, headPool.totalAvailable - headPool.allocated) +
                 " head(s) available")
           }
-          onClose={() => setShowMemberModal(false)}
+          onClose={() => { if (!busy) setShowMemberModal(false); }}
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -3634,6 +3631,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowMemberModal(false)}
               >
                 Cancel
@@ -3664,7 +3662,7 @@ export default function AdminWorkspaceConsole({
             " · Collection date " +
             week
           }
-          onClose={() => setShowContributionModal(false)}
+          onClose={() => { if (!busy) setShowContributionModal(false); }}
         >
           <form className="space-y-4 p-5" onSubmit={recordContribution}>
             <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
@@ -3782,6 +3780,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowContributionModal(false)}
               >
                 Cancel
@@ -3795,7 +3794,7 @@ export default function AdminWorkspaceConsole({
                   remainingContributionMinor <= 0
                 }
               >
-                Save payment
+                <BusyLabel busy={busyAction === "contribution"} label="Saving payment…">Save payment</BusyLabel>
               </button>
             </div>
           </form>
@@ -3806,7 +3805,7 @@ export default function AdminWorkspaceConsole({
         <Modal
           title="Give a Loan"
           subtitle={"Give a Loan for " + workspace.name}
-          onClose={() => setShowLoanModal(false)}
+          onClose={() => { if (!busy) setShowLoanModal(false); }}
         >
           <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -3936,6 +3935,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowLoanModal(false)}
               >
                 Cancel
@@ -3965,7 +3965,7 @@ export default function AdminWorkspaceConsole({
             " · " +
             selectedRepaymentLoan.loan.id
           }
-          onClose={() => setRepaymentLoanId("")}
+          onClose={() => { if (!busy) setRepaymentLoanId(""); }}
         >
           <form className="space-y-4 p-5" onSubmit={recordRepayment}>
             <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
@@ -4067,6 +4067,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setRepaymentLoanId("")}
               >
                 Cancel
@@ -4076,7 +4077,7 @@ export default function AdminWorkspaceConsole({
                 className={primary}
                 disabled={busy || selectedRepaymentLoan.remainingMinor <= 0}
               >
-                Confirm repayment
+                <BusyLabel busy={busyAction === "repayment"} label="Recording repayment…">Confirm repayment</BusyLabel>
               </button>
             </div>
           </form>
@@ -4180,7 +4181,7 @@ export default function AdminWorkspaceConsole({
         <Modal
           title="Create Fiscal Year"
           subtitle={"Choose the date range for " + workspace.name}
-          onClose={() => setShowFiscalYearModal(false)}
+          onClose={() => { if (!busy) setShowFiscalYearModal(false); }}
         >
           <form className="space-y-4 p-5" onSubmit={submitFiscalYear}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -4317,6 +4318,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowFiscalYearModal(false)}
               >
                 Cancel
@@ -4356,7 +4358,7 @@ export default function AdminWorkspaceConsole({
                 disabled={busy}
                 onClick={() => void clearAllSampleData()}
               >
-                <Trash2 size={15} /> Clear Sample Groups
+                <BusyLabel busy={busy} label="Clearing samples…"><Trash2 size={15} /> Clear Sample Groups</BusyLabel>
               </button>
             </div>
           </div>
@@ -4444,12 +4446,12 @@ export default function AdminWorkspaceConsole({
                       })
                     }
                   >
-                    <Download size={15} className="shrink-0" />
-                    <span>Download backup</span>
+                    <BusyLabel busy={busy} label="Preparing backup…"><Download size={15} className="shrink-0" /><span>Download backup</span></BusyLabel>
                   </button>
                   <button
                     type="button"
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-danger-foreground shadow-sm transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-3.5"
+                    disabled={busy}
                     onClick={() => {
                       setBackupDownloaded(false);
                       setBackupPrepared(true);
@@ -4479,8 +4481,7 @@ export default function AdminWorkspaceConsole({
                   disabled={busy || deleteConfirmation !== workspace.name}
                   onClick={() => void deleteGroup()}
                 >
-                  <Trash2 size={15} className="shrink-0" />
-                  <span>Permanently delete</span>
+                  <BusyLabel busy={busy} label="Deleting group…"><Trash2 size={15} className="shrink-0" /><span>Permanently delete</span></BusyLabel>
                 </button>
               </div>
             )}
