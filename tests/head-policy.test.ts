@@ -240,12 +240,17 @@ test("pending increases reserve capacity and reactivation cannot overbook a late
   await assert.rejects(addMember(context, "Reserved heads"), /Total active allocated heads|capacity/i);
   await updateMember(context.workspace.id, member.id, { status: "inactive" });
   const replacement = await addMember(context, "Replacement");
+  const inactive = await assignmentFor(context.workspace.id, member.id);
+  assert.deepEqual(inactive, { ...saved, memberStatus: "inactive", updatedAt: inactive.updatedAt });
+  assert.ok(inactive.updatedAt >= saved.updatedAt);
   // Current counts would fit at 3; the pending increase would make 4.
   await assert.rejects(updateMember(context.workspace.id, member.id, { status: "active" }), /Total active allocated heads|capacity/i);
-  assert.deepEqual(await assignmentFor(context.workspace.id, member.id), saved);
+  assert.deepEqual(await assignmentFor(context.workspace.id, member.id), inactive);
   await updateMember(context.workspace.id, replacement.id, { status: "inactive" });
   await updateMember(context.workspace.id, member.id, { status: "active" });
-  assert.deepEqual(await assignmentFor(context.workspace.id, member.id), saved);
+  const reactivated = await assignmentFor(context.workspace.id, member.id);
+  assert.deepEqual(reactivated, { ...saved, memberStatus: "active", updatedAt: reactivated.updatedAt });
+  assert.ok(reactivated.updatedAt >= inactive.updatedAt);
 });
 
 test("a same-Sunday decrease can fund another member's increase without freeing heads today", async () => {
