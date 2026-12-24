@@ -28,10 +28,11 @@ export const APP_RELEASES: readonly AppRelease[] = [
       {
         title: "New: member statements",
         changes: [
-          "Open a member's financial statement from the Members table.",
+          "Open a member details view from the Members table, then choose View Financial Statement without stacking dialogs.",
           "Choose a fiscal year and view a calendar month, first or remaining six months, or the full fiscal year.",
           "Review contributions, loans, repayments, and loan balances as of the selected date.",
           "Print a clean A4 statement or use the browser's Save as PDF destination.",
+          "Show collection week before payment date, with subtle on-time, late, and very-late labels in statement previews and printouts.",
         ],
       },
       {
