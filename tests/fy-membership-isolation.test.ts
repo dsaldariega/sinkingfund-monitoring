@@ -19,7 +19,10 @@ test("empty enrollment, returning members and closed-year protection preserve in
   assert.equal((await getWeeklyContributionSummary(workspace.id, next.id, next.startsOn)).members.length, 0);
   await activateFiscalYear(workspace.id, next.id);
   assert.equal((await getRows<MemberFiscalYearRecord>("memberFiscalYears", workspace.id)).filter(row => row.fiscalYearId === next.id).length, 0);
-  await assignMemberToFiscalYear(workspace.id, next.id, member.id, "silver", 2);
+  await assignMemberToFiscalYear(workspace.id, next.id, member.id, "silver", 2, { enrollOnly: true });
+  const enrolled = await getRows<MemberFiscalYearRecord>("memberFiscalYears", workspace.id);
+  await assert.rejects(assignMemberToFiscalYear(workspace.id, next.id, member.id, "gold", 2, { enrollOnly: true }), /already enrolled/);
+  assert.deepEqual(await getRows<MemberFiscalYearRecord>("memberFiscalYears", workspace.id), enrolled);
   await assert.rejects(updateMember(workspace.id, member.id, { fiscalYearId: year.id, status: "active" }), /active fiscal year/);
   const rows = await getRows<MemberFiscalYearRecord>("memberFiscalYears", workspace.id);
   assert.equal(rows.find(row => row.fiscalYearId === year.id && row.memberId === member.id)?.memberStatus, "inactive");
