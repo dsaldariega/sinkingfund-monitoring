@@ -11,6 +11,7 @@ import {
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
+import { collectionScheduleLabel } from "@/lib/db/collection-schedule";
 import {
   createDefaultGroupConfiguration,
   resolveGroupCollectionSchedule,
@@ -25,8 +26,6 @@ const buttonPrimary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
-import { collectionScheduleLabel } from "@/lib/db/collection-schedule";
-
 const frequencyLabels = {
   daily: "Daily",
   kinsenas: "Kinsenas",
