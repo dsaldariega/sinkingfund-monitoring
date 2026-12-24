@@ -93,7 +93,7 @@ export async function createMember(workspaceId: string, input: CreateMemberInput
         tx.objectStore("members").add(member);
         tx.objectStore("memberFiscalYears").add({
           id: fiscalYear.id + ":" + member.id, workspaceId, fiscalYearId: fiscalYear.id,
-          memberId: member.id, tier, allocatedHeads: input.heads, createdAt: t, updatedAt: t,
+          memberId: member.id, tier, allocatedHeads: input.heads, memberStatus: "active", createdAt: t, updatedAt: t,
         } satisfies MemberFiscalYearRecord);
         tx.objectStore("auditLogs").add({
           id: id(), workspaceId, fiscalYearId: fiscalYear.id,
@@ -187,6 +187,16 @@ export async function updateMember(
             validateMemberAllocation({ workspaceId, fiscalYear, member: saved, members, assignments, tiers, groupConfiguration, tier: assignment.tier, allocatedHeads: heads });
           }
           if (!assignments.some((item) => item.id === assignment.id)) tx.objectStore("memberFiscalYears").add(assignment);
+        }
+        if (changes.status !== undefined) {
+          for (const assignment of assignments) {
+            if (assignment.workspaceId !== workspaceId || assignment.memberId !== memberId) continue;
+            if (assignment.fiscalYearId === fiscalYear.id) {
+              tx.objectStore("memberFiscalYears").put({ ...assignment, memberStatus: saved.status, updatedAt: t });
+            } else if (assignment.memberStatus === undefined) {
+              tx.objectStore("memberFiscalYears").put({ ...assignment, memberStatus: old.status });
+            }
+          }
         }
         tx.objectStore("members").put(saved);
         tx.objectStore("auditLogs").add({
