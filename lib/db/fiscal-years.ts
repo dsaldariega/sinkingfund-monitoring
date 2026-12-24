@@ -935,7 +935,7 @@ export async function assignExistingMembersOnActivation(
           timestamp: now,
         });
         for (const assignment of created) assignmentStore.add(assignment);
-        if (fiscalYear.status !== "active") {
+        {
           fiscalYearStore.put({ ...fiscalYear, status: "active", activatedAt: now, updatedAt: now });
           transaction.objectStore("auditLogs").add({
             id: makeId(), workspaceId, fiscalYearId,
