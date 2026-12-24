@@ -24,6 +24,7 @@ export interface CreateFiscalYearInput {
   distributionOn?: string;
   /** Set false to create a draft and configure tiers before activation. Defaults to true for legacy workflow parity. */
   activate?: boolean;
+  memberEnrollment?: "carry-over" | "empty";
   settings?: FiscalYearSettings;
   tiers?: Partial<Record<TierSettingRecord["tier"], TierConfiguration>>;
 }
@@ -187,6 +188,7 @@ export async function createFiscalYear(
           id: makeId(), workspaceId, name, startsOn, endsOn,
           ...(distributionOn ? { distributionOn } : {}),
           status: activateImmediately ? "active" : "draft",
+          memberEnrollment: input.memberEnrollment ?? "carry-over",
           ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
           ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
           headRestrictionsEnabled: settings.headRestrictionsEnabled ?? true,
