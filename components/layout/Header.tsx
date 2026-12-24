@@ -35,6 +35,9 @@ type HeaderProps = {
   workspaceId: string;
   workspace: WorkspaceRecord | undefined;
   selectedYear: FiscalYearRecord | undefined;
+  fiscalYears?: FiscalYearRecord[];
+  onSelectFiscalYear?: (id: string) => void;
+  fiscalYearSwitchDisabled?: boolean;
   activeSection: Section;
   tabs: NavTabItem[];
   fiscalYearLabel: (fiscalYear: FiscalYearRecord) => string;
@@ -49,6 +52,9 @@ export default function Header({
   workspaceId,
   workspace,
   selectedYear,
+  fiscalYears = [],
+  onSelectFiscalYear,
+  fiscalYearSwitchDisabled = false,
   activeSection,
   tabs,
   fiscalYearLabel,
@@ -299,27 +305,17 @@ export default function Header({
 
             <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 md:gap-2">
               {workspace && (
-                <div
-                  className={
-                    "hidden h-10 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-xl border px-2 text-[11px] font-semibold leading-tight md:inline-flex md:flex-row md:gap-1 md:text-xs " +
-                    (selectedYear?.status === "active"
-                      ? "border-primary/25 bg-primary-soft text-primary"
-                      : "border-border bg-background text-text-muted")
-                  }
-                >
-                  {selectedYear ? (
-                    <>
-                      <span className="sr-only">Viewing </span>
-                      <span>{fiscalYearLabel(selectedYear)}</span>
-                      <span className="hidden md:inline" aria-hidden="true">·</span>
-                      <span className="capitalize">{selectedYear.status}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="md:hidden">No FY</span>
-                      <span className="hidden md:inline">No fiscal year selected</span>
-                    </>
-                  )}
+                <div className="hidden w-44 shrink-0 md:block">
+                  <TailwindDropdown
+                    ariaLabel="Fiscal year"
+                    compact
+                    value={selectedYear?.id ?? ""}
+                    placeholder="No fiscal year"
+                    options={fiscalYears.map(item => ({ value: item.id, label: fiscalYearLabel(item) + " · " + item.status }))}
+                    onChange={id => onSelectFiscalYear?.(id)}
+                    disabled={fiscalYearSwitchDisabled || fiscalYears.length === 0}
+                    className="w-full"
+                  />
                 </div>
               )}
 
@@ -379,24 +375,18 @@ export default function Header({
 
           {workspace && (
             <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-2 md:hidden">
-              <span
-                className={
-                  "inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold " +
-                  (selectedYear?.status === "active"
-                    ? "border-primary/25 bg-primary-soft text-primary"
-                    : "border-border bg-background text-text-muted")
-                }
-              >
-                {selectedYear ? (
-                  <>
-                    <span>{fiscalYearLabel(selectedYear)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="capitalize">{selectedYear.status}</span>
-                  </>
-                ) : (
-                  "No fiscal year selected"
-                )}
-              </span>
+              <div className="min-w-0 w-44 max-w-full">
+                  <TailwindDropdown
+                    ariaLabel="Fiscal year"
+                    compact
+                    value={selectedYear?.id ?? ""}
+                    placeholder="No fiscal year"
+                    options={fiscalYears.map(item => ({ value: item.id, label: fiscalYearLabel(item) + " · " + item.status }))}
+                    onChange={id => onSelectFiscalYear?.(id)}
+                    disabled={fiscalYearSwitchDisabled || fiscalYears.length === 0}
+                    className="w-full"
+                  />
+                </div>
               {isSampleWorkspace && (
                 <span className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning-text">
                   <FlaskConical size={12} aria-hidden="true" />
