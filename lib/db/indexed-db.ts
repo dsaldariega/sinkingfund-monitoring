@@ -100,6 +100,7 @@ export interface ContributionRecord extends WorkspaceOwnedRecord {
   referenceId?: string;
   fiscalYearId: string;
   memberId: string;
+  /** Legacy field name: the scheduled collection date for this FY, regardless of frequency. */
   weekStart: string;
   amountMinor: number;
   currency: string;
