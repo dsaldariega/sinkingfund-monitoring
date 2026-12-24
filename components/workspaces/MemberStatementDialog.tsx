@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { memberStatementPeriods, type MemberStatementScope } from "@/lib/member-statement-periods";
 import { createPortal } from "react-dom";
-import { FileText, Printer, X } from "lucide-react";
+import { ArrowLeft, FileText, Printer, UserRound, X } from "lucide-react";
+import { contributionPaymentTiming } from "@/lib/member-payment-timeliness";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
 import type { FiscalYearRecord } from "@/lib/db/indexed-db";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
@@ -40,6 +41,7 @@ export default function MemberStatementDialog({
 }: Props) {
   const [fiscalYearId, setFiscalYearId] = useState(initialFiscalYearId || fiscalYears[0]?.id || "");
   const [scope, setScope] = useState<MemberStatementScope>("year");
+  const [view, setView] = useState<"details" | "statement">("details");
   const [periodIndex, setPeriodIndex] = useState(0);
   const [rawSnapshot, setSnapshot] = useState<MemberStatementSnapshot | null>(null);
   // Never display or print an older fiscal year while the new one is loading.
@@ -119,6 +121,11 @@ export default function MemberStatementDialog({
         ).map((row) => row.amountMinor)))))
     : 0;
   const contributionSum = sumMinor(contributions.map((item) => item.amountMinor));
+  const timingStyle = {
+    "on-time": "border-primary/20 bg-primary-soft text-primary",
+    late: "border-warning/30 bg-warning-soft text-warning-text",
+    "very-late": "border-danger/25 bg-danger-soft text-danger-text",
+  } as const;
   const repaymentSum = sumMinor(repayments.map((item) => item.amountMinor));
 
   function openPrintView() {
