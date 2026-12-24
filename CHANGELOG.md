@@ -4,7 +4,19 @@ PondoTa records notable product changes here, including release candidates await
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
 
-## [1.3.0] - 2026-12-24 (release candidate on dev)
+## [1.3.1] - 2026-12-24 (release candidate on dev)
+
+### Downloadable User Guide
+
+**Added**
+- Versioned PDF download in the app footer and Settings → App Updates & Changelog, without sign-in or Google Drive.
+- Build-time availability check hides the download controls when the versioned PDF has not been bundled.
+- Synchronize the user guide edition with v1.3.1. Bundle the PDF at `public/guides/PondoTa_User_Guide_v1.3.1.pdf` before deploying.
+
+**Compatibility**
+- Documentation and help UI only; no financial logic, dependencies, IndexedDB or backup format changes.
+
+## [1.3.0] - 2026-12-24
 
 ### Flexible Contribution Schedules
 
@@ -24,7 +36,7 @@ This is a curated product history reconstructed from the repository and existing
 **Compatibility and release safety**
 - Existing years without an explicit schedule continue to use Sunday collections. Historical setup preferences are not silently activated. IndexedDB stores, indexes, record keys and backup format version 1 remain unchanged.
 - Upgrade supports legacy backups; pre-v1.3.0 applications do not safely support new non-Sunday data or backups. Export a pre-upgrade backup, close old tabs and avoid downgrading a browser with flexible-schedule records.
-- Calendar regression suite passed in isolation (7/7). Full project typecheck, lint, logic and browser tests, production build and physical-device verification are release gates still pending. See [release checklist](docs/v1.3.0-release-checklist.md).
+- Calendar regression suite passed in isolation (7/7). The administrator subsequently reported passing local lint, typecheck, logic tests and production build. Browser and physical-device acceptance were not independently verified. See [release checklist](docs/v1.3.0-release-checklist.md).
 
 ## [1.2.1] - 2026-12-24
 
