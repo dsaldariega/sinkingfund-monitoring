@@ -151,6 +151,7 @@ export function planActivationAssignments(input: ActivationAssignmentsInput): Me
       memberId: member.id,
       tier,
       allocatedHeads,
+      memberStatus: "active",
       createdAt: input.timestamp,
       updatedAt: input.timestamp,
     });
