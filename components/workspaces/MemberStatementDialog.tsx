@@ -139,9 +139,16 @@ export default function MemberStatementDialog({
     const rows = (items: string[][]) => items.length
       ? items.map((cells) => "<tr>" + cells.map(td).join("") + "</tr>").join("")
       : "<tr><td colspan='3'>No transactions in this period.</td></tr>";
-    const contributionRows = rows(contributions.map((item) => [
-      labelDate(item.paidAt), labelDate(item.weekStart), money(item.amountMinor),
-    ]));
+    const contributionRows = contributions.length
+      ? contributions.map((item) => {
+          const timing = contributionPaymentTiming(item.weekStart, item.paidAt);
+          return "<tr class='payment-" + timing.timing + "'>" +
+            td(labelDate(item.weekStart)) + td(labelDate(item.paidAt)) +
+            "<td><span class='timing timing-" + timing.timing + "'>" +
+            escapeHtml(timing.label) + "</span></td>" + td(money(item.amountMinor)) +
+            "</tr>";
+        }).join("")
+      : "<tr><td colspan='4'>No contribution payments in this period.</td></tr>";
     const repaymentRows = rows(repayments.map((item) => [
       labelDate(item.paidAt), snapshot.loans.find((loan) => loan.id === item.loanId)
         ? "Loan issued " + labelDate(snapshot.loans.find((loan) => loan.id === item.loanId)!.createdAt)
@@ -155,21 +162,25 @@ export default function MemberStatementDialog({
     ]));
     const documentHtml = "<!doctype html><html lang='en'><head><meta charset='utf-8'/>" +
       "<title>PondoTa Member Statement - " + escapeHtml(snapshot.memberName) + "</title>" +
-      "<style>@page{size:A4;margin:16mm}body{font:12px Arial,sans-serif;color:#20352e;max-width:900px;margin:auto;padding:16px}" +
-      "h1{font-size:22px;margin:0}h2{font-size:14px;margin:22px 0 7px;color:#0A3D2F}" +
+      "<style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#20352e;max-width:900px;margin:auto;padding:16px;line-height:1.5}" +
+      "h1{font-size:22px;margin:4px 0}h2{font-size:14px;margin:24px 0 9px;color:#0A3D2F;border-bottom:1px solid #dbe6df;padding-bottom:7px}" +
       ".brand{color:#0A3D2F;font-weight:800;letter-spacing:.05em}.muted{color:#58675f}" +
-      ".meta{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;margin:20px 0}" +
-      ".numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.number{border:1px solid #ccd9d1;border-radius:8px;padding:10px}" +
-      ".number b{display:block;font-size:17px;margin-top:5px}table{border-collapse:collapse;width:100%;margin-top:8px}" +
-      "th,td{border-bottom:1px solid #dbe6df;padding:7px 5px;text-align:left;overflow-wrap:anywhere}" +
-      "th{background:#f4f8f6}.note{margin-top:18px;padding:10px;border:1px solid #ccd9d1;line-height:1.5}" +
+      ".meta{display:grid;grid-template-columns:1fr 1fr;gap:9px 24px;margin:22px 0}.meta div{min-width:0}" +
+      ".numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.number{border:1px solid #ccd9d1;border-radius:10px;padding:14px;break-inside:avoid}" +
+      ".number b{display:block;font-size:17px;margin-top:5px}table{border-collapse:collapse;width:100%;margin-top:8px;table-layout:auto}" +
+      "th,td{border-bottom:1px solid #dbe6df;padding:9px 8px;text-align:left;overflow-wrap:anywhere;vertical-align:middle}" +
+      "th{background:#f4f8f6}.timing{display:inline-block;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:bold;white-space:nowrap}" +
+      ".timing-on-time{color:#0A3D2F;background:#e3f8ee}.timing-late{color:#854d0e;background:#fff6dc}" +
+      ".timing-very-late{color:#991b1b;background:#ffeded}.payment-very-late td:first-child{border-left:3px solid #dc4b4b}" +
+      ".payment-late td:first-child{border-left:3px solid #e9b44c}.payment-on-time td:first-child{border-left:3px solid #22C58B}" +
+      ".note{margin-top:18px;padding:14px;border:1px solid #ccd9d1;border-radius:8px;line-height:1.6;background:#f4f8f6}" +
       ".footer{margin-top:45px;border-top:1px solid #ccd9d1;padding-top:10px;font-size:10px}" +
       ".tools{margin:0 0 22px;display:flex;gap:10px}.tools button{border:0;border-radius:7px;background:#0A3D2F;color:white;padding:10px 16px;cursor:pointer}" +
-      "@media print{.tools{display:none}body{padding:0}tr{break-inside:avoid}h2{break-after:avoid}}" +
+      "@media print{.tools{display:none}body{padding:0}tr{break-inside:avoid}h2{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}" +
       "</style></head><body><div class='tools'><button onclick='window.print()'>Print / Save as PDF</button>" +
       "<button onclick='window.close()'>Close</button></div>" +
       "<div class='brand'>PondoTa · MEMBER STATEMENT</div><h1>Member Financial Statement</h1>" +
-      "<p class='muted'>Generated " + escapeHtml(new Date().toLocaleString("en-PH")) + " · From recorded local data</p>" +
+      "<p class='muted'>Statement generated " + escapeHtml(new Date().toLocaleString("en-PH")) + "</p>" +
       "<div class='meta'><div><b>Group:</b> " + escapeHtml(snapshot.groupName) + "</div>" +
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
       "<div><b>Fiscal year:</b> " + escapeHtml(snapshot.fiscalYear.name) + "</div>" +
@@ -181,7 +192,7 @@ export default function MemberStatementDialog({
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
       "<div class='number'>Loans issued in period (principal)<b>" + money(sumMinor(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
       "<div class='number'>Outstanding loan balance as of " + escapeHtml(labelDate(asOfDate)) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
-      "<h2>Contribution payments</h2><table><thead><tr><th>Paid on</th><th>Collection week</th><th>Amount</th></tr></thead><tbody>" +
+      "<h2>Contribution payments</h2><table><thead><tr><th>Collection week</th><th>Paid on</th><th>Payment timing</th><th>Amount</th></tr></thead><tbody>" +
       contributionRows + "</tbody></table>" +
       "<h2>Loans through " + escapeHtml(labelDate(asOfDate)) + "</h2><table><thead><tr><th>Issued</th><th>Principal</th><th>Balance as of " + escapeHtml(labelDate(asOfDate)) + "</th></tr></thead><tbody>" +
       loanRows + "</tbody></table>" +
@@ -197,7 +208,7 @@ export default function MemberStatementDialog({
         ? "A distribution payout is recorded on " + escapeHtml(labelDate(snapshot.payoutRecordedAt)) + ". "
         : "A distribution payout has not been recorded for this member. ") +
       "This is a statement of recorded transactions, not an independently verified cash receipt.</div>" +
-      "<div class='footer'>PondoTa · Generated from browser-local records · Administrator signature: ______________________</div>" +
+      "<div class='footer'>PondoTa · Member Financial Statement <span style='float:right'>Administrator signature: ______________________</span></div>" +
       "</body></html>";
     popup.document.open();
     popup.document.write(documentHtml);
