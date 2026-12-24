@@ -100,6 +100,11 @@ export default function MemberStatementDialog({
     };
   }, [onClose]);
 
+  useEffect(() => {
+    const selector = view === "statement" ? "[data-statement-back]" : "[data-statement-open]";
+    dialogRef.current?.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true });
+  }, [view]);
+
   const contributions = snapshot && period
     ? snapshot.contributions.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= asOfDate)
         .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
@@ -288,7 +293,7 @@ export default function MemberStatementDialog({
           </div>
         ) : (
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-          <button type="button" onClick={() => setView("details")}
+          <button type="button" data-statement-back onClick={() => setView("details")}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-primary transition hover:bg-primary-soft">
             <ArrowLeft size={15} aria-hidden="true" /> Member details
           </button>
@@ -431,7 +436,7 @@ export default function MemberStatementDialog({
           <button type="button" onClick={onClose}
             className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text-muted hover:bg-background">Close</button>
           {view === "details" ? (
-            <button type="button" onClick={() => setView("statement")} disabled={loading || !snapshot}
+            <button type="button" data-statement-open onClick={() => setView("statement")} disabled={loading || !snapshot}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50">
               <FileText size={16} /> View Financial Statement
             </button>
