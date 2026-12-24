@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { FileText, Printer, X } from "lucide-react";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
 import type { FiscalYearRecord } from "@/lib/db/indexed-db";
+import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
+import { localDateKey } from "@/lib/db/financial-rules";
 
 type Scope = "month" | "six-months" | "year";
 type Props = {
@@ -102,6 +104,10 @@ export default function MemberStatementDialog({
     return months;
   }, [fiscalYear, scope]);
   const period = periods[Math.min(periodIndex, periods.length - 1)];
+  const asOfDate = period ? (period.end <= localDateKey() ? period.end : localDateKey()) : "";
+  const headsAtEnd = snapshot?.assignment && period
+    ? getAllocatedHeadsAt(snapshot.assignment, asOfDate)
+    : null;
 
   useEffect(() => {
     let active = true;
@@ -156,14 +162,14 @@ export default function MemberStatementDialog({
     : [];
   const loansAsOfEnd = snapshot && period
     ? snapshot.loans.filter((item) =>
-        !["cancelled", "rejected"].includes(item.status) && item.createdAt.slice(0, 10) <= period.end,
+        !["cancelled", "rejected"].includes(item.status) && item.createdAt.slice(0, 10) <= asOfDate,
       )
     : [];
   const loansIssued = loansAsOfEnd.filter((item) => period && item.createdAt.slice(0, 10) >= period.start);
   const outstandingAsOfEnd = snapshot && period
     ? sum(loansAsOfEnd.map((loan) => Math.max(0, loan.totalDueMinor -
         sum(snapshot.repayments.filter((row) =>
-          row.loanId === loan.id && row.paidAt.slice(0, 10) <= period.end,
+          row.loanId === loan.id && row.paidAt.slice(0, 10) <= asOfDate,
         ).map((row) => row.amountMinor)))))
     : 0;
   const contributionSum = sum(contributions.map((item) => item.amountMinor));
@@ -190,7 +196,7 @@ export default function MemberStatementDialog({
     const loanRows = rows(loansAsOfEnd.map((item) => [
       labelDate(item.createdAt), item.referenceId || "Loan", money(item.principalMinor),
       money(Math.max(0, item.totalDueMinor - sum(snapshot.repayments.filter((row) =>
-        row.loanId === item.id && row.paidAt.slice(0, 10) <= period.end,
+        row.loanId === item.id && row.paidAt.slice(0, 10) <= asOfDate,
       ).map((row) => row.amountMinor)))),
     ]));
     const documentHtml = "<!doctype html><html lang='en'><head><meta charset='utf-8'/>" +
@@ -213,14 +219,17 @@ export default function MemberStatementDialog({
       "<div class='meta'><div><b>Group:</b> " + escapeHtml(snapshot.groupName) + "</div>" +
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
       "<div><b>Fiscal year:</b> " + escapeHtml(snapshot.fiscalYear.name) + "</div>" +
+      "<div><b>Member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
+      "<div><b>Tier:</b> " + escapeHtml(snapshot.assignment?.tier ?? "Not assigned") + "</div>" +
+      "<div><b>Shares at as-of date:</b> " + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</div>" +
       "<div><b>Statement period:</b> " + escapeHtml(labelDate(period.start) + " – " + labelDate(period.end)) + "</div></div>" +
       "<div class='numbers'><div class='number'>Contributions paid in period<b>" + money(contributionSum) + "</b></div>" +
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
       "<div class='number'>Loans issued in period (principal)<b>" + money(sum(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
-      "<div class='number'>Outstanding loan balance as of period end<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
+      "<div class='number'>Outstanding loan balance as of " + escapeHtml(labelDate(asOfDate)) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
       "<h2>Contribution payments</h2><table><thead><tr><th>Paid on</th><th>Collection week</th><th>Reference</th><th>Amount</th></tr></thead><tbody>" +
       contributionRows + "</tbody></table>" +
-      "<h2>Loans through period end</h2><table><thead><tr><th>Issued</th><th>Loan</th><th>Principal</th><th>Balance as of period end</th></tr></thead><tbody>" +
+      "<h2>Loans through " + escapeHtml(labelDate(asOfDate)) + "</h2><table><thead><tr><th>Issued</th><th>Loan</th><th>Principal</th><th>Balance as of " + escapeHtml(labelDate(asOfDate)) + "</th></tr></thead><tbody>" +
       loanRows + "</tbody></table>" +
       "<h2>Loan repayments</h2><table><thead><tr><th>Paid on</th><th>Loan</th><th>Reference</th><th>Amount</th></tr></thead><tbody>" +
       repaymentRows + "</tbody></table>" +
@@ -297,7 +306,7 @@ export default function MemberStatementDialog({
                   ["Contributions paid", contributionSum],
                   ["Loan repayments", repaymentSum],
                   ["Loans issued (principal)", sum(loansIssued.map((item) => item.principalMinor))],
-                  ["Outstanding loans as of period end", outstandingAsOfEnd],
+                  ["Outstanding loans as of " + labelDate(asOfDate), outstandingAsOfEnd],
                 ].map(([label, amount]) => (
                   <div key={label} className="rounded-xl border border-border bg-background p-3">
                     <p className="text-xs text-text-muted">{label}</p>
@@ -308,6 +317,9 @@ export default function MemberStatementDialog({
               <div className="rounded-xl border border-border p-4">
                 <h3 className="text-sm font-bold">Fiscal-year interest and payout</h3>
                 <p className="mt-2 text-xs leading-6 text-text-muted">
+                  Tier: <b className="text-text-primary">{snapshot.assignment?.tier ?? "Not assigned"}</b>
+                  {" · "}Shares at {labelDate(asOfDate)}: <b className="text-text-primary">{headsAtEnd ?? "Not assigned"}</b>
+                  <br />
                   Whole-FY contributions: <b className="text-text-primary">{money(snapshot.totalFiscalYearContributionsMinor)}</b>
                   {" · "}Allocated realized-interest share: <b className="text-text-primary">{money(snapshot.estimatedFiscalYearEarningsMinor)}</b>
                   {" · "}Estimated total payout: <b className="text-text-primary">{money(snapshot.estimatedFiscalYearPayoutMinor)}</b>
