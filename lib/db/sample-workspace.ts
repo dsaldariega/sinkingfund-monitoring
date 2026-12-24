@@ -15,6 +15,7 @@ import {
 } from "@/lib/db/group-configuration";
 import {
   prepareContribution,
+  getLoanEligibility,
   prepareLoan,
   prepareRepayment,
   type FinancialContext,
@@ -110,7 +111,9 @@ export function buildSampleWorkspaceRecords(
   // arithmetic below keeps Sunday boundaries independent of daylight saving.
   const today = new Date(Date.UTC(asOf.getFullYear(), asOf.getMonth(), asOf.getDate()));
   const currentWeek = sundayOnOrBefore(today);
-  const start = shiftDays(currentWeek, -(scenario === "year-end-ready" ? 54 : 29) * 7);
+  // Longer semi-monthly/monthly histories exercise year-to-date reporting without inventing collection dates.
+  const historyWeeks = scenario === "year-end-ready" ? 54 : scenario === "kinsenas-collections" || scenario === "monthly-collections" ? 46 : 29;
+  const start = shiftDays(currentWeek, -historyWeeks * 7);
   const priorStart = shiftDays(start, -364);
   const end = new Date(start);
   end.setUTCFullYear(end.getUTCFullYear() + 1);
@@ -288,23 +291,45 @@ export function buildSampleWorkspaceRecords(
     members.forEach((member, memberIndex) => {
       const missedCurrentWeek = weekIndex === lastPeriodIndex && memberIndex % 9 === 0;
       const missedEarlierWeek = weekIndex === Math.floor(lastPeriodIndex / 2) && memberIndex % 13 === 0;
-      if (missedCurrentWeek || missedEarlierWeek) return;
+      // A reliable cohort provides long member statements; other members exercise unpaid filters.
+      const detailedMember = flexibleDemo && memberIndex < 24;
+      if (!detailedMember && (missedCurrentWeek || missedEarlierWeek)) return;
       const dueMinor = member.heads * configuration.contributions.amountPerHeadMinor;
-      const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0);
-      const amountMinor = partial ? Math.max(1000, dueMinor - 5000) : dueMinor;
-      const offset = scenario === "multi-year-membership" && weekIndex > 0 && weekIndex < 29 ? [0, -1, 2, 5][(weekIndex + memberIndex) % 4] : 0;
-      const paidAt = isoDate(shiftDays(new Date(weekStart + "T00:00:00.000Z"), offset));
-      const result = prepareContribution(context, {
-        memberId: member.id, weekStart, amountMinor, paidAt,
-        ...(partial ? { notes: "Partial payment; remaining balance is still due." } : {}),
-      }, eventAt(paidAt, 8, memberIndex), creationDay);
-      context.contributions.push(result.record);
-      audits.push(result.audit);
+      const partial = !detailedMember && ((weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0));
+      const split = detailedMember && (scenario === "monthly-collections" || (weekIndex + memberIndex) % 3 === 0);
+      const amountMinor = partial ? (flexibleDemo ? Math.floor(dueMinor * [25, 50, 75][memberIndex % 3] / 100) : Math.max(1000, dueMinor - 5000)) : dueMinor;
+      // Do not count future receipts when funding loans. Mix early and late
+      // payments after issuance, bounded by the FY and the sample creation day.
+      const offset = flexibleDemo
+        ? (weekIndex <= loanPeriodIndex ? [0, -1, 0, -2] : [0, -1, 2, 5])[(weekIndex + memberIndex) % 4]
+        : scenario === "multi-year-membership" && weekIndex > 0 && weekIndex < 29 ? [0, -1, 2, 5][(weekIndex + memberIndex) % 4] : 0;
+      const candidate = isoDate(shiftDays(new Date(weekStart + "T00:00:00.000Z"), offset));
+      const paidAt = candidate < fiscalYear.startsOn ? fiscalYear.startsOn : candidate > creationDay ? creationDay : candidate;
+      const recordPayment = (amount: number, hour: number, notes?: string) => {
+        const result = prepareContribution(context, {
+          memberId: member.id, weekStart, amountMinor: amount, paidAt,
+          ...(notes ? { notes } : {}),
+        }, eventAt(paidAt, hour, memberIndex), creationDay);
+        context.contributions.push(result.record);
+        audits.push(result.audit);
+      };
+      if (split) {
+        const first = Math.floor(dueMinor / 2);
+        recordPayment(first, 8, "Initial partial payment.");
+        recordPayment(dueMinor - first, 10, "Remaining contribution balance settled.");
+      } else {
+        recordPayment(amountMinor, 8, partial ? "Partial payment; remaining balance is still due." : undefined);
+      }
     });
     if (weekIndex === loanPeriodIndex) {
       // Each borrower is checked against actual contributions and treasury at issuance.
       members.slice(0, 75).forEach((member, index) => {
-        const result = prepareLoan(context, member.id, member.heads * 50000, 3,
+        const eligibility = flexibleDemo ? getLoanEligibility(context, member.id) : undefined;
+        const targetMinor = (index % 10 < 2 ? [200000, 350000, 500000, 750000, 1000000][index % 5] : [50000, 100000, 150000, 200000, 300000][index % 5]) * (member.heads > 1 ? 2 : 1);
+        const principalMinor = eligibility ? Math.floor(Math.min(targetMinor, eligibility.loanLimitMinor, eligibility.availableFundMinor) / 50000) * 50000 : member.heads * 50000;
+        if (eligibility && (!eligibility.eligible || principalMinor < configuration.loans.minimumLoanMinor)) return;
+        const term = flexibleDemo ? [1, 2, 3, 4, 5, 6, 9][index % 7] : 3;
+        const result = prepareLoan(context, member.id, principalMinor, term,
           eventAt(weekStart, 12, index));
         context.loans.push(result.loan);
         audits.push(result.audit);
@@ -313,12 +338,14 @@ export function buildSampleWorkspaceRecords(
     const installment = repaymentPeriods.indexOf(weekIndex);
     if (installment < 0) return;
     context.loans.forEach((loan, index) => {
-      const installmentCount = scenario === "year-end-ready" || index % 4 === 0 ? 3 : index % 3;
+      const installmentCount = flexibleDemo ? [3, 0, 1, 2][index % 4] : scenario === "year-end-ready" || index % 4 === 0 ? 3 : index % 3;
       if (installment >= installmentCount || loan.status === "paid") return;
       const alreadyPaid = context.repayments.filter((item) => item.loanId === loan.id)
         .reduce((sum, item) => sum + item.amountMinor, 0);
       const remaining = loan.totalDueMinor - alreadyPaid;
-      const amountMinor = installment === 2 ? remaining : Math.min(monthlyLoanDueMinor(loan.totalDueMinor, loan.termMonths), remaining);
+      const monthlyDue = monthlyLoanDueMinor(loan.totalDueMinor, loan.termMonths);
+      // Some borrowers settle early; others pay one or two installments or have no repayment yet.
+      const amountMinor = installment === 2 ? remaining : Math.min(flexibleDemo && index % 5 === 0 ? monthlyDue * 2 : monthlyDue, remaining);
       const result = prepareRepayment(context, loan.id, amountMinor, weekStart,
         undefined, eventAt(weekStart, 14, index), creationDay);
       context.repayments.push(result.repayment);
@@ -347,6 +374,7 @@ export function buildSampleWorkspaceRecords(
       scenario, members: members.length, contributionWeeks: weekStarts.length, collectionPeriods: weekStarts.length, collectionSchedule: schedule,
       contributions: context.contributions.length, loans: context.loans.length,
       repayments: context.repayments.length,
+      ...(flexibleDemo ? { detailedMembers: 24 } : {}),
     },
     occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
   });
