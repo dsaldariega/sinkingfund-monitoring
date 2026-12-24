@@ -1,5 +1,5 @@
 /**
- * Public-facing release notes. Add a release only after its features are shipped.
+ * Public-facing release notes. Finalize entries on the development branch before production deployment.
  * The app's display version must match package.json and CHANGELOG.md.
  */
 export const APP_VERSION = "1.2.0";
@@ -23,16 +23,17 @@ export const APP_RELEASES: readonly AppRelease[] = [
     date: "2026-12-24",
     title: "Member Management & Financial Statements",
     summary:
-      "Manage independent fiscal-year memberships, enroll returning members, and print or save member financial statements for the selected fiscal year.",
+      "Manage independent fiscal-year memberships and review a member's complete financial history in one place, with local statement exports.",
     groups: [
       {
         title: "New: member statements",
         changes: [
           "Open one Member Details modal with the full-FY summary, transaction histories and Export menu.",
           "Switch fiscal years in the header or Settings; filter transactions by specific month, last three or six months, or the entire FY (default).",
-          "Review contributions, loans, repayments, and loan balances as of the selected date.",
+          "Review the full-FY summary independently of filtered contribution, loan and repayment histories.",
           "Export a clean A4 statement using the browser's Print or Save as PDF destination, or open an email draft and manually attach the PDF.",
           "Show collection week before payment date, with subtle on-time, late, and very-late labels in statement previews and printouts.",
+          "Show capitalized tier names and allocated heads with an effective date; use a read-only FY header and consistent dropdowns in a single responsive modal.",
         ],
       },
       {
@@ -43,6 +44,7 @@ export const APP_RELEASES: readonly AppRelease[] = [
           "Review closed years without modifying historical member or financial records; pending distribution payouts remain available.",
           "Explore the Multi-Year Membership sample scenario with independent year histories and mixed payment timing.",
           "Support existing membership records and backups through optional fields and legacy status fallback.",
+          "Keep Overview and contribution rosters scoped to the selected FY; prevent duplicate returning-member enrollment without overwriting existing allocations.",
         ],
       },
       {
@@ -50,7 +52,10 @@ export const APP_RELEASES: readonly AppRelease[] = [
         changes: [
           "Use the existing contribution-weighted fiscal-year distribution calculation for each member's allocated realized-interest share.",
           "Keep full fiscal-year interest estimates separate from filtered transaction totals.",
+          "Include all assigned FY transactions and late settlements in the full-year ledger while retaining historical balances for narrower date ranges.",
+          "Preserve the original local loan issuance date and keep statement balances consistent between the screen and printout.",
           "Generate statements read-only without modifying contributions, loans, distributions, or backups.",
+          "Contribution collection remains weekly; flexible contribution schedules are planned for a future release.",
         ],
       },
     ],
