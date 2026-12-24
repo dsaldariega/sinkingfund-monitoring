@@ -1,6 +1,6 @@
 # PondoTa v1.3.0 — Flexible contribution schedules
 
-Status: calendar foundation, fiscal-year schedule persistence, schedule-aware financial engine and core UI integration on dev. Flexible schedules can be activated for testing. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
+Status: calendar foundation, fiscal-year schedule persistence, financial engine, core UI, reporting and schedule-specific demos are implemented on dev. Flexible schedules can be activated for testing. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
 
 ## Audit findings and rollout
 
@@ -34,7 +34,7 @@ Status: calendar foundation, fiscal-year schedule persistence, schedule-aware fi
 2. FY policy and persistence — explicit validated snapshots, backup compatibility, locked active-year configuration (implemented; verification pending).
 3. Financial engine — date validation, period summaries, payment generation, head-change effective dates (implemented; verification pending).
 4. Product UI — setup, FY creation, contribution controls, dashboard and responsive date selection (implemented; verification pending).
-5. Reports and demos — statements, exports, sample groups, historical review and distribution parity.
+5. Reports and demos — statements, exports, sample groups, historical review and distribution parity (implemented; verification pending).
 6. Release verification — complete logic and browser checks, then update version, README, CHANGELOG.md and in-app release notes to v1.3.0.
 
 ### Phase 2 implementation notes
@@ -61,4 +61,12 @@ Status: calendar foundation, fiscal-year schedule persistence, schedule-aware fi
 - FY creation defaults to the last non-draft FY schedule, or the explicit group preference for the first FY, and permits an explicit choice before activation. Activation requires at least one scheduled collection date. FY start and distribution date policies remain unchanged.
 - The Contributions calendar restricts collection dates to the FY schedule and offers a current-collection shortcut. Dashboard, Members, Rules & Audit and Settings labels reflect the schedule; an empty collection calendar does not block unrelated FY data loading.
 - The temporary activation/restore gate has been removed. Regression fixtures now exercise actual activation, rather than bypassing it. New tests cover default inheritance and backup validation. Execution and browser verification remain pending.
-- Reports, statement presentation, schedule-specific demo data and distribution parity are the next phase. No hosted database or member login is required. Keep these changes in dev until release verification.
+- Reports, statement presentation, schedule-specific demo data and distribution parity are covered by Phase 5. No hosted database or member login is required. Keep these changes in dev until release verification.
+
+### Phase 5 implementation notes
+
+- Member Details and printed member statements show the selected FY's collection schedule and collection dates. Existing payment timing uses actual calendar days relative to the scheduled date; thresholds and financial status remain unchanged.
+- Contribution CSV includes fiscal year, schedule, exact collection date, member, tier, heads, due, paid, remaining and actual FY contribution totals. The filename identifies the selected collection date. The report still covers one selected collection period rather than an entire calendar month; FY totals are aggregated by the existing financial read API. Text cells are protected against formula interpretation.
+- Demo Space adds Daily Collections, Weekly Friday Collections, Kinsenas Collections and Monthly Collections (31st, clamped in shorter months). Existing scenarios remain available; reset preserves the scenario. Flexible demos use up to the latest 30 eligible collection dates and the existing validated financial constructors. Sample amounts are illustrative: PHP 50 daily/weekly, PHP 200 Kinsenas, PHP 500 monthly, per head per collection. Loans and repayments are illustrative, including early repayment; no loan repayment policy changes.
+- Distribution still uses actual paid centavos and contribution-weighted realized loan interest. No frequency-dependent payout formula or proration was introduced. Added end-to-end logic regression cases for each frequency, comparing summary, actual FY totals, statement, distribution, payout and backup round-trip. Added demo seed regression cases for all four schedules and leap-year February.
+- Tests were added but execution and physical/browser verification remain pending. Phase 6 must run full checks, review compatibility (including older app versions), and finalize v1.3.0 release notes before production deployment.
