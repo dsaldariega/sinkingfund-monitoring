@@ -55,7 +55,7 @@ export async function getMemberStatementSnapshot(
       memberName: member.name,
       groupName: context.workspace.name,
       fiscalYear: context.fiscalYear,
-      memberStatus: member.status,
+      memberStatus: assignment?.memberStatus ?? member.status,
       ...(assignment ? { assignment } : {}),
       contributions,
       loans,
