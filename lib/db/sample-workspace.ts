@@ -27,7 +27,7 @@ import {
   type WorkspaceBackup,
 } from "@/lib/db/workspace-backup";
 
-export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready";
+export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready" | "multi-year-membership";
 
 export const SAMPLE_WORKSPACE_SCENARIOS = [
   {
@@ -39,6 +39,11 @@ export const SAMPLE_WORKSPACE_SCENARIOS = [
     value: "year-end-ready" as const,
     label: "Year-End Ready",
     description: "Practice distribution payouts for a closed fiscal year with all loans settled.",
+  },
+  {
+    value: "multi-year-membership" as const,
+    label: "Multi-Year Membership",
+    description: "Switch between a closed FY and an active FY, compare returning members, enroll former members, and print statements with mixed payment timing.",
   },
 ];
 
@@ -100,12 +105,13 @@ export function buildSampleWorkspaceRecords(
   // arithmetic below keeps Sunday boundaries independent of daylight saving.
   const today = new Date(Date.UTC(asOf.getFullYear(), asOf.getMonth(), asOf.getDate()));
   const currentWeek = sundayOnOrBefore(today);
-  const start = shiftDays(currentWeek, -(scenario === "active-treasury" ? 29 : 54) * 7);
+  const start = shiftDays(currentWeek, -(scenario === "year-end-ready" ? 54 : 29) * 7);
+  const priorStart = shiftDays(start, -364);
   const end = new Date(start);
   end.setUTCFullYear(end.getUTCFullYear() + 1);
   end.setUTCDate(end.getUTCDate() - 1);
   const distribution = shiftDays(sundayOnOrBefore(end), 7);
-  const lastWeek = scenario === "active-treasury" ? currentWeek : sundayOnOrBefore(end);
+  const lastWeek = scenario === "year-end-ready" ? sundayOnOrBefore(end) : currentWeek;
   const weekStarts = Array.from({ length: 30 }, (_, index) =>
     isoDate(shiftDays(lastWeek, -(29 - index) * 7)),
   );
@@ -114,7 +120,8 @@ export function buildSampleWorkspaceRecords(
     planned.setUTCHours(hour, 0, seconds);
     return new Date(Math.min(planned.getTime(), asOf.getTime())).toISOString();
   };
-  const createdAt = eventAt(isoDate(start), 0);
+  const createdAt = eventAt(isoDate(scenario === "multi-year-membership" ? priorStart : start), 0);
+  const activeYearCreatedAt = eventAt(isoDate(start), 0);
   const workspaceId = makeId();
   const fiscalYearId = makeId();
   const workspace: WorkspaceRecord = {
@@ -132,7 +139,7 @@ export function buildSampleWorkspaceRecords(
   configuration.information.totalAvailableHeads = 250;
   configuration.information.defaultHeadsPerMember = 2;
   configuration.information.maximumHeadsPerMember = 3;
-  configuration.contributions.effectiveFrom = isoDate(start);
+  configuration.contributions.effectiveFrom = isoDate(scenario === "multi-year-membership" ? priorStart : start);
   configuration.tiers.silver.maxHeadsPerMember = 3;
   configuration.tiers.gold.maxHeadsPerMember = 3;
   validateGroupConfiguration(configuration);
@@ -144,13 +151,14 @@ export function buildSampleWorkspaceRecords(
     endsOn: isoDate(end),
     distributionOn: isoDate(distribution),
     status: "active",
+    memberEnrollment: scenario === "multi-year-membership" ? "carry-over" : "empty",
     maxTotalHeads: configuration.information.totalAvailableHeads,
     maxHeadsPerMember: configuration.information.maximumHeadsPerMember,
     headRestrictionsEnabled: true,
     retentionMonths: 3,
-    activatedAt: createdAt,
-    createdAt,
-    updatedAt: createdAt,
+    activatedAt: activeYearCreatedAt,
+    createdAt: activeYearCreatedAt,
+    updatedAt: activeYearCreatedAt,
   };
   const settings: WorkspaceSettingsRecord = {
     id: "workspace-settings:" + workspaceId,
@@ -191,7 +199,7 @@ export function buildSampleWorkspaceRecords(
       name: fiscalYear.name, startsOn: fiscalYear.startsOn, endsOn: fiscalYear.endsOn,
       distributionOn: fiscalYear.distributionOn, status: "active", assignedMembers: 0,
     },
-    occurredAt: createdAt, createdAt, updatedAt: createdAt,
+    occurredAt: activeYearCreatedAt, createdAt: activeYearCreatedAt, updatedAt: activeYearCreatedAt,
   }];
   const firstNames = [
     "Maria", "Jose", "Ana", "Mark", "Liza", "Carlo", "Rosa", "Miguel", "Angela", "Rafael",
@@ -237,7 +245,7 @@ export function buildSampleWorkspaceRecords(
     assignments.push({
       id: fiscalYearId + ":" + member.id,
       workspaceId, fiscalYearId, memberId: member.id, tier,
-      allocatedHeads: heads, createdAt: registeredAt, updatedAt: registeredAt,
+      allocatedHeads: heads, memberStatus: "active", createdAt: registeredAt, updatedAt: registeredAt,
     });
     audits.push({
       id: makeId(), workspaceId, fiscalYearId,
@@ -262,10 +270,12 @@ export function buildSampleWorkspaceRecords(
       const dueMinor = member.heads * configuration.contributions.amountPerHeadMinor;
       const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0);
       const amountMinor = partial ? Math.max(1000, dueMinor - 5000) : dueMinor;
+      const offset = scenario === "multi-year-membership" && weekIndex > 0 && weekIndex < 29 ? [0, -1, 2, 5][(weekIndex + memberIndex) % 4] : 0;
+      const paidAt = isoDate(shiftDays(new Date(weekStart + "T00:00:00.000Z"), offset));
       const result = prepareContribution(context, {
-        memberId: member.id, weekStart, amountMinor, paidAt: weekStart,
+        memberId: member.id, weekStart, amountMinor, paidAt,
         ...(partial ? { notes: "Partial payment; remaining balance is still due." } : {}),
-      }, eventAt(weekStart, 8, memberIndex), creationDay);
+      }, eventAt(paidAt, 8, memberIndex), creationDay);
       context.contributions.push(result.record);
       audits.push(result.audit);
     });
@@ -319,13 +329,84 @@ export function buildSampleWorkspaceRecords(
     },
     occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
   });
+  const fiscalYears = [fiscalYear];
+  const historicalContributions: FinancialContext["contributions"] = [];
+  const historicalLoans: FinancialContext["loans"] = [];
+  const historicalRepayments: FinancialContext["repayments"] = [];
+  if (scenario === "multi-year-membership") {
+    const priorId = makeId();
+    const priorEnd = isoDate(shiftDays(start, -1));
+    const previousYear: FiscalYearRecord = {
+      ...fiscalYear, id: priorId, name: "FY " + priorStart.getUTCFullYear(),
+      startsOn: isoDate(priorStart), endsOn: priorEnd, distributionOn: isoDate(start),
+      status: "active", memberEnrollment: "empty", activatedAt: createdAt,
+      createdAt, updatedAt: createdAt,
+    };
+    const priorTiers = tiers.map(tier => ({ ...tier, id: priorId + ":" + tier.tier, fiscalYearId: priorId, createdAt, updatedAt: createdAt }));
+    const returning = members.slice(0, 90);
+    for (const member of returning) { member.createdAt = createdAt; }
+    const alumni: MemberRecord[] = shuffledNames.slice(120, 130).map((name, index) => ({
+      id: makeId(), workspaceId, name, heads: 1, status: index < 5 ? "active" : "inactive",
+      createdAt, updatedAt: eventAt(priorEnd, 20),
+    }));
+    members.push(...alumni);
+    const priorMembers = [...returning, ...alumni].map(member => ({ ...member, status: "active" as const }));
+    const priorAssignments: MemberFiscalYearRecord[] = priorMembers.map((member, index) => ({
+      id: priorId + ":" + member.id, workspaceId, fiscalYearId: priorId, memberId: member.id,
+      tier: index % 3 === 0 ? "silver" : "bronze", allocatedHeads: index % 3 === 0 ? 2 : 1,
+      memberStatus: "active", createdAt, updatedAt: createdAt,
+    }));
+    const historical: FinancialContext = {
+      workspace, fiscalYear: previousYear, members: priorMembers, assignments: priorAssignments,
+      tiers: priorTiers, settings: settings.settings, contributions: historicalContributions,
+      loans: historicalLoans, repayments: historicalRepayments, distributions: [],
+    };
+    // Use the same checked financial constructors, not fabricated balances.
+    for (let week = 0; week < 12; week += 1) {
+      const weekStart = isoDate(shiftDays(priorStart, week * 7));
+      for (const [index, assignment] of priorAssignments.entries()) {
+        const paidAt = isoDate(shiftDays(new Date(weekStart + "T00:00:00.000Z"), [0, 2, 5][(week + index) % 3]));
+        const result = prepareContribution(historical, {
+          memberId: assignment.memberId, weekStart, paidAt,
+          amountMinor: assignment.allocatedHeads * configuration.contributions.amountPerHeadMinor,
+        }, eventAt(paidAt, 8, index), creationDay);
+        historicalContributions.push(result.record);
+        audits.push(result.audit);
+      }
+    }
+    const issuedOn = isoDate(shiftDays(priorStart, 84));
+    const repaidOn = isoDate(shiftDays(priorStart, 112));
+    for (const member of priorMembers.slice(0, 3)) {
+      const result = prepareLoan(historical, member.id, 50000, 3, eventAt(issuedOn, 12));
+      historicalLoans.push(result.loan);
+      audits.push(result.audit);
+      const repayment = prepareRepayment(historical, result.loan.id, result.loan.totalDueMinor, repaidOn, undefined, eventAt(repaidOn, 14), creationDay);
+      historicalLoans[historicalLoans.length - 1] = repayment.loan;
+      historicalRepayments.push(repayment.repayment);
+      audits.push(repayment.audit);
+    }
+    assertFiscalYearCanClose(previousYear, historicalLoans, historicalRepayments);
+    // Demonstrate that a member inactive last year may be active this year.
+    for (const assignment of priorAssignments.filter((_, index) => index < 5 || index >= 95)) {
+      assignment.memberStatus = "inactive";
+      assignment.updatedAt = eventAt(priorEnd, 20);
+    }
+    previousYear.status = "closed";
+    previousYear.closedAt = eventAt(priorEnd, 23);
+    previousYear.updatedAt = previousYear.closedAt;
+    audits.push({ id: makeId(), workspaceId, fiscalYearId: priorId, action: "fiscal_year.created", entityType: "fiscal_year", entityId: priorId, details: { name: previousYear.name, assignedMembers: priorAssignments.length }, occurredAt: createdAt, createdAt, updatedAt: createdAt });
+    audits.push({ id: makeId(), workspaceId, fiscalYearId: priorId, action: "fiscal_year.closed", entityType: "fiscal_year", entityId: priorId, details: { name: previousYear.name }, occurredAt: previousYear.closedAt, createdAt: previousYear.closedAt, updatedAt: previousYear.closedAt });
+    fiscalYears.unshift(previousYear);
+    tiers.push(...priorTiers);
+    assignments.push(...priorAssignments);
+  }
   return validateWorkspaceBackup({
     format: "sinking-fund-monitoring-workspace", version: 1, exportedAt: timestamp,
     workspace,
     records: {
-      fiscalYears: [fiscalYear], members, tierSettings: tiers,
-      memberFiscalYears: assignments, contributions: context.contributions,
-      loans: context.loans, loanRepayments: context.repayments, auditLogs: audits,
+      fiscalYears, members, tierSettings: tiers,
+      memberFiscalYears: assignments, contributions: [...historicalContributions, ...context.contributions],
+      loans: [...historicalLoans, ...context.loans], loanRepayments: [...historicalRepayments, ...context.repayments], auditLogs: audits,
       workspaceSettings: [settings], distributions: [],
     },
   });
@@ -372,7 +453,7 @@ async function writeSampleWorkspace(
       if (replaceWorkspaceId && previous?.isSample !== true) {
         throw new Error("Only an existing sample group can be reset.");
       }
-      const selectedScenario = scenario ?? (previous?.description?.startsWith("Year-End Ready:") ? "year-end-ready" : "active-treasury");
+      const selectedScenario = scenario ?? (previous?.description?.startsWith("Multi-Year Membership:") ? "multi-year-membership" : previous?.description?.startsWith("Year-End Ready:") ? "year-end-ready" : "active-treasury");
       const backup = buildSampleWorkspaceRecords(selectedScenario, existing.map((item) => item.name));
       result = backup.workspace;
       if (replaceWorkspaceId) removeWorkspaceRecords(transaction, replaceWorkspaceId);
