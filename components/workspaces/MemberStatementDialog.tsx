@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileText, Printer, X } from "lucide-react";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
@@ -36,11 +36,6 @@ function dayBefore(value: string) {
   date.setUTCDate(date.getUTCDate() - 1);
   return dateKey(date);
 }
-function nextDay(value: string) {
-  const date = dateAt(value);
-  date.setUTCDate(date.getUTCDate() + 1);
-  return dateKey(date);
-}
 function money(minor: number) {
   return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(minor / 100);
 }
@@ -67,6 +62,7 @@ export default function MemberStatementDialog({
   const [snapshot, setSnapshot] = useState<MemberStatementSnapshot | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const dialogRef = useRef<HTMLElement>(null);
   const fiscalYear = fiscalYears.find((item) => item.id === fiscalYearId);
   const periods = useMemo(() => {
     if (!fiscalYear) return [];
@@ -121,13 +117,30 @@ export default function MemberStatementDialog({
   }, [workspaceId, fiscalYearId, memberId]);
 
   useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onEscape);
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled)") ?? []);
+    focusables()[0]?.focus({ preventScroll: true });
+    const onKeyboard = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last) ||
+          !dialog?.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyboard);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onEscape);
+      document.removeEventListener("keydown", onKeyboard);
       document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus({ preventScroll: true });
     };
   }, [onClose]);
 
@@ -193,7 +206,7 @@ export default function MemberStatementDialog({
       "@media print{.tools{display:none}body{padding:0}tr{break-inside:avoid}h2{break-after:avoid}}" +
       "</style></head><body><div class='tools'><button onclick='window.print()'>Print / Save as PDF</button>" +
       "<button onclick='window.close()'>Close</button></div>" +
-      "<div class='brand'>PON DOTA · MEMBER STATEMENT</div><h1>Member Financial Statement</h1>" +
+      "<div class='brand'>PondoTa · MEMBER STATEMENT</div><h1>Member Financial Statement</h1>" +
       "<p class='muted'>Generated " + escapeHtml(new Date().toLocaleString("en-PH")) + " · From recorded local data</p>" +
       "<div class='meta'><div><b>Group:</b> " + escapeHtml(snapshot.groupName) + "</div>" +
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
@@ -225,12 +238,14 @@ export default function MemberStatementDialog({
     popup.document.write(documentHtml);
     popup.document.close();
     popup.focus();
+    // Browser print dialog; the new tab retains a Print button if automatic printing is suppressed.
+    popup.print();
   }
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-6"
       role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="member-statement-heading"
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-statement-heading"
         className="my-auto flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
           <div>
