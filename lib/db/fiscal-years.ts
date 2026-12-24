@@ -12,7 +12,7 @@ import {
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
-import type { GroupConfiguration } from "@/lib/db/group-configuration";
+import { resolveGroupCollectionSchedule, type GroupConfiguration } from "@/lib/db/group-configuration";
 import { assertCollectionScheduleOperational, resolveCollectionSchedule, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import { planActivationAssignments, validateMemberAllocation } from "@/lib/db/member-allocation";
 import { financialPolicy, localDateKey, safeMinor, sumMinor } from "@/lib/db/financial-rules";
@@ -148,8 +148,7 @@ export async function createFiscalYear(
   }
   if (input.memberEnrollment !== undefined && input.memberEnrollment !== "carry-over" && input.memberEnrollment !== "empty") throw new Error("Choose a valid fiscal-year enrollment option.");
   const activateImmediately = input.activate !== false;
-  const collectionSchedule = resolveCollectionSchedule(input);
-  if (activateImmediately) assertCollectionScheduleOperational(collectionSchedule);
+  const requestedSchedule = input.collectionSchedule === undefined ? undefined : validateCollectionSchedule(input.collectionSchedule);
   const database = await openDatabase();
   const transaction = database.transaction(
     ["workspaces", "fiscalYears", "tierSettings", "members", "memberFiscalYears", "workspaceSettings", "auditLogs"],
@@ -180,6 +179,9 @@ export async function createFiscalYear(
         }
         const configuration = (settingsRequest.result as WorkspaceSettingsRecord[])
           .find((record) => record.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined;
+        const previous = years.filter(year => year.workspaceId === workspaceId && year.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
+        const collectionSchedule = requestedSchedule ?? (previous ? resolveCollectionSchedule(previous) : resolveGroupCollectionSchedule(configuration));
+        if (activateImmediately) assertCollectionScheduleOperational(collectionSchedule);
         const maxTotalHeads = validateOptionalLimit(
           settings.maxTotalHeads === undefined ? configuration?.information.totalAvailableHeads : settings.maxTotalHeads,
           "Maximum total heads",
