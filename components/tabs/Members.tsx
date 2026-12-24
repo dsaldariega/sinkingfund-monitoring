@@ -537,7 +537,7 @@ export default function MembersAndTiers({
                   >
                     View
                   </button>
-                  <button
+                  {isActiveYear && <button
                     type="button"
                     disabled={busy || !isActiveYear}
                     title={
@@ -555,8 +555,8 @@ export default function MembersAndTiers({
                     className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text-muted transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                   >
                     {member.status === "active" ? "Deactivate" : "Reactivate"}
-                  </button>
-                  {member.status === "inactive" && (
+                  </button>}
+                  {isActiveYear && member.status === "inactive" && (
                     <button
                       type="button"
                       disabled={busy}
