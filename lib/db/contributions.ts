@@ -1,8 +1,10 @@
 import { financialTransaction } from "@/lib/db/financial-transaction";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
+import { assertScheduledCollectionDate, collectionPeriodNumber, resolveCollectionSchedule } from "@/lib/db/collection-schedule";
 import { contributionBalance, prepareContribution, validateContributionDates, sumMinor, safeMinor, financialPolicy } from "@/lib/db/financial-rules";
 import {
   openDatabase,
+  getRecord,
   type ContributionRecord,
   type FiscalYearRecord,
   type MemberFiscalYearRecord,
@@ -50,12 +52,6 @@ function validDate(value: string, label: string): void {
     parsed.toISOString().slice(0, 10) !== value
   ) {
     throw new Error(label + " must be a valid calendar date.");
-  }
-}
-function validSunday(value: string): void {
-  validDate(value, "Collection week");
-  if (new Date(value + "T00:00:00.000Z").getUTCDay() !== 0) {
-    throw new Error("Choose a Sunday collection week.");
   }
 }
 function getAll<T>(request: IDBRequest<T[]>): Promise<T[]> {
@@ -124,7 +120,7 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
   }).perHeadMinor;
   if (!Number.isSafeInteger(perHeadMinor) || perHeadMinor <= 0) {
     throw new Error(
-      "Workspace weekly contribution rate must be a positive whole number of minor currency units.",
+      "Workspace contribution rate must be a positive whole number of minor currency units.",
     );
   }
   const yearAssignments = assignments.filter(item => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId);
@@ -146,26 +142,26 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
 }
 
 /** Active years use the live roster; historical years use their saved assignments. */
-export async function getWeeklyContributionSummary(
+export async function getCollectionSummary(
   workspaceId: string,
   fiscalYearId: string,
   weekStart: string,
 ): Promise<WeeklyContributionSummary> {
-  validSunday(weekStart);
   const context = await loadContext(workspaceId, fiscalYearId);
+  assertScheduledCollectionDate(resolveCollectionSchedule(context.fiscalYear), weekStart);
   // Historical collection dates remain readable; the fiscal-year date restriction applies to new writes.
   const assignedMemberIds = new Set(
     context.assignments.map((item) => item.memberId),
   );
   if (context.fiscalYear.status === "active" && context.members.some((member) => !assignedMemberIds.has(member.id))) {
     throw new Error(
-      "Assign all active members to this fiscal year before viewing weekly contributions.",
+      "Assign all active members to this fiscal year before viewing contributions.",
     );
   }
   const memberMap = new Map(
     context.members.map((member) => [member.id, member]),
   );
-  // Build weekly totals once, rather than scanning all payments for each member.
+  // Build period totals once, rather than scanning all payments for each member.
   const paidByMember = new Map<string, number>();
   for (const record of context.contributions) {
     if (record.weekStart !== weekStart ||
@@ -180,7 +176,7 @@ export async function getWeeklyContributionSummary(
     .map((assignment) => {
       const member = memberMap.get(assignment.memberId)!;
       const allocatedHeads = getAllocatedHeadsAt(assignment, weekStart);
-      const dueMinor = safeMinor(allocatedHeads * context.perHeadMinor, "Weekly contribution due");
+      const dueMinor = safeMinor(allocatedHeads * context.perHeadMinor, "Contribution due");
       const paidMinor = paidByMember.get(member.id) ?? 0;
       return {
         memberId: member.id,
@@ -205,28 +201,28 @@ export async function getWeeklyContributionSummary(
   };
 }
 
-/** Returns the ordinal of a collection week based on distinct weeks actually present in this fiscal year's ledger. */
-export async function getCollectionWeekNumber(
+/** Scheduled dates are numbered even when no payments have been recorded. */
+export async function getCollectionPeriodNumber(
   workspaceId: string,
   fiscalYearId: string,
-  weekStart: string,
+  collectionDate: string,
 ): Promise<number> {
-  validSunday(weekStart);
-  if (!workspaceId.trim() || !fiscalYearId.trim()) return 1;
-  const db = await openDatabase();
-  const tx = db.transaction("contributions", "readonly");
-  const request = tx.objectStore("contributions").index("by-fiscal-year").getAll(fiscalYearId);
-  const records = await getAll<ContributionRecord>(request);
-  const weeks = Array.from(new Set(
-    records
-      .filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId)
-      .map((item) => item.weekStart)
-      .filter((value) => value <= weekStart),
-  )).sort();
-  if (!weeks.includes(weekStart)) weeks.push(weekStart);
-  weeks.sort();
-  return weeks.indexOf(weekStart) + 1;
+  if (!workspaceId.trim() || !fiscalYearId.trim()) throw new Error("Select a group and fiscal year first.");
+  const year = await getRecord<FiscalYearRecord>("fiscalYears", fiscalYearId);
+  if (!year || year.workspaceId !== workspaceId) throw new Error("Fiscal year was not found in this workspace.");
+  const schedule = resolveCollectionSchedule(year);
+  assertScheduledCollectionDate(schedule, collectionDate);
+  const number = collectionPeriodNumber(year, schedule, collectionDate);
+  if (number !== undefined) return number;
+  // Legacy out-of-range records can still be read via summary/history.
+  throw new Error("Collection date is outside the selected fiscal year.");
 }
+
+/** Backward-compatible names; all callers share the same schedule-aware engine. */
+export const getWeeklyContributionSummary = getCollectionSummary;
+export const getCollectionWeekNumber = getCollectionPeriodNumber;
+export type CollectionSummary = WeeklyContributionSummary;
+export type CollectionLine = WeeklyContributionLine;
 
 export interface ContributionHistoryQuery {
   memberId?: string;
@@ -310,13 +306,13 @@ export async function getFiscalYearContributionTotals(
         item.fiscalYearId === fiscalYearId,
     )
     .reduce<Record<string, number>>((totals, item) => {
-      totals[item.memberId] = (totals[item.memberId] ?? 0) + item.amountMinor;
+      totals[item.memberId] = sumMinor([totals[item.memberId] ?? 0, item.amountMinor]);
       return totals;
     }, {});
 }
 
-/** Records a partial or full weekly contribution and its audit event atomically. */
-export async function recordWeeklyContribution(workspaceId: string, fiscalYearId: string,
+/** Records a partial or full scheduled contribution and its audit event atomically. */
+export async function recordContribution(workspaceId: string, fiscalYearId: string,
   input: RecordContributionInput): Promise<ContributionRecord> {
   return financialTransaction(workspaceId, fiscalYearId, "readwrite", (context, tx) => {
     const { record, audit } = prepareContribution(context, input, new Date().toISOString());
@@ -326,8 +322,8 @@ export async function recordWeeklyContribution(workspaceId: string, fiscalYearId
   });
 }
 
-/** Records each active member's unpaid balance. Reruns cannot duplicate a covered week. */
-export async function generateWeeklyContributions(workspaceId: string, fiscalYearId: string,
+/** Records each active member's unpaid balance. Reruns cannot duplicate a covered period. */
+export async function generateCollectionContributions(workspaceId: string, fiscalYearId: string,
   weekStart: string, paidAt: string): Promise<{
     weekStart: string; membersUpdated: number; totalGeneratedMinor: number;
   }> {
@@ -338,7 +334,7 @@ export async function generateWeeklyContributions(workspaceId: string, fiscalYea
     validateContributionDates(context, weekStart, paidAt);
     const members = context.members.filter(member => member.status === "active" && context.assignments.some(row => row.memberId === member.id));
     if (members.some(member => !context.assignments.some(row => row.memberId === member.id))) {
-      throw new Error("Assign all active members to this fiscal year before generating weekly contributions.");
+      throw new Error("Assign all active members to this fiscal year before generating contributions.");
     }
     const generated: number[] = [];
     const timestamp = new Date().toISOString();
@@ -348,7 +344,7 @@ export async function generateWeeklyContributions(workspaceId: string, fiscalYea
       const { record, audit } = prepareContribution(context, {
         memberId: member.id, weekStart, paidAt, amountMinor: remainingMinor,
         reference: "Generated for all members",
-        notes: "Generated by administrator for the unpaid weekly balance.",
+        notes: "Generated by administrator for the unpaid collection balance.",
       }, timestamp);
       audit.action = "contribution.bulk_generated";
       tx.objectStore("contributions").add(record);
@@ -360,3 +356,7 @@ export async function generateWeeklyContributions(workspaceId: string, fiscalYea
     return { weekStart, membersUpdated: generated.length, totalGeneratedMinor: sumMinor(generated) };
   });
 }
+
+/** Existing callers remain compatible while UI labels are migrated. */
+export const recordWeeklyContribution = recordContribution;
+export const generateWeeklyContributions = generateCollectionContributions;
