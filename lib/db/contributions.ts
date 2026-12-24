@@ -135,6 +135,7 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
     members: members.filter(
       (member) =>
         member.workspaceId === workspaceId &&
+        assignments.some((assignment) => assignment.workspaceId === workspaceId && assignment.fiscalYearId === fiscalYearId && assignment.memberId === member.id) &&
         (fiscalYear.status !== "active" || member.status === "active"),
     ),
     assignments: assignments.filter(
@@ -339,7 +340,7 @@ export async function generateWeeklyContributions(workspaceId: string, fiscalYea
       throw new Error("Bulk contributions can only be generated in the active fiscal year.");
     }
     validateContributionDates(context, weekStart, paidAt);
-    const members = context.members.filter(member => member.status === "active");
+    const members = context.members.filter(member => member.status === "active" && context.assignments.some(row => row.memberId === member.id));
     if (members.some(member => !context.assignments.some(row => row.memberId === member.id))) {
       throw new Error("Assign all active members to this fiscal year before generating weekly contributions.");
     }
