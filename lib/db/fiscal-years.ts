@@ -924,6 +924,7 @@ export async function assignExistingMembersOnActivation(
         if (years.some((year) => year.workspaceId === workspaceId && year.status === "active" && year.id !== fiscalYearId)) {
           throw new Error("Another fiscal year is already active. Close it before activating this fiscal year.");
         }
+        if (fiscalYear.status === "active") return;
         const now = timestamp();
         created = planActivationAssignments({
           workspaceId, fiscalYear, tiers: tiersRequest.result as TierSettingRecord[],
