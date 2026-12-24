@@ -2182,6 +2182,29 @@ export default function AdminWorkspaceConsole({
     return created;
   };
 
+  const selectFiscalYear = (id: string) => {
+    if (busy || pendingAction || id === yearId) return;
+    const selected = years.find(item => item.id === id && item.workspaceId === workspaceId);
+    if (!selected) return;
+    setShowMemberModal(false);
+    setShowContributionModal(false);
+    setShowLoanModal(false);
+    setRepaymentLoanId("");
+    setMemberId("");
+    setLoanMember("");
+    setReturningMemberId("");
+    setLoanEligibility(null);
+    loanHistoryRequestRef.current += 1;
+    setHistoryLoan(null);
+    setLoanHistory([]);
+    setLoanHistoryLoading(false);
+    setError("");
+    setMessage("");
+    setYearId(selected.id);
+    setSelectedWeek(collectionWeekInYear(sunday(), selected));
+    setPaidAt(paymentDateInYear(today(), selected));
+  };
+
   return (
     <div ref={shellRef} className="sfm-app-shell bg-background/90 text-text-primary antialiased">
       <SplashScreen visible={!initialLoadComplete} />
@@ -2191,6 +2214,9 @@ export default function AdminWorkspaceConsole({
         workspaceId={workspaceId}
         workspace={workspace}
         selectedYear={year}
+        fiscalYears={years.filter(item => item.workspaceId === workspaceId)}
+        onSelectFiscalYear={selectFiscalYear}
+        fiscalYearSwitchDisabled={busy || Boolean(pendingAction) || groupSwitching}
         activeSection={activeSection}
         tabs={tabs}
         fiscalYearLabel={fiscalYearLabel}
@@ -3005,11 +3031,7 @@ export default function AdminWorkspaceConsole({
                                 " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                               }
                               disabled={busy}
-                              onClick={() => {
-                                setYearId(item.id);
-                                setSelectedWeek(collectionWeekInYear(sunday(), item));
-                                setPaidAt(paymentDateInYear(today(), item));
-                              }}
+                              onClick={() => selectFiscalYear(item.id)}
                             >
                               View Fiscal Year
                             </button>
