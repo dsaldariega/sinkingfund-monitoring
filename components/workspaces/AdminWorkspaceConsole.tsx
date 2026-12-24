@@ -302,6 +302,7 @@ export default function AdminWorkspaceConsole({
       allocatedHeads: number;
       currentHeads: number;
       pendingEffectiveFrom?: string;
+      memberStatus?: "active" | "inactive";
     }>
   >([]);
   const [fiscalYearContributionTotals, setFiscalYearContributionTotals] =
@@ -556,7 +557,7 @@ export default function AdminWorkspaceConsole({
     : "Select a fiscal year to export a contribution CSV.";
   const hasActiveFiscalYear = years.some((item) => item.status === "active");
   const activeMembers = useMemo(
-    () => members.filter((member) => member.status === "active" && fiscalYearAssignments.some((assignment) => assignment.memberId === member.id)),
+    () => members.filter((member) => fiscalYearAssignments.some((assignment) => assignment.memberId === member.id && (assignment.memberStatus ?? member.status) === "active")),
     [members, fiscalYearAssignments],
   );
   const contributionLedgerMembers = useMemo(
@@ -1038,6 +1039,7 @@ export default function AdminWorkspaceConsole({
           setFiscalYearAssignments(
             fyConfiguration.assignments.map((assignment) => ({
               memberId: assignment.memberId,
+              memberStatus: assignment.memberStatus,
               tier: assignment.tier,
               allocatedHeads: assignment.allocatedHeads,
               currentHeads: getAllocatedHeadsAt(assignment, allocationDate),
@@ -1624,7 +1626,7 @@ export default function AdminWorkspaceConsole({
       setError("Select the active fiscal year before registering members.");
       return;
     }
-    const returning = returningMemberId ? members.find((item) => item.id === returningMemberId && item.status === "active" && !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)) : undefined;
+    const returning = returningMemberId ? members.find((item) => item.id === returningMemberId && !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)) : undefined;
     if (returningMemberId && !returning) { setError("Choose an eligible returning member."); return; }
     const normalizedName = memberName
       .normalize("NFKC")
@@ -2514,12 +2516,9 @@ export default function AdminWorkspaceConsole({
               )}
             {activeSection !== "settings" &&
               activeSection !== "demo-space" &&
-              hasActiveFiscalYear &&
-              year?.status !== "active" && (
+              year?.status === "closed" && (
                 <div className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning-text">
-                  The selected fiscal year is not active. This view is
-                  read-only. Select the active fiscal year in the group settings
-                  before recording contributions, loans, or repayments.
+                  <strong>Closed fiscal year.</strong> Historical records are read-only. Select the active fiscal year to record contributions, loans or repayments. Outstanding year-end distributions may still be recorded.
                 </div>
               )}
             {(showPeriodStatus ||
@@ -2725,7 +2724,7 @@ export default function AdminWorkspaceConsole({
               <MembersAndTiers
                 workspace={workspace}
                 fiscalYear={year}
-                members={members.filter((member) => fiscalYearAssignments.some((assignment) => assignment.memberId === member.id))}
+                members={members.filter((member) => fiscalYearAssignments.some((assignment) => assignment.memberId === member.id)).map(member => ({ ...member, status: fiscalYearAssignments.find(assignment => assignment.memberId === member.id)?.memberStatus ?? member.status }))}
                 assignments={fiscalYearAssignments}
                 tiers={tierOverview}
                 weeklyContributionPerHeadMinor={Math.round(
@@ -3513,7 +3512,7 @@ export default function AdminWorkspaceConsole({
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-text-primary">
               Member enrollment
-              <TailwindDropdown ariaLabel="Member enrollment" value={returningMemberId || "new"} onChange={(value) => { setReturningMemberId(value === "new" ? "" : value); setMemberName(""); }} options={[{ value: "new", label: "Register a new member" }, ...members.filter((item) => item.status === "active" && !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)).map((item) => ({ value: item.id, label: "Returning: " + item.name }))]} className="mt-1.5 w-full" />
+              <TailwindDropdown ariaLabel="Member enrollment" value={returningMemberId || "new"} onChange={(value) => { setReturningMemberId(value === "new" ? "" : value); setMemberName(""); }} options={[{ value: "new", label: "Register a new member" }, ...members.filter((item) => !fiscalYearAssignments.some((assignment) => assignment.memberId === item.id)).map((item) => ({ value: item.id, label: "Returning: " + item.name }))]} className="mt-1.5 w-full" />
               <span className="mt-1 block text-xs font-normal text-text-muted">Returning members keep their identity; this year starts with fresh financial records.</span>
             </label>
             {!returningMemberId && <label className="block text-sm font-semibold text-text-primary">
