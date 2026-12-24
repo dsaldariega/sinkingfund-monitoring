@@ -1,21 +1,22 @@
 # Changelog
 
-PondoTa records notable **released** changes here. The in-app history in **Settings → App Updates & Changelog** uses the same release summaries from `lib/app-releases.ts`.
+PondoTa records notable product changes here, including release candidates awaiting production deployment. The in-app history in **Settings → App Updates & Changelog** uses the same release summaries from `lib/app-releases.ts`.
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
 
-## [1.2.0] - 2026-12-24 (unreleased on dev)
+## [1.2.0] - 2026-12-24
 
 ### Member Management & Financial Statements
 
 **Added**
 - **Members → View** opens a single member-details modal with full-FY summary, contributions, loan and repayment histories, and an Export menu.
 - Switch fiscal years in the header or Settings. Statements follow the selected year and offer specific-month, last three/six months, and entire FY (default) date ranges.
-- View recorded contributions, loan repayments, loans issued in the period, and outstanding loan balances as of the selected date.
+- Review contributions, loans and repayments together; the full-FY summary remains visible independently of the selected transaction date range.
 - Show collection week before payment date, with lightweight early/on-time (green), 1–3 days late (warning), and 4+ days late (red) payment indicators in both the on-screen preview and printout.
 - Simplify printed wording by removing the browser-local-records footer line.
 - Export a print-ready A4 statement via browser Print or Save as PDF, or open an email draft and attach the saved PDF manually.
-- Include member tier/share information, a generated timestamp, and a signature line; internal payment reference IDs are omitted for members.
+- Include capitalized tier names (Bronze, Silver, Gold), allocated heads and their effective date, a generated timestamp, and a signature line; internal payment reference IDs are omitted for members.
+- Use consistent custom dropdowns, a read-only FY header, and a conditional month selector; remove redundant statement navigation.
 
 **Fiscal-year membership and historical review**
 - Reuse member identities across fiscal years with independent membership status, tier, shares, and financial records.
@@ -23,15 +24,23 @@ This is a curated product history reconstructed from the repository and existing
 - Closed years support viewing, printing, and reporting, with pending distribution payouts as the existing exception to financial write restrictions. Historical memberships cannot be removed by deleting a member in a later year.
 - Legacy assignments without a saved membership status use their profile status as a fallback; status is captured at closure or before later profile-status changes. The backup format remains version 1.
 - Multi-Year Membership demo scenario includes two fiscal years, returning and former members, independent financial histories, and mixed payment timing.
-- Member details and statements share a single animated dialog with reduced-motion support.
+- Member details and transaction histories share a single animated, responsive dialog with reduced-motion support.
+
+**Fixed**
+- Scope Overview, Members and contribution roster data to the selected fiscal year's effective membership status, including returning members.
+- Reject duplicate returning-member enrollment atomically without overwriting an existing tier or head allocation.
+- Include all assigned FY ledger entries in the default full-year statement, including recorded late settlements outside the calendar boundaries; narrower date filters retain historical as-of balances.
+- Preserve the original local loan issuance date from the transaction reference, with a timestamp fallback for legacy records.
+- Align the on-screen statement and printout with the same recorded balances and date-filtered histories.
 
 **Financial consistency**
 - Fiscal-year realized-interest shares and payout previews use the existing contribution-weighted distribution formula, not a new interest calculation.
 - Annual interest and payout estimates are labeled separately from the chosen period's transactions.
 - Statement generation is read-only; membership records add optional fields compatible with the existing backup format.
-- Regression coverage includes workspace isolation, financial-preview parity, reporting periods, membership isolation, legacy status fallback and multi-year demo data. Full release verification is pending.
+- Regression coverage includes workspace isolation, financial-preview parity, rolling date ranges and month-end clipping, membership isolation, duplicate enrollment, legacy status fallback, multi-year demo data, late settlements and historical loan balances.
 
 **Release scope**
+- Version 1.2.0 is finalized on the development branch; production deployment and final acceptance checks remain pending until the administrator completes verification.
 - Contribution collection remains weekly. Daily, Kinsenas and monthly contribution workflows are still planned, not shipped.
 
 ## [1.1.0] - 2026-12-24
