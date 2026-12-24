@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { memberStatementPeriods, type MemberStatementScope } from "@/lib/member-statement-periods";
 import { createPortal } from "react-dom";
+import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import { ArrowLeft, FileText, Printer, UserRound, X } from "lucide-react";
 import { contributionPaymentTiming } from "@/lib/member-payment-timeliness";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
@@ -81,9 +82,14 @@ export default function MemberStatementDialog({
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
-    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled)") ?? []);
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? []);
     focusables()[0]?.focus({ preventScroll: true });
     const onKeyboard = (event: KeyboardEvent) => {
+      // The shared dropdown renders its listbox in a body portal. Let its own
+      // keyboard handler close the menu and restore focus before the modal acts.
+      const expandedDropdown = dialog?.querySelector('button[aria-haspopup="listbox"][aria-expanded="true"]');
+      if (expandedDropdown && (event.key === "Escape" || event.key === "Tab")) return;
+      if (event.defaultPrevented) return;
       if (event.key === "Escape") { event.preventDefault(); requestClose(); return; }
       if (event.key !== "Tab") return;
       const items = focusables();
@@ -235,7 +241,7 @@ export default function MemberStatementDialog({
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-statement-heading"
         className={`sfm-modal-panel ${closing ? "animate-modal-panel-exit pointer-events-none" : "animate-modal-panel"} my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-2xl sm:max-h-[calc(100dvh-3rem)]`}>
         <div className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5">
-          <div>
+          <div className="min-w-0 flex-1">
             <h2 id="member-statement-heading" className="flex items-center gap-2 text-lg font-bold tracking-tight text-text-primary">
               {view === "details" ? <UserRound size={18} /> : <FileText size={18} />}
               {view === "details" ? "Member Details" : "Member Financial Statement"}
@@ -243,6 +249,12 @@ export default function MemberStatementDialog({
             <p className="mt-1 text-xs leading-5 text-text-muted">
               {memberName} · {view === "details" ? "Review the member before opening a statement." : "Choose a reporting period."}
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className={"inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-semibold " + (fiscalYear.status === "active" ? "border-primary/25 bg-primary-soft text-primary" : "border-border bg-background text-text-muted")}>
+                {fiscalYear.name}<span aria-hidden="true">·</span><span className="capitalize">{fiscalYear.status}</span>
+              </span>
+              <span className="text-text-muted">{labelDate(fiscalYear.startsOn)} – {labelDate(fiscalYear.endsOn)}</span>
+            </div>
           </div>
           <button type="button" onClick={requestClose} aria-label="Close member details"
             className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:bg-background">
@@ -260,15 +272,12 @@ export default function MemberStatementDialog({
                 <p className="text-xs text-text-muted">{snapshot?.groupName ?? "Savings group"} · {snapshot?.memberStatus ?? "Member"}</p>
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-border bg-background px-4 py-3"><p className="text-xs text-text-muted">Selected fiscal year</p><p className="mt-1 text-sm font-bold text-text-primary">{fiscalYear.name}</p></div>
-              <div className="rounded-xl border border-border bg-background px-4 py-3">
+            <div className="rounded-xl border border-border bg-background px-4 py-3">
                 <p className="text-xs text-text-muted">Member tier / assigned shares</p>
                 <p className="mt-1 text-sm font-bold capitalize text-text-primary">
                   {snapshot?.assignment?.tier ?? "Not assigned"}
                   {" · "}{snapshot?.assignment ? getAllocatedHeadsAt(snapshot.assignment, asOfDate || snapshot.fiscalYear.startsOn) : "—"} shares
                 </p>
-              </div>
             </div>
             {loading && <p role="status" className="rounded-xl bg-background p-4 text-sm text-text-muted">Loading member details…</p>}
             {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-text">{error}</p>}
@@ -297,25 +306,33 @@ export default function MemberStatementDialog({
             className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-primary transition hover:bg-primary-soft">
             <ArrowLeft size={15} aria-hidden="true" /> Member details
           </button>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-background px-4 py-3"><p className="text-xs text-text-muted">Selected fiscal year</p><p className="mt-1 text-sm font-bold text-text-primary">{fiscalYear.name}</p></div>
-            <label className="space-y-1 text-xs font-semibold">View
-              <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
-                value={scope} onChange={(event) => { setScope(event.target.value as MemberStatementScope); setPeriodIndex(0); }}>
-                <option value="month">One month</option>
-                <option value="six-months">Six months</option>
-                <option value="year">Whole fiscal year</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs font-semibold">Period
-              <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
-                value={Math.min(periodIndex, periods.length - 1)}
-                onChange={(event) => setPeriodIndex(Number(event.target.value))}>
-                {periods.map((item, index) => <option key={item.start} value={index}>
-                  {item.label}
-                </option>)}
-              </select>
-            </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <p className="mb-1.5 text-sm font-semibold text-text-primary">View</p>
+              <TailwindDropdown
+                ariaLabel="Statement view"
+                value={scope}
+                onChange={(value) => { setScope(value as MemberStatementScope); setPeriodIndex(0); }}
+                options={[
+                  { value: "month", label: "One month" },
+                  { value: "six-months", label: "Six months" },
+                  { value: "year", label: "Whole fiscal year" },
+                ]}
+                disabled={closing}
+                className="w-full"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="mb-1.5 text-sm font-semibold text-text-primary">Period</p>
+              <TailwindDropdown
+                ariaLabel="Statement period"
+                value={String(Math.min(periodIndex, periods.length - 1))}
+                onChange={(value) => setPeriodIndex(Number(value))}
+                options={periods.map((item, index) => ({ value: String(index), label: item.label }))}
+                disabled={closing || periods.length <= 1}
+                className="w-full"
+              />
+            </div>
           </div>
           {period && <p className="text-xs text-text-muted">Statement coverage: {labelDate(period.start)} – {labelDate(period.end)}</p>}
           {loading && <p role="status" className="rounded-xl bg-background p-4 text-sm">Loading recorded financial transactions…</p>}
