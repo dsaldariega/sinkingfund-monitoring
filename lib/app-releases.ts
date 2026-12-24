@@ -2,7 +2,7 @@
  * Public-facing release notes. Add a release only after its features are shipped.
  * The app's display version must match package.json and CHANGELOG.md.
  */
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 export type ReleaseNoteGroup = {
   title: string;
@@ -18,6 +18,39 @@ export type AppRelease = {
 };
 
 export const APP_RELEASES: readonly AppRelease[] = [
+  {
+    version: "1.1.0",
+    date: "2026-12-24",
+    title: "Release history and product presentation",
+    summary:
+      "A clearer way to discover what is new in PondoTa, with a refreshed GitHub product overview and recent table refinements.",
+    groups: [
+      {
+        title: "What's new",
+        changes: [
+          "Added App Updates & Changelog in Settings, with expandable notes for each released version.",
+          "Display the current PondoTa app version alongside the release history.",
+          "Introduced an official CHANGELOG.md so product changes are documented on GitHub.",
+        ],
+      },
+      {
+        title: "Improved",
+        changes: [
+          "Redesigned the GitHub README with the PondoTa logo, product features, and live app links.",
+          "Highlighted responsive support for desktop, tablet/iPad, and mobile.",
+          "Refined desktop table column sizing to prevent unnecessary horizontal overflow.",
+          "Improved Distribution total-row alignment and compact-screen readability.",
+        ],
+      },
+      {
+        title: "Compatibility",
+        changes: [
+          "No changes to contribution schedules, financial calculations, or existing group data.",
+          "Current contribution calculations remain weekly; flexible schedules are planned for a future release.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.0.0",
     date: "2026-12-22",
