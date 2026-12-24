@@ -1,6 +1,6 @@
 # PondoTa v1.3.0 — Flexible contribution schedules
 
-Status: calendar foundation on dev; operational integration not yet enabled. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
+Status: calendar foundation and fiscal-year schedule persistence on dev; operational integration not yet enabled. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
 
 ## Audit findings and rollout
 
@@ -31,10 +31,19 @@ Status: calendar foundation on dev; operational integration not yet enabled. Pro
 ## Implementation sequence
 
 1. Calendar foundation — shared pure calendar functions and regression tests (added).
-2. FY policy and persistence — explicit validated snapshots, backup compatibility, locked active-year configuration.
+2. FY policy and persistence — explicit validated snapshots, backup compatibility, locked active-year configuration (implemented; verification pending).
 3. Financial engine — date validation, period summaries, payment generation, head-change effective dates.
 4. Product UI — setup, FY creation, contribution controls, dashboard and responsive date selection.
 5. Reports and demos — statements, exports, sample groups, historical review and distribution parity.
 6. Release verification — complete logic and browser checks, then update version, README, CHANGELOG.md and in-app release notes to v1.3.0.
+
+### Phase 2 implementation notes
+
+- New fiscal years persist a canonical `collectionSchedule` object. Draft creation and `updateFiscalYear` accept explicit schedules; existing records with no field resolve to Sunday-based weekly collection without a migration.
+- Existing active and closed FYs remain locked. Legacy workspace frequency preferences are not interpreted as historical schedules.
+- Backup format version 1 and IndexedDB store/index definitions are unchanged. Backup validation checks the optional schedule and scheduled dates for head-history entries and contributions.
+- Temporary safety gate: only Sunday-weekly schedules can activate or be restored in a non-draft FY until the operational engine is integrated. Other schedules can be stored and restored in drafts. Remove the gate only when every financial write, read and head-allocation path uses the schedule.
+- Workspace-level per-head amount rules remain unchanged in this phase. Group setup UI and operational date selection are deferred to subsequent phases.
+- Added fiscal-year persistence, locking, legacy fallback and backup round-trip regression tests; execution is pending.
 
 Do not expose nonweekly operational choices until policy, financial validation and UI integration are complete. No hosted database or member login is required.
