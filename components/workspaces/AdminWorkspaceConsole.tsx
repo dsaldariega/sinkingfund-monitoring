@@ -540,7 +540,7 @@ export default function AdminWorkspaceConsole({
         ? "Collection date unavailable"
         : "Loading collection date…"
     : collectionWeekHeading(week, collectionWeekNumber, collectionSchedule);
-  const reportScope = year
+  const reportScope = year && week
     ? "The contribution CSV shows dues and payments for the collection date " +
       formalDate(week) +
       " and total contributions for " +
@@ -2591,6 +2591,7 @@ export default function AdminWorkspaceConsole({
                 fiscalYear={year}
                 fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
                 currentWeekLabel={weekLabel}
+                hasCollectionDate={Boolean(week)}
                 contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
                 contributionFrequencyLabel={collectionScheduleLabel(collectionSchedule)}
                 loanInterestRatePercent={Number(interest) || 0}
@@ -3179,7 +3180,7 @@ export default function AdminWorkspaceConsole({
                           secondary +
                           " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
-                        disabled={busy || reportExporting}
+                        disabled={busy || reportExporting || !week}
                         onClick={() => void run(exportMonthlyReport)}
                       >
                         {reportExporting ? (
