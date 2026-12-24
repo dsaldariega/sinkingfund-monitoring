@@ -800,6 +800,7 @@ export async function assignMemberToFiscalYear(
   memberId: string,
   tierCode: TierSettingRecord["tier"],
   allocatedHeads: number,
+  options: { enrollOnly?: boolean } = {},
 ): Promise<MemberFiscalYearAssignment> {
   if (!workspaceId.trim()) throw new Error("A workspace must be selected.");
   validateTier(tierCode);
@@ -835,7 +836,8 @@ export async function assignMemberToFiscalYear(
         const settings = (settingsRequest.result as WorkspaceSettingsRecord[])
           .find((item) => item.workspaceId === workspaceId)?.settings ?? {};
         const groupConfiguration = settings.groupConfiguration as GroupConfiguration | undefined;
-        const current = assignments.find((item) => item.memberId === memberId && item.workspaceId === workspaceId);
+        const current = assignments.find((item) => item.memberId === memberId && item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId);
+        if (current && options.enrollOnly) throw new Error("This member is already enrolled in the selected fiscal year.");
         const headChange = Boolean(current && current.allocatedHeads !== allocatedHeads);
         if (headChange && groupConfiguration?.information.allowHeadChangesDuringActiveFiscalYear !== true) {
           throw new Error("Head changes during an active fiscal year are disabled by this group's setup policy.");
