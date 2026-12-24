@@ -252,6 +252,13 @@ button:disabled:not([class*="disabled:bg-"]) {
   animation: sfm-modal-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: center;
 }
+.animate-modal-backdrop-exit {
+  animation: sfm-backdrop-in 180ms ease-in reverse both;
+}
+.animate-modal-panel-exit {
+  animation: sfm-modal-in 180ms ease-in reverse both;
+  transform-origin: center;
+}
 .animate-content-enter {
   animation: sfm-content-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
