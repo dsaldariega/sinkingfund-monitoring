@@ -4,6 +4,26 @@ PondoTa records notable **released** changes here. The in-app history in **Setti
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
 
+## [1.2.0] - 2026-12-24
+
+### Member Statements & Printing
+
+**Added**
+- **Members → Statement** opens a read-only member financial statement for the selected group.
+- Choose the fiscal year and an individual calendar month, the first or remaining six months of the fiscal year, or the full fiscal year.
+- View recorded contributions, loan repayments, loans issued in the period, and outstanding loan balances as of the selected date.
+- Open a print-ready A4 statement and use the browser's native **Print / Save as PDF** dialog.
+- Include member tier/share information, payment references, a generated timestamp, and a signature line.
+
+**Financial consistency**
+- Fiscal-year realized-interest shares and payout previews use the existing contribution-weighted distribution formula, not a new interest calculation.
+- Annual interest and payout estimates are labeled separately from the chosen period's transactions.
+- The statement source is read-only; no financial records or backup formats are modified.
+- Tests cover workspace isolation, financial-preview parity, month/FY boundaries, six-month partitions and leap-year dates.
+
+**Release scope**
+- Contribution collection remains weekly. Daily, Kinsenas and monthly contribution workflows are still planned, not shipped.
+
 ## [1.1.0] - 2026-12-24
 
 ### Release history and product presentation
