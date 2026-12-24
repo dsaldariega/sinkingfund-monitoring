@@ -335,6 +335,74 @@ export default function MemberStatementDialog({
                   </div>
                 ))}
               </div>
+              <section className="overflow-hidden rounded-xl border border-border bg-surface">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/50 px-4 py-3.5">
+                  <div>
+                    <h3 className="text-sm font-bold text-text-primary">Contribution payment history</h3>
+                    <p className="mt-1 text-xs text-text-muted">Collection week first, followed by the actual payment date.</p>
+                  </div>
+                  <span className="text-xs font-semibold text-text-muted">{contributions.length} payments</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 text-[11px] text-text-muted">
+                  <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" /> Early / on time</span>
+                  <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-warning" /> 1–3 days late</span>
+                  <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-danger" /> 4+ days late</span>
+                </div>
+                {contributions.length === 0 ? (
+                  <p className="p-5 text-center text-xs text-text-muted">No contribution payments recorded in this period.</p>
+                ) : (
+                  <>
+                    <div className="max-h-72 space-y-2 overflow-y-auto p-3 sm:hidden">
+                      {contributions.map((item) => {
+                        const timing = contributionPaymentTiming(item.weekStart, item.paidAt);
+                        return (
+                          <div key={item.id} className="rounded-lg border border-border bg-background p-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 space-y-1 text-xs">
+                                <p className="font-semibold text-text-primary">Collection: {labelDate(item.weekStart)}</p>
+                                <p className="text-text-muted">Paid on: {labelDate(item.paidAt)}</p>
+                              </div>
+                              <p className="shrink-0 font-bold tabular-nums text-text-primary">{money(item.amountMinor)}</p>
+                            </div>
+                            <span className={`mt-2 inline-flex rounded-md border px-2 py-1 text-[11px] font-semibold ${timingStyle[timing.timing]}`}>
+                              {timing.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="hidden max-h-72 overflow-auto sm:block">
+                      <table className="w-full min-w-120 border-collapse text-left text-xs">
+                        <thead className="sticky top-0 bg-background text-text-muted">
+                          <tr>
+                            <th className="px-4 py-3 font-semibold">Collection week</th>
+                            <th className="px-4 py-3 font-semibold">Paid on</th>
+                            <th className="px-4 py-3 font-semibold">Timing</th>
+                            <th className="px-4 py-3 text-right font-semibold">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {contributions.map((item) => {
+                            const timing = contributionPaymentTiming(item.weekStart, item.paidAt);
+                            return (
+                              <tr key={item.id} className="border-t border-border">
+                                <td className="whitespace-nowrap px-4 py-3 text-text-primary">{labelDate(item.weekStart)}</td>
+                                <td className="whitespace-nowrap px-4 py-3 text-text-muted">{labelDate(item.paidAt)}</td>
+                                <td className="px-4 py-3">
+                                  <span className={`inline-flex rounded-md border px-2 py-1 text-[11px] font-semibold ${timingStyle[timing.timing]}`}>
+                                    {timing.label}
+                                  </span>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-text-primary">{money(item.amountMinor)}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </section>
               <div className="rounded-xl border border-border p-4">
                 <h3 className="text-sm font-bold">Fiscal-year interest and payout</h3>
                 <p className="mt-2 text-xs leading-6 text-text-muted">
