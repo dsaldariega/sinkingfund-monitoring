@@ -14,8 +14,7 @@ type Props = {
   workspaceId: string;
   memberId: string;
   memberName: string;
-  fiscalYears: FiscalYearRecord[];
-  initialFiscalYearId?: string;
+  fiscalYear: FiscalYearRecord;
   onClose: () => void;
 };
 
@@ -37,9 +36,9 @@ function escapeHtml(value: string) {
 }
 
 export default function MemberStatementDialog({
-  workspaceId, memberId, memberName, fiscalYears, initialFiscalYearId, onClose,
+  workspaceId, memberId, memberName, fiscalYear, onClose,
 }: Props) {
-  const [fiscalYearId, setFiscalYearId] = useState(initialFiscalYearId || fiscalYears[0]?.id || "");
+  const fiscalYearId = fiscalYear.id;
   const [scope, setScope] = useState<MemberStatementScope>("year");
   const [view, setView] = useState<"details" | "statement">("details");
   const [periodIndex, setPeriodIndex] = useState(0);
@@ -49,7 +48,6 @@ export default function MemberStatementDialog({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
-  const fiscalYear = fiscalYears.find((item) => item.id === fiscalYearId);
   const periods = useMemo(() => fiscalYear ? memberStatementPeriods(fiscalYear, scope) : [], [fiscalYear, scope]);
   const period = periods[Math.min(periodIndex, periods.length - 1)];
   const asOfDate = period ? (period.end <= localDateKey() ? period.end : localDateKey()) : "";
@@ -224,18 +222,18 @@ export default function MemberStatementDialog({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-6"
+    <div className="animate-modal-backdrop fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto overscroll-contain bg-text-muted/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-statement-heading"
-        className="my-auto flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
+        className="sfm-modal-panel animate-modal-panel my-auto flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+        <div className="flex min-w-0 shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5">
           <div>
-            <h2 id="member-statement-heading" className="flex items-center gap-2 text-base font-bold">
+            <h2 id="member-statement-heading" className="flex items-center gap-2 text-lg font-bold tracking-tight text-text-primary">
               {view === "details" ? <UserRound size={18} /> : <FileText size={18} />}
               {view === "details" ? "Member Details" : "Member Financial Statement"}
             </h2>
             <p className="mt-1 text-xs leading-5 text-text-muted">
-              {memberName} · {view === "details" ? "Review the member before opening a statement." : "Choose a fiscal year and reporting period."}
+              {memberName} · {view === "details" ? "Review the member before opening a statement." : "Choose a reporting period."}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close member details"
@@ -244,7 +242,7 @@ export default function MemberStatementDialog({
           </button>
         </div>
         {view === "details" ? (
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+          <div className="animate-content-enter min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-4">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                 <UserRound size={22} aria-hidden="true" />
@@ -255,13 +253,7 @@ export default function MemberStatementDialog({
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-xs font-semibold text-text-primary">
-                Fiscal year
-                <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
-                  value={fiscalYearId} onChange={(event) => { setFiscalYearId(event.target.value); setPeriodIndex(0); }}>
-                  {fiscalYears.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-              </label>
+              <div className="rounded-xl border border-border bg-background px-4 py-3"><p className="text-xs text-text-muted">Selected fiscal year</p><p className="mt-1 text-sm font-bold text-text-primary">{fiscalYear.name}</p></div>
               <div className="rounded-xl border border-border bg-background px-4 py-3">
                 <p className="text-xs text-text-muted">Member tier / assigned shares</p>
                 <p className="mt-1 text-sm font-bold capitalize text-text-primary">
@@ -292,18 +284,13 @@ export default function MemberStatementDialog({
             </p>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+          <div className="animate-content-enter min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <button type="button" data-statement-back onClick={() => setView("details")}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-primary transition hover:bg-primary-soft">
             <ArrowLeft size={15} aria-hidden="true" /> Member details
           </button>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="space-y-1 text-xs font-semibold">Fiscal year
-              <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
-                value={fiscalYearId} onChange={(event) => { setFiscalYearId(event.target.value); setPeriodIndex(0); }}>
-                {fiscalYears.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </label>
+            <div className="rounded-xl border border-border bg-background px-4 py-3"><p className="text-xs text-text-muted">Selected fiscal year</p><p className="mt-1 text-sm font-bold text-text-primary">{fiscalYear.name}</p></div>
             <label className="space-y-1 text-xs font-semibold">View
               <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
                 value={scope} onChange={(event) => { setScope(event.target.value as MemberStatementScope); setPeriodIndex(0); }}>
