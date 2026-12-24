@@ -4,7 +4,7 @@ PondoTa records notable **released** changes here. The in-app history in **Setti
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before this official versioned release, the npm package was labeled `0.1.0`. The package version now reflects the first public release.
 
-## [1.0.0] - 2026-12-24
+## [1.0.0] - 2026-12-22
 
 ### First official release
 
