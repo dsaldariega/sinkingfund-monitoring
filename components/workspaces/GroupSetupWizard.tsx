@@ -779,7 +779,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <SelectField
                     label="Collection frequency"
-                    hint="This is the default for your first fiscal year. Each fiscal year locks its schedule on activation."
+                    hint="The amount above applies per head, per collection. It is not converted when frequency changes. Each fiscal year locks its schedule on activation."
                     value={contribution.frequency}
                     onChange={(v) => {
                       const nextFreq = v as typeof contribution.frequency;
