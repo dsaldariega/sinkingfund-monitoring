@@ -21,18 +21,28 @@ export const APP_RELEASES: readonly AppRelease[] = [
   {
     version: "1.2.0",
     date: "2026-12-24",
-    title: "Member Statements & Printing",
+    title: "Member Management & Financial Statements",
     summary:
-      "Administrators can prepare a read-only member financial statement for one month, six months, or an entire fiscal year, then print or save it as a PDF.",
+      "Manage independent fiscal-year memberships, enroll returning members, and print or save member financial statements for the selected fiscal year.",
     groups: [
       {
         title: "New: member statements",
         changes: [
           "Open a member details view from the Members table, then choose View Financial Statement without stacking dialogs.",
-          "Choose a fiscal year and view a calendar month, first or remaining six months, or the full fiscal year.",
+          "Switch fiscal years in the header or Settings; view a calendar month, six months, or the whole selected year.",
           "Review contributions, loans, repayments, and loan balances as of the selected date.",
           "Print a clean A4 statement or use the browser's Save as PDF destination.",
           "Show collection week before payment date, with subtle on-time, late, and very-late labels in statement previews and printouts.",
+        ],
+      },
+      {
+        title: "Fiscal-year member management",
+        changes: [
+          "Carry over the preceding active roster or start with an empty roster; enroll new and returning members.",
+          "Keep membership status, tier, shares and financial records independent for each fiscal year.",
+          "Review closed years without modifying historical member or financial records; pending distribution payouts remain available.",
+          "Explore the Multi-Year Membership sample scenario with independent year histories and mixed payment timing.",
+          "Support existing membership records and backups through optional fields and legacy status fallback.",
         ],
       },
       {
