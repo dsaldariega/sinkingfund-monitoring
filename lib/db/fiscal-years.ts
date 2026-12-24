@@ -840,10 +840,10 @@ export async function assignMemberToFiscalYear(
           ...planned,
           id: current?.id ?? fiscalYearId + ":" + memberId,
           workspaceId, fiscalYearId, memberId, tier: tierCode, allocatedHeads,
-          memberStatus: current?.memberStatus ?? "active",
+          memberStatus: current ? (current.memberStatus ?? member.status) : "active",
           createdAt: current?.createdAt ?? now, updatedAt: now,
         };
-        validateMemberAllocation({ workspaceId, fiscalYear, member, members, assignments,
+        validateMemberAllocation({ workspaceId, fiscalYear, member: { ...member, status: saved.memberStatus ?? "active" }, members, assignments,
           tiers: tiersRequest.result as TierSettingRecord[], groupConfiguration, tier: tierCode,
           allocatedHeads, headHistory: saved.headHistory, asOf: today });
         if (current && headChange) {
