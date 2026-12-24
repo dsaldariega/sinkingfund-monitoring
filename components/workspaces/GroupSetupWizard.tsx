@@ -13,6 +13,7 @@ import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import NumberInput from "@/components/ui/NumberInput";
 import {
   createDefaultGroupConfiguration,
+  resolveGroupCollectionSchedule,
   validateGroupConfiguration,
   type GroupConfiguration,
   type GroupTierPolicy,
@@ -24,7 +25,11 @@ const buttonPrimary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 const buttonSecondary =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50";
+import { collectionScheduleLabel } from "@/lib/db/collection-schedule";
+
 const frequencyLabels = {
+  daily: "Daily",
+  kinsenas: "Kinsenas",
   weekly: "Weekly",
   biweekly: "Every two weeks",
   monthly: "Monthly",
@@ -520,6 +525,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
       };
       const validated = validateGroupConfiguration({
         ...configuration,
+        contributions: { ...configuration.contributions, scheduleVersion: 1 },
         tiers,
       });
       await onCreate(name.trim(), description.trim(), validated);
@@ -747,7 +753,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       allowHeadChangesDuringActiveFiscalYear: value,
                     })
                   }
-                  hint="Off by default: existing shares cannot increase or decrease while a fiscal year is active. Initial shares can still be assigned when registering a member. When enabled, changes begin on the next eligible Sunday within the fiscal year and earlier weekly dues stay unchanged."
+                  hint="Off by default: existing shares cannot increase or decrease while a fiscal year is active. Initial shares can still be assigned when registering a member. When enabled, changes begin on the next scheduled collection date within the fiscal year and earlier dues stay unchanged."
                 />
                 <p className="rounded-lg bg-background p-3 text-xs leading-5 text-text-muted">
                   Maximum Number of Members and head capacity are separate
@@ -774,7 +780,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   />
                   <SelectField
                     label="Collection frequency"
-                    hint="PondoTa saves your schedule. The ledger and bulk dues always use weeks starting on Sunday."
+                    hint="This is the default for your first fiscal year. Each fiscal year locks its schedule on activation."
                     value={contribution.frequency}
                     onChange={(v) => {
                       const nextFreq = v as typeof contribution.frequency;
@@ -785,12 +791,13 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                       });
                     }}
                     options={[
+                      ["daily", "Daily"],
                       ["weekly", "Weekly"],
-                      ["biweekly", "Every two weeks"],
+                      ["kinsenas", "Kinsenas (15th and 30th)"],
                       ["monthly", "Monthly"],
                     ]}
                   />
-                  <SelectField
+                  {(contribution.frequency === "weekly" || contribution.frequency === "monthly") && <SelectField
                     label={
                       contribution.frequency === "monthly"
                         ? "Collection day of month"
@@ -822,7 +829,8 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                             ["6", "Saturday"],
                           ] as Array<[string, string]>)
                     }
-                  />
+                  />}
+                  {contribution.frequency === "kinsenas" && <p className="text-xs text-text-muted">Collections fall on the 15th and 30th; February uses its last day.</p>}
                   <Field label="Policy Start Date" hint="Saved for reference. The ledger uses the active fiscal-year date range; this date does not delay collections.">
                     <TailwindDatePicker
                       value={contribution.effectiveFrom}
@@ -846,7 +854,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                         allowPartialPayments: v,
                       })
                     }
-                    hint="Enforced when saving payments. When off, each payment must cover the full remaining weekly balance."
+                    hint="Enforced when saving payments. When off, each payment must cover the full remaining collection balance."
                   />
                   <Toggle
                     label="Allow multiple heads per member"
@@ -1121,7 +1129,7 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                   <p className="mt-3 text-xs text-text-muted">
                     Active-year share changes ·{" "}
                     {info.allowHeadChangesDuringActiveFiscalYear === true
-                      ? "Allowed from the next eligible Sunday"
+                      ? "Allowed from the next scheduled collection date"
                       : "Locked"}
                   </p>
                 </div>
@@ -1130,11 +1138,10 @@ export default function GroupSetupWizard({ busy, onClose, onCreate }: Props) {
                     <h4 className="font-semibold">Contribution Rules</h4>
                     <p className="mt-2 text-sm text-text-primary">
                       Ledger · ₱{pesoInput(contribution.amountPerHeadMinor)} per
-                      head each week, starting Sunday
+                      head per collection
                     </p>
                     <p className="text-xs text-text-muted">
-                      Saved schedule · {frequencyLabels[contribution.frequency]}{" "}
-                      from {contribution.effectiveFrom}
+                      {collectionScheduleLabel(resolveGroupCollectionSchedule({ ...configuration, contributions: { ...contribution, scheduleVersion: 1 } }))}
                     </p>
                     <p className="text-xs text-text-muted">
                       {contribution.allowPartialPayments
