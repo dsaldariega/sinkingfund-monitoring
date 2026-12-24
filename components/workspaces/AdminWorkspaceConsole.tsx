@@ -350,6 +350,7 @@ export default function AdminWorkspaceConsole({
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
   const [fyCollectionSchedule, setFyCollectionSchedule] = useState<CollectionSchedule>({ frequency: "weekly", collectionDay: 0 });
+  const [fyContributionMinor, setFyContributionMinor] = useState(0);
   const [memberEnrollment, setMemberEnrollment] = useState<"carry-over" | "empty">("carry-over");
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
   const [loanEligibility, setLoanEligibility] = useState<Awaited<
@@ -516,7 +517,7 @@ export default function AdminWorkspaceConsole({
     year?.status === "active"
       ? getNextHeadChangeDate(year, localDateKey())
       : undefined;
-  const week = year ? collectionWeekInYear(selectedWeek, year) : "";
+  const week = useMemo(() => year ? collectionWeekInYear(selectedWeek, year) : "", [year, selectedWeek]);
   // Selection changes render before the next IndexedDB effect runs.
   const matchingYear =
     loadedSummary?.workspaceId === workspaceId &&
@@ -2095,10 +2096,16 @@ export default function AdminWorkspaceConsole({
 
   const openFiscalYearModal = async () => {
     if (!workspace || busy) return;
+    const requestId = workspaceSwitchRequestRef.current;
     try {
-      const previous = [...years].filter(item => item.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
-      const schedule = previous ? resolveCollectionSchedule(previous) : await getWorkspaceDefaultCollectionSchedule(workspace.id);
+      const previous = [...years].filter(item => item.workspaceId === workspace.id && item.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
+      const [schedule, financialSettings] = await Promise.all([
+        previous ? Promise.resolve(resolveCollectionSchedule(previous)) : getWorkspaceDefaultCollectionSchedule(workspace.id),
+        getWorkspaceFinancialSettings(workspace.id),
+      ]);
+      if (requestId !== workspaceSwitchRequestRef.current) return;
       setFyCollectionSchedule(schedule);
+      setFyContributionMinor(financialSettings.weeklyContributionPerHeadMinor);
       setShowFiscalYearModal(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load the collection schedule.");
@@ -2124,7 +2131,7 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". Collection schedule: " + collectionScheduleLabel(fyCollectionSchedule) + ". It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
+        ". Collection schedule: " + collectionScheduleLabel(fyCollectionSchedule) + " at " + money(fyContributionMinor, workspace.currency) + " per head per collection. It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
       confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
@@ -4268,7 +4275,7 @@ export default function AdminWorkspaceConsole({
                   onChange={value => setFyCollectionSchedule(validateCollectionSchedule({frequency:fyCollectionSchedule.frequency,collectionDay:Number(value)}))}
                   className="w-full" />
               )}
-              <p className="text-xs text-text-muted">Locked after activation. {fyCollectionSchedule.frequency === "kinsenas" ? "February uses its last day instead of the 30th." : fyCollectionSchedule.frequency === "monthly" ? "Shorter months use their last day." : "Each collection uses the configured amount per head."}</p>
+              <p className="text-xs text-text-muted"><strong className="text-text-primary">{money(fyContributionMinor, workspace.currency)} per head per collection.</strong> The amount is not automatically converted when the frequency changes. Schedule locked after activation. {fyCollectionSchedule.frequency === "kinsenas" ? "February uses its last day instead of the 30th." : fyCollectionSchedule.frequency === "monthly" ? "Shorter months use their last day." : ""}</p>
             </fieldset>
             <fieldset className="space-y-3 rounded-xl border border-border p-4">
               <legend className="px-1 text-sm font-semibold text-text-primary">Member enrollment</legend>
