@@ -109,7 +109,8 @@ import {
 import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
 import { getSinkingFundDistributionPreview } from "@/lib/db/distributions";
 import { getAuditHistory } from "@/lib/db/audit";
-import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
+import { getWorkspaceFinancialSettings, getWorkspaceDefaultCollectionSchedule } from "@/lib/db/workspace-settings";
+import { collectionScheduleLabel, listCollectionDates, resolveCollectionSchedule, selectCollectionDate, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import {
   createSampleWorkspace,
   listSampleWorkspaces,
@@ -127,11 +128,7 @@ import type {
 import { LoanRow, PendingAction, Section, TierOverviewItem } from "@/lib/types";
 
 function collectionWeekInYear(value: string, year: FiscalYearRecord): string {
-  if (value >= year.startsOn && value <= year.endsOn) return value;
-  const target = new Date((value < year.startsOn ? year.startsOn : year.endsOn) + "T00:00:00.000Z");
-  const day = target.getUTCDay();
-  target.setUTCDate(target.getUTCDate() + (value < year.startsOn ? (7 - day) % 7 : -day));
-  return target.toISOString().slice(0, 10);
+  return selectCollectionDate(year, resolveCollectionSchedule(year), value || today()) ?? "";
 }
 
 function paymentDateInYear(value: string, year: FiscalYearRecord): string {
@@ -185,14 +182,6 @@ const localCalendarDate = (date = new Date()) => {
   return year + "-" + month + "-" + day;
 };
 const today = () => localCalendarDate();
-const sunday = () => {
-  const date = new Date();
-  date.setDate(date.getDate() - date.getDay());
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return year + "-" + month + "-" + day;
-};
 const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   items.find((item) => item.id === preferredId) ??
   items.find((item) => item.status === "active") ??
@@ -223,9 +212,10 @@ const money = (minor: number, currency = "PHP") =>
     currency,
     minimumFractionDigits: 2,
   }).format((Number.isFinite(minor) ? minor : 0) / 100);
-const collectionWeekHeading = (value: string, weekNumber: number) => {
+const collectionWeekHeading = (value: string, weekNumber: number, schedule: CollectionSchedule) => {
   const start = new Date(value + "T12:00:00");
-  if (!value || Number.isNaN(start.getTime())) return "Collection week";
+  if (!value || Number.isNaN(start.getTime())) return "No collection date";
+  if (schedule.frequency !== "weekly") return "Collection " + weekNumber + " · " + start.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
   const startLabel = start.toLocaleDateString("en-PH", {
@@ -359,6 +349,7 @@ export default function AdminWorkspaceConsole({
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
+  const [fyCollectionSchedule, setFyCollectionSchedule] = useState<CollectionSchedule>({ frequency: "weekly", collectionDay: 0 });
   const [memberEnrollment, setMemberEnrollment] = useState<"carry-over" | "empty">("carry-over");
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
   const [loanEligibility, setLoanEligibility] = useState<Awaited<
@@ -386,7 +377,7 @@ export default function AdminWorkspaceConsole({
   const [sampleScenario, setSampleScenario] = useState<SampleWorkspaceScenario>("active-treasury");
   const [contributionPerHeadMinor, setContributionPerHeadMinor] = useState(0);
   const [defaultHeadsPerMember, setDefaultHeadsPerMember] = useState(1);
-  const [selectedWeek, setSelectedWeek] = useState(sunday());
+  const [selectedWeek, setSelectedWeek] = useState(today());
   const [collectionWeekNumber, setCollectionWeekNumber] = useState(1);
   const [paidAt, setPaidAt] = useState(today());
   const [memberId, setMemberId] = useState("");
@@ -520,6 +511,7 @@ export default function AdminWorkspaceConsole({
   }, [workspace, activeSection]);
 
   const year = years.find((item) => item.id === yearId);
+  const collectionSchedule = resolveCollectionSchedule(year ?? {});
   const nextHeadChangeDate =
     year?.status === "active"
       ? getNextHeadChangeDate(year, localDateKey())
@@ -543,13 +535,13 @@ export default function AdminWorkspaceConsole({
     (waitingForYear && ["loans", "members", "audit"].includes(activeSection));
   const weekLabel = waitingForWeek
     ? !week
-      ? "Select a collection week"
+      ? "Select a collection date"
       : periodFailed
-        ? "Collection week unavailable"
-        : "Loading collection week…"
-    : collectionWeekHeading(week, collectionWeekNumber);
+        ? "Collection date unavailable"
+        : "Loading collection date…"
+    : collectionWeekHeading(week, collectionWeekNumber, collectionSchedule);
   const reportScope = year
-    ? "The contribution CSV shows dues and payments for the week of " +
+    ? "The contribution CSV shows dues and payments for the collection date " +
       formalDate(week) +
       " and total contributions for " +
       fiscalYearLabel(year) +
@@ -857,7 +849,7 @@ export default function AdminWorkspaceConsole({
         const selectedYear = preferredFiscalYear(fiscalYears);
         setYearId(selectedYear?.id ?? "");
         if (selectedYear) {
-          setSelectedWeek(collectionWeekInYear(sunday(), selectedYear));
+          setSelectedWeek(collectionWeekInYear(today(), selectedYear));
           setPaidAt(paymentDateInYear(today(), selectedYear));
         }
       } catch (cause) {
@@ -935,7 +927,7 @@ export default function AdminWorkspaceConsole({
         const selectedYear = preferredFiscalYear(fiscalYears);
         setYearId(selectedYear?.id ?? "");
         if (selectedYear) {
-          setSelectedWeek(collectionWeekInYear(sunday(), selectedYear));
+          setSelectedWeek(collectionWeekInYear(today(), selectedYear));
           setPaidAt(paymentDateInYear(today(), selectedYear));
         }
         setWorkspaceId(nextId);
@@ -1839,7 +1831,7 @@ export default function AdminWorkspaceConsole({
           money(amountMinor, workspace.currency) +
           " from " +
           selectedContributionMember.name +
-          " for the week of " +
+          " for the collection date " +
           week +
           "?",
         confirmLabel: "Record contribution",
@@ -2112,9 +2104,24 @@ export default function AdminWorkspaceConsole({
     });
   };
 
+  const openFiscalYearModal = async () => {
+    if (!workspace || busy) return;
+    try {
+      const previous = [...years].filter(item => item.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
+      const schedule = previous ? resolveCollectionSchedule(previous) : await getWorkspaceDefaultCollectionSchedule(workspace.id);
+      setFyCollectionSchedule(schedule);
+      setShowFiscalYearModal(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load the collection schedule.");
+    }
+  };
+
   const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspace) return;
+    try {
+      if (listCollectionDates({ startsOn: fiscalYearStartsOn, endsOn: fiscalYearEndsOn }, fyCollectionSchedule).length === 0) throw new Error("Choose a fiscal-year range containing at least one scheduled collection.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid collection schedule."); return; }
     setShowFiscalYearModal(false);
     const fiscalYearName = "FY " + fiscalYearYear;
     requestConfirmation({
@@ -2128,7 +2135,7 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
+        ". Collection schedule: " + collectionScheduleLabel(fyCollectionSchedule) + ". It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
       confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
@@ -2181,6 +2188,7 @@ export default function AdminWorkspaceConsole({
       endsOn,
       distributionOn,
       memberEnrollment,
+      collectionSchedule: fyCollectionSchedule,
     });
     return created;
   };
@@ -2204,7 +2212,7 @@ export default function AdminWorkspaceConsole({
     setError("");
     setMessage("");
     setYearId(selected.id);
-    setSelectedWeek(collectionWeekInYear(sunday(), selected));
+    setSelectedWeek(collectionWeekInYear(today(), selected));
     setPaidAt(paymentDateInYear(today(), selected));
   };
 
@@ -2534,7 +2542,7 @@ export default function AdminWorkspaceConsole({
                     onClick={() =>
                       years.length
                         ? navigate("settings")
-                        : setShowFiscalYearModal(true)
+                        : void openFiscalYearModal()
                     }
                   >
                     {years.length
@@ -2559,7 +2567,7 @@ export default function AdminWorkspaceConsole({
                     className={secondary}
                     onClick={() => navigate("contributions")}
                   >
-                    Select a collection week
+                    Select a collection date
                   </button>
                 ) : periodFailed ? (
                   <>
@@ -2585,7 +2593,7 @@ export default function AdminWorkspaceConsole({
                 fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
                 currentWeekLabel={weekLabel}
                 contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
-                contributionFrequencyLabel="Weekly (Sunday-start)"
+                contributionFrequencyLabel={collectionScheduleLabel(collectionSchedule)}
                 loanInterestRatePercent={Number(interest) || 0}
                 loanCalculationLabel="Flat/Simple"
                 summary={summary}
@@ -2605,12 +2613,12 @@ export default function AdminWorkspaceConsole({
                 onExportMonthlyReport={() => void run(exportMonthlyReport)}
                 onBulkGenerate={() =>
                   requestConfirmation({
-                    title: "Generate remaining weekly dues?",
+                    title: "Generate remaining dues?",
                     description:
-                      "Record payments for every eligible member’s remaining balance for the week of " +
+                      "Record payments for every eligible member’s remaining balance for the collection date " +
                       week +
                       ". Confirm that these funds were received. Existing payments will be preserved.",
-                    confirmLabel: "Generate weekly dues",
+                    confirmLabel: "Generate dues",
                     execute: async () => {
                       const result = await generateWeeklyContributions(
                         workspace.id,
@@ -2668,7 +2676,7 @@ export default function AdminWorkspaceConsole({
                   requestConfirmation({
                     title: "Generate remaining dues?",
                     description:
-                      "Record payments for every eligible member’s remaining balance for the week of " +
+                      "Record payments for every eligible member’s remaining balance for the collection date " +
                       week +
                       ". Confirm that these funds were received. Existing payments will be preserved.",
                     confirmLabel: "Generate dues",
@@ -2862,7 +2870,7 @@ export default function AdminWorkspaceConsole({
                                 unpaidContributionMinor,
                                 workspace.currency,
                               ) +
-                              " for the selected collection week, and " +
+                              " for the selected collection date, and " +
                               assignedHeads +
                               " assigned active share(s)."
                             );
@@ -2963,7 +2971,7 @@ export default function AdminWorkspaceConsole({
                       Active-year share changes:{" "}
                     </strong>
                     {allowHeadChangesDuringActiveFiscalYear
-                      ? "Allowed from the next eligible Sunday. Earlier weekly dues stay unchanged."
+                      ? "Allowed from the next scheduled collection date. Earlier dues stay unchanged."
                       : "Locked. Existing allocations cannot increase or decrease during an active fiscal year."}{" "}
                     Initial shares can still be assigned when adding a member.
                     This rule is chosen during group setup.
@@ -2992,7 +3000,7 @@ export default function AdminWorkspaceConsole({
                       type="button"
                       className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       disabled={busy || hasActiveFiscalYear}
-                      onClick={() => setShowFiscalYearModal(true)}
+                      onClick={() => void openFiscalYearModal()}
                     >
                       <Plus size={15} aria-hidden="true" />
                       Create Fiscal Year
@@ -3656,7 +3664,7 @@ export default function AdminWorkspaceConsole({
           title="Record a Contribution"
           subtitle={
             (year ? fiscalYearLabel(year) : "No fiscal year") +
-            " · Week of " +
+            " · Collection date " +
             week
           }
           onClose={() => setShowContributionModal(false)}
@@ -4221,8 +4229,7 @@ export default function AdminWorkspaceConsole({
                   sundayOnly
                 />
                 <span className="mt-1 block text-[11px] font-normal text-text-muted">
-                  Choose a Sunday to align the fiscal year with weekly
-                  collections.
+                  Choose the Sunday that starts the annual fiscal-year cycle. Collection dates follow the schedule below.
                 </span>
               </label>
               <label className="block text-sm font-semibold text-text-primary">
@@ -4259,6 +4266,20 @@ export default function AdminWorkspaceConsole({
                 Distribution also requires a closed year and fully settled loans.
               </span>
             </label>
+            <fieldset className="space-y-3 rounded-xl border border-border p-4">
+              <legend className="px-1 text-sm font-semibold text-text-primary">Collection schedule</legend>
+              <TailwindDropdown ariaLabel="Collection frequency" value={fyCollectionSchedule.frequency}
+                options={[{value:"daily",label:"Daily"},{value:"weekly",label:"Weekly"},{value:"kinsenas",label:"Kinsenas (15th and 30th)"},{value:"monthly",label:"Monthly"}]}
+                onChange={value => setFyCollectionSchedule(validateCollectionSchedule(value === "weekly" ? {frequency:value,collectionDay:0} : value === "monthly" ? {frequency:value,collectionDay:30} : {frequency:value}))}
+                className="w-full" />
+              {(fyCollectionSchedule.frequency === "weekly" || fyCollectionSchedule.frequency === "monthly") && (
+                <TailwindDropdown ariaLabel="Collection day" value={String(fyCollectionSchedule.collectionDay)}
+                  options={fyCollectionSchedule.frequency === "weekly" ? ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((label,i)=>({label,value:String(i)})) : Array.from({length:31},(_,i)=>({label:String(i+1),value:String(i+1)}))}
+                  onChange={value => setFyCollectionSchedule(validateCollectionSchedule({frequency:fyCollectionSchedule.frequency,collectionDay:Number(value)}))}
+                  className="w-full" />
+              )}
+              <p className="text-xs text-text-muted">Locked after activation. {fyCollectionSchedule.frequency === "kinsenas" ? "February uses its last day instead of the 30th." : fyCollectionSchedule.frequency === "monthly" ? "Shorter months use their last day." : "Each collection uses the configured amount per head."}</p>
+            </fieldset>
             <fieldset className="space-y-3 rounded-xl border border-border p-4">
               <legend className="px-1 text-sm font-semibold text-text-primary">Member enrollment</legend>
               {([
