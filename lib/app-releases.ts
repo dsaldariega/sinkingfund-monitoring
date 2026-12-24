@@ -2,7 +2,7 @@
  * Public-facing release notes. Add a release only after its features are shipped.
  * The app's display version must match package.json and CHANGELOG.md.
  */
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 
 export type ReleaseNoteGroup = {
   title: string;
@@ -18,6 +18,32 @@ export type AppRelease = {
 };
 
 export const APP_RELEASES: readonly AppRelease[] = [
+  {
+    version: "1.2.0",
+    date: "2026-12-24",
+    title: "Member Statements & Printing",
+    summary:
+      "Administrators can prepare a read-only member financial statement for one month, six months, or an entire fiscal year, then print or save it as a PDF.",
+    groups: [
+      {
+        title: "New: member statements",
+        changes: [
+          "Open a member's financial statement from the Members table.",
+          "Choose a fiscal year and view a calendar month, first or remaining six months, or the full fiscal year.",
+          "Review contributions, loans, repayments, and loan balances as of the selected date.",
+          "Print a clean A4 statement or use the browser's Save as PDF destination.",
+        ],
+      },
+      {
+        title: "Interest and data integrity",
+        changes: [
+          "Use the existing contribution-weighted fiscal-year distribution calculation for each member's allocated realized-interest share.",
+          "Keep full fiscal-year interest estimates separate from monthly or six-month transaction totals.",
+          "Generate statements read-only without modifying contributions, loans, distributions, or backups.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.1.0",
     date: "2026-12-24",
