@@ -1336,41 +1336,27 @@ export default function AdminWorkspaceConsole({
     if (!workspace || !year || !week) return;
     setReportExporting(true);
     try {
-      const currentPeriod = await getWeeklyContributionSummary(
-        workspace.id,
-        year.id,
-        week,
-      );
-      const history: Awaited<
-        ReturnType<typeof getContributionHistory>
-      >["items"] = [];
-      let offset = 0;
-      let hasMore = true;
-      while (hasMore) {
-        const page = await getContributionHistory(workspace.id, {
-          fiscalYearId: year.id,
-          limit: 200,
-          offset,
-        });
-        history.push(...page.items);
-        offset += page.items.length;
-        hasMore = page.hasMore;
-      }
-      const fiscalYearTotals = new Map<string, number>();
-      for (const record of history) {
-        fiscalYearTotals.set(
-          record.memberId,
-          (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
-        );
-      }
-      const escapeCsv = (value: string | number) =>
-        '"' + String(value).replace(/"/g, '""') + '"';
+      const [currentPeriod, fiscalYearTotals] = await Promise.all([
+        getWeeklyContributionSummary(workspace.id, year.id, week),
+        getFiscalYearContributionTotals(workspace.id, year.id),
+      ]);
+      const scheduleLabel = collectionScheduleLabel(resolveCollectionSchedule(year));
+      const escapeCsv = (value: string | number) => {
+        const text = String(value);
+        // Quoting alone does not prevent spreadsheet formula interpretation.
+        const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+        return '"' + safe.replace(/"/g, '""') + '"';
+      };
       const headers = [
+        "Fiscal Year",
+        "Collection Schedule",
+        "Collection Date",
         "Member Name",
         "Tier",
         "Allocated Heads",
         "Period Due (PHP)",
         "Period Paid (PHP)",
+        "Period Remaining (PHP)",
         "Total FY Contributions (PHP)",
       ];
       const rows = currentPeriod.members.map((line) => {
@@ -1383,12 +1369,16 @@ export default function AdminWorkspaceConsole({
             tier.charAt(0).toUpperCase() + tier.slice(1))
           : "—";
         return [
+          escapeCsv(year.name),
+          escapeCsv(scheduleLabel),
+          escapeCsv(week),
           escapeCsv(line.memberName),
           escapeCsv(tierLabel),
           String(line.allocatedHeads),
           (line.dueMinor / 100).toFixed(2),
           (line.paidMinor / 100).toFixed(2),
-          ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
+          (line.remainingMinor / 100).toFixed(2),
+          ((fiscalYearTotals[line.memberId] ?? 0) / 100).toFixed(2),
         ].join(",");
       });
       const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
@@ -1403,8 +1393,8 @@ export default function AdminWorkspaceConsole({
           .trim()
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-") +
-        "-monthly-report-" +
-        localCalendarDate().slice(0, 7) +
+        "-collection-report-" +
+        week +
         ".csv";
       document.body.appendChild(anchor);
       anchor.click();
