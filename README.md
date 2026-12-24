@@ -6,7 +6,7 @@
 
 A **local-first** financial administration application for Philippine sinking fund groups. Manage members, contributions, loans, fiscal years, and member payouts — all from a responsive workspace.
 
-[![Release](https://img.shields.io/badge/release-v1.2.0-0A3D2F?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.3.0-0A3D2F?style=flat-square)](CHANGELOG.md)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![IndexedDB](https://img.shields.io/badge/storage-IndexedDB-22C58B?style=flat-square)
@@ -24,7 +24,7 @@ PondoTa helps an administrator manage savings groups without asking members to c
 | Area | What it helps you do |
 | :--- | :--- |
 | **Overview & Treasury** | Monitor group balances and recent activity. |
-| **Contributions** | Record weekly dues, partial payments where permitted, and bulk collections. |
+| **Contributions** | Record daily, weekly, Kinsenas or monthly dues, partial payments where permitted, and bulk collections. |
 | **Loans & Repayments** | Review eligibility, manage loans, and follow repayment history. |
 | **Members & Tiers** | Maintain member lists, share allocations, group tiers, and printable member statements. |
 | **Fiscal Years & Distribution** | Manage annual cycles, calculate distributions, and record payouts. |
@@ -45,13 +45,17 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 > **Remember:** Data does not automatically sync across browsers, devices, or website origins. Export backups regularly. Browser storage is not encrypted by default.
 
-> **Release scope:** v1.2.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
+> **Release scope:** v1.3.0 adds flexible collection schedules. Existing fiscal years without a schedule remain weekly on Sunday. This release candidate is on `dev`; full verification is pending. Export a pre-upgrade backup and close older app tabs before activating flexible collections. Older versions do not safely support the new records.
 
 ---
 
 ## Latest release
 
-**v1.2.0 · December 24, 2026** — Independent fiscal-year memberships, returning-member enrollment, historical review, and a unified Member Details modal with a full-FY summary, filterable contribution, loan and repayment histories, and local statement exports (Print, Save as PDF, or manual email attachment). Improved FY roster isolation, duplicate enrollment protection, and statement balance accuracy. Interest allocation uses PondoTa's existing fiscal-year distribution rules. Finalized on `dev`; production deployment remains pending acceptance checks. See the [full changelog](CHANGELOG.md).
+**v1.3.0 · December 24, 2026 (release candidate on dev)** — Daily, any-weekday weekly, Kinsenas and monthly collections; locked FY schedules, schedule-aware dates, head changes, statements, CSV and expanded Demo Space. Existing financial rules and stored records are retained. See the [changelog](CHANGELOG.md) and [release checklist](docs/v1.3.0-release-checklist.md).
+
+**v1.2.1 · December 24, 2026** — Updated the browser-tab favicon to the official PondoTa peso emblem. No financial or storage changes. See the [full changelog](CHANGELOG.md).
+
+**v1.2.0 · December 24, 2026** — Independent fiscal-year memberships, returning-member enrollment, historical review, and a unified Member Details modal with a full-FY summary, filterable contribution, loan and repayment histories, and local statement exports (Print, Save as PDF, or manual email attachment). Improved FY roster isolation, duplicate enrollment protection, and statement balance accuracy. Interest allocation uses PondoTa's existing fiscal-year distribution rules. See the [full changelog](CHANGELOG.md).
 
 **v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
 
@@ -86,7 +90,7 @@ The main workflows are:
 1. Create a group and configure its membership, contribution, loan, and tier policies.
 2. Create and manage fiscal years.
 3. Register members and assign their tier and heads/shares for the selected fiscal year.
-4. Review weekly contribution dues and record individual or bulk payments.
+4. Review scheduled contribution dues and record individual or bulk payments.
 5. Review loan eligibility, issue loans, and record repayments.
 6. Close a fiscal year, review its distribution, and record member payouts.
 7. Review group rules and recorded activity.
@@ -157,7 +161,7 @@ The footer retains links to the Privacy Policy and Terms of Service.
 | Area | Purpose | Common actions |
 |---|---|---|
 | Overview | Group and treasury snapshot | Review group funds, contribution collection status, head/share allocation, and recent activity; export the selected-week Contribution CSV report |
-| Contributions | Weekly contribution ledger | Review member dues and payment status, and record individual or bulk payments of remaining weekly balances |
+| Contributions | Schedule-aware contribution ledger | Review member dues and payment status, and record individual or bulk payments of remaining balances |
 | Loans | Loan portfolio and repayments | Check member eligibility, review a loan quote, issue a loan, record repayments, and view repayment history |
 | Distribution | Sinking fund distribution for a fiscal year | Review member payout calculations and record each payout |
 | Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, deactivate/reactivate members, and print individual member statements |
@@ -193,8 +197,9 @@ The form asks for:
 - A start date.
 - An end date.
 - A Sinking Fund Distribution Date.
+- A collection frequency and applicable collection day.
 
-The fiscal-year identifier is independent of the date range. The start date must be a Sunday to align the year with weekly collections. The end date is suggested as one calendar year after the start date, minus one day, and can be adjusted. The distribution date defaults to the next Sunday after the end date and cannot precede the end date.
+The fiscal-year identifier is independent of the date range. The start-date picker retains the annual Sunday start convention; collection dates follow the saved schedule independently. The end date is suggested as one calendar year after the start date, minus one day, and can be adjusted. The distribution date defaults to the next Sunday after the end date and cannot precede the end date.
 
 A newly created fiscal year is activated automatically. Its tier settings copy the saved group policies (older FY records retain their existing effective policy). Choose to carry over eligible active members from the preceding year or start with an empty roster. Activation fails without partial changes if the roster cannot fit the new limits; previous assignments remain unchanged. Only one fiscal year may be active for a group, so settle its loans and close the current active year before creating another.
 
@@ -208,7 +213,7 @@ Registration saves the member, fiscal-year assignment, and audit entry atomicall
 
 **Allow share changes during an active fiscal year** is off by default in Group Details. When off, existing allocations cannot increase or decrease while the year is active. Initial allocations for newly registered members and normal new-year carry-forward still work. The choice is saved during group setup; Settings shows the policy but does not provide a switch to change it later. Existing groups and older backups without this setting also default to locked.
 
-When enabled, a change starts from the next Sunday after both today and the FY start, leaving earlier weeks' dues and all saved financial records unchanged. For a future FY that starts on Sunday, the initial allocation remains for that opening week; changes begin no earlier than the following Sunday. Members shows the current count and the latest scheduled target/date. Further edits for the same Sunday replace the pending target; returning to the current count cancels it. If no eligible Sunday remains in the year, changes are unavailable. A decrease is rejected if it would make a future week's already-recorded payments exceed the new due. An increase can leave an additional balance for a prepaid future week.
+When enabled, a change starts on the next scheduled collection date strictly after both today and the FY start, preserving the baseline, earlier dues and saved financial records. Members shows the current count and the latest scheduled target/date. Further edits for the same effective date replace the pending target; returning to the current count cancels it. If no eligible collection date remains, changes are unavailable. A decrease is rejected if already-recorded future payments would exceed the new due. An increase can leave an additional balance for a prepaid collection.
 
 Scheduled increases reserve head capacity; scheduled decreases do not release current capacity early. Registration, reactivation, and allocation changes check the current roster and all scheduled change dates. New years carry the previous valid year's allocation effective at that year's end, without copying its change history.
 
@@ -216,15 +221,15 @@ Deactivation frees the member’s heads in the active head pool without changing
 
 ### 4. Record contributions
 
-Open Contributions to review weekly dues and member payment status. The live ledger uses Sunday-start collection weeks. The amount due is based on the member's heads effective for the selected week and the configured contribution amount per head. Individual and bulk payments use the same effective allocation.
+Open Contributions to review dues and member payment status for the selected collection date. Amount due is the effective head allocation multiplied by the configured amount per head per collection. Individual and bulk payments use the same allocation. Frequency does not automatically convert or prorate this amount.
 
-For new payments, both the Sunday collection week and the payment date must fall inside the selected fiscal year, and the payment date cannot be in the future. Previously saved out-of-range records remain readable and are preserved in backups. Closed-year summaries use their saved assignments, including members who are now inactive, without requiring members added in a later year.
+For new payments, both the scheduled collection date and actual payment date must fall inside the selected fiscal year, and the payment date cannot be in the future. Previously saved out-of-range records remain readable and are preserved in backups. Closed-year summaries use their saved assignments, including members who are now inactive, without requiring members added in a later year.
 
-The database enforces the partial-payment policy: when disabled, a payment must cover the full remaining weekly balance. Supported writes reject overpayments. The ledger distinguishes paid, partial, unpaid, and historical overpaid balances. The Overpaid filter compares recorded paid amounts with the selected week's due, and displays any excess separately. Remaining amounts are clamped at zero; excess never offsets another member's unpaid balance. Stored payment records remain unchanged.
+The database enforces the partial-payment policy: when disabled, a payment must cover the full remaining collection balance. Supported writes reject overpayments. The ledger distinguishes paid, partial, unpaid, and historical overpaid balances. The Overpaid filter compares recorded paid amounts with the selected collection date's due, and displays any excess separately. Remaining amounts are clamped at zero; excess never offsets another member's unpaid balance. Stored payment records remain unchanged.
 
-**Add Remaining Weekly Contributions records payments**, one for each active member’s remaining balance for the selected week. Confirm that these funds were received before using it. It preserves prior payments, skips covered balances, and rechecks them inside the write transaction so reruns do not duplicate covered payments.
+**Add Remaining Contributions records payments**, one for each active member’s remaining balance for the selected collection date. Confirm that these funds were received before using it. It preserves prior payments, skips covered balances, and rechecks them inside the write transaction so reruns do not duplicate covered payments.
 
-Although the setup wizard can store other contribution-frequency choices, the current live collection ledger and bulk generation workflow are weekly.
+**Supported schedules:** Daily (every calendar day); Weekly (selected weekday); Kinsenas (15th and 30th, February uses its last day); Monthly (chosen day 1–31, clamped to shorter month-end). The 31st is not a Kinsenas collection. The setup preference applies to a new group's first FY; later FYs default to the most recent non-draft FY schedule. Confirm or change the schedule before activation, after which it is locked. Legacy years retain Sunday collections even if older setup preferences differed.
 
 ### 5. Issue loans and record repayments
 
@@ -277,7 +282,7 @@ The current Settings page contains fiscal-year management, group backup/report a
 
 ### Contribution CSV report
 
-The Contribution CSV action is available from Overview and Settings. It includes each listed member’s name, tier, allocated heads, due and paid amounts for the selected weekly collection period, and total contributions for the selected fiscal year. It is a weekly summary with FY totals, not a calendar-month aggregate.
+The Contribution CSV action is available from Overview and Settings. It includes the fiscal year, schedule, exact collection date, member, tier, allocated heads, due, paid, remaining and total FY contributions. The filename includes the collection date. It is a selected-period summary with FY totals, not a calendar-month aggregate.
 
 The CSV is intended for reporting and spreadsheet review. It is not a complete backup and does not contain the relational data needed to restore a group.
 
@@ -289,7 +294,7 @@ Go to **Members → View** for the member. The single Member Details dialog disp
 - **Last 3 or 6 months:** a rolling range ending today or at the end of the selected FY, whichever is earlier, clipped to the FY start.
 - **Entire fiscal year (default):** all ledger entries assigned to that FY, including recorded late settlements outside its calendar dates. No records from other FYs are included.
 
-The statement provides contribution payment history, loan issuance and repayment details, a recorded full-FY balance or historical as-of balance for a narrower date range, and the member's fiscal-year interest/payout preview. Contribution rows display **Collection week → Paid on → Payment timing → Amount**. Timing is an informational display-only indicator relative to the recorded collection date: **Early / On time** (green), **1–3 days late** (warning), or **4+ days late** (red). Partial-payment rules and financial records are unaffected. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
+The statement provides contribution payment history, loan issuance and repayment details, a recorded full-FY balance or historical as-of balance for a narrower date range, and the member's fiscal-year interest/payout preview. The statement includes the FY collection schedule. Contribution rows display **Collection date → Paid on → Payment timing → Amount**. Timing is an informational display-only indicator relative to the recorded collection date: **Early / On time** (green), **1–3 days late** (warning), or **4+ days late** (red). Partial-payment rules and financial records are unaffected. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
 
 Choose **Export → Print statement** or **Save as PDF** to open a clean A4 print view with the browser print dialog (or press Ctrl+P in the print tab). Choose your printer for a hard copy or **Save as PDF** to create a PDF locally. Printing is read-only and does not create financial transactions. Pop-up permission may be required by the browser. **Export → Share via email** opens the print-ready statement with instructions to save the PDF and open an email draft; attach the saved file manually. No records are sent automatically.
 
@@ -339,6 +344,8 @@ Open Demo Space from the header and choose a scenario before creating a sample g
 | **Active Treasury** | Active FY, paid/partial/unpaid weekly contributions, 19 settled and 56 active loans | Record payments, bulk-record received balances, borrow with an eligible member, inspect loan history, repay and settle loans |
 | **Year-End Ready** | Historical closed FY, all 75 loans settled, distribution date reached, no payouts recorded | Review contribution-weighted distribution, record payouts, verify duplicate protection, export and restore a backup |
 | **Multi-Year Membership** | One closed FY with 100 members and one active FY with 120 members; 90 shared identities, 10 historical-only, 30 current-only | Switch fiscal years, inspect historical status and allocations, enroll a returning member, review payment timing and print statements |
+
+The four new scenarios (Daily Collections, Weekly Friday Collections, Kinsenas Collections and Monthly Collections) each have 120 members, varied loans and repayment histories. Sample amounts per head are ₱50 daily/weekly, ₱200 Kinsenas and ₱500 monthly. A cohort of 24 members has detailed contribution histories, including split payments; up to 75 borrowers receive eligible loans in ₱500 increments and varying terms. Reset an existing sample to regenerate current data.
 
 The original two scenarios contain 120 active members (48 Bronze, 48 Silver, 24 Gold), 30 collection weeks, and 75 loans. They allocate 199 of 250 available heads, leaving 51 heads and 30 member slots available for testing. Bronze allows up to 2 heads; Silver and Gold allow up to 3. In Active Treasury, 45 members have never borrowed and settled borrowers can borrow again if their contribution/tier limit and treasury funds cover the request.
 
@@ -400,13 +407,13 @@ The group setup wizard captures broad policy settings, but not every option is e
 
 ### Configured preferences and live enforcement
 
-The live ledger is weekly on Sundays and the quote uses flat monthly interest. The following fields are saved for policy reference but do not change automated transaction behavior:
+The live ledger uses the FY's locked collection schedule and the quote uses flat monthly interest. The following fields are saved for policy reference but do not change automated transaction behavior:
 
-- Contribution frequency, collection day, effective date, and the multiple-head toggle; fixed/minimum head-allocation preferences are not independently enforced. Active member capacity and maximum head limits are enforced.
+- Contribution policy effective date and the multiple-head toggle; fixed/minimum head-allocation preferences are not independently enforced. Active member capacity and maximum head limits are enforced.
 - Declining-balance calculation, repayment frequency/scheduling, disabling early repayment, late penalties, and loan increments.
 - Approval requirements, configurable multiple outstanding loans, minimum membership days/paid periods, and requiring current contributions. Loans are issued active and the live rule allows one outstanding loan per member per FY.
 
-Partial-payment policy, the active-year share-change setting, supported/group-permitted terms, configured loan amount caps, tier eligibility/custom limits, available funds, and lifecycle/date restrictions described above are enforced in the database workflow. New permitted share changes use dated allocation history, preserving earlier weeks' dues and historical payment/loan records. Allocations overwritten before this feature cannot be reconstructed: an older assignment without history uses its saved count until a prospective change is recorded.
+Partial-payment policy, the active-year share-change setting, supported/group-permitted terms, configured loan amount caps, tier eligibility/custom limits, available funds, and lifecycle/date restrictions described above are enforced in the database workflow. New permitted share changes use dated allocation history, preserving earlier collection dues and historical payment/loan records. Allocations overwritten before this feature cannot be reconstructed: an older assignment without history uses its saved count until a prospective change is recorded.
 
 ### Group policy editing
 
@@ -418,7 +425,7 @@ Distribution includes contributions and loan interest actually collected. There 
 
 ### Backup and restore
 
-Full-group JSON backups can be downloaded and restored directly on the device, including recovery into an empty browser. Google Drive provides an optional second backup source. Restore replaces the matching group rather than merging records and cannot independently verify whether recorded cash movements occurred in real life.
+Full-group JSON backups can be downloaded and restored directly on the device, including recovery into an empty browser. Google Drive provides an optional second backup source. Restore replaces the matching group rather than merging records and cannot independently verify whether recorded cash movements occurred in real life. v1.3.0 reads legacy weekly backups, but older versions may reject or incorrectly handle flexible schedules. Keep an untouched pre-upgrade backup and avoid opening flexible-schedule data in older app versions.
 
 ### Legal pages
 
@@ -515,7 +522,7 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | components/workspaces/GroupSetupWizard.tsx | Five-step group setup and policy configuration |
 | components/workspaces/SinkingFundDistribution.tsx | Distribution preview and member payout workflow |
 | components/tabs/Overview.tsx | Overview, treasury snapshot, collection summary, and recent activity |
-| components/tabs/Contributions.tsx | Weekly contribution ledger and payment actions |
+| components/tabs/Contributions.tsx | Schedule-aware contribution ledger and payment actions |
 | components/tabs/Loans.tsx | Loan eligibility, quotes, loan records, and repayment actions |
 | components/tabs/Members.tsx | Member roster, head allocations, and tier assignments |
 | components/tabs/GroupRulesAndAuditTrail.tsx | Group policy summary and Activity History |
@@ -524,12 +531,12 @@ A GitHub Actions workflow definition is present at .github/workflows/ci.yml. CI/
 | lib/db/workspaces.ts | Group creation, listing, archiving, and deletion |
 | lib/db/group-configuration.ts | Group configuration types, defaults, and validation |
 | lib/db/fiscal-years.ts | Fiscal-year lifecycle, tier settings, and member assignments |
-| lib/db/contributions.ts | Weekly contribution queries, payment recording, and bulk payment recording |
+| lib/db/contributions.ts | Schedule-aware contribution queries, payment recording, and bulk payment recording |
 | lib/db/contribution-status.ts | Paid/partial/unpaid/overpaid classification and separate historical excess amounts |
 | lib/db/financial-rules.ts | Shared financial validation, cash calculation, and record/audit preparation for real and sample data |
 | lib/db/financial-transaction.ts | Scoped reads and atomic financial writes with lifecycle and policy checks |
 | lib/db/member-allocation.ts | Shared member/head validation and historical tier/head carry-forward |
-| lib/db/head-allocations.ts | Effective weekly heads, prospective share changes, and current/reserved capacity |
+| lib/db/head-allocations.ts | Effective collection-date heads, prospective share changes, and current/reserved capacity |
 | lib/db/loans.ts | Loan eligibility, creation, portfolio, and repayment operations |
 | lib/db/loan-calculations.ts | Live loan quote calculation |
 | lib/db/distributions.ts | Distribution calculation and payout recording |

@@ -1,7 +1,8 @@
 import type { TierSettingRecord } from "@/lib/db/indexed-db";
 import { SUPPORTED_LOAN_TERMS } from "@/lib/db/loan-calculations";
+import { LEGACY_COLLECTION_SCHEDULE, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 
-export type ContributionFrequency = "weekly" | "biweekly" | "monthly";
+export type ContributionFrequency = "daily" | "weekly" | "kinsenas" | "monthly" | "biweekly";
 export type LoanCalculationMethod = "flat" | "declining_balance";
 export type RepaymentFrequency = "weekly" | "biweekly" | "monthly";
 export type LoanLimitMode = "member_contribution" | "total_contribution" | "custom_amount";
@@ -20,6 +21,8 @@ export interface GroupInformation {
 export interface GroupContributionPolicy {
   amountPerHeadMinor: number;
   frequency: ContributionFrequency;
+  /** Explicit operational schedule preference; absent on pre-v1.3.0 groups. */
+  scheduleVersion?: 1;
   collectionDay: number;
   allowPartialPayments: boolean;
   allowMultipleHeads: boolean;
@@ -243,10 +246,12 @@ export function validateGroupConfiguration(
 
   const contributions = input.contributions;
   positiveInteger(contributions.amountPerHeadMinor, "Contribution per head");
-  if (!["weekly", "biweekly", "monthly"].includes(contributions.frequency)) {
+  if (!["daily", "weekly", "kinsenas", "biweekly", "monthly"].includes(contributions.frequency)) {
     throw new Error("Choose a supported contribution frequency.");
   }
-  const maximumCollectionDay = contributions.frequency === "monthly" ? 31 : 6;
+  if (contributions.scheduleVersion !== undefined && contributions.scheduleVersion !== 1) throw new Error("Unsupported contribution schedule version.");
+  if (contributions.scheduleVersion === 1) validateCollectionSchedule(contributions);
+  const maximumCollectionDay = contributions.frequency === "monthly" ? 31 : contributions.frequency === "daily" || contributions.frequency === "kinsenas" ? 0 : 6;
   const minimumCollectionDay = contributions.frequency === "monthly" ? 1 : 0;
   if (
     !Number.isInteger(contributions.collectionDay) ||
@@ -256,7 +261,7 @@ export function validateGroupConfiguration(
     throw new Error(
       contributions.frequency === "monthly"
         ? "Monthly collection day must be between 1 and 31."
-        : "Weekly or biweekly collection day must be between 0 and 6 (0 means Sunday).",
+        : "Choose a valid collection day (0 for daily or Kinsenas; 0–6 for weekly).",
     );
   }
   validDate(contributions.effectiveFrom, "Contribution effective date");
@@ -367,6 +372,12 @@ export function validateGroupConfiguration(
   if (enabledTierCount === 0)
     throw new Error("At least one membership tier must be enabled.");
   return structuredClone(input);
+}
+
+/** Legacy preferences were informational only; never activate them implicitly. */
+export function resolveGroupCollectionSchedule(configuration?: GroupConfiguration): CollectionSchedule {
+  const policy = configuration?.contributions;
+  return validateCollectionSchedule(policy?.scheduleVersion === 1 ? policy : LEGACY_COLLECTION_SCHEDULE);
 }
 
 /** Creates fresh defaults so edits never mutate the shared default object. */

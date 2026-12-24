@@ -48,6 +48,8 @@ export interface WorkspaceRecord extends BaseRecord {
 }
 
 export interface FiscalYearRecord extends WorkspaceOwnedRecord {
+  /** Immutable after activation; missing on legacy FYs means weekly Sunday. */
+  collectionSchedule?: import("@/lib/db/collection-schedule").CollectionSchedule;
   name: string;
   startsOn: string;
   endsOn: string;
@@ -98,6 +100,7 @@ export interface ContributionRecord extends WorkspaceOwnedRecord {
   referenceId?: string;
   fiscalYearId: string;
   memberId: string;
+  /** Legacy field name: the scheduled collection date for this FY, regardless of frequency. */
   weekStart: string;
   amountMinor: number;
   currency: string;

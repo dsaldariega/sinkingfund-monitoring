@@ -4,6 +4,36 @@ PondoTa records notable product changes here, including release candidates await
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
 
+## [1.3.0] - 2026-12-24 (release candidate on dev)
+
+### Flexible Contribution Schedules
+
+**Added**
+- Choose Daily, Weekly (any weekday), Kinsenas (15th and 30th), or Monthly (day 1–31) during group setup and fiscal-year creation. Short months and leap years use the appropriate month-end adjustment; Kinsenas does not add a 31st collection.
+- Save the collection schedule on the fiscal year and lock it when activated. New years default to the last non-draft FY schedule or the explicitly configured first-year preference.
+- Use a shared schedule-aware collection calendar, period numbering, individual payments, bulk collection and effective dates for head changes. The date picker offers only scheduled dates within the FY.
+- Show the actual per-head amount per collection before activation; changing frequency does not prorate or convert amounts.
+- Add Daily, Weekly Friday, Kinsenas and Monthly Demo Space scenarios, with 120 members, varied loan principals and terms, repayment states, split payments and a detailed-history cohort of 24 members.
+
+**Improved**
+- Show action-specific loading indicators for fiscal-year preparation, payment recording, confirmation dialogs, sample creation, distribution payouts, backups and reports; disable conflicting controls during processing.
+- Update Overview, Contributions, Members, Rules & Audit, Settings, Member Details, A4 statements and CSV exports for the selected schedule.
+- CSV includes fiscal year, schedule, exact collection date, due, paid, remaining and total FY contributions, with the collection date in the filename.
+- Preserve the existing partial-payment, available-treasury, centavo and transactional duplicate-payment safeguards; distribution remains weighted by actual contributions and realized interest.
+
+**Compatibility and release safety**
+- Existing years without an explicit schedule continue to use Sunday collections. Historical setup preferences are not silently activated. IndexedDB stores, indexes, record keys and backup format version 1 remain unchanged.
+- Upgrade supports legacy backups; pre-v1.3.0 applications do not safely support new non-Sunday data or backups. Export a pre-upgrade backup, close old tabs and avoid downgrading a browser with flexible-schedule records.
+- Calendar regression suite passed in isolation (7/7). Full project typecheck, lint, logic and browser tests, production build and physical-device verification are release gates still pending. See [release checklist](docs/v1.3.0-release-checklist.md).
+
+## [1.2.1] - 2026-12-24
+
+### Branding refinement
+
+**Fixed**
+- Replace the browser-tab favicon with the official square PondoTa peso emblem, using an optimized 64×64 PNG with transparent corners.
+- Preserve the full application logo, splash screen, themes, financial calculations and existing data.
+
 ## [1.2.0] - 2026-12-24
 
 ### Member Management & Financial Statements
@@ -40,7 +70,6 @@ This is a curated product history reconstructed from the repository and existing
 - Regression coverage includes workspace isolation, financial-preview parity, rolling date ranges and month-end clipping, membership isolation, duplicate enrollment, legacy status fallback, multi-year demo data, late settlements and historical loan balances.
 
 **Release scope**
-- Version 1.2.0 is finalized on the development branch; production deployment and final acceptance checks remain pending until the administrator completes verification.
 - Contribution collection remains weekly. Daily, Kinsenas and monthly contribution workflows are still planned, not shipped.
 
 ## [1.1.0] - 2026-12-24

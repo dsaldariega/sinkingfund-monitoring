@@ -12,7 +12,8 @@ import {
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
-import type { GroupConfiguration } from "@/lib/db/group-configuration";
+import { resolveGroupCollectionSchedule, type GroupConfiguration } from "@/lib/db/group-configuration";
+import { assertCollectionScheduleOperational, resolveCollectionSchedule, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import { planActivationAssignments, validateMemberAllocation } from "@/lib/db/member-allocation";
 import { financialPolicy, localDateKey, safeMinor, sumMinor } from "@/lib/db/financial-rules";
 import { getAllocatedHeadsAt, getNextHeadChangeDate, planHeadAllocationChange } from "@/lib/db/head-allocations";
@@ -25,6 +26,7 @@ export interface CreateFiscalYearInput {
   /** Set false to create a draft and configure tiers before activation. Defaults to true for legacy workflow parity. */
   activate?: boolean;
   memberEnrollment?: "carry-over" | "empty";
+  collectionSchedule?: CollectionSchedule;
   settings?: FiscalYearSettings;
   tiers?: Partial<Record<TierSettingRecord["tier"], TierConfiguration>>;
 }
@@ -146,6 +148,7 @@ export async function createFiscalYear(
   }
   if (input.memberEnrollment !== undefined && input.memberEnrollment !== "carry-over" && input.memberEnrollment !== "empty") throw new Error("Choose a valid fiscal-year enrollment option.");
   const activateImmediately = input.activate !== false;
+  const requestedSchedule = input.collectionSchedule === undefined ? undefined : validateCollectionSchedule(input.collectionSchedule);
   const database = await openDatabase();
   const transaction = database.transaction(
     ["workspaces", "fiscalYears", "tierSettings", "members", "memberFiscalYears", "workspaceSettings", "auditLogs"],
@@ -176,6 +179,9 @@ export async function createFiscalYear(
         }
         const configuration = (settingsRequest.result as WorkspaceSettingsRecord[])
           .find((record) => record.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined;
+        const previous = years.filter(year => year.workspaceId === workspaceId && year.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
+        const collectionSchedule = requestedSchedule ?? (previous ? resolveCollectionSchedule(previous) : resolveGroupCollectionSchedule(configuration));
+        if (activateImmediately) assertCollectionScheduleOperational(collectionSchedule, { startsOn, endsOn });
         const maxTotalHeads = validateOptionalLimit(
           settings.maxTotalHeads === undefined ? configuration?.information.totalAvailableHeads : settings.maxTotalHeads,
           "Maximum total heads",
@@ -189,6 +195,7 @@ export async function createFiscalYear(
           id: makeId(), workspaceId, name, startsOn, endsOn,
           ...(distributionOn ? { distributionOn } : {}),
           status: activateImmediately ? "active" : "draft",
+          collectionSchedule,
           memberEnrollment: input.memberEnrollment ?? "carry-over",
           ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
           ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
@@ -223,7 +230,7 @@ export async function createFiscalYear(
         transaction.objectStore("auditLogs").add({
           id: makeId(), workspaceId, fiscalYearId: created.id,
           action: "fiscal_year.created", entityType: "fiscal_year", entityId: created.id,
-          details: { name, startsOn, endsOn, distributionOn, status: created.status, assignedMembers: assignments.length },
+          details: { name, startsOn, endsOn, distributionOn, collectionSchedule, status: created.status, assignedMembers: assignments.length },
           occurredAt: now, createdAt: now, updatedAt: now,
         } satisfies AuditLogRecord);
       } catch (error) { fail(error); }
@@ -441,6 +448,7 @@ export interface FiscalYearSettings {
     startsOn?: string;
     endsOn?: string;
     distributionOn?: string;
+    collectionSchedule?: CollectionSchedule;
     settings?: FiscalYearSettings;
   }
   
@@ -626,11 +634,15 @@ export interface FiscalYearSettings {
           throw new Error("Retention months must be a whole number between 3 and 60.");
         }
 
+        const collectionSchedule = input.collectionSchedule === undefined
+          ? resolveCollectionSchedule(existing)
+          : validateCollectionSchedule(input.collectionSchedule);
         updated = {
           ...existing,
           name,
           startsOn,
           endsOn,
+          collectionSchedule,
           ...(distributionOn ? { distributionOn } : {}),
           ...(maxTotalHeads !== undefined ? { maxTotalHeads } : {}),
           ...(maxHeadsPerMember !== undefined ? { maxHeadsPerMember } : {}),
@@ -871,7 +883,7 @@ export async function assignMemberToFiscalYear(
             paidByWeek.set(contribution.weekStart, payments);
           }
           for (const [weekStart, payments] of paidByWeek) {
-            const dueMinor = safeMinor(getAllocatedHeadsAt(saved, weekStart) * perHeadMinor, "Weekly contribution due");
+            const dueMinor = safeMinor(getAllocatedHeadsAt(saved, weekStart) * perHeadMinor, "Contribution due");
             if (sumMinor(payments) > dueMinor) {
               throw new Error("The head decrease would reduce the contribution due below payments already recorded for " + weekStart + ". Existing payments must be preserved.");
             }
@@ -936,6 +948,8 @@ export async function assignExistingMembersOnActivation(
           throw new Error("Another fiscal year is already active. Close it before activating this fiscal year.");
         }
         if (fiscalYear.status === "active") return;
+        const collectionSchedule = resolveCollectionSchedule(fiscalYear);
+        assertCollectionScheduleOperational(collectionSchedule, fiscalYear);
         const now = timestamp();
         created = planActivationAssignments({
           workspaceId, fiscalYear, tiers: tiersRequest.result as TierSettingRecord[],
@@ -947,11 +961,11 @@ export async function assignExistingMembersOnActivation(
         });
         for (const assignment of created) assignmentStore.add(assignment);
         {
-          fiscalYearStore.put({ ...fiscalYear, status: "active", activatedAt: now, updatedAt: now });
+          fiscalYearStore.put({ ...fiscalYear, collectionSchedule, status: "active", activatedAt: now, updatedAt: now });
           transaction.objectStore("auditLogs").add({
             id: makeId(), workspaceId, fiscalYearId,
             action: "fiscal_year.activated", entityType: "fiscal_year", entityId: fiscalYearId,
-            details: { name: fiscalYear.name, assignedMembers: created.length },
+            details: { name: fiscalYear.name, collectionSchedule, assignedMembers: created.length },
             occurredAt: now, createdAt: now, updatedAt: now,
           } satisfies AuditLogRecord);
         }

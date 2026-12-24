@@ -11,6 +11,7 @@ import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/
 import type { FiscalYearRecord } from "@/lib/db/indexed-db";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
 import { localDateKey, sumMinor } from "@/lib/db/financial-rules";
+import { collectionScheduleLabel, resolveCollectionSchedule } from "@/lib/db/collection-schedule";
 
 type Props = {
   workspaceId: string;
@@ -186,6 +187,7 @@ export default function MemberStatementDialog({
       "<div class='meta'><div><b>Group:</b> " + escapeHtml(snapshot.groupName) + "</div>" +
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
       "<div><b>Fiscal year:</b> " + escapeHtml(snapshot.fiscalYear.name) + "</div>" +
+      "<div><b>Collection schedule:</b> " + escapeHtml(collectionScheduleLabel(resolveCollectionSchedule(snapshot.fiscalYear))) + "</div>" +
       "<div><b>Fiscal-year member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
       "<div><b>Tier:</b> " + escapeHtml(tierLabel(snapshot.assignment?.tier)) + "</div>" +
       "<div><b>Allocated heads (shares):</b> <strong>" + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</strong>" +
@@ -196,7 +198,7 @@ export default function MemberStatementDialog({
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
       "<div class='number'>Loans issued in period (principal)<b>" + money(sumMinor(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
       "<div class='number'>" + escapeHtml(balanceLabel) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
-      "<h2>Contribution payments</h2><table><thead><tr><th>Collection week</th><th>Paid on</th><th>Payment timing</th><th>Amount</th></tr></thead><tbody>" +
+      "<h2>Contribution payments</h2><table><thead><tr><th>Collection date</th><th>Paid on</th><th>Payment timing</th><th>Amount</th></tr></thead><tbody>" +
       contributionRows + "</tbody></table>" +
       "<h2>Loans issued in selected range</h2><table><thead><tr><th>Issued</th><th>Principal</th><th>" + escapeHtml(loanBalanceLabel) + "</th></tr></thead><tbody>" +
       loanRows + "</tbody></table>" +
@@ -241,6 +243,7 @@ export default function MemberStatementDialog({
                 {fiscalYear.name}<span aria-hidden="true">·</span><span className="capitalize">{fiscalYear.status}</span>
               </span>
               <span className="text-text-muted">{labelDate(fiscalYear.startsOn)} – {labelDate(fiscalYear.endsOn)}</span>
+              <span className="text-text-muted">· {collectionScheduleLabel(resolveCollectionSchedule(fiscalYear))}</span>
             </div>
           </div>
           <button type="button" onClick={requestClose} aria-label="Close member details"
@@ -338,7 +341,7 @@ export default function MemberStatementDialog({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/50 px-4 py-3.5">
                   <div>
                     <h3 className="text-sm font-bold text-text-primary">Contribution payment history</h3>
-                    <p className="mt-1 text-xs text-text-muted">Collection week first, followed by the actual payment date.</p>
+                    <p className="mt-1 text-xs text-text-muted">Collection date first, followed by the actual payment date.</p>
                   </div>
                   <span className="text-xs font-semibold text-text-muted">{contributions.length} payments</span>
                 </div>
@@ -374,7 +377,7 @@ export default function MemberStatementDialog({
                       <table className="w-full min-w-120 border-collapse text-left text-xs">
                         <thead className="sticky top-0 bg-background text-text-muted">
                           <tr>
-                            <th className="px-4 py-3 font-semibold">Collection week</th>
+                            <th className="px-4 py-3 font-semibold">Collection date</th>
                             <th className="px-4 py-3 font-semibold">Paid on</th>
                             <th className="px-4 py-3 font-semibold">Timing</th>
                             <th className="px-4 py-3 text-right font-semibold">Amount</th>

@@ -5,8 +5,10 @@ import type {
   MemberRecord,
 } from "@/lib/db/indexed-db";
 
+import { nextCollectionDate, resolveCollectionSchedule } from "@/lib/db/collection-schedule";
+
 type Allocation = Pick<MemberFiscalYearRecord, "allocatedHeads" | "headHistory">;
-type FiscalYearDates = Pick<FiscalYearRecord, "startsOn" | "endsOn">;
+type FiscalYearDates = Pick<FiscalYearRecord, "startsOn" | "endsOn" | "collectionSchedule">;
 
 // Keep these pure helpers independent of financial-rules, which also reads head history.
 function localDateKey(date = new Date()): string {
@@ -43,7 +45,7 @@ export function getAllocatedHeadsAt(assignment: Allocation, date: string): numbe
   return wholeHeads(heads);
 }
 
-/** The next Sunday after both today and FY start preserves the year's original baseline. */
+/** The next scheduled collection after both today and FY start preserves the baseline. */
 export function getNextHeadChangeDate(
   fiscalYear: FiscalYearDates,
   today = localDateKey(),
@@ -51,11 +53,7 @@ export function getNextHeadChangeDate(
   calendarDate(today);
   calendarDate(fiscalYear.startsOn);
   calendarDate(fiscalYear.endsOn);
-  const date = calendarDate(today > fiscalYear.startsOn ? today : fiscalYear.startsOn);
-  date.setUTCDate(date.getUTCDate() + 7 - date.getUTCDay());
-  if (date.getUTCFullYear() > 9999) return undefined;
-  const effectiveFrom = date.toISOString().slice(0, 10);
-  return effectiveFrom <= fiscalYear.endsOn ? effectiveFrom : undefined;
+  return nextCollectionDate(fiscalYear, resolveCollectionSchedule(fiscalYear), today);
 }
 
 /** The latest pending target matches the scalar used by controls, including restored timelines. */
@@ -128,7 +126,7 @@ export function planHeadAllocationChange({
   if (requestedHeads === assignment.allocatedHeads) return { ...assignment };
   const effectiveFrom = getNextHeadChangeDate(fiscalYear, today);
   if (!effectiveFrom) {
-    throw new Error("No Sunday collection week remains for a head change in this fiscal year. Use the next fiscal year.");
+    throw new Error("No scheduled collection date remains for a head change before this fiscal year ends. Use the next fiscal year.");
   }
   const savedHistory = assignment.headHistory ?? [{
     effectiveFrom: fiscalYear.startsOn,

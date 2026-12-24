@@ -8,6 +8,7 @@ import type {
 import { calculateLoanQuote, monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
 import { nextDailyReferenceId } from "@/lib/db/reference-ids";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
+import { assertScheduledCollectionDate, resolveCollectionSchedule } from "@/lib/db/collection-schedule";
 
 /** The same scoped financial snapshot is used by real writes and demo seeding. */
 export interface FinancialContext {
@@ -70,7 +71,7 @@ export function financialPolicy(context: Pick<FinancialContext, "settings">) {
   const group = context.settings.groupConfiguration as GroupConfiguration | undefined;
   const perHeadMinor = Number(context.settings.weeklyContributionPerHeadMinor ??
     group?.contributions.amountPerHeadMinor ?? 5000);
-  safeMinor(perHeadMinor, "Weekly contribution per head", true);
+  safeMinor(perHeadMinor, "Contribution per head", true);
   const monthlyInterestRatePercent = Number(context.settings.loanMonthlyInterestRatePercent ??
     group?.loans.monthlyInterestRatePercent ?? 5);
   return { group, perHeadMinor, monthlyInterestRatePercent,
@@ -173,14 +174,12 @@ function auditRecord(context: FinancialContext, timestamp: string, action: strin
 
 export function validateContributionDates(context: FinancialContext, weekStart: string,
   paidAt: string, today = localDateKey()): void {
-  validateCalendarDate(weekStart, "Collection week");
+  validateCalendarDate(weekStart, "Collection date");
   validateCalendarDate(paidAt, "Payment date");
-  if (new Date(weekStart + "T00:00:00.000Z").getUTCDay() !== 0) {
-    throw new Error("Choose a Sunday collection week.");
-  }
+  assertScheduledCollectionDate(resolveCollectionSchedule(context.fiscalYear), weekStart);
   const { startsOn, endsOn } = context.fiscalYear;
   if (weekStart < startsOn || weekStart > endsOn || paidAt < startsOn || paidAt > endsOn) {
-    throw new Error("Collection week and payment date must be within the selected fiscal year.");
+    throw new Error("Collection date and payment date must be within the selected fiscal year.");
   }
   if (paidAt > today) throw new Error("Payment date cannot be in the future.");
 }
@@ -189,7 +188,7 @@ export function contributionBalance(context: FinancialContext, memberId: string,
   const assignment = context.assignments.find(row => row.memberId === memberId);
   if (!assignment) throw new Error("Member has no allocation in this fiscal year.");
   const dueMinor = safeMinor(getAllocatedHeadsAt(assignment, weekStart) * financialPolicy(context).perHeadMinor,
-    "Weekly contribution due");
+    "Contribution due");
   const paidMinor = sumMinor(context.contributions
     .filter(row => row.memberId === memberId && row.weekStart === weekStart).map(row => row.amountMinor));
   return { dueMinor, paidMinor, remainingMinor: Math.max(dueMinor - paidMinor, 0) };
@@ -204,10 +203,10 @@ export function prepareContribution(context: FinancialContext, input: RecordCont
   if (!member) throw new Error("Active member was not found in this workspace.");
   const { remainingMinor } = contributionBalance(context, member.id, input.weekStart);
   if (input.amountMinor > remainingMinor) {
-    throw new Error("Amount exceeds the remaining weekly contribution. Refresh the summary and try again.");
+    throw new Error("Amount exceeds the remaining contribution for this collection period. Refresh the summary and try again.");
   }
   if (!financialPolicy(context).allowPartialPayments && input.amountMinor !== remainingMinor) {
-    throw new Error("Partial contributions are disabled for this group. Pay the full remaining weekly balance.");
+    throw new Error("Partial contributions are disabled for this group. Pay the full remaining balance for this collection period.");
   }
   const record: ContributionRecord = { id: crypto.randomUUID(),
     referenceId: nextDailyReferenceId("CP", input.paidAt, context.allContributions ?? context.contributions),

@@ -1,4 +1,5 @@
 "use client";
+import BusyLabel from "@/components/ui/BusyLabel";
 
 import { useMemo } from "react";
 import {
@@ -9,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import DataTable from "@/components/ui/DataTable";
+import { collectionScheduleLabel, resolveCollectionSchedule } from "@/lib/db/collection-schedule";
 import type {
   AuditLogRecord,
   FiscalYearRecord,
@@ -44,6 +46,9 @@ type Props = {
   tiers: TierOverviewItem[];
   driveConnected: boolean;
   busy: boolean;
+  backupExporting?: boolean;
+  reportExporting?: boolean;
+  driveConnecting?: boolean;
   onExportJSON: () => void;
   onExportCSV: () => void;
   onToggleDrive: () => void;
@@ -232,6 +237,9 @@ export default function GroupRulesAndAuditTrail({
   tiers,
   driveConnected,
   busy,
+  backupExporting = false,
+  reportExporting = false,
+  driveConnecting = false,
   onExportJSON,
   onExportCSV,
   onToggleDrive,
@@ -319,7 +327,7 @@ export default function GroupRulesAndAuditTrail({
                   {!fiscalYear
                     ? "Available after fiscal-year setup"
                     : allowHeadChangesDuringActiveFiscalYear
-                      ? "Allowed from the next eligible Sunday"
+                      ? "Allowed from the next scheduled collection date"
                       : "Locked"}
                 </span>
               </div>
@@ -329,7 +337,7 @@ export default function GroupRulesAndAuditTrail({
             {!fiscalYear
               ? "Start a fiscal year to apply and view the share-change policy chosen during group setup."
               : allowHeadChangesDuringActiveFiscalYear
-                ? "Changes to existing shares begin on the next eligible Sunday; earlier weekly dues stay unchanged. Increases reserve capacity, and decreases free capacity when they take effect."
+                ? "Changes to existing shares begin on the next scheduled collection date; earlier dues stay unchanged. Increases reserve capacity, and decreases free capacity when they take effect."
                 : "Existing shares cannot increase or decrease while a fiscal year is active."}{" "}
             Initial shares can still be assigned when registering a member.
             This rule is saved during group setup.
@@ -353,7 +361,7 @@ export default function GroupRulesAndAuditTrail({
               <div className={rowClass}>
                 <span className="shrink-0 text-text-muted">Schedule</span>
                 <span className="whitespace-nowrap text-right font-semibold">
-                  Weekly
+                  {fiscalYear ? collectionScheduleLabel(resolveCollectionSchedule(fiscalYear)) : "Select a fiscal year"}
                 </span>
               </div>
               <div className={rowClass}>
@@ -367,9 +375,7 @@ export default function GroupRulesAndAuditTrail({
             </div>
           </div>
           <p className="mt-3 border-t border-border pt-2.5 text-xs leading-5 text-text-muted">
-            The ledger and bulk dues use weeks starting on Sunday, regardless
-            of the collection schedule saved during setup. New collection weeks and payment dates
-            must fall within the selected fiscal year. Bulk generation records the remaining balances as paid.
+            The ledger uses the selected fiscal year&apos;s locked schedule. Scheduled collection dates and payment dates must fall within that fiscal year. Bulk generation records the remaining balances as paid.
           </p>
         </section>
 
@@ -440,7 +446,7 @@ export default function GroupRulesAndAuditTrail({
             disabled={busy}
             className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Download className="size-3.5 shrink-0" /> Group Backup
+            <BusyLabel busy={backupExporting} label="Preparing backup…"><Download className="size-3.5 shrink-0" /> Group Backup</BusyLabel>
           </button>
           <button
             type="button"
@@ -448,7 +454,7 @@ export default function GroupRulesAndAuditTrail({
             disabled={busy}
             className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:border-border hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <FileSpreadsheet className="size-3.5 shrink-0" /> Contribution CSV
+            <BusyLabel busy={reportExporting} label="Generating CSV…"><FileSpreadsheet className="size-3.5 shrink-0" /> Contribution CSV</BusyLabel>
           </button>
           <button
             type="button"
@@ -461,8 +467,7 @@ export default function GroupRulesAndAuditTrail({
                 : "border-border bg-surface text-text-primary hover:border-border hover:bg-background")
             }
           >
-            <Cloud className="size-3.5 shrink-0 text-primary" />
-            {driveConnected ? "Drive Connected" : "Connect Drive"}
+            <BusyLabel busy={driveConnecting} label="Connecting…"><Cloud className="size-3.5 shrink-0 text-primary" />{driveConnected ? "Drive Connected" : "Connect Drive"}</BusyLabel>
           </button>
         </div>
       </section>

@@ -15,6 +15,7 @@ import {
 } from "@/lib/db/group-configuration";
 import {
   prepareContribution,
+  getLoanEligibility,
   prepareLoan,
   prepareRepayment,
   type FinancialContext,
@@ -22,12 +23,13 @@ import {
 import { validateMemberAllocation } from "@/lib/db/member-allocation";
 import { assertFiscalYearCanClose } from "@/lib/db/fiscal-years";
 import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
+import { LEGACY_COLLECTION_SCHEDULE, listCollectionDates, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import {
   validateWorkspaceBackup,
   type WorkspaceBackup,
 } from "@/lib/db/workspace-backup";
 
-export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready" | "multi-year-membership";
+export type SampleWorkspaceScenario = "active-treasury" | "year-end-ready" | "multi-year-membership" | "daily-collections" | "friday-collections" | "kinsenas-collections" | "monthly-collections";
 
 export const SAMPLE_WORKSPACE_SCENARIOS = [
   {
@@ -45,6 +47,10 @@ export const SAMPLE_WORKSPACE_SCENARIOS = [
     label: "Multi-Year Membership",
     description: "Switch between a closed FY and an active FY, compare returning members, enroll former members, and print statements with mixed payment timing.",
   },
+  { value: "daily-collections" as const, label: "Daily Collections", description: "120 members with recent daily collections, split payments, varied loan terms, and repayment histories." },
+  { value: "friday-collections" as const, label: "Weekly Friday Collections", description: "120 members with Friday collections, mixed payment statuses, and varied borrowing histories." },
+  { value: "kinsenas-collections" as const, label: "Kinsenas Collections", description: "120 members with roughly ten months of 15th/30th collections, loan histories, and February adjustment." },
+  { value: "monthly-collections" as const, label: "Monthly Collections", description: "120 members with month-end collections, split payments, and varied loans over roughly ten months." },
 ];
 
 function makeId(): string {
@@ -105,16 +111,29 @@ export function buildSampleWorkspaceRecords(
   // arithmetic below keeps Sunday boundaries independent of daylight saving.
   const today = new Date(Date.UTC(asOf.getFullYear(), asOf.getMonth(), asOf.getDate()));
   const currentWeek = sundayOnOrBefore(today);
-  const start = shiftDays(currentWeek, -(scenario === "year-end-ready" ? 54 : 29) * 7);
+  // Longer semi-monthly/monthly histories exercise year-to-date reporting without inventing collection dates.
+  const historyWeeks = scenario === "year-end-ready" ? 54 : scenario === "kinsenas-collections" || scenario === "monthly-collections" ? 46 : 29;
+  const start = shiftDays(currentWeek, -historyWeeks * 7);
   const priorStart = shiftDays(start, -364);
   const end = new Date(start);
   end.setUTCFullYear(end.getUTCFullYear() + 1);
   end.setUTCDate(end.getUTCDate() - 1);
   const distribution = shiftDays(sundayOnOrBefore(end), 7);
+  const schedule: CollectionSchedule = scenario === "daily-collections" ? { frequency: "daily" }
+    : scenario === "friday-collections" ? { frequency: "weekly", collectionDay: 5 }
+    : scenario === "kinsenas-collections" ? { frequency: "kinsenas" }
+    : scenario === "monthly-collections" ? { frequency: "monthly", collectionDay: 31 }
+    : LEGACY_COLLECTION_SCHEDULE;
+  const flexibleDemo = ["daily-collections", "friday-collections", "kinsenas-collections", "monthly-collections"].includes(scenario);
   const lastWeek = scenario === "year-end-ready" ? sundayOnOrBefore(end) : currentWeek;
-  const weekStarts = Array.from({ length: 30 }, (_, index) =>
-    isoDate(shiftDays(lastWeek, -(29 - index) * 7)),
-  );
+  const weekStarts = flexibleDemo
+    ? listCollectionDates({ startsOn: isoDate(start), endsOn: isoDate(today) }, schedule).slice(-30)
+    : Array.from({ length: 30 }, (_, index) => isoDate(shiftDays(lastWeek, -(29 - index) * 7)));
+  const lastPeriodIndex = weekStarts.length - 1;
+  const loanPeriodIndex = flexibleDemo ? Math.floor(lastPeriodIndex * 0.5) : 16;
+  const repaymentPeriods = flexibleDemo
+    ? Array.from({ length: 3 }, (_, index) => loanPeriodIndex + Math.ceil((lastPeriodIndex - loanPeriodIndex) * (index + 1) / 3))
+    : [20, 24, 28];
   const eventAt = (date: string, hour: number, seconds = 0): string => {
     const planned = new Date(date + "T00:00:00.000Z");
     planned.setUTCHours(hour, 0, seconds);
@@ -140,6 +159,11 @@ export function buildSampleWorkspaceRecords(
   configuration.information.defaultHeadsPerMember = 2;
   configuration.information.maximumHeadsPerMember = 3;
   configuration.contributions.effectiveFrom = isoDate(scenario === "multi-year-membership" ? priorStart : start);
+  configuration.contributions.frequency = schedule.frequency;
+  configuration.contributions.collectionDay = "collectionDay" in schedule ? schedule.collectionDay : 0;
+  configuration.contributions.scheduleVersion = 1;
+  if (scenario === "monthly-collections") configuration.contributions.amountPerHeadMinor = 50000;
+  if (scenario === "kinsenas-collections") configuration.contributions.amountPerHeadMinor = 20000;
   configuration.tiers.silver.maxHeadsPerMember = 3;
   configuration.tiers.gold.maxHeadsPerMember = 3;
   validateGroupConfiguration(configuration);
@@ -151,6 +175,7 @@ export function buildSampleWorkspaceRecords(
     endsOn: isoDate(end),
     distributionOn: isoDate(distribution),
     status: "active",
+    collectionSchedule: schedule,
     memberEnrollment: scenario === "multi-year-membership" ? "carry-over" : "empty",
     maxTotalHeads: configuration.information.totalAvailableHeads,
     maxHeadsPerMember: configuration.information.maximumHeadsPerMember,
@@ -197,7 +222,7 @@ export function buildSampleWorkspaceRecords(
     action: "fiscal_year.created", entityType: "fiscal_year", entityId: fiscalYearId,
     details: {
       name: fiscalYear.name, startsOn: fiscalYear.startsOn, endsOn: fiscalYear.endsOn,
-      distributionOn: fiscalYear.distributionOn, status: "active", assignedMembers: 0,
+      distributionOn: fiscalYear.distributionOn, collectionSchedule: schedule, status: "active", assignedMembers: 0,
     },
     occurredAt: activeYearCreatedAt, createdAt: activeYearCreatedAt, updatedAt: activeYearCreatedAt,
   }];
@@ -264,40 +289,63 @@ export function buildSampleWorkspaceRecords(
 
   weekStarts.forEach((weekStart, weekIndex) => {
     members.forEach((member, memberIndex) => {
-      const missedCurrentWeek = weekIndex === 29 && memberIndex % 9 === 0;
-      const missedEarlierWeek = weekIndex === 14 && memberIndex % 13 === 0;
-      if (missedCurrentWeek || missedEarlierWeek) return;
+      const missedCurrentWeek = weekIndex === lastPeriodIndex && memberIndex % 9 === 0;
+      const missedEarlierWeek = weekIndex === Math.floor(lastPeriodIndex / 2) && memberIndex % 13 === 0;
+      // A reliable cohort provides long member statements; other members exercise unpaid filters.
+      const detailedMember = flexibleDemo && memberIndex < 24;
+      if (!detailedMember && (missedCurrentWeek || missedEarlierWeek)) return;
       const dueMinor = member.heads * configuration.contributions.amountPerHeadMinor;
-      const partial = (weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0);
-      const amountMinor = partial ? Math.max(1000, dueMinor - 5000) : dueMinor;
-      const offset = scenario === "multi-year-membership" && weekIndex > 0 && weekIndex < 29 ? [0, -1, 2, 5][(weekIndex + memberIndex) % 4] : 0;
-      const paidAt = isoDate(shiftDays(new Date(weekStart + "T00:00:00.000Z"), offset));
-      const result = prepareContribution(context, {
-        memberId: member.id, weekStart, amountMinor, paidAt,
-        ...(partial ? { notes: "Partial payment; remaining balance is still due." } : {}),
-      }, eventAt(paidAt, 8, memberIndex), creationDay);
-      context.contributions.push(result.record);
-      audits.push(result.audit);
+      const partial = !detailedMember && ((weekIndex + memberIndex) % 11 === 0 || (weekIndex === 21 && memberIndex % 6 === 0));
+      const split = detailedMember && (scenario === "monthly-collections" || (weekIndex + memberIndex) % 3 === 0);
+      const amountMinor = partial ? (flexibleDemo ? Math.floor(dueMinor * [25, 50, 75][memberIndex % 3] / 100) : Math.max(1000, dueMinor - 5000)) : dueMinor;
+      // Do not count future receipts when funding loans. Mix early and late
+      // payments after issuance, bounded by the FY and the sample creation day.
+      const offset = flexibleDemo
+        ? (weekIndex <= loanPeriodIndex ? [0, -1, 0, -2] : [0, -1, 2, 5])[(weekIndex + memberIndex) % 4]
+        : scenario === "multi-year-membership" && weekIndex > 0 && weekIndex < 29 ? [0, -1, 2, 5][(weekIndex + memberIndex) % 4] : 0;
+      const candidate = isoDate(shiftDays(new Date(weekStart + "T00:00:00.000Z"), offset));
+      const paidAt = candidate < fiscalYear.startsOn ? fiscalYear.startsOn : candidate > creationDay ? creationDay : candidate;
+      const recordPayment = (amount: number, hour: number, notes?: string) => {
+        const result = prepareContribution(context, {
+          memberId: member.id, weekStart, amountMinor: amount, paidAt,
+          ...(notes ? { notes } : {}),
+        }, eventAt(paidAt, hour, memberIndex), creationDay);
+        context.contributions.push(result.record);
+        audits.push(result.audit);
+      };
+      if (split) {
+        const first = Math.floor(dueMinor / 2);
+        recordPayment(first, 8, "Initial partial payment.");
+        recordPayment(dueMinor - first, 10, "Remaining contribution balance settled.");
+      } else {
+        recordPayment(amountMinor, 8, partial ? "Partial payment; remaining balance is still due." : undefined);
+      }
     });
-    if (weekIndex === 16) {
-      // Seventeen funded weeks precede lending. Each borrower is checked
-      // against the contributions and treasury that existed at issuance.
+    if (weekIndex === loanPeriodIndex) {
+      // Each borrower is checked against actual contributions and treasury at issuance.
       members.slice(0, 75).forEach((member, index) => {
-        const result = prepareLoan(context, member.id, member.heads * 50000, 3,
+        const eligibility = flexibleDemo ? getLoanEligibility(context, member.id) : undefined;
+        const targetMinor = (index % 10 < 2 ? [200000, 350000, 500000, 750000, 1000000][index % 5] : [50000, 100000, 150000, 200000, 300000][index % 5]) * (member.heads > 1 ? 2 : 1);
+        const principalMinor = eligibility ? Math.floor(Math.min(targetMinor, eligibility.loanLimitMinor, eligibility.availableFundMinor) / 50000) * 50000 : member.heads * 50000;
+        if (eligibility && (!eligibility.eligible || principalMinor < configuration.loans.minimumLoanMinor)) return;
+        const term = flexibleDemo ? [1, 2, 3, 4, 5, 6, 9][index % 7] : 3;
+        const result = prepareLoan(context, member.id, principalMinor, term,
           eventAt(weekStart, 12, index));
         context.loans.push(result.loan);
         audits.push(result.audit);
       });
     }
-    const installment = [20, 24, 28].indexOf(weekIndex);
+    const installment = repaymentPeriods.indexOf(weekIndex);
     if (installment < 0) return;
     context.loans.forEach((loan, index) => {
-      const installmentCount = scenario === "year-end-ready" || index % 4 === 0 ? 3 : index % 3;
+      const installmentCount = flexibleDemo ? [3, 0, 1, 2][index % 4] : scenario === "year-end-ready" || index % 4 === 0 ? 3 : index % 3;
       if (installment >= installmentCount || loan.status === "paid") return;
       const alreadyPaid = context.repayments.filter((item) => item.loanId === loan.id)
         .reduce((sum, item) => sum + item.amountMinor, 0);
       const remaining = loan.totalDueMinor - alreadyPaid;
-      const amountMinor = installment === 2 ? remaining : Math.min(monthlyLoanDueMinor(loan.totalDueMinor, loan.termMonths), remaining);
+      const monthlyDue = monthlyLoanDueMinor(loan.totalDueMinor, loan.termMonths);
+      // Some borrowers settle early; others pay one or two installments or have no repayment yet.
+      const amountMinor = installment === 2 ? remaining : Math.min(flexibleDemo && index % 5 === 0 ? monthlyDue * 2 : monthlyDue, remaining);
       const result = prepareRepayment(context, loan.id, amountMinor, weekStart,
         undefined, eventAt(weekStart, 14, index), creationDay);
       context.repayments.push(result.repayment);
@@ -323,9 +371,10 @@ export function buildSampleWorkspaceRecords(
     id: makeId(), workspaceId, fiscalYearId,
     action: "workspace.demo_seeded", entityType: "workspace", entityId: workspaceId,
     details: {
-      scenario, members: members.length, contributionWeeks: weekStarts.length,
+      scenario, members: members.length, contributionWeeks: weekStarts.length, collectionPeriods: weekStarts.length, collectionSchedule: schedule,
       contributions: context.contributions.length, loans: context.loans.length,
       repayments: context.repayments.length,
+      ...(flexibleDemo ? { detailedMembers: 24 } : {}),
     },
     occurredAt: timestamp, createdAt: timestamp, updatedAt: timestamp,
   });
@@ -453,7 +502,7 @@ async function writeSampleWorkspace(
       if (replaceWorkspaceId && previous?.isSample !== true) {
         throw new Error("Only an existing sample group can be reset.");
       }
-      const selectedScenario = scenario ?? (previous?.description?.startsWith("Multi-Year Membership:") ? "multi-year-membership" : previous?.description?.startsWith("Year-End Ready:") ? "year-end-ready" : "active-treasury");
+      const selectedScenario = scenario ?? SAMPLE_WORKSPACE_SCENARIOS.find(item => previous?.description?.startsWith(item.label + ":"))?.value ?? "active-treasury";
       const backup = buildSampleWorkspaceRecords(selectedScenario, existing.map((item) => item.name));
       result = backup.workspace;
       if (replaceWorkspaceId) removeWorkspaceRecords(transaction, replaceWorkspaceId);

@@ -55,6 +55,7 @@ import {
   type GoogleDriveBackupFile,
 } from "@/lib/google-drive";
 import GroupSetupWizard from "@/components/workspaces/GroupSetupWizard";
+import BusyLabel from "@/components/ui/BusyLabel";
 import OverviewAndTreasury from "@/components/tabs/Overview";
 import ContributionsLedger from "@/components/tabs/Contributions";
 import LoansAndRepayments from "@/components/tabs/Loans";
@@ -109,7 +110,8 @@ import {
 import { monthlyLoanDueMinor } from "@/lib/db/loan-calculations";
 import { getSinkingFundDistributionPreview } from "@/lib/db/distributions";
 import { getAuditHistory } from "@/lib/db/audit";
-import { getWorkspaceFinancialSettings } from "@/lib/db/workspace-settings";
+import { getWorkspaceFinancialSettings, getWorkspaceDefaultCollectionSchedule } from "@/lib/db/workspace-settings";
+import { collectionScheduleLabel, listCollectionDates, resolveCollectionSchedule, selectCollectionDate, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import {
   createSampleWorkspace,
   listSampleWorkspaces,
@@ -127,11 +129,7 @@ import type {
 import { LoanRow, PendingAction, Section, TierOverviewItem } from "@/lib/types";
 
 function collectionWeekInYear(value: string, year: FiscalYearRecord): string {
-  if (value >= year.startsOn && value <= year.endsOn) return value;
-  const target = new Date((value < year.startsOn ? year.startsOn : year.endsOn) + "T00:00:00.000Z");
-  const day = target.getUTCDay();
-  target.setUTCDate(target.getUTCDate() + (value < year.startsOn ? (7 - day) % 7 : -day));
-  return target.toISOString().slice(0, 10);
+  return selectCollectionDate(year, resolveCollectionSchedule(year), value || today()) ?? "";
 }
 
 function paymentDateInYear(value: string, year: FiscalYearRecord): string {
@@ -185,14 +183,6 @@ const localCalendarDate = (date = new Date()) => {
   return year + "-" + month + "-" + day;
 };
 const today = () => localCalendarDate();
-const sunday = () => {
-  const date = new Date();
-  date.setDate(date.getDate() - date.getDay());
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return year + "-" + month + "-" + day;
-};
 const preferredFiscalYear = (items: FiscalYearRecord[], preferredId?: string) =>
   items.find((item) => item.id === preferredId) ??
   items.find((item) => item.status === "active") ??
@@ -223,9 +213,10 @@ const money = (minor: number, currency = "PHP") =>
     currency,
     minimumFractionDigits: 2,
   }).format((Number.isFinite(minor) ? minor : 0) / 100);
-const collectionWeekHeading = (value: string, weekNumber: number) => {
+const collectionWeekHeading = (value: string, weekNumber: number, schedule: CollectionSchedule) => {
   const start = new Date(value + "T12:00:00");
-  if (!value || Number.isNaN(start.getTime())) return "Collection week";
+  if (!value || Number.isNaN(start.getTime())) return "No collection date";
+  if (schedule.frequency !== "weekly") return "Collection " + weekNumber + " · " + start.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
   const startLabel = start.toLocaleDateString("en-PH", {
@@ -329,6 +320,8 @@ export default function AdminWorkspaceConsole({
   const [error, setError] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState("");
+  const actionLockRef = useRef(false);
   const pendingActionLockRef = useRef(false);
   const financialSubmissionLocksRef = useRef({
     contribution: false,
@@ -359,6 +352,8 @@ export default function AdminWorkspaceConsole({
   const [showContributionModal, setShowContributionModal] = useState(false);
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [showFiscalYearModal, setShowFiscalYearModal] = useState(false);
+  const [fyCollectionSchedule, setFyCollectionSchedule] = useState<CollectionSchedule>({ frequency: "weekly", collectionDay: 0 });
+  const [fyContributionMinor, setFyContributionMinor] = useState(0);
   const [memberEnrollment, setMemberEnrollment] = useState<"carry-over" | "empty">("carry-over");
   const [repaymentLoanId, setRepaymentLoanId] = useState("");
   const [loanEligibility, setLoanEligibility] = useState<Awaited<
@@ -386,7 +381,7 @@ export default function AdminWorkspaceConsole({
   const [sampleScenario, setSampleScenario] = useState<SampleWorkspaceScenario>("active-treasury");
   const [contributionPerHeadMinor, setContributionPerHeadMinor] = useState(0);
   const [defaultHeadsPerMember, setDefaultHeadsPerMember] = useState(1);
-  const [selectedWeek, setSelectedWeek] = useState(sunday());
+  const [selectedWeek, setSelectedWeek] = useState(today());
   const [collectionWeekNumber, setCollectionWeekNumber] = useState(1);
   const [paidAt, setPaidAt] = useState(today());
   const [memberId, setMemberId] = useState("");
@@ -519,12 +514,13 @@ export default function AdminWorkspaceConsole({
     return () => observer.disconnect();
   }, [workspace, activeSection]);
 
-  const year = years.find((item) => item.id === yearId);
+  const year = years.find((item) => item.id === yearId && item.workspaceId === workspaceId);
+  const collectionSchedule = resolveCollectionSchedule(year ?? {});
   const nextHeadChangeDate =
     year?.status === "active"
       ? getNextHeadChangeDate(year, localDateKey())
       : undefined;
-  const week = selectedWeek;
+  const week = year ? collectionWeekInYear(selectedWeek, year) : "";
   // Selection changes render before the next IndexedDB effect runs.
   const matchingYear =
     loadedSummary?.workspaceId === workspaceId &&
@@ -541,15 +537,15 @@ export default function AdminWorkspaceConsole({
   const showPeriodStatus =
     (activeSection === "dashboard" && waitingForWeek) ||
     (waitingForYear && ["loans", "members", "audit"].includes(activeSection));
-  const weekLabel = waitingForWeek
+  const weekLabel = year && !week ? "No scheduled collection in this fiscal year" : waitingForWeek
     ? !week
-      ? "Select a collection week"
+      ? "Select a collection date"
       : periodFailed
-        ? "Collection week unavailable"
-        : "Loading collection week…"
-    : collectionWeekHeading(week, collectionWeekNumber);
-  const reportScope = year
-    ? "The contribution CSV shows dues and payments for the week of " +
+        ? "Collection date unavailable"
+        : "Loading collection date…"
+    : collectionWeekHeading(week, collectionWeekNumber, collectionSchedule);
+  const reportScope = year && week
+    ? "The contribution CSV shows dues and payments for the collection date " +
       formalDate(week) +
       " and total contributions for " +
       fiscalYearLabel(year) +
@@ -631,7 +627,10 @@ export default function AdminWorkspaceConsole({
     requestedLoanMinor <= loanEligibility.availableFundMinor,
   );
 
-  const run = useCallback(async (operation: () => Promise<void>) => {
+  const run = useCallback(async (operation: () => Promise<void>, action = "working") => {
+    if (actionLockRef.current) return false;
+    actionLockRef.current = true;
+    setBusyAction(action);
     setBusy(true);
     setError("");
     setMessage("");
@@ -646,6 +645,8 @@ export default function AdminWorkspaceConsole({
       );
       return false;
     } finally {
+      actionLockRef.current = false;
+      setBusyAction("");
       setBusy(false);
     }
   }, []);
@@ -658,11 +659,11 @@ export default function AdminWorkspaceConsole({
     setPendingAction(null);
   };
   const executePendingAction = async () => {
-    if (!pendingAction || busy || pendingActionLockRef.current) return;
+    if (!pendingAction || busy || actionLockRef.current || pendingActionLockRef.current) return;
     pendingActionLockRef.current = true;
     const action = pendingAction;
     try {
-      const succeeded = await run(action.execute);
+      const succeeded = await run(action.execute, "confirmation");
       if (!succeeded) action.onCancel?.();
       setPendingAction(null);
     } finally {
@@ -674,8 +675,9 @@ export default function AdminWorkspaceConsole({
     item: FiscalYearRecord,
     action: "delete" | "close",
   ) => {
-    if (!workspace) return;
-    try {
+    if (!workspace || busy || pendingAction) return;
+    const requestId = workspaceSwitchRequestRef.current;
+    await run(async () => {
       const [contributionHistory, portfolio, configuration, distribution] = await Promise.all(
         [
           getContributionHistory(workspace.id, {
@@ -716,6 +718,7 @@ export default function AdminWorkspaceConsole({
         " member share assignment(s), and " +
         distribution.lines.filter(line => Boolean(line.paidAt)).length +
         " distribution payout(s).";
+      if (requestId !== workspaceSwitchRequestRef.current) return;
       if (action === "delete") {
         requestConfirmation({
           title: "Delete " + fiscalYearLabel(item) + "?",
@@ -751,13 +754,7 @@ export default function AdminWorkspaceConsole({
           },
         });
       }
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to load the fiscal-year impact summary.",
-      );
-    }
+    }, "fy-impact-" + item.id + "-" + action);
   };
 
   const refresh = useCallback(async (id: string, preferred?: string) => {
@@ -857,7 +854,7 @@ export default function AdminWorkspaceConsole({
         const selectedYear = preferredFiscalYear(fiscalYears);
         setYearId(selectedYear?.id ?? "");
         if (selectedYear) {
-          setSelectedWeek(collectionWeekInYear(sunday(), selectedYear));
+          setSelectedWeek(collectionWeekInYear(today(), selectedYear));
           setPaidAt(paymentDateInYear(today(), selectedYear));
         }
       } catch (cause) {
@@ -935,7 +932,7 @@ export default function AdminWorkspaceConsole({
         const selectedYear = preferredFiscalYear(fiscalYears);
         setYearId(selectedYear?.id ?? "");
         if (selectedYear) {
-          setSelectedWeek(collectionWeekInYear(sunday(), selectedYear));
+          setSelectedWeek(collectionWeekInYear(today(), selectedYear));
           setPaidAt(paymentDateInYear(today(), selectedYear));
         }
         setWorkspaceId(nextId);
@@ -1012,10 +1009,9 @@ export default function AdminWorkspaceConsole({
         cancelled = true;
       };
     }
-    if (!week) return;
     void Promise.all([
-      getWeeklyContributionSummary(workspaceId, yearId, week),
-      getCollectionWeekNumber(workspaceId, yearId, week).catch(() => 1),
+      week ? getWeeklyContributionSummary(workspaceId, yearId, week) : Promise.resolve({ workspaceId, fiscalYearId: yearId, weekStart: "", currency: "PHP", perHeadMinor: 0, totalDueMinor: 0, totalPaidMinor: 0, totalRemainingMinor: 0, members: [] }),
+      week ? getCollectionWeekNumber(workspaceId, yearId, week).catch(() => 1) : Promise.resolve(0),
       getFiscalYearContributionTotals(workspaceId, yearId),
       getTreasuryAndLoanPortfolio(workspaceId, yearId),
       getAuditHistory(workspaceId, { fiscalYearId: yearId, limit: 50 }),
@@ -1342,44 +1338,30 @@ export default function AdminWorkspaceConsole({
   };
 
   const exportMonthlyReport = async () => {
-    if (!workspace || !year) return;
+    if (!workspace || !year || !week) return;
     setReportExporting(true);
     try {
-      const currentPeriod = await getWeeklyContributionSummary(
-        workspace.id,
-        year.id,
-        week,
-      );
-      const history: Awaited<
-        ReturnType<typeof getContributionHistory>
-      >["items"] = [];
-      let offset = 0;
-      let hasMore = true;
-      while (hasMore) {
-        const page = await getContributionHistory(workspace.id, {
-          fiscalYearId: year.id,
-          limit: 200,
-          offset,
-        });
-        history.push(...page.items);
-        offset += page.items.length;
-        hasMore = page.hasMore;
-      }
-      const fiscalYearTotals = new Map<string, number>();
-      for (const record of history) {
-        fiscalYearTotals.set(
-          record.memberId,
-          (fiscalYearTotals.get(record.memberId) ?? 0) + record.amountMinor,
-        );
-      }
-      const escapeCsv = (value: string | number) =>
-        '"' + String(value).replace(/"/g, '""') + '"';
+      const [currentPeriod, fiscalYearTotals] = await Promise.all([
+        getWeeklyContributionSummary(workspace.id, year.id, week),
+        getFiscalYearContributionTotals(workspace.id, year.id),
+      ]);
+      const scheduleLabel = collectionScheduleLabel(resolveCollectionSchedule(year));
+      const escapeCsv = (value: string | number) => {
+        const text = String(value);
+        // Quoting alone does not prevent spreadsheet formula interpretation.
+        const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+        return '"' + safe.replace(/"/g, '""') + '"';
+      };
       const headers = [
+        "Fiscal Year",
+        "Collection Schedule",
+        "Collection Date",
         "Member Name",
         "Tier",
         "Allocated Heads",
         "Period Due (PHP)",
         "Period Paid (PHP)",
+        "Period Remaining (PHP)",
         "Total FY Contributions (PHP)",
       ];
       const rows = currentPeriod.members.map((line) => {
@@ -1392,12 +1374,16 @@ export default function AdminWorkspaceConsole({
             tier.charAt(0).toUpperCase() + tier.slice(1))
           : "—";
         return [
+          escapeCsv(year.name),
+          escapeCsv(scheduleLabel),
+          escapeCsv(week),
           escapeCsv(line.memberName),
           escapeCsv(tierLabel),
           String(line.allocatedHeads),
           (line.dueMinor / 100).toFixed(2),
           (line.paidMinor / 100).toFixed(2),
-          ((fiscalYearTotals.get(line.memberId) ?? 0) / 100).toFixed(2),
+          (line.remainingMinor / 100).toFixed(2),
+          ((fiscalYearTotals[line.memberId] ?? 0) / 100).toFixed(2),
         ].join(",");
       });
       const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
@@ -1412,8 +1398,8 @@ export default function AdminWorkspaceConsole({
           .trim()
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-") +
-        "-monthly-report-" +
-        localCalendarDate().slice(0, 7) +
+        "-collection-report-" +
+        week +
         ".csv";
       document.body.appendChild(anchor);
       anchor.click();
@@ -1625,6 +1611,7 @@ export default function AdminWorkspaceConsole({
 
   const createMemberRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (actionLockRef.current || pendingAction) return;
     if (!workspace || !year || year.status !== "active") {
       setError("Select the active fiscal year before registering members.");
       return;
@@ -1781,7 +1768,7 @@ export default function AdminWorkspaceConsole({
 
   const recordContribution = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !year || !selectedContributionMember) return;
+    if (actionLockRef.current || pendingAction || !workspace || !year || !week || !selectedContributionMember) return;
     const amountMinor = parseMinorAmount(amount);
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
       setError("Please enter a valid PHP amount greater than ₱0.00.");
@@ -1839,7 +1826,7 @@ export default function AdminWorkspaceConsole({
           money(amountMinor, workspace.currency) +
           " from " +
           selectedContributionMember.name +
-          " for the week of " +
+          " for the collection date " +
           week +
           "?",
         confirmLabel: "Record contribution",
@@ -1849,12 +1836,13 @@ export default function AdminWorkspaceConsole({
         execute: executeContribution,
       });
     } else {
-      void run(executeContribution);
+      void run(executeContribution, "contribution");
     }
   };
 
   const createLoanRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (actionLockRef.current || pendingAction) return;
     if (!workspace || !year) return;
     if (!Number.isSafeInteger(requestedLoanMinor) || requestedLoanMinor <= 0) {
       setError("Enter a valid principal amount.");
@@ -1901,7 +1889,7 @@ export default function AdminWorkspaceConsole({
 
   const recordRepayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !year || !selectedRepaymentLoan) return;
+    if (actionLockRef.current || pendingAction || !workspace || !year || !selectedRepaymentLoan) return;
     const repayMinor = parseMinorAmount(repayAmount);
     if (!Number.isSafeInteger(repayMinor) || repayMinor <= 0) {
       setError("Repayment must be greater than ₱0.00.");
@@ -1956,11 +1944,12 @@ export default function AdminWorkspaceConsole({
         execute: executeRepayment,
       });
     } else {
-      void run(executeRepayment);
+      void run(executeRepayment, "repayment");
     }
   };
 
   const openSampleWorkspace = (sample: WorkspaceRecord, startedAt: number) => {
+    if (actionLockRef.current || pendingAction || sampleSwitching || groupSwitching) return;
     if (sample.isSample !== true || sample.isArchived) return;
     if (sample.id === workspaceId) {
       navigate("dashboard");
@@ -1978,6 +1967,7 @@ export default function AdminWorkspaceConsole({
   };
 
   const createAndOpenSample = async () => {
+    if (actionLockRef.current || pendingAction) return;
     setSampleCreating(true);
     try {
       await run(async () => {
@@ -1998,7 +1988,7 @@ export default function AdminWorkspaceConsole({
         setMessage(
           "A fresh sample group is ready. Your actual groups were not changed.",
         );
-      });
+      }, "sample-create");
     } finally {
       setSampleCreating(false);
     }
@@ -2112,9 +2102,29 @@ export default function AdminWorkspaceConsole({
     });
   };
 
+  const openFiscalYearModal = async () => {
+    if (!workspace || busy || pendingAction) return;
+    const requestId = workspaceSwitchRequestRef.current;
+    await run(async () => {
+      const previous = [...years].filter(item => item.workspaceId === workspace.id && item.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
+      const [schedule, financialSettings] = await Promise.all([
+        previous ? Promise.resolve(resolveCollectionSchedule(previous)) : getWorkspaceDefaultCollectionSchedule(workspace.id),
+        getWorkspaceFinancialSettings(workspace.id),
+      ]);
+      if (requestId !== workspaceSwitchRequestRef.current) return;
+      setFyCollectionSchedule(schedule);
+      setFyContributionMinor(financialSettings.weeklyContributionPerHeadMinor);
+      setShowFiscalYearModal(true);
+    }, "fy-prepare");
+  };
+
   const submitFiscalYear = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (actionLockRef.current || pendingAction) return;
     if (!workspace) return;
+    try {
+      if (listCollectionDates({ startsOn: fiscalYearStartsOn, endsOn: fiscalYearEndsOn }, fyCollectionSchedule).length === 0) throw new Error("Choose a fiscal-year range containing at least one scheduled collection.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid collection schedule."); return; }
     setShowFiscalYearModal(false);
     const fiscalYearName = "FY " + fiscalYearYear;
     requestConfirmation({
@@ -2128,7 +2138,7 @@ export default function AdminWorkspaceConsole({
         fiscalYearDistributionOn +
         " for " +
         workspace.name +
-        ". It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
+        ". Collection schedule: " + collectionScheduleLabel(fyCollectionSchedule) + " at " + money(fyContributionMinor, workspace.currency) + " per head per collection. It will be created as the active fiscal year. " + (memberEnrollment === "empty" ? "The member roster will start empty." : "Eligible existing members will be carried over without financial balances." ) + " Close the current active year first if this group already has one.",
       confirmLabel: "Create Fiscal Year",
       onCancel: () => setShowFiscalYearModal(true),
       execute: async () => {
@@ -2181,6 +2191,7 @@ export default function AdminWorkspaceConsole({
       endsOn,
       distributionOn,
       memberEnrollment,
+      collectionSchedule: fyCollectionSchedule,
     });
     return created;
   };
@@ -2204,7 +2215,7 @@ export default function AdminWorkspaceConsole({
     setError("");
     setMessage("");
     setYearId(selected.id);
-    setSelectedWeek(collectionWeekInYear(sunday(), selected));
+    setSelectedWeek(collectionWeekInYear(today(), selected));
     setPaidAt(paymentDateInYear(today(), selected));
   };
 
@@ -2220,17 +2231,19 @@ export default function AdminWorkspaceConsole({
         fiscalYears={years.filter(item => item.workspaceId === workspaceId)}
         onSelectFiscalYear={selectFiscalYear}
         fiscalYearSwitchDisabled={busy || Boolean(pendingAction) || groupSwitching}
+        workspaceSwitchDisabled={busy || Boolean(pendingAction) || groupSwitching || sampleSwitching}
         activeSection={activeSection}
         tabs={tabs}
         fiscalYearLabel={fiscalYearLabel}
         onNavigate={navigate}
         onOpenNewGroup={() => {
+          if (actionLockRef.current || pendingAction) return;
           setError("");
           setMessage("");
           setShowGroupSetup(true);
         }}
         onSelectWorkspace={(nextId) => {
-          if (!nextId || nextId === workspaceId) return;
+          if (actionLockRef.current || pendingAction || !nextId || nextId === workspaceId) return;
           localStorage.setItem("sfm-workspace-id", nextId);
           window.dispatchEvent(new Event("sfm-workspace-change"));
         }}
@@ -2385,6 +2398,7 @@ export default function AdminWorkspaceConsole({
                 <TailwindDropdown
                   ariaLabel="Sample scenario"
                   value={sampleScenario}
+                  disabled={busy}
                   onChange={value => setSampleScenario(value as SampleWorkspaceScenario)}
                   options={SAMPLE_WORKSPACE_SCENARIOS.map(scenario => ({ value: scenario.value, label: scenario.label }))}
                   className="w-full"
@@ -2400,7 +2414,7 @@ export default function AdminWorkspaceConsole({
                   disabled={busy}
                   onClick={() => void createAndOpenSample()}
                 >
-                  <Plus size={16} /> Create &amp; open sample group
+                  <BusyLabel busy={busyAction === "sample-create"} label="Creating sample…"><Plus size={16} /> Create &amp; open sample group</BusyLabel>
                 </button>
                 {isSampleWorkspace && (
                   <button
@@ -2469,6 +2483,7 @@ export default function AdminWorkspaceConsole({
                           <button
                             type="button"
                             className={secondary}
+                            disabled={busy || sampleSwitching || groupSwitching}
                             onClick={() =>
                               openSampleWorkspace(sample, Date.now())
                             }
@@ -2531,15 +2546,15 @@ export default function AdminWorkspaceConsole({
                   <button
                     type="button"
                     className={(years.length ? secondary : primary) + " shrink-0"}
+                    disabled={busy}
+                    aria-busy={busyAction === "fy-prepare"}
                     onClick={() =>
                       years.length
                         ? navigate("settings")
-                        : setShowFiscalYearModal(true)
+                        : void openFiscalYearModal()
                     }
                   >
-                    {years.length
-                      ? "Manage fiscal years"
-                      : "Create Fiscal Year"}
+                    <BusyLabel busy={busyAction === "fy-prepare"} label="Preparing fiscal year…">{years.length ? "Manage fiscal years" : "Create Fiscal Year"}</BusyLabel>
                   </button>
                 </div>
               )}
@@ -2559,7 +2574,7 @@ export default function AdminWorkspaceConsole({
                     className={secondary}
                     onClick={() => navigate("contributions")}
                   >
-                    Select a collection week
+                    Select a collection date
                   </button>
                 ) : periodFailed ? (
                   <>
@@ -2584,8 +2599,9 @@ export default function AdminWorkspaceConsole({
                 fiscalYear={year}
                 fiscalYearLabel={year ? fiscalYearLabel(year) : ""}
                 currentWeekLabel={weekLabel}
+                hasCollectionDate={Boolean(week)}
                 contributionPerHeadMinor={Math.round((Number(rate) || 0) * 100)}
-                contributionFrequencyLabel="Weekly (Sunday-start)"
+                contributionFrequencyLabel={collectionScheduleLabel(collectionSchedule)}
                 loanInterestRatePercent={Number(interest) || 0}
                 loanCalculationLabel="Flat/Simple"
                 summary={summary}
@@ -2602,15 +2618,16 @@ export default function AdminWorkspaceConsole({
                 totalAvailableHeads={headPool.totalAvailable}
                 totalMemberCapacity={headPool.memberCapacity}
                 busy={busy}
-                onExportMonthlyReport={() => void run(exportMonthlyReport)}
+                reportExporting={reportExporting}
+                onExportMonthlyReport={() => void run(exportMonthlyReport, "report-csv")}
                 onBulkGenerate={() =>
                   requestConfirmation({
-                    title: "Generate remaining weekly dues?",
+                    title: "Generate remaining dues?",
                     description:
-                      "Record payments for every eligible member’s remaining balance for the week of " +
+                      "Record payments for every eligible member’s remaining balance for the collection date " +
                       week +
                       ". Confirm that these funds were received. Existing payments will be preserved.",
-                    confirmLabel: "Generate weekly dues",
+                    confirmLabel: "Generate dues",
                     execute: async () => {
                       const result = await generateWeeklyContributions(
                         workspace.id,
@@ -2662,13 +2679,13 @@ export default function AdminWorkspaceConsole({
                 loading={waitingForWeek}
                 loadFailed={periodFailed && waitingForWeek}
                 busy={busy}
-                onWeekChange={setSelectedWeek}
+                onWeekChange={value => setSelectedWeek(value || (year ? collectionWeekInYear(today(), year) : ""))}
                 onPaymentDateChange={setPaidAt}
                 onBulkGenerate={() =>
                   requestConfirmation({
                     title: "Generate remaining dues?",
                     description:
-                      "Record payments for every eligible member’s remaining balance for the week of " +
+                      "Record payments for every eligible member’s remaining balance for the collection date " +
                       week +
                       ". Confirm that these funds were received. Existing payments will be preserved.",
                     confirmLabel: "Generate dues",
@@ -2862,7 +2879,7 @@ export default function AdminWorkspaceConsole({
                                 unpaidContributionMinor,
                                 workspace.currency,
                               ) +
-                              " for the selected collection week, and " +
+                              " for the selected collection date, and " +
                               assignedHeads +
                               " assigned active share(s)."
                             );
@@ -2938,9 +2955,12 @@ export default function AdminWorkspaceConsole({
                   tiers={tierOverview}
                   driveConnected={Boolean(driveAccessToken)}
                   busy={busy || driveConnecting}
-                  onExportJSON={() => void run(downloadBackup)}
-                  onToggleDrive={() => void run(connectDrive)}
-                  onExportCSV={() => void run(exportMonthlyReport)}
+                  backupExporting={busyAction === "backup-json"}
+                  reportExporting={reportExporting}
+                  driveConnecting={driveConnecting}
+                  onExportJSON={() => void run(downloadBackup, "backup-json")}
+                  onToggleDrive={() => void run(connectDrive, "drive-connect")}
+                  onExportCSV={() => void run(exportMonthlyReport, "report-csv")}
                 />
               </div>
             )}
@@ -2963,7 +2983,7 @@ export default function AdminWorkspaceConsole({
                       Active-year share changes:{" "}
                     </strong>
                     {allowHeadChangesDuringActiveFiscalYear
-                      ? "Allowed from the next eligible Sunday. Earlier weekly dues stay unchanged."
+                      ? "Allowed from the next scheduled collection date. Earlier dues stay unchanged."
                       : "Locked. Existing allocations cannot increase or decrease during an active fiscal year."}{" "}
                     Initial shares can still be assigned when adding a member.
                     This rule is chosen during group setup.
@@ -2992,10 +3012,9 @@ export default function AdminWorkspaceConsole({
                       type="button"
                       className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                       disabled={busy || hasActiveFiscalYear}
-                      onClick={() => setShowFiscalYearModal(true)}
+                      onClick={() => void openFiscalYearModal()}
                     >
-                      <Plus size={15} aria-hidden="true" />
-                      Create Fiscal Year
+                      <BusyLabel busy={busyAction === "fy-prepare"} label="Preparing fiscal year…"><Plus size={15} aria-hidden="true" /> Create Fiscal Year</BusyLabel>
                     </button>
                   </div>
 
@@ -3022,7 +3041,7 @@ export default function AdminWorkspaceConsole({
                             {formalDate(item.endsOn)} · Distribution Date:{" "}
                             {item.distributionOn
                               ? formalDate(item.distributionOn)
-                              : "Not set"}
+                              : "Not set"} · {collectionScheduleLabel(resolveCollectionSchedule(item))}
                           </p>
                         </div>
                         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
@@ -3080,8 +3099,7 @@ export default function AdminWorkspaceConsole({
                                   )
                                 }
                               >
-                                <Trash2 size={13} className="mr-1 inline" />{" "}
-                                Delete
+                                <BusyLabel busy={busyAction === "fy-impact-" + item.id + "-delete"} label="Checking records…"><Trash2 size={13} className="mr-1 inline" /> Delete</BusyLabel>
                               </button>
                             </>
                           )}
@@ -3097,7 +3115,7 @@ export default function AdminWorkspaceConsole({
                                 )
                               }
                             >
-                              Close Year
+                              <BusyLabel busy={busyAction === "fy-impact-" + item.id + "-close"} label="Checking records…">Close Year</BusyLabel>
                             </button>
                           )}
                           {item.status === "closed" && (
@@ -3112,8 +3130,7 @@ export default function AdminWorkspaceConsole({
                                 )
                               }
                             >
-                              <Trash2 size={13} className="mr-1 inline" />{" "}
-                              Delete
+                              <BusyLabel busy={busyAction === "fy-impact-" + item.id + "-delete"} label="Checking records…"><Trash2 size={13} className="mr-1 inline" /> Delete</BusyLabel>
                             </button>
                           )}
                         </div>
@@ -3148,9 +3165,9 @@ export default function AdminWorkspaceConsole({
                           " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
                         disabled={busy}
-                        onClick={() => void run(downloadBackup)}
+                        onClick={() => void run(downloadBackup, "backup-json")}
                       >
-                        <Download size={15} /> JSON Backup
+                        <BusyLabel busy={busyAction === "backup-json"} label="Preparing backup…"><Download size={15} /> JSON Backup</BusyLabel>
                       </button>
                       <button
                         type="button"
@@ -3172,8 +3189,8 @@ export default function AdminWorkspaceConsole({
                           secondary +
                           " w-full min-h-11! px-3.5! py-2! text-xs sm:w-auto"
                         }
-                        disabled={busy || reportExporting}
-                        onClick={() => void run(exportMonthlyReport)}
+                        disabled={busy || reportExporting || !week}
+                        onClick={() => void run(exportMonthlyReport, "report-csv")}
                       >
                         {reportExporting ? (
                           <RefreshCw size={15} className="animate-spin" />
@@ -3192,14 +3209,9 @@ export default function AdminWorkspaceConsole({
                         disabled={
                           busy || driveConnecting || Boolean(driveAccessToken)
                         }
-                        onClick={() => void run(connectDrive)}
+                        onClick={() => void run(connectDrive, "drive-connect")}
                       >
-                        <Cloud size={15} />{" "}
-                        {driveAccessToken
-                          ? "Drive Connected"
-                          : driveConnecting
-                            ? "Connecting…"
-                            : "Google Drive"}
+                        <BusyLabel busy={driveConnecting} label="Connecting…"><Cloud size={15} /> {driveAccessToken ? "Drive Connected" : "Google Drive"}</BusyLabel>
                       </button>
                     </div>
                   </div>
@@ -3222,7 +3234,7 @@ export default function AdminWorkspaceConsole({
                               " w-full min-h-10! px-3! py-1.5! text-xs sm:w-auto"
                             }
                             disabled={busy || driveBackupUploading}
-                            onClick={() => void run(backupToDrive)}
+                            onClick={() => void run(backupToDrive, "drive-upload")}
                           >
                             {driveBackupUploading ? (
                               <RefreshCw size={14} className="animate-spin" />
@@ -3248,7 +3260,7 @@ export default function AdminWorkspaceConsole({
                                 driveBackupsLoading ? "animate-spin" : ""
                               }
                             />{" "}
-                            View Backups
+                            {driveBackupsLoading ? "Loading backups…" : "View Backups"}
                           </button>
                         </div>
                       </div>
@@ -3447,6 +3459,7 @@ export default function AdminWorkspaceConsole({
           title={pendingAction.title}
           subtitle="Please review this action before continuing."
           onClose={cancelPendingAction}
+          busy={busy}
           layer="confirmation"
         >
           <div className="space-y-5 p-5">
@@ -3486,12 +3499,10 @@ export default function AdminWorkspaceConsole({
                     : primary
                 }
                 disabled={busy}
+                aria-busy={busyAction === "confirmation"}
                 onClick={() => void executePendingAction()}
               >
-                {busy && (
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                )}
-                {pendingAction.confirmLabel}
+                <BusyLabel busy={busyAction === "confirmation"} label="Processing…">{pendingAction.confirmLabel}</BusyLabel>
               </button>
             </div>
           </div>
@@ -3535,7 +3546,8 @@ export default function AdminWorkspaceConsole({
               : Math.max(0, headPool.totalAvailable - headPool.allocated) +
                 " head(s) available")
           }
-          onClose={() => setShowMemberModal(false)}
+          onClose={() => { if (!busy) setShowMemberModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={createMemberRecord}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -3629,6 +3641,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowMemberModal(false)}
               >
                 Cancel
@@ -3656,10 +3669,11 @@ export default function AdminWorkspaceConsole({
           title="Record a Contribution"
           subtitle={
             (year ? fiscalYearLabel(year) : "No fiscal year") +
-            " · Week of " +
+            " · Collection date " +
             week
           }
-          onClose={() => setShowContributionModal(false)}
+          onClose={() => { if (!busy) setShowContributionModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={recordContribution}>
             <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
@@ -3777,6 +3791,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowContributionModal(false)}
               >
                 Cancel
@@ -3789,8 +3804,9 @@ export default function AdminWorkspaceConsole({
                   year?.status !== "active" ||
                   remainingContributionMinor <= 0
                 }
+                aria-busy={busyAction === "contribution"}
               >
-                Save payment
+                <BusyLabel busy={busyAction === "contribution"} label="Saving payment…">Save payment</BusyLabel>
               </button>
             </div>
           </form>
@@ -3801,7 +3817,8 @@ export default function AdminWorkspaceConsole({
         <Modal
           title="Give a Loan"
           subtitle={"Give a Loan for " + workspace.name}
-          onClose={() => setShowLoanModal(false)}
+          onClose={() => { if (!busy) setShowLoanModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={createLoanRecord}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -3931,6 +3948,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowLoanModal(false)}
               >
                 Cancel
@@ -3960,7 +3978,8 @@ export default function AdminWorkspaceConsole({
             " · " +
             selectedRepaymentLoan.loan.id
           }
-          onClose={() => setRepaymentLoanId("")}
+          onClose={() => { if (!busy) setRepaymentLoanId(""); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={recordRepayment}>
             <div className="space-y-2 rounded-xl border border-border bg-background p-3.5 text-xs">
@@ -4062,6 +4081,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setRepaymentLoanId("")}
               >
                 Cancel
@@ -4070,8 +4090,9 @@ export default function AdminWorkspaceConsole({
                 type="submit"
                 className={primary}
                 disabled={busy || selectedRepaymentLoan.remainingMinor <= 0}
+                aria-busy={busyAction === "repayment"}
               >
-                Confirm repayment
+                <BusyLabel busy={busyAction === "repayment"} label="Recording repayment…">Confirm repayment</BusyLabel>
               </button>
             </div>
           </form>
@@ -4175,7 +4196,8 @@ export default function AdminWorkspaceConsole({
         <Modal
           title="Create Fiscal Year"
           subtitle={"Choose the date range for " + workspace.name}
-          onClose={() => setShowFiscalYearModal(false)}
+          onClose={() => { if (!busy) setShowFiscalYearModal(false); }}
+          busy={busy}
         >
           <form className="space-y-4 p-5" onSubmit={submitFiscalYear}>
             <label className="block text-sm font-semibold text-text-primary">
@@ -4221,8 +4243,7 @@ export default function AdminWorkspaceConsole({
                   sundayOnly
                 />
                 <span className="mt-1 block text-[11px] font-normal text-text-muted">
-                  Choose a Sunday to align the fiscal year with weekly
-                  collections.
+                  Choose the Sunday that starts the annual fiscal-year cycle. Collection dates follow the schedule below.
                 </span>
               </label>
               <label className="block text-sm font-semibold text-text-primary">
@@ -4259,6 +4280,20 @@ export default function AdminWorkspaceConsole({
                 Distribution also requires a closed year and fully settled loans.
               </span>
             </label>
+            <fieldset className="space-y-3 rounded-xl border border-border p-4">
+              <legend className="px-1 text-sm font-semibold text-text-primary">Collection schedule</legend>
+              <TailwindDropdown ariaLabel="Collection frequency" value={fyCollectionSchedule.frequency}
+                options={[{value:"daily",label:"Daily"},{value:"weekly",label:"Weekly"},{value:"kinsenas",label:"Kinsenas (15th and 30th)"},{value:"monthly",label:"Monthly"}]}
+                onChange={value => setFyCollectionSchedule(validateCollectionSchedule(value === "weekly" ? {frequency:value,collectionDay:0} : value === "monthly" ? {frequency:value,collectionDay:30} : {frequency:value}))}
+                className="w-full" />
+              {(fyCollectionSchedule.frequency === "weekly" || fyCollectionSchedule.frequency === "monthly") && (
+                <TailwindDropdown ariaLabel="Collection day" value={String(fyCollectionSchedule.collectionDay)}
+                  options={fyCollectionSchedule.frequency === "weekly" ? ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((label,i)=>({label,value:String(i)})) : Array.from({length:31},(_,i)=>({label:String(i+1),value:String(i+1)}))}
+                  onChange={value => setFyCollectionSchedule(validateCollectionSchedule({frequency:fyCollectionSchedule.frequency,collectionDay:Number(value)}))}
+                  className="w-full" />
+              )}
+              <p className="text-xs text-text-muted"><strong className="text-text-primary">{money(fyContributionMinor, workspace.currency)} per head per collection.</strong> The amount is not automatically converted when the frequency changes. Schedule locked after activation. {fyCollectionSchedule.frequency === "kinsenas" ? "February uses its last day instead of the 30th." : fyCollectionSchedule.frequency === "monthly" ? "Shorter months use their last day." : ""}</p>
+            </fieldset>
             <fieldset className="space-y-3 rounded-xl border border-border p-4">
               <legend className="px-1 text-sm font-semibold text-text-primary">Member enrollment</legend>
               {([
@@ -4299,6 +4334,7 @@ export default function AdminWorkspaceConsole({
               <button
                 type="button"
                 className={secondary}
+                disabled={busy}
                 onClick={() => setShowFiscalYearModal(false)}
               >
                 Cancel
@@ -4338,7 +4374,7 @@ export default function AdminWorkspaceConsole({
                 disabled={busy}
                 onClick={() => void clearAllSampleData()}
               >
-                <Trash2 size={15} /> Clear Sample Groups
+                <BusyLabel busy={busy} label="Clearing samples…"><Trash2 size={15} /> Clear Sample Groups</BusyLabel>
               </button>
             </div>
           </div>
@@ -4426,12 +4462,12 @@ export default function AdminWorkspaceConsole({
                       })
                     }
                   >
-                    <Download size={15} className="shrink-0" />
-                    <span>Download backup</span>
+                    <BusyLabel busy={busy} label="Preparing backup…"><Download size={15} className="shrink-0" /><span>Download backup</span></BusyLabel>
                   </button>
                   <button
                     type="button"
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-danger-foreground shadow-sm transition hover:bg-danger disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-3.5"
+                    disabled={busy}
                     onClick={() => {
                       setBackupDownloaded(false);
                       setBackupPrepared(true);
@@ -4461,8 +4497,7 @@ export default function AdminWorkspaceConsole({
                   disabled={busy || deleteConfirmation !== workspace.name}
                   onClick={() => void deleteGroup()}
                 >
-                  <Trash2 size={15} className="shrink-0" />
-                  <span>Permanently delete</span>
+                  <BusyLabel busy={busy} label="Deleting group…"><Trash2 size={15} className="shrink-0" /><span>Permanently delete</span></BusyLabel>
                 </button>
               </div>
             )}
@@ -4545,24 +4580,26 @@ function Modal({
   onClose,
   children,
   layer = "normal",
+  busy = false,
 }: {
   title: string;
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   layer?: "normal" | "confirmation";
+  busy?: boolean;
 }) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented ||
-          !panel.current || panel.current.closest("[inert]")) return;
+          busy || !panel.current || panel.current.closest("[inert]")) return;
       event.preventDefault();
       onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, busy]);
 
   return (
     <div
@@ -4572,12 +4609,13 @@ function Modal({
         " flex items-center justify-center overflow-y-auto overscroll-contain bg-text-muted/55 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6"
       }
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!busy && event.target === event.currentTarget) onClose();
       }}
     >
       <section
         role="dialog"
         aria-modal="true"
+        aria-busy={busy}
         ref={panel}
         tabIndex={-1}
         data-confirmation={layer === "confirmation" || undefined}
@@ -4598,6 +4636,7 @@ function Modal({
           <button
             type="button"
             aria-label="Close dialog"
+            disabled={busy}
             onClick={onClose}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text-primary"
           >
