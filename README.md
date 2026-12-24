@@ -6,7 +6,7 @@
 
 A **local-first** financial administration application for Philippine sinking fund groups. Manage members, contributions, loans, fiscal years, and member payouts — all from a responsive workspace.
 
-[![Release](https://img.shields.io/badge/release-v1.1.0-0A3D2F?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.2.0-0A3D2F?style=flat-square)](CHANGELOG.md)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![IndexedDB](https://img.shields.io/badge/storage-IndexedDB-22C58B?style=flat-square)
@@ -26,7 +26,7 @@ PondoTa helps an administrator manage savings groups without asking members to c
 | **Overview & Treasury** | Monitor group balances and recent activity. |
 | **Contributions** | Record weekly dues, partial payments where permitted, and bulk collections. |
 | **Loans & Repayments** | Review eligibility, manage loans, and follow repayment history. |
-| **Members & Tiers** | Maintain member lists, share allocations, and group tiers. |
+| **Members & Tiers** | Maintain member lists, share allocations, group tiers, and printable member statements. |
 | **Fiscal Years & Distribution** | Manage annual cycles, calculate distributions, and record payouts. |
 | **Rules & Audit** | Review financial settings and activity records. |
 | **Backups & Exports** | Save JSON backups locally or optionally to Google Drive, and export reports. |
@@ -45,11 +45,13 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 > **Remember:** Data does not automatically sync across browsers, devices, or website origins. Export backups regularly. Browser storage is not encrypted by default.
 
-> **Release scope:** v1.1.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
+> **Release scope:** v1.2.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
 
 ---
 
 ## Latest release
+
+**v1.2.0 · December 24, 2026** — Member financial statements with fiscal-year selection, monthly/six-month/whole-year views, A4 printing, and the browser's Save as PDF option. Interest allocation uses PondoTa's existing fiscal-year distribution rules. See the [full changelog](CHANGELOG.md).
 
 **v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
 
@@ -158,7 +160,7 @@ The footer retains links to the Privacy Policy and Terms of Service.
 | Contributions | Weekly contribution ledger | Review member dues and payment status, and record individual or bulk payments of remaining weekly balances |
 | Loans | Loan portfolio and repayments | Check member eligibility, review a loan quote, issue a loan, record repayments, and view repayment history |
 | Distribution | Sinking fund distribution for a fiscal year | Review member payout calculations and record each payout |
-| Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, and deactivate/reactivate members |
+| Members | Member roster and fiscal-year assignments | Register members, assign tiers and heads, update allocations, deactivate/reactivate members, and print individual member statements |
 | Rules and Audit | Group rules and recorded activity | Review the configured group policy summary and supported administrative and financial events |
 | Settings | Fiscal-year and group administration | Create, start, close, or delete eligible fiscal years; export reports and backups; restore a JSON backup; connect Google Drive; archive or delete the selected group |
 | Demo Space | Isolated sample environment | Create and open sample groups, reset a sample group, or clear all sample groups |
@@ -278,6 +280,18 @@ The current Settings page contains fiscal-year management, group backup/report a
 The Contribution CSV action is available from Overview and Settings. It includes each listed member’s name, tier, allocated heads, due and paid amounts for the selected weekly collection period, and total contributions for the selected fiscal year. It is a weekly summary with FY totals, not a calendar-month aggregate.
 
 The CSV is intended for reporting and spreadsheet review. It is not a complete backup and does not contain the relational data needed to restore a group.
+
+### Member statements and printing
+
+Go to **Members** and select **Statement** for the member. Choose the fiscal year and one of three views:
+
+- **One month:** a selected calendar month, clipped to the fiscal-year start/end dates.
+- **Six months:** the first or remaining half of the selected fiscal year.
+- **Whole fiscal year:** all recorded payments for that year.
+
+The statement provides contribution payment history, loan issuance and repayment details, a balance calculated as of the statement date, and the member's fiscal-year interest/payout preview. **Fiscal-year interest is contribution-weighted**, using the same calculation as Distribution; it is not a separate monthly interest entitlement. Estimates can change before final distribution.
+
+Choose **Print / Save as PDF** to open a clean A4 print view with the browser print dialog (or press Ctrl+P in the print tab). Choose your printer for a hard copy or **Save as PDF** to create a PDF locally. Printing is read-only and does not create financial transactions. Pop-up permission may be required by the browser.
 
 ### JSON backup download
 
