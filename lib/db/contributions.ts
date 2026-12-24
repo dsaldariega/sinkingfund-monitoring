@@ -127,21 +127,17 @@ async function loadContext(workspaceId: string, fiscalYearId: string) {
       "Workspace weekly contribution rate must be a positive whole number of minor currency units.",
     );
   }
+  const yearAssignments = assignments.filter(item => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId);
+  const byMember = new Map(yearAssignments.map(item => [item.memberId, item]));
   return {
     db,
     workspace,
     fiscalYear,
     perHeadMinor,
-    members: members.filter(
-      (member) =>
-        member.workspaceId === workspaceId &&
-        assignments.some((assignment) => assignment.workspaceId === workspaceId && assignment.fiscalYearId === fiscalYearId && assignment.memberId === member.id) &&
-        (fiscalYear.status !== "active" || (assignments.find(item => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId && item.memberId === member.id)?.memberStatus ?? member.status) === "active"),
-    ),
-    assignments: assignments.filter(
-      (item) =>
-        item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId,
-    ),
+    members: members.filter(member => member.workspaceId === workspaceId && byMember.has(member.id))
+      .map(member => ({ ...member, status: byMember.get(member.id)?.memberStatus ?? member.status }))
+      .filter(member => fiscalYear.status !== "active" || member.status === "active"),
+    assignments: yearAssignments,
     contributions: contributions.filter(
       (item) =>
         item.workspaceId === workspaceId && item.fiscalYearId === fiscalYearId,
