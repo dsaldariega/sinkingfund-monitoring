@@ -1,10 +1,12 @@
 import {
   openDatabase,
+  getWorkspaceRecords,
   type FiscalYearRecord,
   type WorkspaceRecord,
   type WorkspaceSettingsRecord,
 } from "@/lib/db/indexed-db";
-import type { GroupConfiguration } from "@/lib/db/group-configuration";
+import { resolveGroupCollectionSchedule, type GroupConfiguration } from "@/lib/db/group-configuration";
+import type { CollectionSchedule } from "@/lib/db/collection-schedule";
 
 export interface WorkspaceFinancialSettings {
   weeklyContributionPerHeadMinor: number;
@@ -68,6 +70,12 @@ function transactionComplete(tx: IDBTransaction): Promise<void> {
     tx.onabort = () =>
       reject(tx.error ?? new Error("Workspace settings update was aborted."));
   });
+}
+
+/** Read an explicitly opted-in setup preference without changing older groups. */
+export async function getWorkspaceDefaultCollectionSchedule(workspaceId: string): Promise<CollectionSchedule> {
+  const rows = await getWorkspaceRecords<WorkspaceSettingsRecord>("workspaceSettings", workspaceId);
+  return resolveGroupCollectionSchedule(rows.find(row => row.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined);
 }
 
 /** Returns financial policy settings for one workspace, using legacy defaults when not configured. */
