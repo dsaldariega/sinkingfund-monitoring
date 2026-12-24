@@ -6,7 +6,7 @@
 
 A **local-first** financial administration application for Philippine sinking fund groups. Manage members, contributions, loans, fiscal years, and member payouts — all from a responsive workspace.
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-0A3D2F?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.1.0-0A3D2F?style=flat-square)](CHANGELOG.md)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![IndexedDB](https://img.shields.io/badge/storage-IndexedDB-22C58B?style=flat-square)
@@ -45,9 +45,15 @@ Financial records are saved in the current browser using **IndexedDB**. No membe
 
 > **Remember:** Data does not automatically sync across browsers, devices, or website origins. Export backups regularly. Browser storage is not encrypted by default.
 
-> **Release scope:** v1.0.0 uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
+> **Release scope:** v1.1.0 still uses weekly Sunday-based contribution logic. Daily, Kinsenas (15th/30th with February adjustment), and fully supported monthly contribution schedules are **planned**, not yet released.
 
 ---
+
+## Latest release
+
+**v1.1.0 · December 24, 2026** — Added the in-app **App Updates & Changelog** in Settings, introduced official release notes, refreshed this GitHub README, and improved desktop table sizing and distribution totals. See the [full changelog](CHANGELOG.md).
+
+**v1.0.0 · December 22, 2026** — First official PondoTa release.
 
 ## Contents
 
