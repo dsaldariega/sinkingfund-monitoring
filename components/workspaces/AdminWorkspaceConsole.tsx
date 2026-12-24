@@ -517,7 +517,7 @@ export default function AdminWorkspaceConsole({
     year?.status === "active"
       ? getNextHeadChangeDate(year, localDateKey())
       : undefined;
-  const week = useMemo(() => year ? collectionWeekInYear(selectedWeek, year) : "", [year, selectedWeek]);
+  const week = year ? collectionWeekInYear(selectedWeek, year) : "";
   // Selection changes render before the next IndexedDB effect runs.
   const matchingYear =
     loadedSummary?.workspaceId === workspaceId &&
