@@ -82,6 +82,8 @@ export interface HeadAllocationHistoryEntry {
 }
 
 export interface MemberFiscalYearRecord extends WorkspaceOwnedRecord {
+  /** Optional on legacy assignments; preserve the status belonging to this fiscal year. */
+  memberStatus?: "active" | "inactive";
   fiscalYearId: string;
   memberId: string;
   tier: "bronze" | "silver" | "gold";
