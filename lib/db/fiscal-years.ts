@@ -181,7 +181,7 @@ export async function createFiscalYear(
           .find((record) => record.workspaceId === workspaceId)?.settings.groupConfiguration as GroupConfiguration | undefined;
         const previous = years.filter(year => year.workspaceId === workspaceId && year.status !== "draft").sort((a,b) => b.startsOn.localeCompare(a.startsOn))[0];
         const collectionSchedule = requestedSchedule ?? (previous ? resolveCollectionSchedule(previous) : resolveGroupCollectionSchedule(configuration));
-        if (activateImmediately) assertCollectionScheduleOperational(collectionSchedule);
+        if (activateImmediately) assertCollectionScheduleOperational(collectionSchedule, { startsOn, endsOn });
         const maxTotalHeads = validateOptionalLimit(
           settings.maxTotalHeads === undefined ? configuration?.information.totalAvailableHeads : settings.maxTotalHeads,
           "Maximum total heads",
@@ -949,7 +949,7 @@ export async function assignExistingMembersOnActivation(
         }
         if (fiscalYear.status === "active") return;
         const collectionSchedule = resolveCollectionSchedule(fiscalYear);
-        assertCollectionScheduleOperational(collectionSchedule);
+        assertCollectionScheduleOperational(collectionSchedule, fiscalYear);
         const now = timestamp();
         created = planActivationAssignments({
           workspaceId, fiscalYear, tiers: tiersRequest.result as TierSettingRecord[],
