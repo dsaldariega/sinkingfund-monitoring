@@ -9,11 +9,13 @@ This is a curated product history reconstructed from the repository and existing
 ### Member Statements & Printing
 
 **Added**
-- **Members → Statement** opens a read-only member financial statement for the selected group.
+- **Members → View** opens a member-details dialog. Choose **View Financial Statement** within the same dialog to review and print the member's records.
 - Choose the fiscal year and an individual calendar month, the first or remaining six months of the fiscal year, or the full fiscal year.
 - View recorded contributions, loan repayments, loans issued in the period, and outstanding loan balances as of the selected date.
+- Show collection week before payment date, with lightweight early/on-time (green), 1–3 days late (warning), and 4+ days late (red) payment indicators in both the on-screen preview and printout.
+- Simplify printed wording by removing the browser-local-records footer line.
 - Open a print-ready A4 statement and use the browser's native **Print / Save as PDF** dialog.
-- Include member tier/share information, payment references, a generated timestamp, and a signature line.
+- Include member tier/share information, a generated timestamp, and a signature line; internal payment reference IDs are omitted for members.
 
 **Financial consistency**
 - Fiscal-year realized-interest shares and payout previews use the existing contribution-weighted distribution formula, not a new interest calculation.
