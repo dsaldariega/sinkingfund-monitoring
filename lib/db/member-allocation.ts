@@ -120,6 +120,7 @@ export function planActivationAssignments(input: ActivationAssignmentsInput): Me
   if (!TIER_ORDER.some((code) => tiers.some((tier) => tier.workspaceId === workspaceId && tier.fiscalYearId === fiscalYear.id && tier.tier === code && tier.settings.enabled !== false && groupConfiguration?.tiers[code]?.enabled !== false))) {
     throw new Error("Enable at least one membership tier before activating this fiscal year.");
   }
+  if (fiscalYear.memberEnrollment === "empty") return [];
   const created: MemberFiscalYearRecord[] = [];
   for (const member of members) {
     if (existing.some((item) => item.memberId === member.id)) continue;
