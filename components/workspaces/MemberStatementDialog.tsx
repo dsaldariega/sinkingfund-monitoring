@@ -99,11 +99,11 @@ export default function MemberStatementDialog({
   }, [onClose]);
 
   const contributions = snapshot && period
-    ? snapshot.contributions.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= period.end)
+    ? snapshot.contributions.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= asOfDate)
         .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
     : [];
   const repayments = snapshot && period
-    ? snapshot.repayments.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= period.end)
+    ? snapshot.repayments.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= asOfDate)
         .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
     : [];
   const loansAsOfEnd = snapshot && period
