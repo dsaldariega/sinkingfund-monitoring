@@ -2715,6 +2715,7 @@ export default function AdminWorkspaceConsole({
               <MembersAndTiers
                 workspace={workspace}
                 fiscalYear={year}
+                fiscalYears={years}
                 members={members}
                 assignments={fiscalYearAssignments}
                 tiers={tierOverview}
