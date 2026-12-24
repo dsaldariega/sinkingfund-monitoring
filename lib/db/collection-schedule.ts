@@ -57,7 +57,16 @@ export function validateCollectionSchedule(value: unknown): CollectionSchedule {
 
 /** Legacy FYs remain Sunday-based regardless of historical setup preferences. */
 export function resolveCollectionSchedule(year: { collectionSchedule?: CollectionSchedule }): CollectionSchedule {
-  return validateCollectionSchedule(year.collectionSchedule ?? LEGACY_COLLECTION_SCHEDULE);
+  return validateCollectionSchedule(year.collectionSchedule === undefined ? LEGACY_COLLECTION_SCHEDULE : year.collectionSchedule);
+}
+
+/** Temporary rollout gate: non-Sunday schedules can be saved in drafts,
+ * but must not become operational before every financial path is migrated. */
+export function assertCollectionScheduleOperational(schedule: CollectionSchedule): void {
+  const policy = validateCollectionSchedule(schedule);
+  if (policy.frequency !== "weekly" || policy.collectionDay !== 0) {
+    throw new Error("This collection schedule can be saved as a draft, but activation requires the flexible contribution engine.");
+  }
 }
 
 function matches(schedule: CollectionSchedule, date: Date): boolean {
