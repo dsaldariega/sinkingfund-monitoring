@@ -85,6 +85,14 @@ export function isCollectionDate(schedule: CollectionSchedule, date: string): bo
   return matches(validateCollectionSchedule(schedule), calendarDate(date));
 }
 
+/** Keep the existing Sunday error for legacy users and tests. */
+export function assertScheduledCollectionDate(schedule: CollectionSchedule, date: string): void {
+  if (isCollectionDate(schedule, date)) return;
+  throw new Error(schedule.frequency === "weekly" && schedule.collectionDay === 0
+    ? "Choose a Sunday collection week."
+    : "Choose a date matching the selected fiscal-year collection schedule.");
+}
+
 /** Include only actual scheduled dates within the selected fiscal year. */
 export function listCollectionDates(bounds: CollectionPeriodBounds, schedule: CollectionSchedule): string[] {
   const { start, end } = checkedBounds(bounds);
