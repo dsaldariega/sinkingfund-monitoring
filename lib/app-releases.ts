@@ -28,10 +28,10 @@ export const APP_RELEASES: readonly AppRelease[] = [
       {
         title: "New: member statements",
         changes: [
-          "Open a member details view from the Members table, then choose View Financial Statement without stacking dialogs.",
-          "Switch fiscal years in the header or Settings; view a calendar month, six months, or the whole selected year.",
+          "Open one Member Details modal with the full-FY summary, transaction histories and Export menu.",
+          "Switch fiscal years in the header or Settings; filter transactions by specific month, last three or six months, or the entire FY (default).",
           "Review contributions, loans, repayments, and loan balances as of the selected date.",
-          "Print a clean A4 statement or use the browser's Save as PDF destination.",
+          "Export a clean A4 statement using the browser's Print or Save as PDF destination, or open an email draft and manually attach the PDF.",
           "Show collection week before payment date, with subtle on-time, late, and very-late labels in statement previews and printouts.",
         ],
       },
@@ -49,7 +49,7 @@ export const APP_RELEASES: readonly AppRelease[] = [
         title: "Interest and data integrity",
         changes: [
           "Use the existing contribution-weighted fiscal-year distribution calculation for each member's allocated realized-interest share.",
-          "Keep full fiscal-year interest estimates separate from monthly or six-month transaction totals.",
+          "Keep full fiscal-year interest estimates separate from filtered transaction totals.",
           "Generate statements read-only without modifying contributions, loans, distributions, or backups.",
         ],
       },
