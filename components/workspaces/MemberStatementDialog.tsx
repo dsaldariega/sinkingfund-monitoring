@@ -226,16 +226,72 @@ export default function MemberStatementDialog({
         <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
           <div>
             <h2 id="member-statement-heading" className="flex items-center gap-2 text-base font-bold">
-              <FileText size={18} /> Member Financial Statement
+              {view === "details" ? <UserRound size={18} /> : <FileText size={18} />}
+              {view === "details" ? "Member Details" : "Member Financial Statement"}
             </h2>
-            <p className="mt-1 text-xs text-text-muted">{memberName} · Choose a fiscal year and statement period.</p>
+            <p className="mt-1 text-xs leading-5 text-text-muted">
+              {memberName} · {view === "details" ? "Review the member before opening a statement." : "Choose a fiscal year and reporting period."}
+            </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close member statement"
             className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:bg-background">
             <X size={18} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+        {view === "details" ? (
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                <UserRound size={22} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold text-text-primary">{memberName}</p>
+                <p className="text-xs text-text-muted">{snapshot?.groupName ?? "Savings group"} · {snapshot?.memberStatus ?? "Member"}</p>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-xs font-semibold text-text-primary">
+                Fiscal year
+                <select className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text-primary"
+                  value={fiscalYearId} onChange={(event) => { setFiscalYearId(event.target.value); setPeriodIndex(0); }}>
+                  {fiscalYears.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </label>
+              <div className="rounded-xl border border-border bg-background px-4 py-3">
+                <p className="text-xs text-text-muted">Member tier / assigned shares</p>
+                <p className="mt-1 text-sm font-bold capitalize text-text-primary">
+                  {snapshot?.assignment?.tier ?? "Not assigned"}
+                  {" · "}{snapshot?.assignment ? getAllocatedHeadsAt(snapshot.assignment, asOfDate || snapshot.fiscalYear.startsOn) : "—"} shares
+                </p>
+              </div>
+            </div>
+            {loading && <p role="status" className="rounded-xl bg-background p-4 text-sm text-text-muted">Loading member details…</p>}
+            {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-text">{error}</p>}
+            {snapshot && !loading && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  ["FY contributions recorded", snapshot.totalFiscalYearContributionsMinor],
+                  ["FY allocated interest", snapshot.estimatedFiscalYearEarningsMinor],
+                  ["FY estimated payout", snapshot.estimatedFiscalYearPayoutMinor],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-border bg-background p-4">
+                    <p className="text-xs text-text-muted">{label}</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-text-primary">{money(value as number)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="text-xs leading-5 text-text-muted">
+              Financial statements show recorded payments, loans and repayments for a selected reporting period.
+              Annual interest shares use PondoTa's existing contribution-weighted allocation.
+            </p>
+          </div>
+        ) : (
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+          <button type="button" onClick={() => setView("details")}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-primary transition hover:bg-primary-soft">
+            <ArrowLeft size={15} aria-hidden="true" /> Member details
+          </button>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-xs font-semibold">Fiscal year
               <select className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-text-primary"
@@ -302,13 +358,21 @@ export default function MemberStatementDialog({
             </>
           )}
         </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-border p-4 sm:px-6">
+        )}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-background/50 p-4 sm:px-6">
           <button type="button" onClick={onClose}
             className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text-muted hover:bg-background">Close</button>
-          <button type="button" onClick={openPrintView} disabled={loading || !snapshot || !period}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-            <Printer size={16} /> Print / Save as PDF
-          </button>
+          {view === "details" ? (
+            <button type="button" onClick={() => setView("statement")} disabled={loading || !snapshot}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50">
+              <FileText size={16} /> View Financial Statement
+            </button>
+          ) : (
+            <button type="button" onClick={openPrintView} disabled={loading || !snapshot || !period}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50">
+              <Printer size={16} /> Print / Save as PDF
+            </button>
+          )
         </div>
       </section>
     </div>,
