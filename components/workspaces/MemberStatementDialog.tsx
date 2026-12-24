@@ -30,6 +30,9 @@ function labelDate(value: string) {
     year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
   });
 }
+function tierLabel(tier?: string) {
+  return tier ? tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase() : "Not assigned";
+}
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -202,8 +205,9 @@ export default function MemberStatementDialog({
       "<div><b>Member:</b> " + escapeHtml(snapshot.memberName) + "</div>" +
       "<div><b>Fiscal year:</b> " + escapeHtml(snapshot.fiscalYear.name) + "</div>" +
       "<div><b>Fiscal-year member status:</b> " + escapeHtml(snapshot.memberStatus) + "</div>" +
-      "<div><b>Tier:</b> " + escapeHtml(snapshot.assignment?.tier ?? "Not assigned") + "</div>" +
-      "<div><b>Shares at as-of date:</b> " + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</div>" +
+      "<div><b>Tier:</b> " + escapeHtml(tierLabel(snapshot.assignment?.tier)) + "</div>" +
+      "<div><b>Allocated heads (shares):</b> <strong>" + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</strong>" +
+      " <span class='muted'>(as of " + escapeHtml(labelDate(asOfDate)) + ")</span></div>" +
       "<div><b>Statement period:</b> " + escapeHtml(labelDate(period.start) + " – " + labelDate(period.end)) + "</div></div>" +
       "<div class='numbers'><div class='number'>Contributions paid in period<b>" + money(contributionSum) + "</b></div>" +
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
@@ -273,10 +277,10 @@ export default function MemberStatementDialog({
               </div>
             </div>
             <div className="rounded-xl border border-border bg-background px-4 py-3">
-                <p className="text-xs text-text-muted">Member tier / assigned shares</p>
-                <p className="mt-1 text-sm font-bold capitalize text-text-primary">
-                  {snapshot?.assignment?.tier ?? "Not assigned"}
-                  {" · "}{snapshot?.assignment ? getAllocatedHeadsAt(snapshot.assignment, asOfDate || snapshot.fiscalYear.startsOn) : "—"} shares
+                <p className="text-xs text-text-muted">Member tier / allocated heads</p>
+                <p className="mt-1 text-sm font-bold text-text-primary">
+                  {tierLabel(snapshot?.assignment?.tier)}
+                  {" · "}{snapshot?.assignment ? getAllocatedHeadsAt(snapshot.assignment, fiscalYear.endsOn < localDateKey() ? fiscalYear.endsOn : localDateKey()) : "—"} head(s)
                 </p>
             </div>
             {loading && <p role="status" className="rounded-xl bg-background p-4 text-sm text-text-muted">Loading member details…</p>}
@@ -431,8 +435,8 @@ export default function MemberStatementDialog({
               <div className="rounded-xl border border-border bg-background p-4">
                 <h3 className="text-sm font-bold text-text-primary">Fiscal-year interest and payout</h3>
                 <p className="mt-2 text-xs leading-6 text-text-muted">
-                  Tier: <b className="text-text-primary">{snapshot.assignment?.tier ?? "Not assigned"}</b>
-                  {" · "}Shares at {labelDate(asOfDate)}: <b className="text-text-primary">{headsAtEnd ?? "Not assigned"}</b>
+                  Tier: <b className="text-text-primary">{tierLabel(snapshot.assignment?.tier)}</b>
+                  {" · "}Allocated heads (shares) as of {labelDate(asOfDate)}: <b className="text-text-primary">{headsAtEnd ?? "Not assigned"}</b>
                   <br />
                   Whole-FY contributions: <b className="text-text-primary">{money(snapshot.totalFiscalYearContributionsMinor)}</b>
                   {" · "}Allocated realized-interest share: <b className="text-text-primary">{money(snapshot.estimatedFiscalYearEarningsMinor)}</b>
