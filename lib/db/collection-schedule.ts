@@ -60,12 +60,10 @@ export function resolveCollectionSchedule(year: { collectionSchedule?: Collectio
   return validateCollectionSchedule(year.collectionSchedule === undefined ? LEGACY_COLLECTION_SCHEDULE : year.collectionSchedule);
 }
 
-/** Temporary rollout gate: non-Sunday schedules can be saved in drafts,
- * but must not become operational before every financial path is migrated. */
-export function assertCollectionScheduleOperational(schedule: CollectionSchedule): void {
-  const policy = validateCollectionSchedule(schedule);
-  if (policy.frequency !== "weekly" || policy.collectionDay !== 0) {
-    throw new Error("This collection schedule can be saved as a draft, but activation requires the flexible contribution engine.");
+/** New operational fiscal years must contain at least one collection date. */
+export function assertCollectionScheduleOperational(schedule: CollectionSchedule, bounds: CollectionPeriodBounds): void {
+  if (listCollectionDates(bounds, schedule).length === 0) {
+    throw new Error("Choose a fiscal-year range containing at least one scheduled collection.");
   }
 }
 
