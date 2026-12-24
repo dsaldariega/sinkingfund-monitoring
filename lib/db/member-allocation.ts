@@ -113,11 +113,23 @@ export interface ActivationAssignmentsInput {
 /** Plans new-year assignments while preserving every previous year's records. */
 export function planActivationAssignments(input: ActivationAssignmentsInput): MemberFiscalYearRecord[] {
   const { workspaceId, fiscalYear, tiers, groupConfiguration } = input;
-  const members = input.members.filter((member) => member.workspaceId === workspaceId && member.status === "active");
   const existing = input.assignments.filter((item) => item.workspaceId === workspaceId && item.fiscalYearId === fiscalYear.id);
   const priorYears = new Map(input.fiscalYears
     .filter((year) => year.workspaceId === workspaceId && year.id !== fiscalYear.id && year.startsOn < fiscalYear.startsOn && year.status !== "draft")
     .map((year) => [year.id, year]));
+  const prior = [...priorYears.values()].sort((left, right) => right.startsOn.localeCompare(left.startsOn))[0];
+  const members = input.members.filter((member) => {
+    if (member.workspaceId !== workspaceId) return false;
+    const current = existing.find(row => row.memberId === member.id);
+    if (current) return (current.memberStatus ?? member.status) === "active";
+    // Explicit carry-over starts from the immediately preceding year's active roster.
+    // Legacy years without an enrollment preference retain the original profile fallback.
+    if (fiscalYear.memberEnrollment === "carry-over" && prior) {
+      const assignment = input.assignments.find(row => row.workspaceId === workspaceId && row.fiscalYearId === prior.id && row.memberId === member.id);
+      return Boolean(assignment && (assignment.memberStatus ?? member.status) === "active");
+    }
+    return member.status === "active";
+  }).map(member => ({ ...member, status: "active" as const }));
   if (!TIER_ORDER.some((code) => tiers.some((tier) => tier.workspaceId === workspaceId && tier.fiscalYearId === fiscalYear.id && tier.tier === code && tier.settings.enabled !== false && groupConfiguration?.tiers[code]?.enabled !== false))) {
     throw new Error("Enable at least one membership tier before activating this fiscal year.");
   }
