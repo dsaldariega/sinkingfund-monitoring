@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { memberStatementPeriods, type MemberStatementScope } from "@/lib/member-statement-periods";
 import { createPortal } from "react-dom";
 import { FileText, Printer, X } from "lucide-react";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
@@ -8,7 +9,6 @@ import type { FiscalYearRecord } from "@/lib/db/indexed-db";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
 import { localDateKey } from "@/lib/db/financial-rules";
 
-type Scope = "month" | "six-months" | "year";
 type Props = {
   workspaceId: string;
   memberId: string;
@@ -20,23 +20,6 @@ type Props = {
 
 function dateAt(value: string) {
   return new Date(value + "T00:00:00.000Z");
-}
-function dateKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-function addMonths(value: string, months: number) {
-  const date = dateAt(value);
-  const day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + months);
-  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  date.setUTCDate(Math.min(day, last));
-  return dateKey(date);
-}
-function dayBefore(value: string) {
-  const date = dateAt(value);
-  date.setUTCDate(date.getUTCDate() - 1);
-  return dateKey(date);
 }
 function money(minor: number) {
   return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(minor / 100);
@@ -59,7 +42,7 @@ export default function MemberStatementDialog({
   workspaceId, memberId, memberName, fiscalYears, initialFiscalYearId, onClose,
 }: Props) {
   const [fiscalYearId, setFiscalYearId] = useState(initialFiscalYearId || fiscalYears[0]?.id || "");
-  const [scope, setScope] = useState<Scope>("month");
+  const [scope, setScope] = useState<MemberStatementScope>("month");
   const [periodIndex, setPeriodIndex] = useState(0);
   const [rawSnapshot, setSnapshot] = useState<MemberStatementSnapshot | null>(null);
   // Never display or print an older fiscal year while the new one is loading.
@@ -68,41 +51,7 @@ export default function MemberStatementDialog({
   const [loading, setLoading] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
   const fiscalYear = fiscalYears.find((item) => item.id === fiscalYearId);
-  const periods = useMemo(() => {
-    if (!fiscalYear) return [];
-    if (scope === "year") {
-      return [{ start: fiscalYear.startsOn, end: fiscalYear.endsOn, label: "Whole fiscal year" }];
-    }
-    if (scope === "six-months") {
-      const mid = addMonths(fiscalYear.startsOn, 6);
-      if (mid > fiscalYear.endsOn) {
-        return [{ start: fiscalYear.startsOn, end: fiscalYear.endsOn, label: "Fiscal-year period" }];
-      }
-      return [
-        { start: fiscalYear.startsOn, end: dayBefore(mid), label: "First 6 months" },
-        { start: mid, end: fiscalYear.endsOn, label: "Remaining 6 months" },
-      ];
-    }
-    const months: { start: string; end: string; label: string }[] = [];
-    const start = dateAt(fiscalYear.startsOn);
-    let year = start.getUTCFullYear();
-    let month = start.getUTCMonth();
-    while (true) {
-      const monthFirst = dateKey(new Date(Date.UTC(year, month, 1)));
-      if (monthFirst > fiscalYear.endsOn) break;
-      const monthLast = dateKey(new Date(Date.UTC(year, month + 1, 0)));
-      const from = monthFirst < fiscalYear.startsOn ? fiscalYear.startsOn : monthFirst;
-      const to = monthLast > fiscalYear.endsOn ? fiscalYear.endsOn : monthLast;
-      if (from <= to) {
-        months.push({ start: from, end: to, label: dateAt(monthFirst).toLocaleDateString("en-PH", {
-          month: "long", year: "numeric", timeZone: "UTC",
-        }) });
-      }
-      month += 1;
-      if (month > 11) { year += 1; month = 0; }
-    }
-    return months;
-  }, [fiscalYear, scope]);
+  const periods = useMemo(() => fiscalYear ? memberStatementPeriods(fiscalYear, scope) : [], [fiscalYear, scope]);
   const period = periods[Math.min(periodIndex, periods.length - 1)];
   const asOfDate = period ? (period.end <= localDateKey() ? period.end : localDateKey()) : "";
   const headsAtEnd = snapshot?.assignment && period
@@ -280,7 +229,7 @@ export default function MemberStatementDialog({
             </label>
             <label className="space-y-1 text-xs font-semibold">View
               <select className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-text-primary"
-                value={scope} onChange={(event) => { setScope(event.target.value as Scope); setPeriodIndex(0); }}>
+                value={scope} onChange={(event) => { setScope(event.target.value as MemberStatementScope); setPeriodIndex(0); }}>
                 <option value="month">One month</option>
                 <option value="six-months">Six months</option>
                 <option value="year">Whole fiscal year</option>
