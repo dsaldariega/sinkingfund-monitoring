@@ -47,10 +47,10 @@ export const SAMPLE_WORKSPACE_SCENARIOS = [
     label: "Multi-Year Membership",
     description: "Switch between a closed FY and an active FY, compare returning members, enroll former members, and print statements with mixed payment timing.",
   },
-  { value: "daily-collections" as const, label: "Daily Collections", description: "Explore daily dues with 120 members and recent daily payments." },
-  { value: "friday-collections" as const, label: "Weekly Friday Collections", description: "Explore weekly contributions on a weekday other than Sunday." },
-  { value: "kinsenas-collections" as const, label: "Kinsenas Collections", description: "Practice collections on the 15th and 30th, with February month-end adjustment." },
-  { value: "monthly-collections" as const, label: "Monthly Collections", description: "Explore monthly dues on the 31st, adjusted to month-end for shorter months." },
+  { value: "daily-collections" as const, label: "Daily Collections", description: "120 members with recent daily collections, split payments, varied loan terms, and repayment histories." },
+  { value: "friday-collections" as const, label: "Weekly Friday Collections", description: "120 members with Friday collections, mixed payment statuses, and varied borrowing histories." },
+  { value: "kinsenas-collections" as const, label: "Kinsenas Collections", description: "120 members with roughly ten months of 15th/30th collections, loan histories, and February adjustment." },
+  { value: "monthly-collections" as const, label: "Monthly Collections", description: "120 members with month-end collections, split payments, and varied loans over roughly ten months." },
 ];
 
 function makeId(): string {
