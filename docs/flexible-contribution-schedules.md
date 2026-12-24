@@ -1,6 +1,6 @@
 # PondoTa v1.3.0 — Flexible contribution schedules
 
-Status: calendar foundation and fiscal-year schedule persistence on dev; operational integration not yet enabled. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
+Status: calendar foundation, fiscal-year schedule persistence and schedule-aware financial engine on dev; non-Sunday activation remains gated until UI integration. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
 
 ## Audit findings and rollout
 
@@ -32,7 +32,7 @@ Status: calendar foundation and fiscal-year schedule persistence on dev; operati
 
 1. Calendar foundation — shared pure calendar functions and regression tests (added).
 2. FY policy and persistence — explicit validated snapshots, backup compatibility, locked active-year configuration (implemented; verification pending).
-3. Financial engine — date validation, period summaries, payment generation, head-change effective dates.
+3. Financial engine — date validation, period summaries, payment generation, head-change effective dates (implemented; verification pending).
 4. Product UI — setup, FY creation, contribution controls, dashboard and responsive date selection.
 5. Reports and demos — statements, exports, sample groups, historical review and distribution parity.
 6. Release verification — complete logic and browser checks, then update version, README, CHANGELOG.md and in-app release notes to v1.3.0.
@@ -45,5 +45,14 @@ Status: calendar foundation and fiscal-year schedule persistence on dev; operati
 - Temporary safety gate: only Sunday-weekly schedules can activate or be restored in a non-draft FY until the operational engine is integrated. Other schedules can be stored and restored in drafts. Remove the gate only when every financial write, read and head-allocation path uses the schedule.
 - Workspace-level per-head amount rules remain unchanged in this phase. Group setup UI and operational date selection are deferred to subsequent phases.
 - Added fiscal-year persistence, locking, legacy fallback and backup round-trip regression tests; execution is pending.
+
+### Phase 3 implementation notes
+
+- Individual and bulk contribution writes use the saved FY schedule, preserving early-payment support, actual paid dates within the FY, centavo validation, partial-payment restrictions and transactional safeguards.
+- Period summaries validate the schedule; period numbers use the calendar rather than counting dates with recorded payments. Legacy historical summaries remain readable for scheduled dates outside the FY; such dates have no scheduled ordinal.
+- Frequency-neutral API names are available alongside legacy weekly aliases. The persisted `weekStart` field and indexes are unchanged.
+- Head changes use the next scheduled date strictly after today and FY start, preserving the baseline and existing payment protections.
+- Added transaction-level regression cases for daily, alternate-weekday weekly, Kinsenas and monthly schedules, including concurrent bulk top-ups, invalid dates, unpaid period numbering and head changes. Test fixtures bypass the temporary activation gate solely to exercise the financial engine.
+- Activation and non-draft backup restore remain restricted to Sunday weekly until UI integration; test execution is pending.
 
 Do not expose nonweekly operational choices until policy, financial validation and UI integration are complete. No hosted database or member login is required.
