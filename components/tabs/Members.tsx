@@ -30,7 +30,6 @@ type Assignment = {
 type Props = {
   workspace: WorkspaceRecord;
   fiscalYear: FiscalYearRecord | undefined;
-  fiscalYears: FiscalYearRecord[];
   members: MemberRecord[];
   assignments: Assignment[];
   tiers: TierPolicy[];
@@ -93,7 +92,6 @@ const loanBasisLabel = (mode: string) =>
 export default function MembersAndTiers({
   workspace,
   fiscalYear,
-  fiscalYears,
   members,
   assignments,
   tiers,
@@ -532,7 +530,7 @@ export default function MembersAndTiers({
                 <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 sm:justify-end">
                   <button
                     type="button"
-                    disabled={busy || fiscalYears.length === 0}
+                    disabled={busy || !fiscalYear}
                     onClick={() => setStatementMember(member)}
                     title="View member details and financial statement"
                     className="min-h-11 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-hover-soft disabled:opacity-40 sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
@@ -579,14 +577,13 @@ export default function MembersAndTiers({
           ]}
         />
       </section>
-      {statementMember && (
+      {statementMember && fiscalYear && (
         <MemberStatementDialog
-          key={statementMember.id + ":" + workspace.id}
+          key={statementMember.id + ":" + workspace.id + ":" + fiscalYear.id}
           workspaceId={workspace.id}
           memberId={statementMember.id}
           memberName={statementMember.name}
-          fiscalYears={fiscalYears}
-          initialFiscalYearId={fiscalYear?.id}
+          fiscalYear={fiscalYear}
           onClose={() => setStatementMember(null)}
         />
       )}
