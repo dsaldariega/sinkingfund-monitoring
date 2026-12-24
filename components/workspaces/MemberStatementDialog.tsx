@@ -7,7 +7,7 @@ import { FileText, Printer, X } from "lucide-react";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
 import type { FiscalYearRecord } from "@/lib/db/indexed-db";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
-import { localDateKey } from "@/lib/db/financial-rules";
+import { localDateKey, sumMinor } from "@/lib/db/financial-rules";
 
 type Props = {
   workspaceId: string;
@@ -33,9 +33,6 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[char] ?? char);
-}
-function sum(values: number[]) {
-  return values.reduce((total, amount) => total + amount, 0);
 }
 
 export default function MemberStatementDialog({
@@ -116,13 +113,13 @@ export default function MemberStatementDialog({
     : [];
   const loansIssued = loansAsOfEnd.filter((item) => period && item.createdAt.slice(0, 10) >= period.start);
   const outstandingAsOfEnd = snapshot && period
-    ? sum(loansAsOfEnd.map((loan) => Math.max(0, loan.totalDueMinor -
-        sum(snapshot.repayments.filter((row) =>
+    ? sumMinor(loansAsOfEnd.map((loan) => Math.max(0, loan.totalDueMinor -
+        sumMinor(snapshot.repayments.filter((row) =>
           row.loanId === loan.id && row.paidAt.slice(0, 10) <= asOfDate,
         ).map((row) => row.amountMinor)))))
     : 0;
-  const contributionSum = sum(contributions.map((item) => item.amountMinor));
-  const repaymentSum = sum(repayments.map((item) => item.amountMinor));
+  const contributionSum = sumMinor(contributions.map((item) => item.amountMinor));
+  const repaymentSum = sumMinor(repayments.map((item) => item.amountMinor));
 
   function openPrintView() {
     if (!snapshot || !period) return;
@@ -144,7 +141,7 @@ export default function MemberStatementDialog({
     ]));
     const loanRows = rows(loansAsOfEnd.map((item) => [
       labelDate(item.createdAt), item.referenceId || "Loan", money(item.principalMinor),
-      money(Math.max(0, item.totalDueMinor - sum(snapshot.repayments.filter((row) =>
+      money(Math.max(0, item.totalDueMinor - sumMinor(snapshot.repayments.filter((row) =>
         row.loanId === item.id && row.paidAt.slice(0, 10) <= asOfDate,
       ).map((row) => row.amountMinor)))),
     ]));
@@ -174,7 +171,7 @@ export default function MemberStatementDialog({
       "<div><b>Statement period:</b> " + escapeHtml(labelDate(period.start) + " – " + labelDate(period.end)) + "</div></div>" +
       "<div class='numbers'><div class='number'>Contributions paid in period<b>" + money(contributionSum) + "</b></div>" +
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
-      "<div class='number'>Loans issued in period (principal)<b>" + money(sum(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
+      "<div class='number'>Loans issued in period (principal)<b>" + money(sumMinor(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
       "<div class='number'>Outstanding loan balance as of " + escapeHtml(labelDate(asOfDate)) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
       "<h2>Contribution payments</h2><table><thead><tr><th>Paid on</th><th>Collection week</th><th>Reference</th><th>Amount</th></tr></thead><tbody>" +
       contributionRows + "</tbody></table>" +
@@ -254,7 +251,7 @@ export default function MemberStatementDialog({
                 {[
                   ["Contributions paid", contributionSum],
                   ["Loan repayments", repaymentSum],
-                  ["Loans issued (principal)", sum(loansIssued.map((item) => item.principalMinor))],
+                  ["Loans issued (principal)", sumMinor(loansIssued.map((item) => item.principalMinor))],
                   ["Outstanding loans as of " + labelDate(asOfDate), outstandingAsOfEnd],
                 ].map(([label, amount]) => (
                   <div key={label} className="rounded-xl border border-border bg-background p-3">
