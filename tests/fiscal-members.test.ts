@@ -56,16 +56,25 @@ test("deactivation frees live heads while preserving financial history and react
     memberId: member.id, weekStart: "2020-01-05", paidAt: "2020-01-05", amountMinor: 10000,
   });
   const priorAssignment = (await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id);
+  assert.ok(priorAssignment);
   const priorContributions = await getRows<ContributionRecord>("contributions", context.workspace.id);
   await updateMember(context.workspace.id, member.id, { status: "inactive" });
   const replacement = await addMember(context, "Replacement", "bronze", 2);
-  assert.deepEqual((await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id), priorAssignment);
+  const inactiveAssignment = (await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id);
+  assert.ok(inactiveAssignment);
+  assert.deepEqual(inactiveAssignment, { ...priorAssignment, memberStatus: "inactive", updatedAt: inactiveAssignment.updatedAt });
+  assert.ok(inactiveAssignment.updatedAt >= priorAssignment.updatedAt);
   assert.deepEqual(await getRows<ContributionRecord>("contributions", context.workspace.id), priorContributions);
   await assert.rejects(updateMember(context.workspace.id, member.id, { status: "active" }), /Total active allocated heads/);
   assert.equal((await getRows<MemberRecord>("members", context.workspace.id)).find(row => row.id === member.id)?.status, "inactive");
+  assert.deepEqual((await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id), inactiveAssignment);
   await updateMember(context.workspace.id, replacement.id, { status: "inactive" });
   await updateMember(context.workspace.id, member.id, { status: "active" });
-  assert.deepEqual((await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id), priorAssignment);
+  const reactivatedAssignment = (await getRows<MemberFiscalYearRecord>("memberFiscalYears", context.workspace.id)).find(row => row.memberId === member.id);
+  assert.ok(reactivatedAssignment);
+  assert.deepEqual(reactivatedAssignment, { ...priorAssignment, memberStatus: "active", updatedAt: reactivatedAssignment.updatedAt });
+  assert.ok(reactivatedAssignment.updatedAt >= inactiveAssignment.updatedAt);
+  assert.deepEqual(await getRows<ContributionRecord>("contributions", context.workspace.id), priorContributions);
 });
 
 test("reactivation also enforces the member-count limit without resetting an old assignment", async () => {
