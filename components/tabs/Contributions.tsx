@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Sparkles } from "lucide-react";
 import TailwindDatePicker from "@/components/ui/TailwindDatePicker";
 import DataTable from "@/components/ui/DataTable";
+import { collectionScheduleLabel, isCollectionDate, resolveCollectionSchedule, selectCollectionDate } from "@/lib/db/collection-schedule";
 import type { FiscalYearRecord, WorkspaceRecord } from "@/lib/db/indexed-db";
 import {
   getContributionPaymentStatus as statusFor,
@@ -119,7 +120,9 @@ export default function ContributionsLedger({
     (total, member) => total + getContributionOverpaidMinor(member),
     0,
   );
-  const datesWithinYear = Boolean(fiscalYear && weekStart >= fiscalYear.startsOn && weekStart <= fiscalYear.endsOn &&
+  const schedule = resolveCollectionSchedule(fiscalYear ?? {});
+  const currentCollectionDate = fiscalYear ? selectCollectionDate(fiscalYear, schedule, localCalendarDate()) : undefined;
+  const datesWithinYear = Boolean(fiscalYear && weekStart && isCollectionDate(schedule, weekStart) && weekStart >= fiscalYear.startsOn && weekStart <= fiscalYear.endsOn &&
     paymentDate >= fiscalYear.startsOn && paymentDate <= fiscalYear.endsOn && paymentDate <= localCalendarDate());
   const canRecord = fiscalYear?.status === "active" && datesWithinYear;
 
@@ -138,7 +141,7 @@ export default function ContributionsLedger({
               <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold leading-6 text-text-primary sm:text-base">
                 {loading ? "—" : money(perHeadMinor, workspace.currency)} / head
                 <span className="text-text-muted">•</span>
-                Weekly (Sunday-start)
+                {collectionScheduleLabel(schedule)}
                 <span className="text-text-muted">•</span>
                 {allowPartialPayments ? "Partial payments allowed" : "Full remaining balance required"}
               </p>
@@ -160,7 +163,7 @@ export default function ContributionsLedger({
           className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <Sparkles size={16} />
-          Add Remaining Weekly Contributions
+          Add Remaining Contributions
         </button>
       </section>
 
@@ -194,22 +197,26 @@ export default function ContributionsLedger({
         <div className="flex min-w-0 flex-col gap-3.5 border-b border-border px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h3 className="font-bold text-text-primary">
-              Weekly Contribution Records
+              Contribution Records
             </h3>
             <p className="mt-1 text-xs leading-5 text-text-muted">
-              Track each member&apos;s weekly amount due, payments received,
+              Track each member&apos;s amount due per collection, payments received,
               remaining balance, and total contributions for the year.
             </p>
           </div>
           <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:w-auto lg:shrink-0">
             <label className="min-w-0 text-xs font-semibold text-text-muted">
-              <span className="block truncate">Collection Week</span>
+              <span className="block truncate">Collection Date</span>
               <TailwindDatePicker
                 ledgerLayout
                 value={weekStart}
                 onChange={onWeekChange}
                 className="z-50 mt-1.5 w-full min-w-0"
-                sundayOnly
+                min={fiscalYear?.startsOn}
+                max={fiscalYear?.endsOn}
+                disabled={!fiscalYear}
+                isDateAllowed={date => isCollectionDate(schedule, date)}
+                currentCollectionDate={currentCollectionDate ?? ""}
               />
             </label>
             <label className="min-w-0 text-xs font-semibold text-text-muted">
@@ -228,7 +235,7 @@ export default function ContributionsLedger({
 
         {fiscalYear && !datesWithinYear && (
           <p className="px-5 py-3 text-xs text-warning-text">
-            Historical records remain visible. New payments require a Sunday collection week and a payment date
+            Historical records remain visible. New payments require a scheduled collection date and a payment date
             within {fiscalYear.startsOn} to {fiscalYear.endsOn}; the payment date cannot be in the future.
           </p>
         )}
@@ -274,8 +281,8 @@ export default function ContributionsLedger({
                 </p>
                 <p className="text-xs leading-5 text-text-muted">
                   {fiscalYear
-                    ? "Add members and assign their shares in Members. Then generate weekly dues or record the first contribution to begin this fiscal year's collection history."
-                    : "Create and activate a fiscal year in Settings, then add members and assign their shares before recording weekly contributions."}
+                    ? "Add members and assign their shares in Members. Then generate collection dues or record the first contribution to begin this fiscal year's collection history."
+                    : "Create and activate a fiscal year in Settings, then add members and assign their shares before recording contributions."}
                 </p>
               </div>
             )
