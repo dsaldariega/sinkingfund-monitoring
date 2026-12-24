@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import TailwindDropdown from "@/components/ui/TailwindDropdown";
 import { UserRound, X } from "lucide-react";
 import { contributionPaymentTiming } from "@/lib/member-payment-timeliness";
+import { loanIssueDate, memberStatementActivity } from "@/lib/member-statement-activity";
 import { getMemberStatementSnapshot, type MemberStatementSnapshot } from "@/lib/db/member-statements";
 import type { FiscalYearRecord } from "@/lib/db/indexed-db";
 import { getAllocatedHeadsAt } from "@/lib/db/head-allocations";
@@ -116,28 +117,11 @@ export default function MemberStatementDialog({
     };
   }, [requestClose]);
 
-  const contributions = snapshot && period
-    ? snapshot.contributions.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= asOfDate)
-        .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
-    : [];
-  const repayments = snapshot && period
-    ? snapshot.repayments.filter((item) => item.paidAt >= period.start && item.paidAt.slice(0, 10) <= asOfDate)
-        .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
-    : [];
-  const loansAsOfEnd = snapshot && period
-    ? snapshot.loans.filter((item) =>
-        (item.status === "active" || item.status === "paid") && item.createdAt.slice(0, 10) <= asOfDate,
-      )
-    : [];
-  const loansIssued = loansAsOfEnd.filter((item) => period && item.createdAt.slice(0, 10) >= period.start);
-  const loanBalance = (loan: MemberStatementSnapshot["loans"][number], date: string) =>
-    Math.max(0, loan.totalDueMinor - sumMinor((snapshot?.repayments ?? []).filter(row =>
-      row.loanId === loan.id && row.paidAt.slice(0, 10) <= date,
-    ).map(row => row.amountMinor)));
-  const outstandingAsOfEnd = sumMinor(loansAsOfEnd.map(loan => loanBalance(loan, asOfDate)));
-  const fyOutstanding = sumMinor((snapshot?.loans ?? []).filter(loan =>
-    (loan.status === "active" || loan.status === "paid") && loan.createdAt.slice(0, 10) <= fyAsOf,
-  ).map(loan => loanBalance(loan, fyAsOf)));
+  const entireYear = scope === "year";
+  const activity = memberStatementActivity(snapshot ?? { contributions: [], loans: [], repayments: [] }, period ?? { start: fiscalYear.startsOn, end: fiscalYear.endsOn, label: "" }, asOfDate, entireYear);
+  const { contributions, repayments, loansIssued, loanBalance, fyOutstanding, outstandingAsOfEnd, outsideFyDates } = activity;
+  const balanceLabel = entireYear ? "Outstanding loan balance (all recorded repayments)" : "Outstanding loans as of " + labelDate(asOfDate);
+  const loanBalanceLabel = entireYear ? "Recorded balance" : "Balance as of " + labelDate(asOfDate);
   const contributionSum = sumMinor(contributions.map((item) => item.amountMinor));
   const timingStyle = {
     "on-time": "border-primary/20 bg-primary-soft text-primary",
@@ -153,6 +137,7 @@ export default function MemberStatementDialog({
       setError("Your browser blocked the print tab. Allow pop-ups for PondoTa and try again.");
       return;
     }
+    popup.opener = null;
     const td = (value: string) => "<td>" + escapeHtml(value) + "</td>";
     const rows = (items: string[][]) => items.length
       ? items.map((cells) => "<tr>" + cells.map(td).join("") + "</tr>").join("")
@@ -169,12 +154,12 @@ export default function MemberStatementDialog({
       : "<tr><td colspan='4'>No contribution payments in this period.</td></tr>";
     const repaymentRows = rows(repayments.map((item) => [
       labelDate(item.paidAt), snapshot.loans.find((loan) => loan.id === item.loanId)
-        ? "Loan issued " + labelDate(snapshot.loans.find((loan) => loan.id === item.loanId)!.createdAt)
+        ? "Loan issued " + labelDate(loanIssueDate(snapshot.loans.find((loan) => loan.id === item.loanId)!))
         : "Loan repayment", money(item.amountMinor),
     ]));
     const loanRows = rows(loansIssued.map((item) => [
-      labelDate(item.createdAt), money(item.principalMinor),
-      money(loanBalance(item, asOfDate)),
+      labelDate(loanIssueDate(item)), money(item.principalMinor),
+      money(loanBalance(item)),
     ]));
     const documentHtml = "<!doctype html><html lang='en'><head><meta charset='utf-8'/>" +
       "<title>PondoTa Member Statement - " + escapeHtml(snapshot.memberName) + "</title>" +
@@ -206,18 +191,19 @@ export default function MemberStatementDialog({
       "<div><b>Allocated heads (shares):</b> <strong>" + (headsAtEnd === null ? "Not assigned" : String(headsAtEnd)) + "</strong>" +
       " <span class='muted'>(as of " + escapeHtml(labelDate(asOfDate)) + ")</span></div>" +
       "<div><b>Statement period:</b> " + escapeHtml(labelDate(period.start) + " – " + labelDate(period.end)) + "</div></div>" +
+      (outsideFyDates ? "<p class='muted'>Entire FY includes all records assigned to this fiscal year, including recorded payments or loans outside its calendar dates.</p>" : "") +
       "<div class='numbers'><div class='number'>Contributions paid in period<b>" + money(contributionSum) + "</b></div>" +
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
       "<div class='number'>Loans issued in period (principal)<b>" + money(sumMinor(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
-      "<div class='number'>Outstanding loan balance as of " + escapeHtml(labelDate(asOfDate)) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
+      "<div class='number'>" + escapeHtml(balanceLabel) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
       "<h2>Contribution payments</h2><table><thead><tr><th>Collection week</th><th>Paid on</th><th>Payment timing</th><th>Amount</th></tr></thead><tbody>" +
       contributionRows + "</tbody></table>" +
-      "<h2>Loans issued in selected range</h2><table><thead><tr><th>Issued</th><th>Principal</th><th>Balance as of " + escapeHtml(labelDate(asOfDate)) + "</th></tr></thead><tbody>" +
+      "<h2>Loans issued in selected range</h2><table><thead><tr><th>Issued</th><th>Principal</th><th>" + escapeHtml(loanBalanceLabel) + "</th></tr></thead><tbody>" +
       loanRows + "</tbody></table>" +
       "<h2>Loan repayments</h2><table><thead><tr><th>Paid on</th><th>Loan</th><th>Amount</th></tr></thead><tbody>" +
       repaymentRows + "</tbody></table>" +
       "<h2>Whole fiscal-year summary</h2>" +
-      "<p>Outstanding loans as of " + escapeHtml(labelDate(fyAsOf)) + ": <b>" + money(fyOutstanding) + "</b></p>" +
+      "<p>Outstanding loans after all recorded repayments: <b>" + money(fyOutstanding) + "</b></p>" +
       "<p>Contributions: <b>" + money(snapshot.totalFiscalYearContributionsMinor) +
       "</b> · Allocated realized-interest share: <b>" + money(snapshot.estimatedFiscalYearEarningsMinor) +
       "</b> · Estimated total payout: <b>" + money(snapshot.estimatedFiscalYearPayoutMinor) + "</b></p>" +
@@ -275,7 +261,7 @@ export default function MemberStatementDialog({
           </div>
           {!loading && snapshot && (
             <section className="space-y-3" aria-label="Fiscal-year summary">
-              <div><h3 className="text-sm font-bold text-text-primary">Fiscal-year summary</h3><p className="mt-1 text-xs text-text-muted">Full selected FY · balances as of {labelDate(fyAsOf)}</p></div>
+              <div><h3 className="text-sm font-bold text-text-primary">Fiscal-year summary</h3><p className="mt-1 text-xs text-text-muted">Full selected FY · all recorded transactions</p></div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
                   ["FY contributions", snapshot.totalFiscalYearContributionsMinor],
@@ -330,6 +316,7 @@ export default function MemberStatementDialog({
             )}
           </div>
           {scope === "month" && period && <p className="text-xs text-text-muted">Covered dates: {labelDate(period.start)} – {labelDate(period.end)}</p>}
+          {outsideFyDates && <p className="rounded-lg border border-border bg-background p-3 text-xs text-text-muted">Entire FY includes all records assigned to this year, including transactions recorded outside its calendar dates.</p>}
           {loading && <p role="status" className="rounded-xl bg-background p-4 text-sm">Loading recorded financial transactions…</p>}
           {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-text">{error}</p>}
           {!loading && snapshot && period && (
@@ -339,7 +326,7 @@ export default function MemberStatementDialog({
                   ["Contributions in range", contributionSum],
                   ["Repayments in range", repaymentSum],
                   ["Loans issued in range", sumMinor(loansIssued.map((item) => item.principalMinor))],
-                  ["Outstanding loans as of " + labelDate(asOfDate), outstandingAsOfEnd],
+                  [balanceLabel, outstandingAsOfEnd],
                 ].map(([label, amount]) => (
                   <div key={label} className="rounded-xl border border-border bg-background p-4">
                     <p className="text-xs text-text-muted">{label}</p>
@@ -424,8 +411,8 @@ export default function MemberStatementDialog({
                   <div className="max-h-72 divide-y divide-border overflow-y-auto">
                     {loansIssued.map(loan => (
                       <div key={loan.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
-                        <div><p className="font-semibold text-text-primary">{labelDate(loan.createdAt)}</p><p className="mt-1 text-text-muted">{loan.termMonths} month(s)</p></div>
-                        <div className="text-right"><p className="font-bold tabular-nums text-text-primary">{money(loan.principalMinor)}</p><p className="mt-1 text-text-muted">Balance as of {labelDate(asOfDate)}: {money(loanBalance(loan, asOfDate))}</p></div>
+                        <div><p className="font-semibold text-text-primary">{labelDate(loanIssueDate(loan))}</p><p className="mt-1 text-text-muted">{loan.termMonths} month(s)</p></div>
+                        <div className="text-right"><p className="font-bold tabular-nums text-text-primary">{money(loan.principalMinor)}</p><p className="mt-1 text-text-muted">{loanBalanceLabel}: {money(loanBalance(loan))}</p></div>
                       </div>
                     ))}
                   </div>
@@ -441,7 +428,7 @@ export default function MemberStatementDialog({
                     {repayments.map(payment => {
                       const loan = snapshot.loans.find(row => row.id === payment.loanId);
                       return <div key={payment.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
-                        <div><p className="font-semibold text-text-primary">{labelDate(payment.paidAt)}</p><p className="mt-1 text-text-muted">{loan ? "Loan issued " + labelDate(loan.createdAt) : "Loan repayment"}</p></div>
+                        <div><p className="font-semibold text-text-primary">{labelDate(payment.paidAt)}</p><p className="mt-1 text-text-muted">{loan ? "Loan issued " + labelDate(loanIssueDate(loan)) : "Loan repayment"}</p></div>
                         <p className="shrink-0 font-bold tabular-nums text-text-primary">{money(payment.amountMinor)}</p>
                       </div>;
                     })}
