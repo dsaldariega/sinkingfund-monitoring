@@ -12,6 +12,7 @@ import {
   type AuditLogRecord,
 } from "@/lib/db/indexed-db";
 import { validateGroupConfiguration, type GroupConfiguration } from "@/lib/db/group-configuration";
+import { assertCollectionScheduleOperational, isCollectionDate, LEGACY_COLLECTION_SCHEDULE, validateCollectionSchedule, type CollectionSchedule } from "@/lib/db/collection-schedule";
 import { calculateSinkingFundDistribution } from "@/lib/db/distributions";
 
 export interface WorkspaceBackup {
@@ -166,6 +167,7 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     unique(records[name], (record) => record.id as string, name + " ID");
   }
 
+  const schedules = new Map<unknown, CollectionSchedule>();
   for (const year of records.fiscalYears) {
     text(year.name, "Fiscal year name");
     const startsOn = date(year.startsOn, "Fiscal year start");
@@ -173,6 +175,13 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
     if (endsOn < startsOn) invalid("A fiscal year ends before it starts.");
     if (year.distributionOn !== undefined) date(year.distributionOn, "Distribution date");
     choice(year.status, ["draft", "active", "closed"], "Fiscal year status");
+    try {
+      const schedule = validateCollectionSchedule(year.collectionSchedule === undefined ? LEGACY_COLLECTION_SCHEDULE : year.collectionSchedule);
+      if (year.status !== "draft") assertCollectionScheduleOperational(schedule);
+      schedules.set(year.id, schedule);
+    } catch (error) {
+      invalid(error instanceof Error ? error.message : "Invalid fiscal-year collection schedule.");
+    }
     if (year.memberEnrollment !== undefined) choice(year.memberEnrollment, ["carry-over", "empty"], "Member enrollment");
     for (const key of ["maxTotalHeads", "maxHeadsPerMember", "retentionMonths"]) {
       if (year[key] !== undefined && year[key] !== null) integer(year[key], "Fiscal year " + key);
@@ -235,8 +244,8 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
         if (effectiveFrom < (year.startsOn as string) || effectiveFrom > (year.endsOn as string)) {
           invalid("Head allocation effective dates must be within their fiscal year.");
         }
-        if (index > 0 && (effectiveFrom <= previousDate || new Date(effectiveFrom + "T00:00:00.000Z").getUTCDay() !== 0)) {
-          invalid("Head allocation changes must use strictly increasing Sunday dates.");
+        if (index > 0 && (effectiveFrom <= previousDate || !isCollectionDate(schedules.get(year.id)!, effectiveFrom))) {
+          invalid("Head allocation changes must use strictly increasing scheduled collection dates.");
         }
         previousDate = effectiveFrom;
       }
@@ -257,8 +266,8 @@ export function validateWorkspaceBackup(value: unknown): WorkspaceBackup {
 
   for (const contribution of records.contributions) {
     requireFinancialOwner(contribution, "Contribution");
-    const weekStart = date(contribution.weekStart, "Contribution week");
-    if (new Date(weekStart + "T00:00:00.000Z").getUTCDay() !== 0) invalid("Contribution weeks must start on Sunday.");
+    const weekStart = date(contribution.weekStart, "Contribution collection date");
+    if (!isCollectionDate(schedules.get(contribution.fiscalYearId)!, weekStart)) invalid("Contribution date must match its fiscal-year collection schedule.");
     date(contribution.paidAt, "Contribution paid date");
     integer(contribution.amountMinor, "Contribution amount", 1);
     if (contribution.referenceId !== undefined) text(contribution.referenceId, "Contribution reference ID");
