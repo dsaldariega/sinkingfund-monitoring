@@ -131,16 +131,17 @@ export default function MemberStatementDialog({
     const td = (value: string) => "<td>" + escapeHtml(value) + "</td>";
     const rows = (items: string[][]) => items.length
       ? items.map((cells) => "<tr>" + cells.map(td).join("") + "</tr>").join("")
-      : "<tr><td colspan='4'>No transactions in this period.</td></tr>";
+      : "<tr><td colspan='3'>No transactions in this period.</td></tr>";
     const contributionRows = rows(contributions.map((item) => [
-      labelDate(item.paidAt), labelDate(item.weekStart), item.referenceId || item.reference || "—", money(item.amountMinor),
+      labelDate(item.paidAt), labelDate(item.weekStart), money(item.amountMinor),
     ]));
     const repaymentRows = rows(repayments.map((item) => [
-      labelDate(item.paidAt), snapshot.loans.find((loan) => loan.id === item.loanId)?.referenceId || "Loan repayment",
-      item.reference || "—", money(item.amountMinor),
+      labelDate(item.paidAt), snapshot.loans.find((loan) => loan.id === item.loanId)
+        ? "Loan issued " + labelDate(snapshot.loans.find((loan) => loan.id === item.loanId)!.createdAt)
+        : "Loan repayment", money(item.amountMinor),
     ]));
     const loanRows = rows(loansAsOfEnd.map((item) => [
-      labelDate(item.createdAt), item.referenceId || "Loan", money(item.principalMinor),
+      labelDate(item.createdAt), money(item.principalMinor),
       money(Math.max(0, item.totalDueMinor - sumMinor(snapshot.repayments.filter((row) =>
         row.loanId === item.id && row.paidAt.slice(0, 10) <= asOfDate,
       ).map((row) => row.amountMinor)))),
@@ -173,11 +174,11 @@ export default function MemberStatementDialog({
       "<div class='number'>Loan repayments in period<b>" + money(repaymentSum) + "</b></div>" +
       "<div class='number'>Loans issued in period (principal)<b>" + money(sumMinor(loansIssued.map((item) => item.principalMinor))) + "</b></div>" +
       "<div class='number'>Outstanding loan balance as of " + escapeHtml(labelDate(asOfDate)) + "<b>" + money(outstandingAsOfEnd) + "</b></div></div>" +
-      "<h2>Contribution payments</h2><table><thead><tr><th>Paid on</th><th>Collection week</th><th>Reference</th><th>Amount</th></tr></thead><tbody>" +
+      "<h2>Contribution payments</h2><table><thead><tr><th>Paid on</th><th>Collection week</th><th>Amount</th></tr></thead><tbody>" +
       contributionRows + "</tbody></table>" +
-      "<h2>Loans through " + escapeHtml(labelDate(asOfDate)) + "</h2><table><thead><tr><th>Issued</th><th>Loan</th><th>Principal</th><th>Balance as of " + escapeHtml(labelDate(asOfDate)) + "</th></tr></thead><tbody>" +
+      "<h2>Loans through " + escapeHtml(labelDate(asOfDate)) + "</h2><table><thead><tr><th>Issued</th><th>Principal</th><th>Balance as of " + escapeHtml(labelDate(asOfDate)) + "</th></tr></thead><tbody>" +
       loanRows + "</tbody></table>" +
-      "<h2>Loan repayments</h2><table><thead><tr><th>Paid on</th><th>Loan</th><th>Reference</th><th>Amount</th></tr></thead><tbody>" +
+      "<h2>Loan repayments</h2><table><thead><tr><th>Paid on</th><th>Loan</th><th>Amount</th></tr></thead><tbody>" +
       repaymentRows + "</tbody></table>" +
       "<h2>Whole fiscal-year distribution preview</h2>" +
       "<p>Contributions: <b>" + money(snapshot.totalFiscalYearContributionsMinor) +
