@@ -2715,8 +2715,7 @@ export default function AdminWorkspaceConsole({
               <MembersAndTiers
                 workspace={workspace}
                 fiscalYear={year}
-                fiscalYears={years}
-                members={members}
+                members={members.filter((member) => fiscalYearAssignments.some((assignment) => assignment.memberId === member.id))}
                 assignments={fiscalYearAssignments}
                 tiers={tierOverview}
                 weeklyContributionPerHeadMinor={Math.round(
