@@ -4,24 +4,32 @@ PondoTa records notable **released** changes here. The in-app history in **Setti
 
 This is a curated product history reconstructed from the repository and existing application documentation, not a line-by-line transcription of Git commits. Before the first official release, the npm package was labeled `0.1.0`. Version numbers now track shipped product releases.
 
-## [1.2.0] - 2026-12-24
+## [1.2.0] - 2026-12-24 (unreleased on dev)
 
-### Member Statements & Printing
+### Member Management & Financial Statements
 
 **Added**
 - **Members → View** opens a member-details dialog. Choose **View Financial Statement** within the same dialog to review and print the member's records.
-- Choose the fiscal year and an individual calendar month, the first or remaining six months of the fiscal year, or the full fiscal year.
+- Switch fiscal years in the header or Settings. Statements follow the selected year and offer calendar-month, six-month, and whole-year reporting periods.
 - View recorded contributions, loan repayments, loans issued in the period, and outstanding loan balances as of the selected date.
 - Show collection week before payment date, with lightweight early/on-time (green), 1–3 days late (warning), and 4+ days late (red) payment indicators in both the on-screen preview and printout.
 - Simplify printed wording by removing the browser-local-records footer line.
 - Open a print-ready A4 statement and use the browser's native **Print / Save as PDF** dialog.
 - Include member tier/share information, a generated timestamp, and a signature line; internal payment reference IDs are omitted for members.
 
+**Fiscal-year membership and historical review**
+- Reuse member identities across fiscal years with independent membership status, tier, shares, and financial records.
+- Start with the previous active roster or an empty roster; enroll new and returning members through Add Member.
+- Closed years support viewing, printing, and reporting, with pending distribution payouts as the existing exception to financial write restrictions. Historical memberships cannot be removed by deleting a member in a later year.
+- Legacy assignments without a saved membership status use their profile status as a fallback; status is captured at closure or before later profile-status changes. The backup format remains version 1.
+- Multi-Year Membership demo scenario includes two fiscal years, returning and former members, independent financial histories, and mixed payment timing.
+- Member details and statements share a single animated dialog with reduced-motion support.
+
 **Financial consistency**
 - Fiscal-year realized-interest shares and payout previews use the existing contribution-weighted distribution formula, not a new interest calculation.
 - Annual interest and payout estimates are labeled separately from the chosen period's transactions.
-- The statement source is read-only; no financial records or backup formats are modified.
-- Tests cover workspace isolation, financial-preview parity, month/FY boundaries, six-month partitions and leap-year dates.
+- Statement generation is read-only; membership records add optional fields compatible with the existing backup format.
+- Regression coverage includes workspace isolation, financial-preview parity, reporting periods, membership isolation, legacy status fallback and multi-year demo data. Full release verification is pending.
 
 **Release scope**
 - Contribution collection remains weekly. Daily, Kinsenas and monthly contribution workflows are still planned, not shipped.
