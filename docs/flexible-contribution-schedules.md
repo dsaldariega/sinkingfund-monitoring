@@ -1,6 +1,6 @@
 # PondoTa v1.3.0 — Flexible contribution schedules
 
-Status: calendar foundation, fiscal-year schedule persistence, financial engine, core UI, reporting and schedule-specific demos are implemented on dev. Flexible schedules can be activated for testing. Production and the advertised release version remain v1.2.1 until the full workflow is verified.
+Status: v1.3.0 release candidate on dev. Calendar, fiscal-year persistence, financial engine, UI, reporting and schedule-specific demos are implemented. Seven isolated calendar tests passed; full project checks and physical-device acceptance are pending. See [production readiness](v1.3.0-release-checklist.md).
 
 ## Audit findings and rollout
 
