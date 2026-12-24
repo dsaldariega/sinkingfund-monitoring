@@ -45,6 +45,7 @@ type Props = {
   fiscalYear: FiscalYearRecord | undefined;
   fiscalYearLabel: string;
   currentWeekLabel: string;
+  hasCollectionDate?: boolean;
   contributionPerHeadMinor: number;
   contributionFrequencyLabel: string;
   loanInterestRatePercent: number;
@@ -141,6 +142,7 @@ export default function OverviewAndTreasury({
   fiscalYear,
   fiscalYearLabel,
   currentWeekLabel,
+  hasCollectionDate = true,
   contributionPerHeadMinor,
   contributionFrequencyLabel,
   loanInterestRatePercent,
@@ -175,6 +177,7 @@ export default function OverviewAndTreasury({
       ? Math.min(100, Math.round((allocatedHeads / totalAvailableHeads) * 100))
       : 0;
   const canTransact = fiscalYear?.status === "active";
+  const canCollect = canTransact && hasCollectionDate;
   const memberNames = new Map(
     members.map((member) => [member.id, member.name]),
   );
@@ -276,7 +279,7 @@ export default function OverviewAndTreasury({
           <button
             type="button"
             onClick={onBulkGenerate}
-            disabled={busy || !canTransact}
+            disabled={busy || !canCollect}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={16} className="shrink-0" />
@@ -285,7 +288,7 @@ export default function OverviewAndTreasury({
           <button
             type="button"
             onClick={() => onNavigate("contributions")}
-            disabled={!canTransact}
+            disabled={!canCollect}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Wallet size={16} className="shrink-0 text-primary" />
@@ -294,7 +297,7 @@ export default function OverviewAndTreasury({
           <button
             type="button"
             onClick={onExportMonthlyReport}
-            disabled={busy || !fiscalYear}
+            disabled={busy || !fiscalYear || !hasCollectionDate}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FileText size={16} className="shrink-0 text-primary" />
