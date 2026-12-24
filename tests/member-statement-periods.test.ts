@@ -30,3 +30,22 @@ test("February leap-year month is included with its actual last day", () => {
   }, "month");
   assert.equal(periods.find((row) => row.label === "February 2028")?.end, "2028-02-29");
 });
+
+test("recent member ranges are anchored to today or the closed FY end and never cross fiscal years", () => {
+  const year = { startsOn: "2026-12-13", endsOn: "2027-12-12" };
+  assert.deepEqual(memberStatementPeriods(year, "last-3-months", "2027-08-31"), [
+    { start: "2027-05-31", end: "2027-08-31", label: "Last 3 months" },
+  ]);
+  assert.deepEqual(memberStatementPeriods(year, "last-6-months", "2027-08-31"), [
+    { start: "2027-02-28", end: "2027-08-31", label: "Last 6 months" },
+  ]);
+  assert.deepEqual(memberStatementPeriods(year, "last-3-months", "2026-12-24"), [
+    { start: "2026-12-13", end: "2026-12-24", label: "Last 3 months" },
+  ]);
+  assert.deepEqual(memberStatementPeriods(year, "last-6-months", "2028-02-01"), [
+    { start: "2027-06-12", end: "2027-12-12", label: "Last 6 months" },
+  ]);
+  assert.deepEqual(memberStatementPeriods(year, "last-3-months", "2026-12-01"), [
+    { start: "2026-12-13", end: "2026-12-13", label: "Last 3 months" },
+  ]);
+});
